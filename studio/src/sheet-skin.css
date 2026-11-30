@@ -1,0 +1,43 @@
+.yun-sheet body{--yun-bg:#f3f4f6;--yun-border:#dfe3e9;--yun-ink:#333b47;background:var(--yun-bg)!important;color:var(--yun-ink);--highlight-button-hover:#edf1f7;--highlight-button-pressed:#e1eafa;--highlight-text-select:#235edf}
+.yun-sheet #viewport{top:0!important;bottom:0!important;height:100%!important;background:var(--yun-bg)}
+.yun-sheet #app-title,.yun-sheet #toolbar .box-tabs>.extra,.yun-sheet #toolbar .box-controls>.panel.static{display:none!important}
+.yun-sheet #toolbar{top:0!important;height:101px!important;padding:0 8px!important;background:var(--yun-bg)!important}
+.yun-sheet #toolbar .box-tabs{height:28px!important;background:none!important;border:0!important;padding:0!important}
+.yun-sheet #toolbar .tabs{background:none!important;flex:1;max-width:100%}
+.yun-sheet #toolbar .tabs ul{display:flex;justify-content:flex-start;gap:3px}
+.yun-sheet #toolbar .ribtab{padding:0!important;background:none!important}
+.yun-sheet #toolbar .ribtab>a{padding:0 9px!important;font:12px/27px "PingFang SC","Microsoft YaHei",sans-serif!important;color:#343941!important;background:none!important}
+.yun-sheet #toolbar .ribtab.active>a{color:#171c24!important;font-weight:600!important;box-shadow:inset 0 -2px #2e6cff!important}
+.yun-sheet #toolbar .ribtab:has(>#home){order:-7}.yun-sheet #toolbar .ribtab:has(>#ins){order:-6}.yun-sheet #toolbar .ribtab:has(>#data){order:-5}.yun-sheet #toolbar .ribtab:has(>#formula){order:-4}.yun-sheet #toolbar .ribtab:has(>#review){order:-3}.yun-sheet #toolbar .ribtab:has(>#view){order:-2}
+.yun-sheet #toolbar .box-controls{height:70px!important;min-height:70px;padding:4px 7px!important;margin:3px 0 0;background:white!important;border:1px solid #dfe1e5!important;border-radius:7px;box-shadow:0 1px 4px #1824310b}
+.yun-sheet #toolbar .box-panels{padding:0!important;min-width:0;flex:1}
+.yun-sheet #toolbar .box-controls::before{content:none!important;pointer-events:none}
+.yun-sheet #toolbar .panel[data-tab=home]>:not(.yun-groups){display:none!important}
+.yun-sheet #toolbar>.toolbar{height:101px!important;border:0!important;box-shadow:none!important;background:transparent!important}
+.yun-sheet #toolbar .tabs .ribtab.active::after,.yun-sheet #toolbar .tabs .ribtab.active>a::after{background:#2869ff!important}
+.yun-sheet #toolbar .panel[data-tab=home].active{display:block!important;width:100%}
+.yun-groups{display:flex;align-items:center;gap:0;height:60px;white-space:nowrap}
+.yun-group{padding:0 clamp(4px,.55vw,12px);border-right:1px solid #e9ecf0;flex:none}
+.yun-group:first-child{padding-left:2px}.yun-group:last-child{border:0}
+.yun-tool-row{display:flex;align-items:center;height:28px;gap:2px}
+.yun-tool-row>.btn-slot{display:inline-flex!important;align-items:center;margin:0!important;float:none!important;width:max-content!important;min-width:24px}
+.yun-tool-row>.btn-slot:has(.yun-label) .btn-toolbar:has(.yun-label){width:auto!important;padding:0 4px!important}
+.yun-tool-row .btn-toolbar,.yun-shortcut{border:0!important;border-radius:3px;color:#333b47!important;height:24px;min-height:24px;vertical-align:middle;background:transparent}
+.yun-tool-row .btn-toolbar:hover,.yun-shortcut:hover{background:#eef1f5!important}
+.yun-tool-row .btn-toolbar.active,.yun-tool-row .btn-toolbar[aria-pressed=true]{background:#e0e9fb!important;color:#2153a4!important}
+.yun-tool-row #slot-field-fontname .combobox{width:96px!important}.yun-tool-row #slot-field-fontsize .combobox{width:48px!important}.yun-tool-row #slot-btn-format .combobox{width:93px!important}
+.yun-label,.yun-shortcut{font:12px/24px "PingFang SC","Microsoft YaHei",sans-serif}
+.yun-label{margin:0 3px;vertical-align:middle}.yun-shortcut{padding:0 5px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}.yun-shortcut svg{width:16px;height:16px;fill:currentColor}
+.yun-sheet #viewport-vbox-layout>.middle{top:104px!important;bottom:32px!important;height:auto!important;padding:0!important;background:var(--yun-bg)}
+.yun-sheet #viewport-hbox-layout{top:0!important;height:100%!important}
+.yun-sheet #viewport-hbox-layout>#left-menu[style*="width: 40px"],.yun-sheet #viewport-hbox-layout>#right-menu[style*="width: 40px"]{visibility:hidden}
+.yun-sheet #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"])>.layout-item:has(#editor_sdk){left:0!important;width:100%!important}
+.yun-sheet #viewport-hbox-layout:has(>#right-menu[style*="width: 40px"])>.layout-resizer.before{display:none!important}
+.yun-sheet #cell-editing-box{background:var(--yun-bg)!important;padding:1px 8px!important;border:0!important}
+.yun-sheet #ce-cell-name,.yun-sheet #ce-cell-content{border:1px solid #dfe3e9!important;background:white!important;color:#363d47;border-radius:4px!important;padding-inline-start:8px!important}
+.yun-sheet #ce-cell-name{width:80px!important}.yun-sheet #ce-func-label,.yun-sheet .ce-group-expand{display:none!important}
+.yun-sheet #cell-editing-box .ce-group-name{position:relative;width:80px;margin-right:5px}
+.yun-sheet #ce-cell-name-menu{position:absolute;left:auto!important;right:2px!important;top:0;width:15px!important}
+.yun-sheet #cell-editing-box .ce-group-content{margin-left:85px!important}
+.yun-sheet #editor_sdk{border:0!important;bottom:0!important;height:auto!important}.yun-sheet #statusbar{background:#fafbfc}
+@media(max-width:1270px){.yun-group{padding-inline:4px}.yun-tool-row{gap:0}.yun-sheet #toolbar .panel[data-tab=home].active{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.yun-groups{width:max-content}.yun-sheet #toolbar .panel[data-tab=home]:has(.dropdown-menu.show),.yun-sheet #toolbar .panel[data-tab=home]:has(.btn-group.open){overflow:visible}}

@@ -1,0 +1,9 @@
+{
+  "name": "euro-office-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {"build": "vite build --base=/studio/"},
+  "dependencies": {"react":"^19.1.0","react-dom":"^19.1.0","lucide-react":"0.468.0","@radix-ui/react-popover":"^1.1.15"},
+  "devDependencies": {"vite":"^7.0.0"}
+}

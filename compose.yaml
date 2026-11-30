@@ -1,0 +1,24 @@
+name: eurooffice-local
+services:
+  editor:
+    image: ghcr.io/euro-office/documentserver@sha256:0f19cb676d48f85b826e199ac9e773ea12130f7d32bfc9a45e86aea320441b8a
+    ports: ["127.0.0.1:8084:80"]
+    environment:
+      EXAMPLE_ENABLED: "true"
+      JWT_ENABLED: "true"
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+    volumes:
+      - data:/var/www/euro-office/Data
+      - state:/var/lib/euro-office/documentserver
+      - examples:/var/lib/euro-office/documentserver-example/files
+      - ./studio/dist:/srv/studio:ro
+      - ./studio/nginx.conf:/etc/nginx/includes/ds-studio.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+volumes:
+  data:
+  state:
+  examples:
