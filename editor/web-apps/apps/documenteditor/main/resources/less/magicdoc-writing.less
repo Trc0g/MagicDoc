@@ -1,5 +1,6 @@
 /* MagicDoc desktop writing surface. Only the Home tab uses the flat rail;
    selecting Insert/Layout restores the native tabs and their Home button. */
+html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar) { visibility:visible; }
 .md-writing.md-workspace-frame #app-title { display:none!important; }
 .md-writing.md-workspace-frame #viewport { top:0!important; bottom:0!important; height:auto!important; border:0!important; }
 .md-writing.md-workspace-frame #toolbar { top:0!important; }

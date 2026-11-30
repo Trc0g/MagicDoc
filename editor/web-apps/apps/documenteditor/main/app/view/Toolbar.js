@@ -2105,6 +2105,9 @@ define([
                     me.$el.html(me.$layout);
                 }
 
+                // Read-only and restricted modes use their own native controls.
+                document.documentElement.toggleAttribute('data-md-native-toolbar',
+                    !me.el.querySelector('[data-magicdoc-home="word"]'));
                 this.fireEvent('render:after', [this]);
                 Common.UI.Mixtbar.prototype.afterRender.call(this);
 

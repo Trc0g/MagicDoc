@@ -103,6 +103,7 @@ define([], function () {
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',()=>close());
         window.addEventListener('pagehide',()=>{close();locks.disconnect();document.removeEventListener('pointerdown',outside,true);},{once:true});
         layout(pro,false);
+        root.classList.add('md-word-ribbon-ready');
     }
     return {mount};
 });

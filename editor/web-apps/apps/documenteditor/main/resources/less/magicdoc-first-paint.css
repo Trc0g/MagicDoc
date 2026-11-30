@@ -1,0 +1,8 @@
+/* Critical CSS: inlined in the deployed entry HTML, before the body is parsed. */
+#loading-mask .brendpanel,
+#loading-mask .sktoolbar { display: none !important; }
+/* Avoid a second flash between removal of the skeleton and toolbar mount.
+   Preserve layout metrics for the native controls; don't cover error dialogs. */
+html:not([data-md-native-toolbar]) :is(#app-title, #toolbar) {
+    visibility: hidden;
+}
