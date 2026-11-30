@@ -12,7 +12,7 @@ define([],function(){
         for(const side of ['Top','Bottom'])style.TablePr.TableCellMar[side].W=2;
         for(const section of [style.TableFirstRow,style.TableFirstCol]){
             const shade=new AscCommonWord.CDocumentShd();
-            shade.Set_FromObject({Value:Asc.c_oAscShd.Clear,Color:{r:245,g:246,b:247}});
+            shade.Set_FromObject({Value:Asc.c_oAscShd.Clear,Fill:{r:245,g:246,b:247}});
             section.TableCellPr.Shd=shade;
         }
         return styles.Add(style);
