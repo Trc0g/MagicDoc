@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+define([],function(){
+    'use strict';
+    const profiles={
+        presentationeditor:['幻灯片','PPTX'],pdfeditor:['PDF','PDF'],visioeditor:['图页','VSDX'],
+        documenteditor:['文档','DOCX'],spreadsheeteditor:['工作表','XLSX']
+    };
+    function mount(view,mode){
+        const host=view.el,root=document.documentElement;
+        view.releaseReaderRail?.();
+        const app=Object.keys(profiles).find(k=>location.pathname.includes('/'+k+'/'));
+        if(!app)return;
+        const [label,format]=profiles[app],rail=document.createElement('nav');
+        rail.className='md-reader-rail';rail.setAttribute('aria-label',label+'工具栏');
+        root.classList.add('md-reader');root.classList.toggle('md-reader-hosted',parent!==top);
+        const button=(text,fn,parent=rail)=>{
+            const b=document.createElement('button');b.type='button';b.textContent=text;b.onmousedown=e=>e.preventDefault();
+            b.onclick=e=>{e.stopPropagation();fn(b);};parent.append(b);return b;
+        };
+        const badge=document.createElement('span');badge.className='md-reader-kind';badge.textContent=label;rail.append(badge);
+        let panel,heading,menu,anchor;
+        function close(focus=false){
+            panel?.removeAttribute('data-md-command-surface');heading?.remove();menu?.remove();anchor?.setAttribute('aria-expanded','false');
+            if(focus)anchor?.focus();panel=heading=menu=anchor=null;
+        }
+        function position(el,b,w){const r=b.getBoundingClientRect();el.style.setProperty('--md-left',Math.max(5,Math.min(innerWidth-w-5,r.left))+'px');el.style.setProperty('--md-top',Math.max(4,r.bottom+4)+'px');}
+        const file=button('菜单',b=>open('file',b));file.setAttribute('aria-haspopup','menu');
+        const categories=document.createElement('div');categories.className='md-reader-groups';rail.append(categories);
+        const zoom=document.createElement('div');zoom.className='md-reader-zoom';rail.append(zoom);
+        function scale(dir){
+            const api=view.api;if(!api)return;
+            if(dir==='fit')api.zoomFitToWidth?.();else if(api.zoomIn&&api.zoomOut)api[dir==='in'?'zoomIn':'zoomOut']();
+            else if(api.asc_setZoom&&api.asc_getZoom)api.asc_setZoom(Math.min(5,Math.max(.1,api.asc_getZoom()+(dir==='in'?.1:-.1))));
+        }
+        button('−',()=>scale('out'),zoom).setAttribute('aria-label','缩小');
+        if(format!=='XLSX')button('适合宽度',()=>scale('fit'),zoom);
+        button('＋',()=>scale('in'),zoom).setAttribute('aria-label','放大');
+        const access=document.createElement('span');access.className='md-reader-access';
+        access.textContent=mode.isRestrictedEdit?'受限编辑':mode.isEdit?'编辑':'只读';rail.append(access);
+        host.prepend(rail);
+        function buttons(){
+            const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
+            const key=live.map(a=>a.dataset.tab+':'+a.dataset.title).join('|');if(categories.dataset.key===key)return;
+            categories.dataset.key=key;categories.replaceChildren();
+            for(const a of live){const b=button(a.dataset.title||a.textContent,el=>open(a.dataset.tab,el),categories);
+                b.dataset.commandGroup=a.dataset.tab;b.setAttribute('aria-haspopup','dialog');}
+        }
+        function open(key,b){
+            if(!key){close();return;}
+            b=b||categories.querySelector('[data-command-group="'+CSS.escape(key)+'"]')||file;
+            if(anchor===b&&(menu||panel?.dataset.tab===key)){close(true);return;}
+            close();
+            if(key==='file'){
+                anchor=file;menu=document.createElement('div');menu.className='md-reader-menu';menu.setAttribute('role','menu');
+                const add=(text,fn)=>button(text,()=>{close();fn();},menu).setAttribute('role','menuitem');
+                if(mode.canDownloadOrigin&&view.api?.asc_DownloadOrigin)add('下载原文件',()=>view.api.asc_DownloadOrigin());
+                if(mode.canDownload&&view.api?.asc_DownloadAs&&Asc.c_oAscFileType[format]!=null)add('下载 '+format,()=>view.api.asc_DownloadAs(new Asc.asc_CDownloadOptions(Asc.c_oAscFileType[format])));
+                if(mode.canPrint&&view.api?.asc_Print)add('打印',()=>view.api.asc_Print(new Asc.asc_CDownloadOptions(null,Common.Utils.isChrome||Common.Utils.isOpera)));
+                add('返回工作台',()=>window.top.location.assign('/studio/'));
+                document.body.append(menu);position(menu,file,178);menu.firstChild.focus();
+            }else{
+                const target=view.getTab(key)?.[0];if(!target)return;
+                // The SDK retains ownership, permissions and listeners of every control.
+                // Only its presentation changes: commands live in an anchored drawer.
+                anchor=b;panel=target;panel.dataset.mdCommandSurface='';panel.setAttribute('aria-label',b.textContent);
+                heading=document.createElement('header');heading.className='md-reader-heading';heading.textContent=b.textContent;
+                button('×',()=>close(true),heading).setAttribute('aria-label','关闭工具面板');panel.prepend(heading);
+                position(panel,b,360);heading.lastChild.focus();
+                view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
+            }
+            anchor?.setAttribute('aria-expanded','true');
+        }
+        view.readerNavigation=open;
+        const outside=e=>{if(anchor&&!rail.contains(e.target)&&!panel?.contains(e.target)&&!menu?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
+        const keys=e=>{if(anchor&&e.key==='Escape'&&!panel?.querySelector('.open')&&!Common.Utils.ModalWindow.isVisible()){e.preventDefault();close(true);}};
+        const resize=()=>close(),observer=new MutationObserver(buttons);
+        if(view.$boxpanels[0])observer.observe(view.$boxpanels[0],{childList:true});
+        const tabs=host.querySelector('.box-tabs .tabs');if(tabs)observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+        buttons();document.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',keys);window.addEventListener('resize',resize);
+        view.releaseReaderRail=()=>{close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
+            window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted');};
+    }
+    return {mount};
+});

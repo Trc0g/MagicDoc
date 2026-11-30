@@ -11,7 +11,7 @@ export const extOf=f=>f.split('.').pop().toLowerCase();
 export const fileURL=name=>'/studio/?file='+encodeURIComponent(name);
 export const nativeURL=name=>'/example/editor?'+new URLSearchParams({fileName:name,lang:'zh'});
 export async function listFiles(){
- const r=await fetch('/example/',{cache:'no-store'});if(!r.ok)throw Error('文件列表暂时不可用');
+ const r=await fetch('/example/',{cache:'no-store',headers:{Accept:'application/vnd.magicdoc.file-list+html'}});if(!r.ok)throw Error('文件列表暂时不可用');
  const html=new DOMParser().parseFromString(await r.text(),'text/html');
  return [...html.querySelectorAll('a.stored-edit')].map(a=>({name:new URL(a.getAttribute('href'),location.origin+'/example/').searchParams.get('fileName')})).filter(x=>x.name);
 }

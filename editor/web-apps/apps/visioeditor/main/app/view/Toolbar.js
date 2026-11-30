@@ -135,7 +135,7 @@ define([
                 }
 
                 this.fireEvent('render:after', [this]);
-                Common.UI.Mixtbar.prototype.afterRender.call(this);
+                Common.UI.Mixtbar.prototype.afterRender.call(this,mode);
 
                 Common.NotificationCenter.on({
                     'window:resize': function() {

@@ -13,7 +13,7 @@ for path in apps.rglob("*"):
     if path.suffix not in extensions or not path.is_file():
         continue
     text = path.read_text(encoding="utf-8")
-    for rule in ([legacy] if path == router else [legacy, native]):
+    for rule in [legacy, native]:
         for match in rule.finditer(text):
             violations.append(f"{path.relative_to(apps)}:{text.count(chr(10), 0, match.start()) + 1}: {match[0]}")
 if violations:

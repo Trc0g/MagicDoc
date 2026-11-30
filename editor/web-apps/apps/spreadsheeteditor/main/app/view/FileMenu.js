@@ -354,6 +354,7 @@ define([
         show: function(panel, opts) {
             if (this.isVisible() && panel===undefined || !this.mode || !Common.Controllers.LaunchController.isScriptLoaded()) return;
             const toolbar=SSE.getController('Toolbar').toolbar;
+            if(toolbar?.readerNavigation&&(!panel||panel==='saveas')){toolbar.readerNavigation('file');return;}
             if(toolbar?.openCommandPanel&&!this.isVisible()&&(!panel||panel==='saveas')){
                 toolbar.requestToolbarTab('file');return;
             }

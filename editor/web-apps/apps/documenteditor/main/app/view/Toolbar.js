@@ -2109,7 +2109,7 @@ define([
                 document.documentElement.toggleAttribute('data-md-native-toolbar',
                     !me.el.querySelector('[data-magicdoc-home="word"]'));
                 this.fireEvent('render:after', [this]);
-                Common.UI.Mixtbar.prototype.afterRender.call(this);
+                Common.UI.Mixtbar.prototype.afterRender.call(this,mode);
 
                 Common.NotificationCenter.on({
                     'window:resize': function() {

@@ -1,0 +1,36 @@
+/* Shared desktop command rail for presentations, PDF, diagrams and permission-limited modes. */
+.md-reader {
+    #toolbar{visibility:visible!important;height:45px!important;min-height:0!important;padding:0!important;background:white!important;border-bottom:1px solid #dfe3eb}
+    #toolbar .box-tabs,#toolbar .more-box{display:none!important}
+    #toolbar>.toolbar,#toolbar .box-controls,#toolbar .box-panels{display:contents!important}
+    #toolbar .box-controls:before{display:none!important}
+    #toolbar .panel:not([data-md-command-surface]){display:none!important}
+    #viewport-vbox-layout>.middle{top:73px!important;bottom:var(--statusbar-height,28px)!important;height:auto!important}
+    &.md-reader-hosted #app-title{display:none!important}
+    &.md-reader-hosted #toolbar{top:0!important}
+    &.md-reader-hosted #viewport{top:0!important;height:100%!important}
+    &.md-reader-hosted #viewport-vbox-layout>.middle{top:45px!important}
+    #toolbar .panel[data-md-command-surface]{
+        display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:5px;position:fixed!important;z-index:1200;
+        top:var(--md-top)!important;left:var(--md-left)!important;right:auto!important;bottom:auto!important;
+        width:min(360px,calc(100vw - 10px))!important;height:auto!important;max-height:calc(100vh - var(--md-top) - 5px);overflow:auto;
+        background:white!important;border:1px solid #dee3eb;border-radius:10px;box-shadow:0 6px 22px #23344a22;padding:8px!important;
+        >.group:not([style*='display: none']),.elset:not([style*='display: none']){display:contents!important}
+        >.separator{display:none}
+        .btn-toolbar.x-huge{display:inline-flex!important;align-items:center;height:32px!important;gap:4px;min-width:0;padding:0 6px}
+        .inner-box-icon,.inner-box-caption{height:auto!important}
+        .inner-box-icon svg{width:16px!important;height:16px!important}
+        .caption{font-size:12px;line-height:16px}.caption br{display:none}
+    }
+}
+.md-reader-rail,.md-reader-menu,.md-reader-heading{font:13px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;color:#344054}
+.md-reader-rail{display:flex;align-items:center;gap:5px;padding:6px 12px;box-sizing:border-box;height:44px}
+.md-reader-kind{font-weight:600;color:#33476a;padding:0 10px 0 2px;border-inline-end:1px solid #dce1eb;flex:none}
+.md-reader-rail button,.md-reader-menu button,.md-reader-heading button{border:0;border-radius:5px;background:transparent;color:inherit;padding:5px 8px;font:inherit;white-space:nowrap}
+.md-reader-rail button:hover,.md-reader-rail button[aria-expanded=true],.md-reader-menu button:is(:hover,:focus-visible){background:#edf2fa;color:#245694}
+.md-reader-groups{display:flex;align-items:center;overflow:auto;scrollbar-width:none}
+.md-reader-zoom{display:flex;flex:none;margin-inline-start:auto;align-items:center;background:#f3f5f8;border-radius:6px}
+.md-reader-access{font-size:11px;color:#67748a;white-space:nowrap;margin-inline-start:5px}
+.md-reader-heading{width:100%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e1e6ec;margin-bottom:3px;padding-inline:4px}
+.md-reader-menu{position:fixed;z-index:9900;top:var(--md-top);left:var(--md-left);width:178px;padding:5px;border-radius:9px;background:white;border:1px solid #dfe4ec;box-shadow:0 6px 22px #24344a22}
+.md-reader-menu button{width:100%;text-align:start;padding:8px}

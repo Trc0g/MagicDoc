@@ -9,12 +9,13 @@ import sys
 directory, assets = map(Path, sys.argv[1:])
 shared = (assets / "magicdoc-opening.css").read_bytes()
 template = (assets / "magicdoc-loading.html").read_bytes()
+labels = {"documenteditor":"文档","spreadsheeteditor":"表格","presentationeditor":"演示","pdfeditor":"PDF","visioeditor":"图页"}
 for entry in (directory / app / "main" / filename
-              for app in ("documenteditor", "spreadsheeteditor")
+              for app in labels
               for filename in ("index.html", "index_loader.html")):
     word = entry.parent.parent.name == "documenteditor"
     style = shared + ((assets / "magicdoc-first-paint.css").read_bytes() if word else b"")
-    scene = template.replace(b"{{label}}", ("正在打开文档" if word else "正在打开表格").encode())
+    scene = template.replace(b"{{label}}", ("正在打开"+labels[entry.parent.parent.name]).encode())
     html = entry.read_bytes()
     if html.count(b"</head>") != 1 or b'magicdoc-first-paint' in html:
         raise ValueError(f"Unexpected desktop editor bootstrap: {entry}")

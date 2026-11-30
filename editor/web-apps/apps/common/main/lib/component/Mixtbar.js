@@ -34,9 +34,10 @@
 
 define([
     'backbone',
+    'common/main/lib/component/MagicDocReaderRail',
     'common/main/lib/component/BaseView',
     'common/main/lib/mods/transition'
-], function (Backbone) {
+], function (Backbone,ReaderRail) {
     'use strict';
 
     Common.UI.Mixtbar = Common.UI.BaseView.extend((function () {
@@ -157,7 +158,7 @@ define([
                 }, this));
             },
 
-            afterRender: function() {
+            afterRender: function(mode) {
                 var me = this;
 
                 $boxTabs = me.$('.tabs > ul');
@@ -175,6 +176,8 @@ define([
                 $boxTabs.on('dblclick', '> .ribtab', onTabDblclick.bind(this));
                 $boxTabs.on('click', '> .ribtab', me.onTabClick.bind(this));
                 $boxTabs.on('mousewheel', onWheelTabs);
+                if (mode && !me.$el.find('[data-magicdoc-home]').length) ReaderRail.mount(me,mode);
+                else me.releaseReaderRail?.();
             },
 
             isTabActive: function(tag) {
@@ -183,6 +186,7 @@ define([
             },
 
             setFolded: function(value) {
+                if(this.readerNavigation)return;
                 this.isFolded = value;
                 var me = this;
                 if (!optsFold.$box) optsFold.$box = me.$el.find('.box-controls');
@@ -322,7 +326,7 @@ define([
 
             requestToolbarTab: function(tab) {
                 const home = this.$panels && this.$panels.filter('[data-tab="home"]:has([data-magicdoc-home])');
-                if (!home || !home.length) return this.activateNativeRibbonTab(tab);
+                if (!home || !home.length) {this.readerNavigation?.(tab);return;}
                 // Home exists before some controllers receive the SDK. Pin it from
                 // first render; never use a native panel as a startup fallback.
                 if (!home.hasClass('active')) {
@@ -334,47 +338,6 @@ define([
                     Common.NotificationCenter.trigger('tab:active', ['home']);
                 }
                 if (tab && tab !== 'home' && this.openCommandPanel) this.openCommandPanel(tab);
-            },
-
-            activateNativeRibbonTab: function (tab) {
-                var me = this;
-                if ( !tab ) {
-                    // onShowFullviewPanel.call(this, false);
-
-                    if ( this.isFolded ) { this.collapse(); }
-                    else tab = this.lastPanel;
-                }
-
-                if ( tab ) {
-                    this.fireEvent('tab:active:before', [tab]);
-
-                    me.$tabs.removeClass('active');
-                    me.$panels.removeClass('active');
-                    me.hideMoreBtns();
-
-                    var panel = this.$panels.filter('[data-tab=' + tab + ']');
-                    if ( panel.length ) {
-                        this.lastPanel = tab;
-                        panel.addClass('active');
-                        me.setMoreButton(tab, panel);
-                        me.processPanelVisible(null, true);
-                    }
-
-                    if ( panel.length ) {
-                        if ( me.isFolded ) me.expand();
-                    } else {
-                        // onShowFullviewPanel.call(this, true);
-                        if ( me.isFolded ) me.collapse();
-                    }
-
-                    var $tp = this.$tabs.find('> a[data-tab=' + tab + ']').parent();
-                    if ( $tp.length ) {
-                        $tp.addClass('active');
-                    }
-
-                    this.fireEvent('tab:active', [tab]);
-                    Common.NotificationCenter.trigger('tab:active',[tab]);
-                }
             },
 
             addTab: function (tab, panel, after) {
@@ -494,6 +457,7 @@ define([
              * ##adopt-panel-width
             **/
             processPanelVisible: function(panel, reset, force) {
+                if(this.readerNavigation)return;
                 var me = this;
                 function _fc(reset) {
                     var $active = panel || me.$panels.filter('.active');

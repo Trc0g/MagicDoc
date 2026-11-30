@@ -74,6 +74,7 @@ export function editorConfig(editorName, opts = {}) {
             app: {
                 import: [
                     lessEntry,
+                    path.join(APPS_ROOT,'common/main/resources/less/magicdoc-reader.less'),
                     path.join(APPS_ROOT, `${editorName}/${subpath}/app.js`),
                 ],
                 library: { type: 'amd', name: 'app' },

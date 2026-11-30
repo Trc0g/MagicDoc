@@ -17,7 +17,7 @@ python3 "$out/scripts/check-toolbar-dependencies.py"
 (
  cd "$out/editor/web-apps/build"
  npm ci --include=dev --no-audit --no-fund
- for editor in spreadsheeteditor documenteditor; do
+ for editor in spreadsheeteditor documenteditor pdfeditor presentationeditor visioeditor; do
    node node_modules/webpack-cli/bin/cli.js --config "webpack.$editor.mjs"
  done
 )

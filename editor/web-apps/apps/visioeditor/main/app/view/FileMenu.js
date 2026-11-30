@@ -305,6 +305,8 @@ define([
         },
 
         show: function(panel, opts) {
+            const rail=VE.getController('Toolbar').toolbar?.readerNavigation;
+            if(rail&&(!panel||panel==='saveas')){rail('file');return;}
             if (this.isVisible() && panel===undefined || !this.mode || !Common.Controllers.LaunchController.isScriptLoaded()) return;
 
             if ( !this.rendered )
