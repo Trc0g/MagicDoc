@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([], function () {
+define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers) {
     'use strict';
     const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['review','审阅'],['view','视图']];
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
@@ -22,9 +22,15 @@ define([], function () {
         const links=()=>DE.getController('Links'), text=()=>view.btnInsertText;
         const items=[
           cmd('图片','btn-insertimage','.slot-insertimage button',null,[cmd('本地图片',null,null,()=>image('file')),cmd('网络图片',null,null,()=>image('url'))]),
-          cmd('形状','btn-insertshape','#slot-btn-insshape button',null,[['矩形','rect'],['椭圆','ellipse'],['直线','line']].map(([l,t])=>cmd(l,null,null,()=>{view.btnInsertShape.toggle(true,true);ctl._addAutoshape(true,t);complete();}))),
+          cmd('形状','btn-insertshape','#slot-btn-insshape button',null,p=>pickers.shapes(p,ctl.getApplication().getCollection('ShapeGroups'),type=>{
+              close();if(!enabled('#slot-btn-insshape button'))return;
+              view.btnInsertShape.toggle(true,true);ctl._addAutoshape(true,type);ctl._isAddingShape=true;
+              if(view.btnInsertText.pressed)view.btnInsertText.toggle(false,true);
+              Common.NotificationCenter.trigger('edit:complete',view,view.btnInsertShape);
+          })),
           cmd('链接','btn-hyperlink','.slot-inshyperlink button',()=>links().onHyperlinkClick()),
-          cmd('表格','btn-inserttable','#slot-btn-instable button',null,[...[[2,2],[3,3],[4,4]].map(([c,r])=>cmd(c+' × '+r,null,null,()=>ctl.onTablePickerSelect(null,c,r))),cmd('自定义行列…',null,null,()=>ctl.onInsertTableClick(null,{value:'custom'}))]),
+          cmd('表格','btn-inserttable','#slot-btn-instable button',null,p=>pickers.table(p,(c,r)=>{close();if(enabled('#slot-btn-instable button'))ctl.onTablePickerSelect(null,c,r);},
+              ()=>{close();if(enabled('#slot-btn-instable button'))ctl.onInsertTableClick(null,{value:'custom'});})),
           cmd('文本框','btn-textbox','#slot-btn-instext button',()=>{text().toggle(true,true);ctl.onBtnInsertTextClick(text());}),
           cmd('书签','btn-bookmark','#slot-btn-bookmarks button',()=>links().onBookmarksClick()),
           cmd('公式','btn-equation','#slot-btn-insequation button',()=>ctl.onInsertEquationClick()),
@@ -68,7 +74,7 @@ define([], function () {
                 const all=[...p.querySelectorAll('button:not(:disabled)')],i=all.indexOf(document.activeElement);
                 if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();all[e.key==='Home'?0:e.key==='End'?all.length-1:(i+(e.key==='ArrowUp'?-1:1)+all.length)%all.length]?.focus();}
                 if(e.key==='Tab')close();};
-            document.body.append(p);for(const item of entries)entry(p,item,trigger);return p;
+            document.body.append(p);if(typeof entries==='function')entries(p);else for(const item of entries)entry(p,item,trigger);return p;
         }
         function show(anchor,entries,focus=false){if(trigger===anchor){close();return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
             popup=makePanel(entries);position(popup,anchor);if(focus)focusFirst(popup);}
