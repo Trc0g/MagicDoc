@@ -2,6 +2,10 @@
 .doc-name,.doc-actions,.doc-share {display:flex;align-items:center}
 .doc-name {gap:3px}
 .doc-mast>h1 {max-width:min(58vw,calc(100vw - 340px));font-size:16px;font-weight:550;line-height:24px}
+.doc-mast.sheet-title-row {display:flex;align-items:center;justify-content:space-between}
+.sheet-title-row .doc-name {min-width:0;gap:5px}
+.sheet-title-row .doc-name h1 {margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start;font-size:16px;font-weight:550;line-height:24px}
+.sheet-title-row .doc-name .tool {flex:none}
 .doc-name .tool {min-width:23px;color:#9299aa}
 .doc-name .tool.active {background:none;color:#976d05}
 .doc-name .tool.active svg {fill:#ffdf83}

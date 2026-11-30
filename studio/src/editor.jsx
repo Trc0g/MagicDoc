@@ -1,13 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Plus,Star,Share,MoreVertical,Link as LinkIcon,Info,ExternalLink,Home,Folder,Search,Save,Printer,Settings2} from 'lucide-react';
 import {Action,Popup,Tool,PRODUCT_NAME} from './ui';
-import {nativeURL,meta,update} from './files';
+import {extOf,nativeURL,meta,update} from './files';
 import './editor-header.css';
 import './title-layout.css';
 
 // The workspace owns navigation and file identity. All editor commands,
 // selections and layout live inside the compiled web-apps frontend.
 export function Editor({name,notify}){
+ const sheet=['xlsx','xls','xlsm','xlsb','xltx','xltm','ods','ots','csv'].includes(extOf(name));
  const [star,setStar]=useState(!!meta()[name]?.star);
  const host=useRef(null),editor=useRef(null),[sync,setSync]=useState(''),[entries,setEntries]=useState([]),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const read=e=>{
@@ -24,13 +25,14 @@ export function Editor({name,notify}){
  const icons={'查找':Search,'保存':Save,'打印':Printer,'页面设置':Settings2},downloads=entries.filter(e=>e.ext),primary=['DOCX','PDF','ODT'];
  const renderAction=e=>{const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>request('run',e.id)}>{Icon&&<Icon/>}{e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  return <main className="edit-page">
-  <header className="doc-mast center-title-row">
+  <header className={'doc-mast '+(sheet?'sheet-title-row':'center-title-row')}>
     <div className="doc-name title-start">
     <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
+    {sheet&&<h1 title={name}>{name.replace(/\.[^.]+$/,'')}</h1>}
     <Tool label="星标" icon={Star} active={star} aria-pressed={star} onClick={()=>{update(name,{star:!star});setStar(!star)}}/>
     {sync&&<span className="doc-sync" data-state={sync} role="status">{sync==='ready'?'已启用自动保存':sync==='editing'?'正在同步更改':'连接已断开'}</span>}
     </div>
-    <h1 title={name}>{name.replace(/\.[^.]+$/,'')}</h1>
+    {!sheet&&<h1 title={name}>{name.replace(/\.[^.]+$/,'')}</h1>}
     <div className="doc-actions title-end">
     <Popup align="end" trigger={<button className="doc-share"><Share size={14}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup>
     <Popup align="end" open={menuOpen} onOpenChange={setMenuOpen} className="doc-title-menu" trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
