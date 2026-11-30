@@ -162,6 +162,58 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 .md-diagram.two:after{box-shadow:0 3px currentColor}
 .md-writing #toolbar:has(.panel.active .md-word) .more-box{display:none!important}
 
+/* The layout switch stays reachable independently of the scrollable commands. */
+.md-layout-picker {position:absolute;inset-inline-end:5px;top:50%;transform:translateY(-50%);z-index:2;
+    display:grid;place-items:center;width:27px;height:27px;border:0;border-radius:5px;background:white;color:#343740;}
+.md-layout-picker:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.md-professional .md-layout-picker:after{transform:rotate(225deg) translate(-1px,-1px)}
+.md-layout-picker:is(:hover,[aria-expanded=true]){background:#f0f1f5}
+.md-layout-options.md-fly{min-width:182px;padding:4px;border-radius:8px}
+.md-layout-options .md-fly-row{height:32px;padding:0 10px;border-radius:5px}
+.md-layout-options [aria-checked=true]:after{content:"✓";color:#286cff;font-size:16px}
+.md-layout-options [data-layout=hidden] i{height:3px;border:0;border-top:1px dashed currentColor}
+.md-layout-options [data-layout=hidden] i:after{display:none}
+.md-tools-tabs{display:flex;justify-content:space-between;padding:8px 2px 2px;margin-top:6px;border-top:1px solid #e5e6ec}
+.md-tools-tabs button{background:none;border:0;border-radius:4px;font:inherit;padding:4px;color:#464b59}
+.md-tools-tabs button:hover{background:#f0f1f5}
+.md-quick-insert{display:none}
+.md-writing:has(.panel.active .md-word){
+    #toolbar .box-controls{padding-inline:14px 38px!important}
+    #toolbar .md-word {justify-content:safe center;color:#272932}
+    #toolbar .md-word .md-menu{background:transparent;color:inherit;font-weight:500}
+    #toolbar .md-word button[data-md-menu="插入"]:after{display:none}
+    #toolbar .md-word .md-group:nth-child(1){order:-3}
+    #toolbar .md-word .md-group:nth-child(3){order:-2}
+    #toolbar .md-word .md-group:nth-child(2){order:-1}
+}
+.md-professional:has(.panel.active .md-word){
+    #toolbar,#toolbar>.toolbar,#toolbar .box-controls{height:70px!important}
+    #toolbar .box-controls{border-top:0;padding-block:5px!important}
+    .md-pro-tabs{display:none}
+    #viewport-vbox-layout>.middle{top:98px!important}
+    &.md-workspace-frame #viewport-vbox-layout>.middle{top:70px!important}
+    #toolbar .md-word .md-group:first-child{display:flex}
+    #toolbar .md-word .md-menu,#toolbar .md-word [data-md-menu="插入"],#toolbar .md-output button[data-md-menu],.md-quick-insert .md-command{
+        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+        height:51px;min-width:36px;padding:0 5px;color:inherit;background:none;border:0;font:12px/16px "PingFang SC","Microsoft YaHei",sans-serif}
+    #toolbar .md-word .md-group:first-child,#toolbar .md-word .md-group:nth-child(3){border:0;padding:0}
+    #toolbar .md-word .md-group:nth-child(2){border-inline-start:1px solid #dce0e9;margin-inline-start:7px}
+    .md-stylestrip{order:1;padding:3px;gap:1px;background:#f4f4f7;margin-inline:6px}
+    .md-style-chip{display:grid;align-content:center;gap:3px;height:44px;min-width:45px;padding:0 7px;border:0;background:transparent;font-size:13px}
+    .md-style-chip small{font:10px/11px system-ui;color:#858998}
+    .md-style-chip:is(:hover,[aria-pressed=true]){background:white;color:#20222a}
+    .md-quick-insert{order:2;display:flex;border-inline-start:1px solid #dce0e9;padding-inline:4px}
+    .md-quick-insert .md-command:nth-child(n){border:0}
+    #toolbar .md-output{order:3;border-inline-start:1px solid #dce0e9;border-inline-end:0}
+}
+.md-writing.md-rail-hidden:has(.panel.active .md-word){
+    #toolbar,#toolbar>.toolbar{height:25px!important;background:white;border-bottom:1px solid #e0e2e9}
+    #toolbar .box-controls{display:none!important}
+    .md-layout-picker{height:22px;}
+    #viewport-vbox-layout>.middle{top:53px!important}
+    &.md-workspace-frame #viewport-vbox-layout>.middle{top:25px!important}
+}
+
 /* The File view is shared by shortcuts, print preview, info, settings and
    both save pickers. Style that view itself, not just its toolbar trigger. */
 .md-file-open {
