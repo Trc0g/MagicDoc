@@ -50,9 +50,9 @@
     .elset:has(input:not([type=checkbox])),.elset:has(.combobox){grid-column:1/-1;justify-content:space-between;border-top:1px solid #eef0f4}
     .elset .spinner,.elset .combobox{flex:none}
     .group>.btn-slot:not([style*="display: none"]):not(:empty){display:flex!important;align-items:center;min-height:34px;padding:0;box-sizing:border-box}
-    .btn-slot>.btn-group{display:flex!important;align-items:center;max-width:100%;min-width:0;position:relative!important;inset:auto!important;margin:0!important;height:auto!important}
+    .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center;max-width:100%;min-width:0;position:relative!important;inset:auto!important;margin:0!important;height:auto!important}
     .group>.btn-slot>.btn-group,.group>.btn-slot>button{width:100%!important}
-    .btn-slot .btn-toolbar,.btn-slot .btn-toolbar.x-huge{display:inline-flex!important;align-items:center;justify-content:flex-start;position:relative!important;inset:auto!important;margin:0!important;
+    .btn-slot .btn-toolbar,.btn-slot .btn-toolbar.x-huge{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;position:relative!important;inset:auto!important;margin:0!important;
         gap:8px;min-width:0;height:32px!important;padding:0 7px;border-radius:5px;line-height:18px;white-space:nowrap}
     .btn-group:not(.split)>.btn-toolbar{width:100%}
     .btn-toolbar .inner-box-icon,.btn-toolbar .inner-box-caption,.btn-toolbar .btn-fixflex-hcenter,.btn-toolbar .btn-fixflex-vcenter{
@@ -62,7 +62,7 @@
     .btn-toolbar .compact-caret{display:none!important}
     .btn-group.split>.inner-box-icon{flex:1}
     .btn-group.split>.inner-box-caption{flex:0 1 auto;padding-inline:5px}
-    .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);font:13px/18px "PingFang SC",sans-serif}
+    .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:13px/18px "PingFang SC",sans-serif}
     .btn-slot .btn-color-value-line{bottom:1px!important;max-width:20px}
     .group>.combo-dataview{grid-column:1/-1;display:block!important;inset:auto!important;transform:none!important;width:100%!important;height:36px!important;border:0;background:transparent}
     .group>.combo-dataview>.view{display:none!important}

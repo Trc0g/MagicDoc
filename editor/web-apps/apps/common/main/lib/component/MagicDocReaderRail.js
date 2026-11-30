@@ -10,6 +10,8 @@ define([],function(){
         view.releaseReaderRail?.();
         const app=Object.keys(profiles).find(k=>location.pathname.includes('/'+k+'/'));
         if(!app)return;
+        const application={presentationeditor:window.PE,pdfeditor:window.PDFE,visioeditor:window.VE,documenteditor:window.DE,spreadsheeteditor:window.SSE}[app];
+        const main=()=>application.getController('Main'),apiFor=()=>view.api||main().api;
         const [label,format]=profiles[app],rail=document.createElement('nav');
         rail.className='md-reader-rail';rail.setAttribute('aria-label',label+'工具栏');
         root.classList.add('md-reader');root.classList.toggle('md-reader-hosted',parent!==top);
@@ -28,7 +30,7 @@ define([],function(){
         const categories=document.createElement('div');categories.className='md-reader-groups';rail.append(categories);
         const zoom=document.createElement('div');zoom.className='md-reader-zoom';rail.append(zoom);
         function scale(dir){
-            const api=view.api;if(!api)return;
+            const api=apiFor();if(!api)return;
             if(dir==='fit')api.zoomFitToWidth?.();else if(api.zoomIn&&api.zoomOut)api[dir==='in'?'zoomIn':'zoomOut']();
             else if(api.asc_setZoom&&api.asc_getZoom)api.asc_setZoom(Math.min(5,Math.max(.1,api.asc_getZoom()+(dir==='in'?.1:-.1))));
         }
@@ -36,7 +38,7 @@ define([],function(){
         if(format!=='XLSX')button('适合宽度',()=>scale('fit'),zoom);
         button('＋',()=>scale('in'),zoom).setAttribute('aria-label','放大');
         const access=document.createElement('span');access.className='md-reader-access';
-        access.textContent=mode.isRestrictedEdit?'受限编辑':mode.isEdit?'编辑':'只读';rail.append(access);
+        access.textContent=mode.isRestrictedEdit?'受限编辑':main().editorConfig?.mode==='view'||!mode.isEdit?'只读':'编辑';rail.append(access);
         host.prepend(rail);
         function buttons(){
             const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
@@ -54,9 +56,10 @@ define([],function(){
             if(key==='file'){
                 anchor=file;menu=document.createElement('div');menu.className='md-reader-menu';menu.setAttribute('role','menu');
                 const add=(text,fn)=>button(text,()=>{close();fn();},menu).setAttribute('role','menuitem');
-                if(mode.canDownloadOrigin&&view.api?.asc_DownloadOrigin)add('下载原文件',()=>view.api.asc_DownloadOrigin());
-                if(mode.canDownload&&view.api?.asc_DownloadAs&&Asc.c_oAscFileType[format]!=null)add('下载 '+format,()=>view.api.asc_DownloadAs(new Asc.asc_CDownloadOptions(Asc.c_oAscFileType[format])));
-                if(mode.canPrint&&view.api?.asc_Print)add('打印',()=>view.api.asc_Print(new Asc.asc_CDownloadOptions(null,Common.Utils.isChrome||Common.Utils.isOpera)));
+                const api=apiFor(),permissions=main().appOptions||mode;
+                if(permissions.canDownloadOrigin&&api?.asc_DownloadOrigin)add('下载原文件',()=>api.asc_DownloadOrigin());
+                if(permissions.canDownload&&api?.asc_DownloadAs&&Asc.c_oAscFileType[format]!=null)add('下载 '+format,()=>api.asc_DownloadAs(new Asc.asc_CDownloadOptions(Asc.c_oAscFileType[format])));
+                if(permissions.canPrint&&api?.asc_Print)add('打印',()=>api.asc_Print(new Asc.asc_CDownloadOptions(null,Common.Utils.isChrome||Common.Utils.isOpera)));
                 add('返回工作台',()=>window.top.location.assign('/studio/'));
                 document.body.append(menu);position(menu,file,178);menu.firstChild.focus();
             }else{
