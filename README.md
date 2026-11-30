@@ -1,4 +1,4 @@
-# MagicDoc · 云页文档
+# 即应文档 · MagicDoc
 
 基于独立 Euro‑Office 的中文文档工作台，提供文字编辑器的单行工具栏和电子表格的双行工具栏。编辑、公式计算和 Office 文件导出由 Euro‑Office 引擎完成。
 

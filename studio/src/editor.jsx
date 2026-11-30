@@ -1,13 +1,13 @@
 import React,{useEffect,useState} from 'react';
 import {Home,Plus,Star,Share2,Menu,PanelTop,Link as LinkIcon,Info,ExternalLink} from 'lucide-react';
-import {Action,Popup,Tool} from './ui';
+import {Action,Popup,Tool,PRODUCT_NAME} from './ui';
 import {nativeURL,meta,update} from './files';
 
 // The workspace owns navigation and file identity. All editor commands,
 // selections and layout live inside the compiled web-apps frontend.
 export function Editor({name,notify}){
  const [star,setStar]=useState(!!meta()[name]?.star);
- useEffect(()=>{document.title=name+' · 云页文档';update(name,{opened:Date.now()})},[name]);
+ useEffect(()=>{document.title=name+' · '+PRODUCT_NAME;update(name,{opened:Date.now()})},[name]);
  const share=async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制本机文档链接')}catch{notify('请复制地址栏中的文档链接')}};
  const toggle=()=>{const classic=localStorage.getItem('magicdoc.layout')==='classic';
    localStorage.setItem('magicdoc.layout',classic?'compact':'classic');
@@ -20,7 +20,7 @@ export function Editor({name,notify}){
    <Action onClick={toggle}><PanelTop/>切换默认工具栏（下次打开）</Action>
    <Action onClick={()=>window.open(nativeURL(name),'_blank','noopener')}><ExternalLink/>单独打开编辑器</Action>
    <Action onClick={()=>window.open('/studio/about.html','_blank','noopener')}><Info/>关于与源码</Action></Popup>
-   <Popup align="end" trigger={<button className="sharebtn"><Share2 size={13}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup><span className="avatar tiny">云</span>
+   <Popup align="end" trigger={<button className="sharebtn"><Share2 size={13}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup><span className="avatar tiny">即</span>
   </header>
   <div className="editor-host"><iframe title="Office 编辑器" src={nativeURL(name)}/></div>
  </main>
