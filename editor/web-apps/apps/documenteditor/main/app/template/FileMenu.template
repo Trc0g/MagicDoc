@@ -1,3 +1,4 @@
+<div class="md-file-actions" hidden><button type="button" data-md-files="all">文件操作</button><button type="button" data-md-files="close" aria-label="关闭文件面板">×</button></div>
 <div class="panel-menu" role="menubar" aria-label="<%= scope.ariaFileMenu %>">
     <li id="fm-btn-return" class="fm-btn" data-layout-name="toolbar-file-close"></li>
     <li class="devider devider-small"></li>

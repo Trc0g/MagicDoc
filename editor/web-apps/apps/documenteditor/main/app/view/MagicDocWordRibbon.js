@@ -96,7 +96,7 @@ define([], function () {
             b.onmousedown=e=>e.preventDefault();b.onclick=e=>{if(item.selector&&!enabled(item.selector))return;if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};rail.append(b);});
         const locks=new MutationObserver(refreshLocks);
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
-        const moreItems=()=>[cmd('专业工具栏',null,null,()=>layout(true)),cmd('查找',null,null,()=>DE.getController('LeftMenu').leftMenu.showMenu('advancedsearch',undefined,true)),cmd('页面设置…',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'}))];
+        const moreItems=()=>[cmd(pro?'紧凑模式':'专业工具栏',null,null,()=>layout(!pro)),cmd('文件菜单…','btn-menu-file',null,()=>DE.getController('LeftMenu').leftMenu.showMenu('file')),cmd('查找',null,null,()=>DE.getController('LeftMenu').leftMenu.showMenu('advancedsearch',undefined,true)),cmd('页面设置…',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'}))];
         home.addEventListener('mousedown',e=>{if(e.target.closest('[data-md-menu],[data-style-key]'))e.preventDefault();});
         home.addEventListener('click',e=>{const a=e.target.closest('[data-md-menu]');if(!a)return;show(a,a.dataset.mdMenu==='插入'?items:a.dataset.mdMenu==='样式'?records(false):moreItems(),e.detail===0);});
         const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};

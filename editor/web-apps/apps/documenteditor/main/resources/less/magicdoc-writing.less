@@ -114,3 +114,49 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 .md-preview-row{height:auto;min-height:32px;padding:5px 12px;gap:4px}
 .md-preview-row:nth-child(1),.md-preview-row:nth-child(3){border-bottom:1px solid #eff0f2;padding-bottom:9px;margin-bottom:3px}
 .md-preview-row:nth-child(2){padding-top:7px}
+
+/* The File view is shared by shortcuts, print preview, info, settings and
+   both save pickers. Style that view itself, not just its toolbar trigger. */
+.md-file-open {
+    #toolbar,#app-title {visibility:hidden!important;pointer-events:none!important}
+    #viewport-vbox-layout>.layout-ct:has(#file-menu-panel){z-index:500}
+    #file-menu-panel {position:fixed!important;inset:0!important;z-index:501;height:auto!important;width:auto!important;
+        padding:clamp(8px,3vh,28px) clamp(8px,5vw,88px);background:#eaf0f6d9;box-sizing:border-box;display:flex!important;
+        --md-pane:#fff;--md-ink:#283340;--md-line:#e5eaf0;color:var(--md-ink);}
+    #file-menu-panel .panel-menu,#file-menu-panel .panel-context {position:relative!important;inset:auto!important;box-sizing:border-box;height:100%!important;min-height:0;margin:0!important;}
+    #file-menu-panel .panel-menu{flex:none;width:clamp(146px,19vw,214px)!important;
+        padding:10px 8px!important;background:#f8fafc;border:1px solid var(--md-line);border-radius:12px 0 0 12px;
+        overflow-y:auto;scrollbar-width:thin;box-shadow:0 8px 28px #23384f0c;}
+    #file-menu-panel .panel-context{flex:1;min-width:0;width:auto!important;padding:0!important;background:var(--md-pane);
+        border:1px solid var(--md-line);border-inline-start:0;border-radius:0 12px 12px 0;overflow:hidden;box-shadow:0 8px 28px #23384f0c;}
+    #file-menu-panel .panel-menu .fm-btn{border:0!important;border-radius:5px;}
+    #file-menu-panel .panel-menu .fm-btn>a{border-radius:5px;min-height:32px;font:13px/32px "PingFang SC","Microsoft YaHei",sans-serif;color:var(--md-ink);}
+    #file-menu-panel .panel-menu .fm-btn.active,#file-menu-panel .panel-menu .fm-btn.active>a{color:#205cce;background:#e7efff;}
+    #file-menu-panel .panel-menu .fm-btn:not(.disabled):hover{background:#edf1f6;}
+    #file-menu-panel .panel-menu .devider{border-color:var(--md-line);margin:6px 8px}
+    #file-menu-panel :is(#panel-saveas,#panel-savecopy){padding:0!important}
+    #file-menu-panel :is(#panel-saveas,#panel-savecopy) .content-container{margin:0!important;padding:clamp(16px,3vw,40px)!important;}
+    #file-menu-panel :is(#panel-saveas,#panel-savecopy) .header{font:600 21px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;margin:0 0 20px!important;}
+    #file-menu-panel .format-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,126px),1fr));gap:8px;max-width:760px;}
+    #file-menu-panel .format-items .divider{display:none!important}
+    #file-menu-panel .format-items .format-item{float:none;width:auto;height:auto;margin:0!important;padding:0;}
+    #file-menu-panel .format-items .md-format{display:flex;align-items:center;gap:10px;width:100%!important;height:40px!important;
+        margin:0;padding:0 10px;border:1px solid var(--md-line);border-radius:6px;background:#fff;
+        color:var(--md-ink);font:500 12px/1.4 "PingFang SC","Microsoft YaHei",sans-serif;text-align:start;}
+    #file-menu-panel .md-format:hover,#file-menu-panel .md-format:focus-visible{background:#f2f6ff;border-color:#93b2f6;outline:0}
+    .md-format-icon{display:inline-block;width:12px;height:15px;border:1.5px solid #8b96a6;border-radius:2px;position:relative;flex:none;}
+    .md-format-icon:after{content:"";position:absolute;inset:5px 2px auto;border-top:1px solid currentColor;box-shadow:0 3px currentColor;}
+    [data-kind=docx] .md-format-icon{color:#2662d8;border-color:currentColor}
+    [data-kind=pdf] .md-format-icon{color:#d5565a;border-color:currentColor}
+    #file-menu-panel.md-file-formats{
+        align-items:center;justify-content:center;flex-direction:column;
+        .panel-menu{display:none!important}
+        .md-file-actions,.panel-context{width:min(100%,540px)!important;flex:none;}
+        .md-file-actions{display:flex!important;align-items:center;justify-content:space-between;height:42px;border:1px solid var(--md-line);border-bottom:0;border-radius:10px 10px 0 0;background:white;padding:8px 12px 0;}
+        .md-file-actions button{background:transparent;border:0;border-radius:4px;font:13px "PingFang SC","Microsoft YaHei",sans-serif;color:#566374;padding:4px 7px;}
+        .md-file-actions button:last-child{font-size:20px;line-height:20px;}
+        .md-file-actions button:hover{background:#f0f3f8;}
+        .panel-context{border:1px solid var(--md-line);border-top:0;border-radius:0 0 10px 10px;height:min(310px,calc(100% - 42px))!important;}
+        :is(#panel-saveas,#panel-savecopy) .content-container{padding:10px 22px 18px!important;}
+    }
+}

@@ -48,6 +48,15 @@ define([
 
         events: function() {
             return {
+                'click [data-md-files="close"]': function () { this.hide(); },
+                'click [data-md-files="all"]': function () {
+                    this.$el.removeClass('md-file-formats');
+                    this.scroller.update();
+                    this.$el.find('#fm-btn-return a').trigger('focus');
+                },
+                'keydown': function(e) {
+                    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.hide(); }
+                },
                 'click .fm-btn': _.bind(function(event){
                     var $item = $(event.currentTarget);
                     if (!$item.hasClass('active')) {
@@ -380,15 +389,21 @@ define([
             var defPanel = (this.mode.canDownload && (!this.mode.isDesktopApp || !this.mode.isOffline)) ? 'saveas' : 'info';
             if (!panel)
                 panel = this.active || defPanel;
+            document.documentElement.classList.add('md-file-open');
+            this.$el.toggleClass('md-file-formats', !!this.panels[panel] && (panel==='saveas' || panel==='save-copy'));
             this.$el.show();
             this.scroller.update();
             this.selectMenu(panel, opts, defPanel);
             this.api && this.api.asc_enableKeyEvents(false);
 
             this.fireEvent('menu:show', [this]);
+            if (this.$el.hasClass('md-file-formats'))
+                this.$el.find('.content-box:visible .md-format').first().trigger('focus');
         },
 
         hide: function() {
+            document.documentElement.classList.remove('md-file-open');
+            this.$el.removeClass('md-file-formats');
             this.$el.hide();
             // if (this.mode.isEdit) DE.getController('Toolbar').DisableToolbar(false);
             this.fireEvent('menu:hide', [this]);
