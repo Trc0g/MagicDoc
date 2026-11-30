@@ -1,0 +1,53 @@
+.idea
+Thumbs.db
+.DS_Store
+/deploy
+build/node_modules
+build/plugins/**/node_modules/
+build/sprites/node_modules/
+vendor/framework7-react/
+apps/documenteditor/embed/resources/less/node_modules
+apps/presentationeditor/embed/resources/less/node_modules
+apps/spreadsheeteditor/embed/resources/less/node_modules
+apps/documenteditor/mobile/resources/sass/.sass-cache
+apps/spreadsheeteditor/mobile/resources/sass/.sass-cache
+apps/presentationeditor/mobile/resources/sass/.sass-cache
+apps/common/main/resources/img/doc-formats/formats@2.5x.svg
+apps/**/main/resources/**/iconssmall*.png
+apps/**/main/resources/**/iconssmall*.svg
+apps/**/main/resources/**/iconssmall*.less
+apps/**/main/resources/**/iconsbig*.png
+apps/**/main/resources/**/iconsbig*.svg
+apps/**/main/resources/**/iconsbig*.less
+apps/**/main/resources/**/iconshuge*.png
+apps/**/main/resources/**/iconshuge*.less
+apps/**/main/resources/**/iconshuge*.svg
+apps/**/mobile/dist/**
+apps/**/mobile/hot/*.*
+apps/**/mobile/css/*.*
+# Emitted by the same webpack run as dist/ and css/ above, from the tracked
+# template apps/*/mobile/src/index_dev.html. Its only volatile content is the
+# contenthash-named css/ href, which is ignored on the line above.
+apps/**/mobile/index.html
+
+
+# test documents
+apps/presentationeditor/embed/document
+apps/presentationeditor/main/document
+apps/presentationeditor/mobile/document
+apps/spreadsheeteditor/embed/offlinedocs
+apps/spreadsheeteditor/main/offlinedocs
+apps/spreadsheeteditor/mobile/offlinedocs
+
+# tests
+selenium-debug.log
+**/test/bin
+**/test/reports
+
+# generated at build time by theme.config.mjs
+apps/common/mobile/resources/less/_theme-mobile-overrides.less
+apps/common/main/resources/less/_theme-main.less
+
+# Claude — local only, not for the repo
+.claude/
+CLAUDE.md

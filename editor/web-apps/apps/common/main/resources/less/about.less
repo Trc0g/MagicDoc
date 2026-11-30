@@ -1,0 +1,149 @@
+// Default about logos (overridden by theme)
+@theme-about-logo-url: '@{common-image-const-path}/about/logo_s.svg';
+@theme-about-logo-dark-url: '@{common-image-const-path}/about/logo-white_s.svg';
+
+.about-dlg {
+    .asc-about-office {
+        background-repeat: no-repeat;
+        margin-bottom: 5px;
+        width: 200px;
+
+        &:before {
+            content: ~"url('@{theme-about-logo-url}')";
+
+            .theme-type-dark & {
+                content: ~"url('@{theme-about-logo-dark-url}')";
+            }
+
+            height: 45px;
+            width: auto;
+        }
+    }
+
+    .asc-about-header {
+        margin: 0 30px;
+        font: 12px Tahoma;
+        .font-size-medium();
+        letter-spacing: 1px;
+        color: @text-normal-ie;
+        color: @text-normal;
+        .font-weight-bold();
+        white-space: nowrap;
+    }
+
+    .asc-about-version {
+        font: 15px Tahoma;
+        color: @text-tertiary-ie;
+        color: @text-tertiary;
+        user-select: text;
+    }
+
+    .asc-about-companyname {
+        font: bold 15px Tahoma;
+        letter-spacing: 0.01em;
+        color: @text-normal-ie;
+        color: @text-normal;
+        user-select: text;
+    }
+
+    label {
+        &.asc-about-desc,
+        &.asc-about-desc-name,
+        &.asc-about-lic {
+            font: 12px Tahoma;
+            .font-size-medium();
+            color: @text-normal-ie;
+            color: @text-normal;
+            user-select: text;
+        }
+
+        &.asc-about-desc-name {
+            color: @text-normal-ie;
+            color: @text-normal;
+            white-space: pre;
+        }
+
+        &.asc-about-lic {
+            .font-weight-bold();
+        }
+
+    }
+
+    .asc-about-version a {
+        text-decoration: underline;
+    }
+
+    #id-about-legal {
+        max-width: 560px;
+        margin: 20px auto;
+        padding: 0 20px;
+        text-align: left;
+        font: 12px Tahoma;
+        .font-size-medium();
+        color: @text-normal-ie;
+        color: @text-normal;
+        user-select: text;
+
+        p {
+            margin: 0 0 10px;
+        }
+
+        a {
+            text-decoration: underline;
+        }
+
+        a, span {
+            white-space: nowrap;
+        }
+
+        .about-legal-heading {
+            margin: 16px 0 6px;
+            .font-weight-bold();
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: @text-secondary-ie;
+            color: @text-secondary;
+        }
+
+        table {
+            font: inherit;
+            color: inherit;
+        }
+
+        td {
+            padding: 1px 16px 1px 0;
+        }
+    }
+
+    a {
+        font: 12px Tahoma;
+        .font-size-medium();
+        color: @text-normal-ie;
+        color: @text-normal;
+        user-select: text;
+    }
+
+    .separator.horizontal {
+        width: 100%;
+
+        &.short {
+            width: 220px;
+
+            &.left {
+                float: right;
+            }
+        }
+    }
+
+    .padding-small {
+        padding-bottom: 10px;
+    }
+
+    .padding-large {
+        padding-bottom: 40px;
+    }
+
+    .margin-bottom {
+        margin-bottom: 20px;
+    }
+}

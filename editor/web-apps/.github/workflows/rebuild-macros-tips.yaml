@@ -1,0 +1,83 @@
+name: ReBuild macros tips
+
+run-name: "ReBuild macros tips"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.15'
+    
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+
+      - name: Checkout web-apps repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: web-apps
+    
+      - name: Check if branch exists and set checkout branch
+        run: |
+          BRANCH_EXISTS=$(git ls-remote --heads https://github.com/ONLYOFFICE/web-apps ${{ github.ref_name }} | wc -l)
+          BRANCH=$([ "$BRANCH_EXISTS" == "1" ] && echo "${{ github.ref_name }}" || echo "")
+          echo "BRANCH=$BRANCH" >> $GITHUB_ENV
+          echo "Using branch: ${BRANCH:-default branch}"
+    
+      - name: Checkout web-apps repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ONLYOFFICE/web-apps
+          token: ${{ secrets.READ_PAT }}
+          ref: ${{ env.BRANCH }}
+          path: web-apps
+      
+      - name: Checkout build_tools repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ONLYOFFICE/build_tools
+          token: ${{ secrets.READ_PAT }}
+          ref: ${{ env.BRANCH }}
+          path: build_tools
+    
+      - name: Checkout sdkjs repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ONLYOFFICE/sdkjs
+          token: ${{ secrets.READ_PAT }}
+          ref: ${{ env.BRANCH }}
+          path: sdkjs
+
+      - name: Checkout sdkjs-forms repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ONLYOFFICE/sdkjs-forms
+          token: ${{ secrets.READ_PAT }}
+          ref: ${{ env.BRANCH }}
+          path: sdkjs-forms
+      
+      - name: Set up Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+      
+      - name: Build marcos tips
+        run: |
+          cd build_tools/scripts/sdkjs_common
+          npm install
+          python generate_builder_intarface.py
+          cd ../../../../web-apps
+
+          if ! git diff --exit-code; then
+              git add .
+              git commit -m "Update plugin Macros tips from GitHub Actions"
+              git push origin ${{ github.ref_name }}
+            else
+              echo "Nothing to commit"
+            fi

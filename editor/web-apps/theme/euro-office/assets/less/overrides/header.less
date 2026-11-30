@@ -1,0 +1,166 @@
+// --------------------------------------------------------------------------
+// Header Logo — per-editor-type icons
+// Upstream: apps/common/main/resources/less/header.less:176-189
+// Uses data-editor-type attribute on <body> (set in each editor's index.html)
+// to select the correct icon at runtime via CSS attribute selectors.
+// --------------------------------------------------------------------------
+
+// Shared sizing override (icons are 24×24 instead of 86×20 text logos)
+.extra #header-logo {
+  padding: 6px 6px 6px 12px;
+  i {
+    width: 20px;
+    height: 20px;
+    background-size: contain;
+  }
+}
+
+// Document editor
+body[data-editor-type="document"] {
+  .extra #header-logo i,
+  .extra #header-logo.logo-light i {
+    background-image: ~"url('@{common-image-const-path}/header/icon-document.svg')";
+  }
+
+  &.theme-light,
+  &.theme-classic-light,
+  &.theme-dark,
+  &.theme-contrast-dark,
+  &.theme-night {
+    .extra #header-logo i,
+    .extra #header-logo.logo-light i {
+      background-image: ~"url('@{common-image-const-path}/header/icon-document-white.svg')";
+    }
+  }
+}
+
+// Spreadsheet editor
+body[data-editor-type="spreadsheet"] {
+  .extra #header-logo i,
+  .extra #header-logo.logo-light i {
+    background-image: ~"url('@{common-image-const-path}/header/icon-spreadsheet.svg')";
+  }
+
+  &.theme-light,
+  &.theme-classic-light,
+  &.theme-dark,
+  &.theme-contrast-dark,
+  &.theme-night {
+    .extra #header-logo i,
+    .extra #header-logo.logo-light i {
+      background-image: ~"url('@{common-image-const-path}/header/icon-spreadsheet-white.svg')";
+    }
+  }
+}
+
+// Presentation editor
+body[data-editor-type="presentation"] {
+  .extra #header-logo i,
+  .extra #header-logo.logo-light i {
+    background-image: ~"url('@{common-image-const-path}/header/icon-presentation.svg')";
+  }
+
+  &.theme-light,
+  &.theme-classic-light,
+  &.theme-dark,
+  &.theme-contrast-dark,
+  &.theme-night {
+    .extra #header-logo i,
+    .extra #header-logo.logo-light i {
+      background-image: ~"url('@{common-image-const-path}/header/icon-presentation-white.svg')";
+    }
+  }
+}
+
+// PDF editor
+body[data-editor-type="pdf"] {
+  .extra #header-logo i,
+  .extra #header-logo.logo-light i {
+    background-image: ~"url('@{common-image-const-path}/header/icon-pdf.svg')";
+  }
+
+  &.theme-light,
+  &.theme-classic-light,
+  &.theme-dark,
+  &.theme-contrast-dark,
+  &.theme-night {
+    .extra #header-logo i,
+    .extra #header-logo.logo-light i {
+      background-image: ~"url('@{common-image-const-path}/header/icon-pdf-white.svg')";
+    }
+  }
+}
+
+// Visio (drawing) editor
+body[data-editor-type="drawing"] {
+  .extra #header-logo i,
+  .extra #header-logo.logo-light i {
+    background-image: ~"url('@{common-image-const-path}/header/icon-drawing.svg')";
+  }
+
+  &.theme-light,
+  &.theme-classic-light,
+  &.theme-dark,
+  &.theme-contrast-dark,
+  &.theme-night {
+    .extra #header-logo i,
+    .extra #header-logo.logo-light i {
+      background-image: ~"url('@{common-image-const-path}/header/icon-drawing-white.svg')";
+    }
+  }
+}
+
+// --------------------------------------------------------------------------
+// Per-editor application accent
+// A narrow strip adds editor identity without recoloring the full header or
+// overriding any light, dark, night, or high-contrast theme tokens.
+// --------------------------------------------------------------------------
+
+:root body[data-editor-type] #viewport {
+  top: @eo-app-accent-height;
+}
+
+:root body[data-editor-type] #viewport::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: @eo-app-accent-height;
+  background: var(--eo-app-accent);
+}
+
+// The slideshow fills #viewport, so the strip would stay on screen while
+// presenting. Remove it and its offset while the slideshow is shown.
+:root body[data-editor-type].slideshow-active #viewport {
+  top: 0;
+}
+
+:root body[data-editor-type].slideshow-active #viewport::before {
+  display: none;
+}
+
+:root body[data-editor-type="document"] {
+  --eo-app-accent: @eo-app-accent-document;
+}
+
+// PDF forms run inside the document editor and expose data-editor-type="document".
+:root body.pdf-form {
+  --eo-app-accent: @eo-app-accent-pdf;
+}
+
+:root body[data-editor-type="spreadsheet"] {
+  --eo-app-accent: @eo-app-accent-spreadsheet;
+}
+
+:root body[data-editor-type="presentation"] {
+  --eo-app-accent: @eo-app-accent-presentation;
+}
+
+:root body[data-editor-type="pdf"] {
+  --eo-app-accent: @eo-app-accent-pdf;
+}
+
+:root body[data-editor-type="drawing"] {
+  --eo-app-accent: @eo-app-accent-drawing;
+}
