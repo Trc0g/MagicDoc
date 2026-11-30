@@ -111,36 +111,12 @@ define([], function () {
             b.onmousedown=e=>e.preventDefault();b.onclick=e=>{if(item.selector&&!enabled(item.selector))return;if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};rail.append(b);});
         const locks=new MutationObserver(refreshLocks);
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
-        function showTools(anchor,focus){
-            if(trigger===anchor){close(true);return;}
-            close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
-            const p=popup=makePanel([]);p.classList.add('md-tools-panel');p.setAttribute('aria-label','文档工具');
-            p.append(node('div','md-tools-heading','文档工具'));
-            const key=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
-            const commands=[
-                ['查找','M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 5 5',key+' F',null,()=>left.leftMenu.showMenu('advancedsearch',undefined,true)],
-                ['保存','M4 4h13l3 3v13H4ZM8 4v6h8V4M8 20v-7h8v7',key+' S','#slot-btn-save button'],
-                ['打印','M7 8V3h10v5M7 17H3V9h18v8h-4M7 14h10v7H7Z',key+' P','#slot-btn-print button'],
-                ['页面设置','M5 3h10l4 4v14H5ZM9 9v8m6-8v8M8 12h8','', '#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})]
-            ];
-            for(const [label,path,hint,selector,run] of commands){
-                const b=node('button','md-tool-row');b.type='button';b.setAttribute('role','menuitem');b.disabled=!!selector&&!enabled(selector);
-                const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS(svg.namespaceURI,'path');
-                svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);svg.append(line);
-                b.append(svg,node('span','',label));if(hint)b.append(node('kbd','',hint));
-                b.onclick=()=>{close();if(run)run();else toolbar.querySelector(selector)?.click();};p.append(b);
-            }
-            if(pro){const group=node('div','md-tools-tabs');for(const [k,l] of tabs.slice(1)){const b=node('button','',l);b.setAttribute('role','menuitem');b.onclick=()=>tab(k);group.append(b);}p.append(group);}
-            position(p,anchor);
-            p.style.left=Math.max(6,Math.min(innerWidth-p.offsetWidth-6,anchor.getBoundingClientRect().right-p.offsetWidth))+'px';
-            if(focus)focusFirst(p);
-        }
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
         const fileAnchor=()=>mode==='hidden'?toggle:strip.offsetHeight?fileButton:home.querySelector('[data-word-menu=file]');
         function allowed(key){const item=fileMenu._getMenuItem(key);
             return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
-        function formats(key,anchor=fileAnchor()){
+        function formats(key,anchor=fileAnchor(),flat=false){
             const panel=fileMenu.panels[key];
             const labels={DOCX:'Word 文档',PDF:'PDF 文档',ODT:'开放文本文档',MD:'Markdown',TXT:'纯文本',
                 DOTX:'Word 模板',RTF:'富文本文档',PDFA:'归档 PDF',OTT:'开放文档模板',DOCM:'启用宏的 Word 文档',
@@ -150,10 +126,29 @@ define([], function () {
                 label:labels[f.name]||f.name,ext:f.name==='HTML (Zipped)'?'HTML':f.name,
                 action:()=>{if(allowed(key))left.clickSaveAsFormat({hide:complete},f.type,key==='save-copy'?f.ext:undefined);}
             }));
+            if(flat)return entries;
             const primary=entries.filter(f=>['DOCX','PDF','ODT'].includes(f.ext)),rest=entries.filter(f=>!primary.includes(f));
             if(rest.length)primary.push({label:'更多格式…',divide:true,action:()=>show(anchor,rest,true)});
             return primary;
         }
+        function toolItems(){
+            return [
+                cmd('查找',null,null,()=>left.leftMenu.showMenu('advancedsearch',undefined,true)),
+                cmd('保存',null,'#slot-btn-save button',()=>toolbar.querySelector('#slot-btn-save button').click()),
+                cmd('打印',null,'#slot-btn-print button',()=>toolbar.querySelector('#slot-btn-print button').click()),
+                cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'}))
+            ];
+        }
+        const tabItems=()=>tabs.slice(1).map(([id,label])=>cmd(label,null,null,()=>{if(!pro)layout('pro');tab(id);}));
+        function titleMenu(event){
+            if(event.origin!==location.origin||event.source!==window.top||window.parent===window.top||event.data?.type!=='magicdoc:title-menu')return;
+            if(!fileMenu.rendered)fileMenu.render();
+            const all=[...toolItems(),...tabItems(),...(view.mode.canDownload?formats('saveas',fileAnchor(),true):[])];
+            const entries=all.map(({label,selector,ext})=>({id:ext?'download:'+ext:label,label,ext,disabled:!!selector&&!enabled(selector)}));
+            if(event.data.request==='list')event.source.postMessage({type:'magicdoc:title-items',entries},event.origin);
+            else if(event.data.request==='run'){const i=entries.findIndex(e=>e.id===event.data.id&&!e.disabled);if(i>=0){close();window.focus();all[i].action();}}
+        }
+        window.addEventListener('message',titleMenu);
         function fileItems(){
             const list=[];const add=(key,label,glyph,act,children)=>{if(allowed(key))list.push(cmd(label,glyph,null,act,children))};
             add('save','保存','btn-save',()=>left.clickMenuFileItem(null,'save',false));
@@ -164,6 +159,7 @@ define([], function () {
             if(fileMenu.mode.canPrint)list.push(cmd('打印','btn-print',null,()=>left.clickMenuFileItem(null,'print',false)));
             if(allowed('history'))list.push({...cmd('版本历史','btn-history',null,()=>left.clickMenuFileItem(null,'history',false)),divide:true});
             if(allowed('info'))list.push(cmd('文件详情…','btn-info',null,()=>fileMenu.show('info')));
+            if(window.top===window.parent)list.push(...toolItems().filter(i=>!list.some(x=>x.label===i.label)),cmd('专业选项卡',null,null,null,tabItems()));
             return list;
         }
         fileMenu.showRibbonMenu=key=>{
@@ -176,8 +172,6 @@ define([], function () {
             return true;
         };
         home.addEventListener('mousedown',e=>{if(e.target.closest('[data-md-menu],[data-style-key]'))e.preventDefault();});
-        const exportButton=home.querySelector('.md-export');
-        exportButton.disabled=!view.mode?.canDownload;
         const paragraphItems=()=>[
             ['左对齐','align-left'],['居中对齐','align-center'],['右对齐','align-right'],
             ['减少缩进','decoffset'],['增加缩进','incoffset']
@@ -187,16 +181,14 @@ define([], function () {
         });
         home.addEventListener('click',e=>{
             const a=e.target.closest('[data-md-menu]');if(!a)return;
-            if(a.dataset.mdMenu==='工具'){showTools(a,e.detail===0);return;}
-            if(a===exportButton&&!fileMenu.rendered)fileMenu.render();
-            const entries={'插入':()=>items,'样式':()=>records(false),'段落':paragraphItems,'导出':()=>formats('saveas',a)}[a.dataset.mdMenu]?.();
+            const entries={'插入':()=>items,'样式':()=>records(false),'段落':paragraphItems}[a.dataset.mdMenu]?.();
             if(entries?.length)show(a,entries,e.detail===0);
         });
         const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};
         const dismiss=e=>{if(popup&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}};
         window.addEventListener('keydown',dismiss,true);
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',()=>close());
-        window.addEventListener('pagehide',()=>{close();locks.disconnect();delete fileMenu.showRibbonMenu;window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});
+        window.addEventListener('pagehide',()=>{close();locks.disconnect();delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});
         layout(mode,false);
         root.classList.add('md-word-ribbon-ready');
     }

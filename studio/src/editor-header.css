@@ -14,4 +14,9 @@
 .doc-create {position:relative;margin-inline-start:4px}
 .doc-create:before {content:"";position:absolute;left:-5px;height:14px;border-left:1px solid #d8dbe3}
 .doc-mast :is(a,button):focus-visible {outline:2px solid #407af1;outline-offset:2px}
+.doc-title-menu {width:216px;max-height:min(78vh,var(--radix-popover-content-available-height));overflow:auto}
+.doc-title-menu section,.doc-title-menu>details {border-bottom:1px solid #ebeef2;padding-bottom:4px;margin-bottom:4px}
+.doc-title-menu .action small {margin-inline-start:auto;color:#747c8c;font:10px system-ui}
+.doc-title-menu summary {cursor:pointer;color:#555e70;font-size:12px;padding:7px 10px;border-radius:5px}
+.doc-title-menu summary:hover {background:#f3f4f7}
 @media(max-width:620px){.doc-mast{padding:0 9px}.doc-actions{gap:2px}.doc-sync:not([data-state=offline]){display:none}}

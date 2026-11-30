@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Plus,Star,Share,MoreVertical,Link as LinkIcon,Info,ExternalLink,Home,Folder} from 'lucide-react';
+import {Plus,Star,Share,MoreVertical,Link as LinkIcon,Info,ExternalLink,Home,Folder,Search,Save,Printer,Settings2} from 'lucide-react';
 import {Action,Popup,Tool,PRODUCT_NAME} from './ui';
 import {nativeURL,meta,update} from './files';
 import './editor-header.css';
@@ -8,13 +8,20 @@ import './editor-header.css';
 // selections and layout live inside the compiled web-apps frontend.
 export function Editor({name,notify}){
  const [star,setStar]=useState(!!meta()[name]?.star);
- const host=useRef(null),[sync,setSync]=useState('');
+ const host=useRef(null),editor=useRef(null),[sync,setSync]=useState(''),[entries,setEntries]=useState([]),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const read=e=>{
-    if(e.origin!==location.origin||e.data?.type!=='magicdoc:writing-state'||e.source?.parent!==host.current?.contentWindow)return;
+    if(e.origin!==location.origin||e.source?.parent!==host.current?.contentWindow)return;
+    if(e.data?.type==='magicdoc:title-items'&&e.source===editor.current){setEntries(e.data.entries);return;}
+    if(e.data?.type!=='magicdoc:writing-state')return;
+    editor.current=e.source;
     if(['ready','editing','offline'].includes(e.data.state))setSync(e.data.state);
  };window.addEventListener('message',read);return ()=>window.removeEventListener('message',read)},[]);
  useEffect(()=>{document.title=name+' · '+PRODUCT_NAME;update(name,{opened:Date.now()})},[name]);
  const share=async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制本机文档链接')}catch{notify('请复制地址栏中的文档链接')}};
+ const request=(request,id)=>editor.current?.postMessage({type:'magicdoc:title-menu',request,id},location.origin);
+ useEffect(()=>{if(menuOpen&&sync)request('list')},[menuOpen,sync]);
+ const icons={'查找':Search,'保存':Save,'打印':Printer,'页面设置':Settings2},downloads=entries.filter(e=>e.ext),primary=['DOCX','PDF','ODT'];
+ const renderAction=e=>{const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>request('run',e.id)}>{Icon&&<Icon/>}{e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  return <main className="edit-page">
   <header className="doc-mast">
     <div className="doc-identity">
@@ -23,7 +30,11 @@ export function Editor({name,notify}){
     <div className="doc-actions">
     {sync&&<span className="doc-sync" data-state={sync} role="status">{sync==='ready'?'已启用自动保存':sync==='editing'?'正在同步更改':'连接已断开'}</span>}
     <Popup align="end" trigger={<button className="doc-share"><Share size={14}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup>
-    <Popup align="end" trigger={<button className="tool" aria-label="文档操作"><MoreVertical size={16}/></button>}>
+    <Popup align="end" open={menuOpen} onOpenChange={setMenuOpen} className="doc-title-menu" trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
+    {entries.length>0&&<><section>{entries.filter(e=>icons[e.id]).map(renderAction)}</section>
+      {downloads.length>0&&<section><h4>下载为</h4>{downloads.filter(e=>primary.includes(e.ext)).map(renderAction)}
+      {downloads.some(e=>!primary.includes(e.ext))&&<details><summary>更多格式</summary>{downloads.filter(e=>!primary.includes(e.ext)).map(renderAction)}</details>}</section>}
+      <details><summary>专业选项卡</summary>{entries.filter(e=>!e.ext&&!icons[e.id]).map(renderAction)}</details></>}
     <Action onClick={()=>location.assign('/studio/')}><Home/>返回工作台</Action>
     <Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>打开云盘</Action>
    <Action onClick={()=>window.open(nativeURL(name),'_blank','noopener')}><ExternalLink/>单独打开编辑器</Action>
