@@ -47,6 +47,7 @@ define([],function(){
         }
         function open(key,b){
             if(!key){close();return;}
+            if(!b&&key==='home'){close();return;}
             b=b||categories.querySelector('[data-command-group="'+CSS.escape(key)+'"]')||file;
             if(anchor===b&&(menu||panel?.dataset.tab===key)){close(true);return;}
             close();
@@ -67,6 +68,20 @@ define([],function(){
                 button('×',()=>close(true),heading).setAttribute('aria-label','关闭工具面板');panel.prepend(heading);
                 position(panel,b,360);heading.lastChild.focus();
                 view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
+                if(app==='presentationeditor'){
+                    panel.classList.add('md-slide-commands');
+                    const galleries={design:'主题',ins:'形状',transit:'切换效果',animate:'动画效果'};
+                    for(const combo of panel.querySelectorAll('.group > .combo-dataview')){
+                        const btn=combo.querySelector(':scope > .button .open-menu');
+                        if(!btn)continue;
+                        btn.dataset.mdGallery=galleries[key]||'选择样式';
+                        btn.setAttribute('aria-label',btn.dataset.mdGallery);
+                    }
+                    for(const pen of panel.querySelectorAll('[id^="slot-btn-draw-pen-"]')){
+                        const n=Number(pen.id.split('-').pop())+1,b=pen.querySelector('.inner-box-icon');
+                        if(b){b.dataset.mdPen='画笔 '+n;b.setAttribute('aria-label',b.dataset.mdPen);}
+                    }
+                }
             }
             anchor?.setAttribute('aria-expanded','true');
         }

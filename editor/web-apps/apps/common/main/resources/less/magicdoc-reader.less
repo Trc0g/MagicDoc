@@ -34,3 +34,44 @@
 .md-reader-heading{width:100%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e1e6ec;margin-bottom:3px;padding-inline:4px}
 .md-reader-menu{position:fixed;z-index:9900;top:var(--md-top);left:var(--md-left);width:178px;padding:5px;border-radius:9px;background:white;border:1px solid #dfe4ec;box-shadow:0 6px 22px #24344a22}
 .md-reader-menu button{width:100%;text-align:start;padding:8px}
+
+/* Slide commands are a two-column menu, not a scaled-down horizontal ribbon.
+   A gallery's full picker still belongs to the SDK; only its ribbon preview is
+   replaced by the labeled gallery trigger. Timing label/input pairs stay together. */
+.md-reader #toolbar .panel.md-slide-commands[data-md-command-surface]{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;
+    align-items:stretch;align-content:start;gap:4px 6px;padding:8px!important;box-sizing:border-box;
+    overflow:auto;scrollbar-width:thin;text-align:start;
+    >.md-reader-heading{position:static!important;grid-column:1/-1;box-sizing:border-box;width:100%;min-height:32px;margin:0 0 3px;padding:0 5px 5px;line-height:24px}
+    >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.elset:not(:has(button,input,select,label)){display:none!important}
+    >.group:not([style*="display: none"]){display:contents!important}
+    .group > .btn-slot,.group>.elset,.group > .combo-dataview{position:relative!important;float:none!important;min-width:0!important;max-width:100%!important;margin:0!important}
+    .group>.elset:not([style*="display: none"]){display:flex!important;align-items:center;min-height:34px;height:auto!important;padding:0 6px;gap:6px}
+    .elset:has(input:not([type=checkbox])),.elset:has(.combobox){grid-column:1/-1;justify-content:space-between;border-top:1px solid #eef0f4}
+    .elset .spinner,.elset .combobox{flex:none}
+    .group>.btn-slot:not([style*="display: none"]):not(:empty){display:flex!important;align-items:center;min-height:34px;padding:0;box-sizing:border-box}
+    .btn-slot>.btn-group{display:flex!important;align-items:center;max-width:100%;min-width:0;position:relative!important;inset:auto!important;margin:0!important;height:auto!important}
+    .group>.btn-slot>.btn-group,.group>.btn-slot>button{width:100%!important}
+    .btn-slot .btn-toolbar,.btn-slot .btn-toolbar.x-huge{display:inline-flex!important;align-items:center;justify-content:flex-start;position:relative!important;inset:auto!important;margin:0!important;
+        gap:8px;min-width:0;height:32px!important;padding:0 7px;border-radius:5px;line-height:18px;white-space:nowrap}
+    .btn-group:not(.split)>.btn-toolbar{width:100%}
+    .btn-toolbar .inner-box-icon,.btn-toolbar .inner-box-caption,.btn-toolbar .btn-fixflex-hcenter,.btn-toolbar .btn-fixflex-vcenter{
+        display:inline-flex!important;align-items:center;justify-content:flex-start;position:static!important;inset:auto!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;transform:none!important}
+    .btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
+    .btn-toolbar .caption{display:inline-flex!important;align-items:center;gap:6px;max-width:100%;font:13px/18px "PingFang SC","Microsoft YaHei",sans-serif}
+    .btn-toolbar .compact-caret{display:none!important}
+    .btn-group.split>.inner-box-icon{flex:1}
+    .btn-group.split>.inner-box-caption{flex:0 1 auto;padding-inline:5px}
+    .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);font:13px/18px "PingFang SC",sans-serif}
+    .btn-slot .btn-color-value-line{bottom:1px!important;max-width:20px}
+    .group>.combo-dataview{grid-column:1/-1;display:block!important;inset:auto!important;transform:none!important;width:100%!important;height:36px!important;border:0;background:transparent}
+    .group>.combo-dataview>.view{display:none!important}
+    .group>.combo-dataview>.button,.group>.combo-dataview>.button>.btn-group{
+        display:block;position:static!important;float:none!important;width:100%!important;height:36px!important;margin:0!important}
+    button[data-md-gallery]{width:100%!important;height:34px!important;display:flex!important;align-items:center;justify-content:space-between;padding:0 10px!important;
+        border:1px solid #dce2eb!important;border-radius:6px;background:#f5f7fb;text-align:start}
+    button[data-md-gallery]:before{content:attr(data-md-gallery);color:#344257;font:550 13px/20px "PingFang SC",sans-serif}
+    button[data-md-gallery]>.caption{display:none}
+    .combo-dataview .dropdown-menu{max-width:min(420px,calc(100vw - 16px));}
+    .combo-dataview .menu-picker{max-width:100%;overflow-x:hidden}
+}

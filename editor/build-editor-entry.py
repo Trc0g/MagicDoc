@@ -17,6 +17,13 @@ for entry in (directory / app / "main" / filename
     style = shared + ((assets / "magicdoc-first-paint.css").read_bytes() if word else b"")
     scene = template.replace(b"{{label}}", ("正在打开"+labels[entry.parent.parent.name]).encode())
     html = entry.read_bytes()
+    if entry.parent.parent.name == "visioeditor":
+        # This release's Visio entry has paths but no shim. Its SDK calls
+        # require("xregexp") synchronously during initialization.
+        import re
+        html, count = re.subn(rb'(var require\s*=\s*\{)', rb'\1 shim:{sdk:{deps:["jquery","allfonts","xregexp","socketio"]}},', html, count=1)
+        if not count:
+            raise ValueError(f"Unexpected Visio RequireJS configuration: {entry}")
     if html.count(b"</head>") != 1 or b'magicdoc-first-paint' in html:
         raise ValueError(f"Unexpected desktop editor bootstrap: {entry}")
     anchor = b'<div id="viewport"'
