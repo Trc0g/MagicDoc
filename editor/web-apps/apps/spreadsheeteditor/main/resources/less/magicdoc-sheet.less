@@ -1,0 +1,39 @@
+/* Spreadsheet home: two rows above the native formula bar and live grid. */
+.md-sheet-workspace:has(.panel.active .md-sheet){
+    #app-title{display:none!important}
+    #viewport{top:0!important;bottom:0!important;height:auto!important;border:0!important}
+    #toolbar{top:0!important}
+    #viewport-vbox-layout>.middle{top:72px!important;bottom:32px!important;height:auto!important;padding-top:0!important}
+}
+.md-sheet-editor:has(.panel.active .md-sheet){
+    #toolbar{height:72px!important;padding:0!important;border:0}
+    #toolbar>.toolbar,#toolbar .box-controls{height:72px!important;margin:0!important;border-radius:0;box-shadow:none}
+    #toolbar>.toolbar{border:0;background:white}
+    #toolbar .box-tabs,#toolbar .box-controls:before,#toolbar .more-box{display:none!important}
+    #toolbar .box-controls{box-sizing:border-box;padding:5px 12px!important;background:#f8f9fc;border:0;border-bottom:1px solid #d9dce6}
+    #toolbar .box-panels,#toolbar .panel.active{padding:0!important;width:100%;min-width:0}
+    #toolbar .panel.active{background:transparent;height:60px!important}
+    .md-sheet{height:60px;align-items:center;justify-content:safe center;overflow-x:auto;scrollbar-width:thin;color:#252833;font:12px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
+    .md-sheet:has(.open){overflow:visible}
+    .md-sheet .md-group{border-color:#d8dce5;padding-inline:clamp(5px,.65vw,12px)}
+    .md-sheet .md-group>div{gap:3px}
+    .md-sheet :is(.btn-toolbar,.combobox){border-radius:4px}
+    .md-sheet .combobox{background:#edeff4;border-color:transparent}
+    .md-sheet .combobox input{background:transparent;border:0}
+    .md-sheet button[data-forward],.md-sheet button[data-sheet-menu]{background:none;border:0;border-radius:4px;color:inherit;font:inherit}
+    .md-sheet button[data-forward]{padding:2px 3px}
+    .md-sheet button:is([data-forward],[data-sheet-menu]):is(:hover,:focus-visible,[aria-expanded=true]){background:#e9ecf3}
+    .md-sheet button:disabled{opacity:.45}
+    .md-sheet .md-sheet-actions>div{height:auto}
+    .md-sheet-actions button{display:grid;justify-items:center;align-content:center;gap:5px;height:51px;min-width:34px;padding:0 4px}
+    .md-sheet-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round}
+    .md-sheet-commands{display:flex;gap:5px}
+    .md-sheet .md-sheet-commands>div{height:51px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+    .md-sheet-commands>div>span{height:24px;display:inline-flex;align-items:center}
+    #cell-editing-box{background:white;border-color:#dce0e8;box-shadow:none}
+}
+.md-sheet-menu{position:fixed;z-index:9900;min-width:168px;max-height:calc(100vh - 12px);overflow:auto;padding:5px;border:1px solid #e0e3e9;border-radius:9px;background:white;box-shadow:0 6px 20px #2733451f;color:#353a45}
+.md-sheet-menu button{display:block;width:100%;height:32px;text-align:start;padding:0 9px;border:0;background:none;color:inherit;border-radius:5px;font:13px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
+.md-sheet-menu button:is(:hover,:focus-visible){background:#f0f3f8;outline:none}
+.md-sheet-menu button:disabled{color:#929bab}
+.md-sheet-menu hr{border:0;border-top:1px solid #e5e8ee;margin:4px 6px}

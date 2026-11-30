@@ -1,15 +1,26 @@
 <div class="md-ribbon md-sheet" data-magicdoc-home="sheet">
+    <div class="md-group md-sheet-actions"><div>
+        <button type="button" data-sheet-menu="文件" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>菜单</button>
+        <button type="button" data-sheet-menu="插入" aria-haspopup="menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 12h9m-4.5-4.5v9"/></svg>插入</button>
+    </div></div>
     <div class="md-group"><div><span class="btn-slot" id="slot-btn-undo"></span><span class="btn-slot" id="slot-btn-redo"></span></div><div><span class="btn-slot" id="slot-btn-copystyle"></span><span class="btn-slot" id="slot-btn-clear"></span></div></div>
     <div class="md-group"><div><span id="slot-field-fontname"></span><span id="slot-field-fontsize"></span><span id="slot-btn-borders"></span></div><div><span id="slot-btn-bold"></span><span id="slot-btn-italic"></span><span id="slot-btn-underline"></span><span id="slot-btn-strikeout"></span><span id="slot-btn-fontcolor"></span><span id="slot-btn-fillparag"></span></div></div>
-    <div class="md-group"><div><span id="slot-btn-table-tpl"></span>表格样式</div><div><span id="slot-btn-condformat"></span>条件格式</div></div>
-    <div class="md-group"><div><span id="slot-btn-top"></span><span id="slot-btn-middle"></span><span id="slot-btn-wrap"></span>换行</div><div><span id="slot-btn-align-left"></span><span id="slot-btn-align-center"></span><span id="slot-btn-align-right"></span><span id="slot-btn-merge"></span></div></div>
-    <div class="md-group"><div><span id="slot-btn-format"></span></div><div><span id="slot-btn-percents"></span><span id="slot-btn-comma"></span><span id="slot-btn-digit-dec"></span><span id="slot-btn-digit-inc"></span></div></div>
-    <div class="md-group"><div><span class="slot-btn-setfilter"></span>筛选<span id="slot-btn-formula"></span>求和</div><div><span class="slot-sortasc"></span><span class="slot-sortdesc"></span><button data-panel="data">数据 ▾</button></div></div>
-    <div class="md-group"><div><button data-panel="ins">⊕ 插入</button><button data-panel="formula">ƒx 公式</button></div><div><button data-panel="view">视图</button><button data-panel="protect">保护</button></div></div>
-    <div class="md-group"><div><button data-export="XLSX">下载表格</button><span id="slot-btn-print"></span></div><div><button data-export="PDF">导出 PDF</button><span id="slot-btn-save"></span></div></div>
+    <div class="md-group"><div><span id="slot-btn-top"></span><span id="slot-btn-middle"></span><span id="slot-btn-bottom"></span></div><div><span id="slot-btn-align-left"></span><span id="slot-btn-align-center"></span><span id="slot-btn-align-right"></span></div></div>
+    <div class="md-group"><div><span id="slot-btn-wrap"></span><button data-forward="#slot-btn-wrap">换行</button></div><div><span id="slot-btn-merge"></span><button data-forward="#slot-btn-merge">合并单元格</button></div></div>
+    <div class="md-group"><div><span id="slot-btn-format"></span></div><div><span id="slot-btn-currency"></span><span id="slot-btn-percents"></span><span id="slot-btn-digit-dec"></span><span id="slot-btn-digit-inc"></span></div></div>
+    <div class="md-group md-sheet-commands">
+        <div><span id="slot-btn-table-tpl"></span><button data-forward="#slot-btn-table-tpl">表格样式</button></div>
+        <div><span id="slot-btn-condformat"></span><button data-forward="#slot-btn-condformat">条件格式</button></div>
+        <div><span class="slot-btn-setfilter"></span><button data-forward=".slot-btn-setfilter">筛选</button></div>
+        <div><span class="slot-sortasc"></span><button data-forward=".slot-sortasc">升序</button></div>
+        <div><span class="slot-sortdesc"></span><button data-forward=".slot-sortdesc">降序</button></div>
+        <div><span id="slot-btn-formula"></span><button data-forward="#slot-btn-formula">公式</button></div>
+    </div>
+    <div class="md-group md-sheet-actions"><div><button data-sheet-menu="更多" aria-haspopup="menu"><svg viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="12" cy="4.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19.5" r="1.5"/></g></svg>更多</button></div></div>
 </div>
 <!-- Native toolbar controllers also initialise shortcuts/menus for non-visible controls. -->
 <div hidden style="display:none">
+    <span id="slot-btn-print"></span><span id="slot-btn-save"></span><span id="slot-btn-comma"></span>
     <span class="btn-slot split" id="slot-btn-copy"></span>
     <span class="btn-slot split" id="slot-btn-paste"></span>
     <span class="btn-slot" id="slot-btn-cut"></span>
@@ -17,14 +28,12 @@
     <span class="btn-slot float-left" id="slot-btn-decfont"></span>
     <span class="btn-slot float-left split" id="slot-btn-changecase"></span>
     <span class="btn-slot split" id="slot-btn-subscript"></span>
-    <span class="btn-slot split-small" id="slot-btn-bottom"></span>
     <span class="btn-slot split" id="slot-btn-text-orient"></span>
     <span class="btn-slot split-small" id="slot-btn-align-just"></span>
     <span class="btn-slot split" id="slot-btn-direction"></span>
     <span class="btn-slot split" id="slot-btn-fill-num"></span>
     <span class="btn-slot split" id="slot-btn-named-range"></span>
     <span class="btn-slot slot-btn-clear-filter"></span>
-    <span class="btn-slot split-large" id="slot-btn-currency"></span>
     <span class="btn-slot split" id="slot-btn-cell-ins"></span>
     <span class="btn-slot split" id="slot-btn-cell-del"></span>
     <span class="btn-slot text x-huge" id="slot-btn-cell-format"></span>
