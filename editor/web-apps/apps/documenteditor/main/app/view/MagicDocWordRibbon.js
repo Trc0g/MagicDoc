@@ -105,7 +105,7 @@ define([], function () {
         const fileAnchor=()=>pro?fileButton:home.querySelector('[data-word-menu=file]');
         function allowed(key){const item=fileMenu._getMenuItem(key);
             return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
-        function formats(key){
+        function formats(key,anchor=fileAnchor()){
             const panel=fileMenu.panels[key];
             const labels={DOCX:'Word 文档',PDF:'PDF 文档',ODT:'开放文本文档',MD:'Markdown',TXT:'纯文本',
                 DOTX:'Word 模板',RTF:'富文本文档',PDFA:'归档 PDF',OTT:'开放文档模板',DOCM:'启用宏的 Word 文档',
@@ -116,7 +116,7 @@ define([], function () {
                 action:()=>{if(allowed(key))left.clickSaveAsFormat({hide:complete},f.type,key==='save-copy'?f.ext:undefined);}
             }));
             const primary=entries.filter(f=>['DOCX','PDF','ODT'].includes(f.ext)),rest=entries.filter(f=>!primary.includes(f));
-            if(rest.length)primary.push({label:'更多格式…',divide:true,action:()=>show(fileAnchor(),rest,true)});
+            if(rest.length)primary.push({label:'更多格式…',divide:true,action:()=>show(anchor,rest,true)});
             return primary;
         }
         function fileItems(){
@@ -141,7 +141,21 @@ define([], function () {
             return true;
         };
         home.addEventListener('mousedown',e=>{if(e.target.closest('[data-md-menu],[data-style-key]'))e.preventDefault();});
-        home.addEventListener('click',e=>{const a=e.target.closest('[data-md-menu]');if(!a)return;show(a,a.dataset.mdMenu==='插入'?items:a.dataset.mdMenu==='样式'?records(false):moreItems(),e.detail===0);});
+        const exportButton=home.querySelector('.md-export');
+        exportButton.disabled=!view.mode?.canDownload;
+        const paragraphItems=()=>[
+            ['左对齐','align-left'],['居中对齐','align-center'],['右对齐','align-right'],
+            ['减少缩进','decoffset'],['增加缩进','incoffset']
+        ].map(([label,id],i)=>{
+            const selector='#slot-btn-'+id+' button', control=toolbar.querySelector(selector);
+            return {...cmd(label,'btn-'+id,selector,()=>{if(enabled(selector))control.click();}),divide:i===3};
+        });
+        home.addEventListener('click',e=>{
+            const a=e.target.closest('[data-md-menu]');if(!a)return;
+            if(a===exportButton&&!fileMenu.rendered)fileMenu.render();
+            const entries={'插入':()=>items,'样式':()=>records(false),'段落':paragraphItems,'更多':moreItems,'导出':()=>formats('saveas',a)}[a.dataset.mdMenu]?.();
+            if(entries?.length)show(a,entries,e.detail===0);
+        });
         const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};
         const dismiss=e=>{if(popup&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}};
         window.addEventListener('keydown',dismiss,true);
