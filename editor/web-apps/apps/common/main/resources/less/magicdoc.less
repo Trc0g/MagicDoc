@@ -43,7 +43,8 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     &[data-md-sheet-panel=origin]{
         display:block!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:visible!important;
         visibility:hidden;pointer-events:none;background:none!important;border:0!important;
-        [data-md-native-anchor]{position:absolute;left:0;top:0}
+        [data-md-native-anchor]{position:fixed;left:var(--md-panel-x);top:var(--md-panel-y)}
+        [data-md-native-anchor] :is(.btn-group,.btn-toolbar){height:1px!important;min-height:0!important}
         [data-md-native-anchor] .open>.dropdown-menu{visibility:visible;pointer-events:auto}
     }
 }

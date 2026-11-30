@@ -47,7 +47,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu);
             function row(label,run,available=true){
                 const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=!available;b.setAttribute('role','menuitem');
-                b.onmousedown=e=>e.preventDefault();b.onclick=()=>{close();run();};menu.append(b);
+                b.onmousedown=e=>e.preventDefault();b.onclick=e=>{e.stopPropagation();close();run();};menu.append(b);
             }
             function slot(label,sel){row(label,()=>invoke(sel,anchor),!!enabled(native(sel)));}
             function download(label,fmt){row(label,()=>{if(mode.canDownload&&view.api)view.api.asc_DownloadAs(new Asc.asc_CDownloadOptions(Asc.c_oAscFileType[fmt]));},!!mode.canDownload);}
@@ -72,6 +72,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         }
         home.addEventListener('mousedown',e=>{if(e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target]'))e.preventDefault();});
         home.addEventListener('click',e=>{const a=e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target]');if(!a)return;
+            e.stopPropagation();
             if(a.dataset.sheetMenu)open(a);else invoke(target(a),a);});
         const outside=e=>{if((menu||group)&&!menu?.contains(e.target)&&!group?.contains(e.target)&&!trigger?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
         const keys=e=>{if(!menu&&!group)return;if(e.key==='Escape'){
