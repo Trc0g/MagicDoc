@@ -2,6 +2,9 @@
 #loading-mask.loadmask { position:fixed;inset:0;width:100%;height:100%;margin:0;background:#f5f6f8!important;border:0!important; }
 #loading-mask.loadmask > :not(.md-open-scene) { display:none!important; }
 #loading-mask.loadmask::before,#loading-mask.loadmask::after {content:none!important}
+/* Startup already blocks interaction. Don't paint the second SDK spinner over
+   the scene, but leave error/password dialogs and later long actions alone. */
+body:has(#loading-mask .md-open-scene) #viewport :is(.asc-loadmask,.asc-loadmask-body){visibility:hidden!important}
 .md-open-scene {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
     padding-bottom:min(9vh,76px);box-sizing:border-box;background:radial-gradient(ellipse at 50% 42%,#fff 0%,#f6f7f9 59%,#f3f4f6 100%);
     color:#394558;font:500 14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;}
