@@ -26,9 +26,7 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         var hint = document.createElement('div');
         hint.className = 'md-writing-hint'; hint.hidden = true;
         hint.setAttribute('aria-hidden', 'true');
-        var title = document.createElement('strong'), body = document.createElement('span');
-        title.textContent = '请输入标题'; body.textContent = '请输入正文';
-        hint.append(title, body); document.body.appendChild(hint);
+        document.body.appendChild(hint);
         function place() {
             var doc = api.WordControl && api.WordControl.m_oLogicDocument;
             var caret = document.getElementById('id_target_cursor');
@@ -37,8 +35,16 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
                 r && r.height && r.top > home[0].getBoundingClientRect().bottom && r.top < innerHeight &&
                 home[0].offsetHeight && !document.querySelector('.modals-mask'));
             if (!hint.hidden) {
-                hint.style.left = (r.left + 2) + 'px';
-                hint.style.top = (r.top - 2) + 'px';
+                var pr=api.get_TextProps().get_TextPr(), zoom=api.WordControl.m_nZoomValue/100;
+                var style=doc.GetStyles().GetName(doc.Content[0].GetParagraphStyle());
+                hint.textContent=/^(Title|Heading\b|标题)/i.test(style||'')?'请输入标题':'请输入正文';
+                hint.style.fontFamily='"'+(pr.get_FontFamily()?.get_Name()||'').replace(/["\\]/g,'')+'","PingFang SC","Microsoft YaHei",sans-serif';
+                hint.style.fontSize=Math.min(r.height,(pr.get_FontSize()||11)*96/72*zoom)+'px';
+                hint.style.fontWeight=pr.get_Bold()?'700':'400';
+                hint.style.fontStyle=pr.get_Italic()?'italic':'normal';
+                hint.style.lineHeight=r.height+'px';
+                hint.style.left = r.right + 'px';
+                hint.style.top = r.top + 'px';
             }
         }
         var tick;
@@ -49,6 +55,8 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         if (caret) observer.observe(caret, {attributes:true, attributeFilter:['style']});
         api.asc_registerCallback('asc_onDocumentModifiedChanged', schedule);
         api.asc_registerCallback('asc_onDocumentPlaceChanged', schedule);
+        api.asc_registerCallback('asc_onFocusObject', schedule);
+        api.asc_registerCallback('asc_onZoomChange', schedule);
         window.addEventListener('resize', schedule);
         document.addEventListener('keyup', schedule, true);
         requestAnimationFrame(function () {

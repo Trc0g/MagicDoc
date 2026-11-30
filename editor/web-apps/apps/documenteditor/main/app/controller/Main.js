@@ -579,14 +579,6 @@ define([
                     }
                 }
 
-                if (!( this.editorConfig.customization && ( this.editorConfig.customization.toolbarNoTabs ||
-                    (this.editorConfig.targetApp!=='desktop') && (this.editorConfig.customization.loaderName || this.editorConfig.customization.loaderLogo)))) {
-                    $('#editor-container').css('overflow', 'hidden');
-                    $('#editor-container').append('<div class="doc-placeholder">' + '<div class="line"></div>'.repeat(22) + '</div>');
-                    if (this.editorConfig.mode == 'view' || (this.permissions.edit === false && !this.permissions.review ))
-                        $('#editor-container').find('.doc-placeholder').css('margin-top', 19);
-                }
-
                 var type = data.doc ? /^(?:(docxf|oform)|(pdf))$/.exec(data.doc.fileType) : false;
                 this.appOptions.isFormCreator = !!(type && (typeof type[1] === 'string' || typeof type[2] === 'string' && this.appOptions.isPDFForm)) && this.appOptions.canFeatureForms; // show forms only for docxf or oform
                 this.appOptions.isOForm = !!(type && typeof type[1] === 'string'); // oform and docxf
@@ -1555,9 +1547,6 @@ define([
                 Common.Gateway.documentReady();
                 this._state.requireUserAction = false;
 
-                $('#editor-container').css('overflow', '');
-                $('.doc-placeholder').remove();
-
                 this.appOptions.user.guest && this.appOptions.canRenameAnonymous && (Common.Utils.InternalSettings.get("guest-username")===null) && this.showRenameUserDialog();
                 if (this._needToSaveAsFile) // warning received before document is ready
                     this.getApplication().getController('LeftMenu').leftMenu.showMenu('file:saveas');
@@ -1840,7 +1829,7 @@ define([
                 if ( !this.appOptions.isEdit ) {
                     Common.NotificationCenter.trigger('app:face', this.appOptions);
 
-                    this.hidePreloader();
+                    this.hidePreloader(true);
                     this.onLongActionBegin(Asc.c_oAscAsyncActionType.BlockInteraction, LoadingDocument);
                 }
 
@@ -2104,7 +2093,7 @@ define([
                     } else if (!this._isDocReady) {
                         Common.NotificationCenter.trigger('app:face', me.appOptions);
 
-                        me.hidePreloader();
+                        me.hidePreloader(true);
                         me.onLongActionBegin(Asc.c_oAscAsyncActionType['BlockInteraction'], LoadingDocument);
                     }
                 }
@@ -2597,7 +2586,7 @@ define([
                 this._state.unloadTimer = 10000;
             },
 
-            hidePreloader: function() {
+            hidePreloader: function(keepOpeningScene) {
                 var promise;
                 if (!this._state.customizationDone) {
                     this._state.customizationDone = true;
@@ -2639,6 +2628,7 @@ define([
                 (promise || (new Promise(function(resolve, reject) {
                     resolve();
                 }))).then(function() {
+                    if (keepOpeningScene && $('#loading-mask .md-open-scene').length) return;
                     $('#loading-mask').hide().remove();
                     Common.Controllers.Desktop.process('preloader:hide');
                 });
