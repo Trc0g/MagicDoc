@@ -3,7 +3,7 @@
     #app-title{display:none!important}
     #viewport{top:0!important;bottom:0!important;height:auto!important;border:0!important}
     #toolbar{top:0!important}
-    #viewport-vbox-layout>.middle{top:72px!important;bottom:32px!important;height:auto!important;padding-top:0!important}
+    #viewport-vbox-layout>.middle{top:72px!important;bottom:var(--statusbar-height,38px)!important;height:auto!important;padding-top:0!important}
 }
 .md-sheet-editor:has(.panel.active .md-sheet){
     #toolbar{height:72px!important;padding:0!important;border:0}
@@ -46,6 +46,7 @@
     >.layout-item:has(#editor_sdk){left:0!important;width:100%!important}
 }
 .md-sheet-editor {
+    body{--statusbar-height:38px}
     #cell-editing-box {background:#fff;border-bottom:1px solid #dce1ea;}
     #cell-editing-box #ce-cell-name{border-radius:0;background:white;border:0;border-inline-end:1px solid #e2e5ed;text-align:center;font-size:12px;}
     #cell-editing-box #ce-cell-content{border-radius:0;background:white;border:0;box-shadow:none;padding-inline-start:8px;font-size:12px;}
@@ -53,6 +54,15 @@
     #statusbar #status-sheets-bar .nav-tabs>li {background:transparent}
     #statusbar #status-sheets-bar .nav-tabs>li>span{border:0;border-radius:0 0 7px 7px;padding-inline:14px;background:transparent;box-shadow:none}
     #statusbar #status-sheets-bar .nav-tabs>li.active>span{background:white;color:#2864e9;box-shadow:none;font-weight:600}
+    #statusbar .statusbar{height:100%;background:#f3f5f9;color:#526077}
+    #statusbar #status-addtabs-box{gap:2px;padding-inline:4px;border:0}
+    #statusbar :is(#status-addtabs-box,#status-tabs-scroll,#status-zoom-box) button{border-radius:5px;min-width:22px}
+    #statusbar #status-tabs-scroll{padding-inline:4px;width:54px}
+    #statusbar #status-sheets-bar .nav-tabs{align-items:center;gap:3px}
+    #statusbar #status-sheets-bar .nav-tabs>li>span{display:flex;align-items:center;line-height:28px;height:28px;min-width:64px;justify-content:center;padding:0 12px;border-radius:6px}
+    #statusbar #status-sheets-bar .nav-tabs>li.active>span{box-shadow:0 0 0 1px #d6dfed inset}
+    #statusbar .cnt-zoom .dropdown-toggle{border-radius:5px;padding-inline:5px}
+    #statusbar .cnt-zoom .dropdown-toggle:hover{background:#e6eaf2}
     #toolbar .md-sheet .dropdown-menu {border-radius:9px;border:1px solid #e1e5ec;box-shadow:0 6px 20px #24334b20;background:white}
     #toolbar .md-sheet .dropdown-menu>li>a:not(.disabled):hover{background-color:#f0f3f8}
     #toolbar .md-sheet .md-sheet-options{

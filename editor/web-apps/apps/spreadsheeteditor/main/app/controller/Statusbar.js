@@ -231,11 +231,15 @@ define([
                     !(f < .1) && this.api.asc_setZoom(f);
                     break;
             }
+            Common.localStorage.setItem('magicdoc-sheet-zoom', Math.round(this.api.asc_getZoom()*100));
             Common.NotificationCenter.trigger('edit:complete', this.statusbar);
         },
 
         menuZoomClick: function(menu, item) {
-            this.api && this.api.asc_setZoom(item.value/100);
+            if(this.api){
+                this.api.asc_setZoom(item.value/100);
+                Common.localStorage.setItem('magicdoc-sheet-zoom', item.value);
+            }
             Common.NotificationCenter.trigger('edit:complete', this.statusbar);
         },
 

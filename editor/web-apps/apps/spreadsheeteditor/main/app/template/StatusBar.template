@@ -5,10 +5,10 @@
         <button id="status-btn-tabnext" type="button" class="btn small btn-toolbar" data-hint="0" data-hint-direction="top" data-hint-offset="small" data-hint-title="J"><svg class="icon uni-scale"><use href="#btn-nextitem"></use></svg></button>
     </div>
     <div id="status-addtabs-box" class="status-group cnt-flex-center">
-        <button id="status-btn-addtab" type="button" class="btn small btn-toolbar" data-hint="0" data-hint-direction="top" data-hint-offset="small" data-hint-title="X"><svg class="icon uni-scale"><use href="#btn-zoomup"></use></svg></button>
         <div class="cnt-tabslist">
-            <button id="status-btn-tabslist" type="button" class="btn small btn-toolbar dropdown-toggle" data-toggle="dropdown" data-hint="0" data-hint-direction="top" data-hint-offset="small" data-hint-title="N"><svg class="icon uni-scale"><use href="#btn-sheet-list"></use></svg></button>
+            <button id="status-btn-tabslist" type="button" aria-label="工作表列表" class="btn small btn-toolbar dropdown-toggle" data-toggle="dropdown" data-hint="0" data-hint-direction="top" data-hint-offset="small" data-hint-title="N"><svg class="icon uni-scale"><use href="#btn-sheet-list"></use></svg></button>
         </div>
+        <button id="status-btn-addtab" type="button" aria-label="新建工作表" class="btn small btn-toolbar" data-hint="0" data-hint-direction="top" data-hint-offset="small" data-hint-title="X"><svg class="icon uni-scale"><use href="#btn-zoomup"></use></svg></button>
     </div>
     <div id="status-zoom-box" class="status-group cnt-flex-center">
         <div class="separator short"></div>

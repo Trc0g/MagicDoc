@@ -6,17 +6,21 @@ Fail explicitly if an upstream upgrade changes the entry structure.
 from pathlib import Path
 import sys
 
-directory, stylesheet = map(Path, sys.argv[1:])
-style = stylesheet.read_bytes()
-scene = stylesheet.with_name("magicdoc-loading.html").read_bytes()
-for name in ("index.html", "index_loader.html"):
-    entry = directory / name
+directory, assets = map(Path, sys.argv[1:])
+shared = (assets / "magicdoc-opening.css").read_bytes()
+template = (assets / "magicdoc-loading.html").read_bytes()
+for entry in (directory / app / "main" / filename
+              for app in ("documenteditor", "spreadsheeteditor")
+              for filename in ("index.html", "index_loader.html")):
+    word = entry.parent.parent.name == "documenteditor"
+    style = shared + ((assets / "magicdoc-first-paint.css").read_bytes() if word else b"")
+    scene = template.replace(b"{{label}}", ("正在打开文档" if word else "正在打开表格").encode())
     html = entry.read_bytes()
     if html.count(b"</head>") != 1 or b'magicdoc-first-paint' in html:
-        raise ValueError(f"Unexpected desktop word bootstrap: {entry}")
+        raise ValueError(f"Unexpected desktop editor bootstrap: {entry}")
     anchor = b'<div id="viewport"'
     if html.count(anchor) != 1:
-        raise ValueError(f"Unexpected desktop word viewport: {entry}")
+        raise ValueError(f"Unexpected desktop editor viewport: {entry}")
     entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", b'<style id="magicdoc-first-paint">\n'
                                    + style + b"\n</style>\n</head>"))
     # Never serve a precompressed copy of an older entry.

@@ -523,11 +523,6 @@ define([
 
                 this.loadDefaultMetricSettings();
 
-                if (!( this.editorConfig.customization && ( this.editorConfig.customization.toolbarNoTabs ||
-                    (this.editorConfig.targetApp!=='desktop') && (this.editorConfig.customization.loaderName || this.editorConfig.customization.loaderLogo)))) {
-                    $('#editor_sdk').append('<div class="doc-placeholder">' + '<div class="columns"></div>'.repeat(2) + '</div>');
-                }
-
                 var value = Common.localStorage.getItem("sse-macros-mode");
                 if (value === null) {
                     value = this.editorConfig.customization ? this.editorConfig.customization.macrosMode : 'warn';
@@ -1002,7 +997,7 @@ define([
 
                 value = (this.appOptions.isEditMailMerge || this.appOptions.isEditDiagram || this.appOptions.isEditOle) ? 100 : Common.localStorage.getItem("sse-settings-zoom");
                 Common.Utils.InternalSettings.set("sse-settings-zoom", value);
-                var zf = (value!==null) ? parseInt(value)/100 : (this.appOptions.customization && this.appOptions.customization.zoom ? parseInt(this.appOptions.customization.zoom)/100 : 1);
+                var zf = (value!==null) ? parseInt(value)/100 : (this.appOptions.customization && this.appOptions.customization.zoom ? parseInt(this.appOptions.customization.zoom)/100 : (parseInt(Common.localStorage.getItem('magicdoc-sheet-zoom'),10)||125)/100);
                 value = Common.localStorage.getItem("sse-last-zoom");
                 var lastZoom = (value!==null) ? parseInt(value)/100 : 1;
                 this.api.asc_setZoom(zf>0 ? zf : (zf < 0 && lastZoom > 0) ? lastZoom : 1);
@@ -1541,7 +1536,7 @@ define([
                 if ( !this.appOptions.isEdit ) {
                     Common.NotificationCenter.trigger('app:face', this.appOptions);
 
-                    this.hidePreloader();
+                    this.hidePreloader(true);
                     this.onLongActionBegin(Asc.c_oAscAsyncActionType.BlockInteraction, LoadingDocument);
                 }
 
@@ -1763,7 +1758,7 @@ define([
                     } else if (!this._isDocReady) {
                         Common.NotificationCenter.trigger('app:face', this.appOptions);
 
-                        me.hidePreloader();
+                        me.hidePreloader(true);
                         me.onLongActionBegin(Asc.c_oAscAsyncActionType['BlockInteraction'], LoadingDocument);
                     }
 
@@ -2508,7 +2503,7 @@ define([
                 this._state.unloadTimer = 10000;
             },
 
-            hidePreloader: function() {
+            hidePreloader: function(keepOpeningScene) {
                 var promise;
                 if (!this._state.customizationDone) {
                     this._state.customizationDone = true;
@@ -2542,6 +2537,7 @@ define([
                 (promise || (new Promise(function(resolve, reject) {
                     resolve();
                 }))).then(function() {
+                    if (keepOpeningScene && $('#loading-mask .md-open-scene').length) return;
                     $('#loading-mask').hide().remove();
                     Common.Controllers.Desktop.process('preloader:hide');
                 });
