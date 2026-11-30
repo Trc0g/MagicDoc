@@ -65,7 +65,12 @@ define([
                     }
                     var item = _.findWhere(this.items, {el: event.currentTarget});
                     if (item) {
-                        var panel = this.panels[item.options.action];
+                        var action = item.options.action, panel = this.panels[action];
+                        if (this.showRibbonMenu && (action === 'saveas' || action === 'save-copy') && !item.isDisabled()) {
+                            this.hide();
+                            this.show(action);
+                            return;
+                        }
                         if (item.options.action === 'help') {
                             if ( panel.noHelpContents === true && navigator.onLine ) {
                                 this.fireEvent('item:click', [this, 'external-help', true]);
@@ -386,6 +391,7 @@ define([
             if ( !this.rendered )
                 this.render();
 
+            if (!this.isVisible() && this.showRibbonMenu && this.showRibbonMenu(panel)) return;
             var defPanel = (this.mode.canDownload && (!this.mode.isDesktopApp || !this.mode.isOffline)) ? 'saveas' : 'info';
             if (!panel)
                 panel = this.active || defPanel;

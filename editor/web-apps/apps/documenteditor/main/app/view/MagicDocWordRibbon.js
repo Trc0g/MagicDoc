@@ -45,8 +45,10 @@ define([], function () {
         const useStyle=rec=>{api.put_Style(rec);complete();};
         function entry(parent,item,anchor){
             const b=node('button','md-fly-row');b.type='button';b.setAttribute('role',item.style?'menuitemradio':'menuitem');
-            b.disabled=!!item.selector&&!enabled(item.selector);
+            b.disabled=!!item.disabled||!!item.selector&&!enabled(item.selector);
+            if(item.divide)b.classList.add('md-section-start');
             if(item.style){b.setAttribute('aria-checked',String(currentStyle===item.style));const check=node('span','md-mark',currentStyle===item.style?'✓':'');b.append(check);}
+            else if(item.ext){const badge=node('span','md-format-badge',item.ext);badge.dataset.ext=item.ext;b.append(badge);}
             else if(item.glyph)b.append(icon(item.glyph));
             const label=node('span','md-fly-label',item.label);if(item.size){label.style.fontSize=item.size+'px';label.style.fontWeight=item.style==='Normal'?'400':'600';b.classList.add('md-preview-row');}
             b.append(label);
@@ -82,6 +84,7 @@ define([], function () {
         api.asc_registerCallback('asc_onParaStyleName',name=>{if(!name)return;currentStyle=name;home.querySelector('[data-style-name]').textContent=styles.find(s=>s[0]===name)?.[1]||name;
             gallery.querySelectorAll('[data-style-key]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleKey===name)));});
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
+        const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
         function tab(key){close();view.setTab(key);strip.querySelectorAll('[data-md-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mdTab===key)));api.Resize();}
         tabs.forEach(([k,l],i)=>{const b=node('button','',l);b.type='button';b.dataset.mdTab=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(k==='home'));b.onclick=()=>tab(k);
             b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
@@ -97,11 +100,51 @@ define([], function () {
         const locks=new MutationObserver(refreshLocks);
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
         const moreItems=()=>[cmd(pro?'紧凑模式':'专业工具栏',null,null,()=>layout(!pro)),cmd('文件菜单…','btn-menu-file',null,()=>DE.getController('LeftMenu').leftMenu.showMenu('file')),cmd('查找',null,null,()=>DE.getController('LeftMenu').leftMenu.showMenu('advancedsearch',undefined,true)),cmd('页面设置…',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'}))];
+        const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
+        fileButton.onclick=()=>fileMenu.show();
+        const fileAnchor=()=>pro?fileButton:home.querySelector('[data-word-menu=file]');
+        function allowed(key){const item=fileMenu._getMenuItem(key);
+            return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
+        function formats(key){
+            const panel=fileMenu.panels[key];
+            const labels={DOCX:'Word 文档',PDF:'PDF 文档',ODT:'开放文本文档',MD:'Markdown',TXT:'纯文本',
+                DOTX:'Word 模板',RTF:'富文本文档',PDFA:'归档 PDF',OTT:'开放文档模板',DOCM:'启用宏的 Word 文档',
+                FB2:'电子书 · FB2',EPUB:'电子书 · EPUB','HTML (Zipped)':'网页压缩包',JPG:'JPEG 图片',PNG:'PNG 图片'};
+            if(!panel||!allowed(key))return [];
+            const entries=panel.formats.flat().filter(f=>f.name!=='DOCM'||panel.fileType==='docm').map(f=>({
+                label:labels[f.name]||f.name,ext:f.name==='HTML (Zipped)'?'HTML':f.name,
+                action:()=>{if(allowed(key))left.clickSaveAsFormat({hide:complete},f.type,key==='save-copy'?f.ext:undefined);}
+            }));
+            const primary=entries.filter(f=>['DOCX','PDF','ODT'].includes(f.ext)),rest=entries.filter(f=>!primary.includes(f));
+            if(rest.length)primary.push({label:'更多格式…',divide:true,action:()=>show(fileAnchor(),rest,true)});
+            return primary;
+        }
+        function fileItems(){
+            const list=[];const add=(key,label,glyph,act,children)=>{if(allowed(key))list.push(cmd(label,glyph,null,act,children))};
+            add('save','保存','btn-save',()=>left.clickMenuFileItem(null,'save',false));
+            add('rename','重命名','btn-rename',()=>left.clickMenuFileItem(null,'rename',false));
+            if(fileMenu.panels.saveas)add('saveas','下载为','btn-download',null,formats('saveas'));
+            else add('saveas','下载原文件','btn-download',()=>api.asc_DownloadOrigin());
+            add('save-copy','另存副本','btn-save-copy',null,formats('save-copy'));
+            if(fileMenu.mode.canPrint)list.push(cmd('打印','btn-print',null,()=>left.clickMenuFileItem(null,'print',false)));
+            if(allowed('history'))list.push({...cmd('版本历史','btn-history',null,()=>left.clickMenuFileItem(null,'history',false)),divide:true});
+            if(allowed('info'))list.push(cmd('文件详情…','btn-info',null,()=>fileMenu.show('info')));
+            return list;
+        }
+        fileMenu.showRibbonMenu=key=>{
+            if(key&&!['saveas','save-copy'].includes(key))return false;
+            let anchor=fileAnchor();if(!anchor.getBoundingClientRect().width){tab('home');anchor=fileAnchor();}
+            let entries=key?formats(key):fileItems();if(!entries.length)entries=fileItems();
+            if(!entries.length)return false;
+            show(anchor,entries,true);
+            popup?.setAttribute('aria-label',key==='saveas'?'下载为':key==='save-copy'?'另存副本':'文件操作');
+            return true;
+        };
         home.addEventListener('mousedown',e=>{if(e.target.closest('[data-md-menu],[data-style-key]'))e.preventDefault();});
         home.addEventListener('click',e=>{const a=e.target.closest('[data-md-menu]');if(!a)return;show(a,a.dataset.mdMenu==='插入'?items:a.dataset.mdMenu==='样式'?records(false):moreItems(),e.detail===0);});
         const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',()=>close());
-        window.addEventListener('pagehide',()=>{close();locks.disconnect();document.removeEventListener('pointerdown',outside,true);},{once:true});
+        window.addEventListener('pagehide',()=>{close();locks.disconnect();delete fileMenu.showRibbonMenu;document.removeEventListener('pointerdown',outside,true);},{once:true});
         layout(pro,false);
         root.classList.add('md-word-ribbon-ready');
     }
