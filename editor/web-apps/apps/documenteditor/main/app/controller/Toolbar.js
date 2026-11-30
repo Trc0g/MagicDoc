@@ -4161,6 +4161,7 @@ define([
         },
 
         onFileMenu: function (opts) {
+            if(this.toolbar.wordNavigation)return;
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
                     this.toolbar.setTab('file');

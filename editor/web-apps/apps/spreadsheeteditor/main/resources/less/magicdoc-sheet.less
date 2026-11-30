@@ -1,11 +1,11 @@
 /* Spreadsheet home: two rows above the native formula bar and live grid. */
-.md-sheet-workspace:has(.panel.active .md-sheet){
+.md-sheet-workspace {
     #app-title{display:none!important}
     #viewport{top:0!important;bottom:0!important;height:auto!important;border:0!important}
     #toolbar{top:0!important}
     #viewport-vbox-layout>.middle{top:72px!important;bottom:var(--statusbar-height,38px)!important;height:auto!important;padding-top:0!important}
 }
-.md-sheet-editor:has(.panel.active .md-sheet){
+.md-sheet-editor {
     #toolbar{height:72px!important;padding:0!important;border:0}
     #toolbar>.toolbar,#toolbar .box-controls{height:72px!important;margin:0!important;border-radius:0;box-shadow:none}
     #toolbar>.toolbar{border:0;background:white}

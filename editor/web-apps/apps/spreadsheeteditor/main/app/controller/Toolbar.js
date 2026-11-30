@@ -3642,7 +3642,7 @@ define([
                     if ( !intabledesign && this.toolbar.isTabActive('tabledesign') )
                         this.toolbar.setTab('home');
                     this.toolbar.setVisible('tabledesign', !!intabledesign);
-                    if (intabledesign && this._state.showTableDesignTab) {
+                    if (intabledesign && this._state.showTableDesignTab && !this.toolbar.sheetNavigation) {
                         this.toolbar.setTab('tabledesign');
                     }
                     this._state.intabledesign = intabledesign;
@@ -3653,7 +3653,7 @@ define([
                     if ( !inpivot && this.toolbar.isTabActive('pivot') )
                         this.toolbar.setTab('home');
                     this.toolbar.setVisible('pivot', !!inpivot);
-                    if (inpivot && this._state.showPivotTab)
+                    if (inpivot && this._state.showPivotTab && !this.toolbar.sheetNavigation)
                         this.toolbar.setTab('pivot');
                     this._state.inpivot = inpivot;
                 }
@@ -5139,6 +5139,7 @@ define([
         },
 
         onFileMenu: function (opts) {
+            if(this.toolbar.sheetNavigation)return;
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
                     this.toolbar.setTab('file');

@@ -29,7 +29,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
     }
     function mount(view,api,home){
         const root=document.documentElement, toolbar=view.el, ctl=DE.getController('Toolbar');
-        let pro=true, currentStyle='Normal', trigger=null, popup=null, sub=null, owner=null;
+        let pro=true, currentStyle='Normal', trigger=null, popup=null, sub=null, owner=null,commandPanel=null,commandHeading=null;
         let mode='pro';
         try {const saved=localStorage.getItem('magicdoc.word.ribbon');if(['pro','compact','hidden'].includes(saved))mode=saved;}catch(_){}
         const enabled=sel=>{const btn=toolbar.querySelector(sel);return !!btn&&!btn.disabled&&!btn.classList.contains('disabled');};
@@ -57,7 +57,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         ];
         // Reuse the glyph that this build actually registers for each control.
         for(const item of items){const use=toolbar.querySelector(item.selector)?.querySelector('use');const href=use?.getAttribute('href')||use?.getAttribute('xlink:href');if(href)item.glyph=href.slice(1);}
-        function close(refocus=false){sub?.remove();popup?.remove();trigger?.setAttribute('aria-expanded','false');
+        function close(refocus=false){commandHeading?.remove();commandPanel?.removeAttribute('data-md-sheet-panel');commandPanel=commandHeading=null;sub?.remove();popup?.remove();trigger?.setAttribute('aria-expanded','false');
             if(refocus)trigger?.focus();sub=popup=trigger=owner=null;}
         function position(panel,anchor,side=false){
             const a=anchor.getBoundingClientRect(),r=panel.getBoundingClientRect(),m=6;
@@ -162,7 +162,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             gallery.querySelectorAll('[data-style-key]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleKey===name)));});
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
-        function tab(key){close();view.setTab(key);strip.querySelectorAll('[data-md-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mdTab===key)));api.Resize();}
+        function tab(key){close();view.setTab(key);strip.querySelectorAll('[data-md-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mdTab==='home')));api.Resize();}
         tabs.forEach(([k,l],i)=>{const b=node('button','',l);b.type='button';b.dataset.mdTab=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(k==='home'));b.onclick=()=>tab(k);
             b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
                 const j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
@@ -181,6 +181,21 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
         const fileAnchor=()=>mode==='hidden'||strip.offsetHeight?fileButton:home.querySelector('[data-word-menu=file]');
+        view.wordNavigation=key=>{
+            close();
+            if(key==='file'){if(!fileMenu.isVisible())fileMenu.show();return;}
+            if(mode==='hidden')layout('pro');
+            if(key==='ins'){show(home.querySelector('[data-md-menu="插入"]'),items,true);return;}
+            const panel=[...toolbar.querySelectorAll('.box-panels>.panel[data-tab]')].find(p=>p.dataset.tab===key);
+            if(!panel)return;
+            commandPanel=panel;trigger=fileAnchor();trigger.setAttribute('aria-expanded','true');
+            const r=trigger.getBoundingClientRect();panel.style.setProperty('--md-panel-x',Math.max(6,Math.min(innerWidth-338,r.left))+'px');
+            panel.style.setProperty('--md-panel-y',Math.min(innerHeight-40,r.bottom+4)+'px');
+            commandHeading=node('header','md-sheet-panel-heading',toolbar.querySelector('.ribtab>a[data-tab="'+CSS.escape(key)+'"]')?.dataset.title||tabs.find(t=>t[0]===key)?.[1]||'编辑工具');
+            const back=node('button','','×');back.type='button';back.setAttribute('aria-label','关闭工具面板');back.onclick=()=>close(true);
+            commandHeading.append(back);panel.prepend(commandHeading);panel.dataset.mdSheetPanel='commands';
+            if(key!=='headerfooter')back.focus();
+        };
         function allowed(key){const item=fileMenu._getMenuItem(key);
             return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
         function formats(key,anchor=fileAnchor(),flat=false){
@@ -259,8 +274,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             const entries={'插入':()=>items,'段落':paragraphItems}[a.dataset.mdMenu]?.();
             if(entries?.length)show(a,entries,e.detail===0);
         });
-        const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};
-        const dismiss=e=>{if(popup&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}};
+        const outside=e=>{if((popup||commandPanel)&&!popup?.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target)&&!commandPanel?.contains(e.target)&&!(commandPanel&&e.target.closest('.dropdown-menu,.asc-window,.modals-mask')))close();};
+        const dismiss=e=>{if((popup||commandPanel)&&e.key==='Escape'&&!(commandPanel&&(commandPanel.querySelector('.open')||Common.Utils.ModalWindow.isVisible()))){e.preventDefault();e.stopImmediatePropagation();close(true);}};
         window.addEventListener('keydown',dismiss,true);
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',()=>close());
         window.addEventListener('pagehide',()=>{close();locks.disconnect();delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});

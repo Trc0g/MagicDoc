@@ -2576,10 +2576,20 @@ define([
 
                 me.setTab('home');
             }
-            if ( me.isCompactView )
+            if ( me.isCompactView && !me.sheetNavigation )
                 me.setFolded(true);
 
             return this;
+        },
+
+        // Route every SDK tab request here, including contextual tabs and
+        // notifications. Only Home is a page; other panels supply commands.
+        setTab: function(tab) {
+            if(this.sheetNavigation && tab && tab !== 'home'){
+                this.sheetNavigation.show(tab);
+                return;
+            }
+            return Common.UI.Mixtbar.prototype.setTab.call(this,this.sheetNavigation?'home':tab);
         },
 
         onTabClick: function (e) {

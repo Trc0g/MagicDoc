@@ -16,3 +16,36 @@
 #toolbar:has(.md-ribbon) .panel.active:has(.md-ribbon) { display: block; }
 #toolbar:has(.md-ribbon) .ribtab.active > a { box-shadow: inset 0 -2px #2869ff; }
 @media(max-width:1200px) { .md-ribbon { overflow-x:auto; scrollbar-width:thin; } .md-ribbon:has(.open) { overflow:visible; } }
+
+/* Native tab containers remain command owners. They are never ribbon pages
+   in either custom desktop editor, even if upstream marks one active. */
+html:is(.md-sheet-editor,.md-word-ribbon-ready):not([data-md-native-toolbar]) #toolbar .box-panels>.panel[data-tab]:not([data-tab=home]):not([data-md-sheet-panel]){
+    display:none!important;
+}
+html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data-md-sheet-panel]{
+    position:fixed!important;left:var(--md-panel-x)!important;top:var(--md-panel-y)!important;right:auto!important;bottom:auto!important;z-index:1600;
+    margin:0!important;transform:none!important;text-align:start;
+    &[data-md-sheet-panel=commands]{
+        display:flex!important;align-content:flex-start;align-items:center;flex-wrap:wrap;gap:5px;
+        box-sizing:border-box;width:min(332px,calc(100vw - 12px))!important;height:auto!important;min-height:0!important;
+        max-height:calc(100vh - var(--md-panel-y) - 6px);overflow:auto;padding:9px!important;
+        background:#fff;border:1px solid #dde2e9;border-radius:10px;box-shadow:0 6px 24px #25354a22;
+        >.group:not([style*="display: none"]),.elset:not([style*="display: none"]){display:contents!important}
+        >.separator,>.more-box{display:none!important}
+        .btn-slot{position:relative;float:none;margin:0}
+        .btn-toolbar.x-huge{height:32px!important;display:inline-flex!important;align-items:center;gap:4px;min-width:0;padding:0 5px;border-radius:5px}
+        .inner-box-icon,.inner-box-caption{height:auto!important;width:auto}
+        .inner-box-icon svg{width:16px!important;height:16px!important}
+        .inner-box-caption .caption{font-size:12px;line-height:16px}
+        .caption br{display:none}
+        .btn-toolbar:hover:not(.disabled){background:#eef2f8}
+    }
+    &[data-md-sheet-panel=origin]{
+        display:block!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:visible!important;
+        visibility:hidden;pointer-events:none;background:none!important;border:0!important;
+        [data-md-native-anchor]{position:absolute;left:0;top:0}
+        [data-md-native-anchor] .open>.dropdown-menu{visibility:visible;pointer-events:auto}
+    }
+}
+.md-sheet-panel-heading{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #e8ebf0;padding:0 3px 6px;color:#485468;font:600 13px/24px "PingFang SC",sans-serif}
+.md-sheet-panel-heading button{border:0;border-radius:4px;width:24px;background:none;font-size:18px;color:#77808e}

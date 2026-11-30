@@ -2136,6 +2136,14 @@ define([
                 return this;
             },
 
+            setTab: function(tab) {
+                if (this.wordNavigation && tab && tab !== 'home') {
+                    this.wordNavigation(tab);
+                    return;
+                }
+                return Common.UI.Mixtbar.prototype.setTab.call(this,this.wordNavigation?'home':tab);
+            },
+
             onTabClick: function (e) {
                 var me = this,
                     tab = $(e.currentTarget).find('> a[data-tab]').data('tab'),
