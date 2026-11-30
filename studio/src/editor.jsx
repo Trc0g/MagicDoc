@@ -34,7 +34,8 @@ export function Editor({name,notify}){
     {entries.length>0&&<><section>{entries.filter(e=>icons[e.id]).map(renderAction)}</section>
       {downloads.length>0&&<section><h4>下载为</h4>{downloads.filter(e=>primary.includes(e.ext)).map(renderAction)}
       {downloads.some(e=>!primary.includes(e.ext))&&<details><summary>更多格式</summary>{downloads.filter(e=>!primary.includes(e.ext)).map(renderAction)}</details>}</section>}
-      <details><summary>专业选项卡</summary>{entries.filter(e=>!e.ext&&!icons[e.id]).map(renderAction)}</details></>}
+      <details><summary>工具栏布局</summary>{entries.filter(e=>e.layout).map(e=><label key={e.id} className="action"><input type="radio" name="word-toolbar-layout" checked={e.checked} onChange={()=>{request('run',e.id);setMenuOpen(false)}}/>{e.label}</label>)}</details>
+      <details><summary>专业选项卡</summary>{entries.filter(e=>!e.ext&&!e.layout&&!icons[e.id]).map(renderAction)}</details></>}
     <Action onClick={()=>location.assign('/studio/')}><Home/>返回工作台</Action>
     <Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>打开云盘</Action>
    <Action onClick={()=>window.open(nativeURL(name),'_blank','noopener')}><ExternalLink/>单独打开编辑器</Action>

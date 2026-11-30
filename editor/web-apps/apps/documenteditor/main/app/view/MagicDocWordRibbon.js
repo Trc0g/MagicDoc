@@ -59,6 +59,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             else if(item.glyph)b.append(icon(item.glyph));
             const label=node('span','md-fly-label',item.label);if(item.size){label.style.fontSize=item.size+'px';label.style.fontWeight=item.style==='Normal'?'400':'600';b.classList.add('md-preview-row');}
             b.append(label);
+            if(item.layout){b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(item.checked));if(item.checked)b.append(node('span','md-mark','✓'));}
             if(item.children){b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');b.append(node('span','md-chevron','›'));}
             else if(item.label==='链接')b.append(node('small','md-shortcut',/Mac/.test(navigator.platform)?'⌘ K':'Ctrl K'));
             function expand(focus){if(owner!==b){sub?.remove();owner?.setAttribute('aria-expanded','false');owner=b;sub=makePanel(item.children,true);position(sub,b,true);b.setAttribute('aria-expanded','true');}if(focus)focusFirst(sub);}
@@ -149,17 +150,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
                 const j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
                 const next=strip.querySelector('[data-md-tab="'+tabs[j][0]+'"]');next.focus();next.click();};strip.append(b);});
-        const toggle=node('button','md-layout-picker');toggle.type='button';toggle.title='工具栏布局';toggle.setAttribute('aria-label','工具栏布局');toggle.setAttribute('aria-haspopup','menu');toolbar.append(toggle);
         function layout(next,remember=true){mode=next;pro=next==='pro';root.classList.toggle('md-professional',pro);root.classList.toggle('md-rail-hidden',next==='hidden');if(remember)try{localStorage.setItem('magicdoc.word.ribbon',next);}catch(_){}tab('home');}
-        toggle.onmousedown=e=>e.preventDefault();
-        toggle.onclick=e=>{
-            const choices=[['compact','单行工具栏'],['pro','双行工具栏'],['hidden','隐藏工具栏']];
-            show(toggle,choices.map(([id,label])=>({label,divide:id==='hidden',action:()=>{layout(id);toggle.focus();}})),e.detail===0);
-            if(!popup)return;
-            popup.classList.add('md-layout-options');popup.setAttribute('aria-label','工具栏布局');
-            [...popup.children].forEach((b,i)=>{b.dataset.layout=choices[i][0];b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(mode===choices[i][0]));b.prepend(node('i','md-diagram'+(i===1?' two':'')));});
-            position(popup,toggle);
-        };
+        const layoutItems=()=>[['compact','单行工具栏'],['pro','双行工具栏'],['hidden','隐藏工具栏']].map(([key,label])=>({layout:key,label,checked:key===mode,action:()=>layout(key)}));
         const insert=toolbar.querySelector('section[data-tab=ins]'),rail=node('div','md-insert-rail');insert?.prepend(rail);
         const quick=home.querySelector('.md-quick-insert'),quickItems=[items[0],items[3],items[2]];
         quickItems.forEach(item=>{const b=node('button','md-command');b.type='button';b.append(icon(item.glyph),node('span','',item.label));b.onmousedown=e=>e.preventDefault();
@@ -171,7 +163,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
-        const fileAnchor=()=>mode==='hidden'?toggle:strip.offsetHeight?fileButton:home.querySelector('[data-word-menu=file]');
+        const fileAnchor=()=>mode==='hidden'||strip.offsetHeight?fileButton:home.querySelector('[data-word-menu=file]');
         function allowed(key){const item=fileMenu._getMenuItem(key);
             return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
         function formats(key,anchor=fileAnchor(),flat=false){
@@ -201,8 +193,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         function titleMenu(event){
             if(event.origin!==location.origin||event.source!==window.top||window.parent===window.top||event.data?.type!=='magicdoc:title-menu')return;
             if(!fileMenu.rendered)fileMenu.render();
-            const all=[...toolItems(),...tabItems(),...(view.mode.canDownload?formats('saveas',fileAnchor(),true):[])];
-            const entries=all.map(({label,selector,ext})=>({id:ext?'download:'+ext:label,label,ext,disabled:!!selector&&!enabled(selector)}));
+            const all=[...toolItems(),...layoutItems(),...tabItems(),...(view.mode.canDownload?formats('saveas',fileAnchor(),true):[])];
+            const entries=all.map(({label,selector,ext,layout,checked})=>({id:ext?'download:'+ext:layout?'layout:'+layout:label,label,ext,layout,checked,disabled:!!selector&&!enabled(selector)}));
             if(event.data.request==='list')event.source.postMessage({type:'magicdoc:title-items',entries},event.origin);
             else if(event.data.request==='run'){const i=entries.findIndex(e=>e.id===event.data.id&&!e.disabled);if(i>=0){close();window.focus();all[i].action();}}
         }
@@ -217,6 +209,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             if(fileMenu.mode.canPrint)list.push(cmd('打印','btn-print',null,()=>left.clickMenuFileItem(null,'print',false)));
             if(allowed('history'))list.push({...cmd('版本历史','btn-history',null,()=>left.clickMenuFileItem(null,'history',false)),divide:true});
             if(allowed('info'))list.push(cmd('文件详情…','btn-info',null,()=>fileMenu.show('info')));
+            list.push(cmd('工具栏布局',null,null,null,layoutItems()));
             if(window.top===window.parent)list.push(...toolItems().filter(i=>!list.some(x=>x.label===i.label)),cmd('专业选项卡',null,null,null,tabItems()));
             return list;
         }
