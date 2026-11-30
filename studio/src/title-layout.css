@@ -1,0 +1,14 @@
+/* Equal side tracks keep the title on the reading axis regardless of actions. */
+.center-title-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);
+  align-items:center;
+}
+.center-title-row > h1 {
+  grid-column:2;grid-row:1;min-width:0;margin:0;
+  text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.center-title-row > .title-start {grid-column:1;grid-row:1;justify-self:start;}
+.center-title-row > .title-end {grid-column:3;grid-row:1;justify-self:end;}
+.center-title-row.viewtitle {display:grid;}
+.center-title-row.viewtitle > .count {grid-column:3;grid-row:1;justify-self:start;}

@@ -1,8 +1,7 @@
-.doc-mast {display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none;min-width:0;height:46px;padding:0 16px;background:white;color:#23252a;border-bottom:1px solid #dddfe7;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-.doc-identity {min-width:0}
+.doc-mast {gap:8px;flex:none;min-width:0;height:46px;padding:0 16px;background:white;color:#23252a;border-bottom:1px solid #dddfe7;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
 .doc-name,.doc-actions,.doc-share {display:flex;align-items:center}
 .doc-name {gap:3px}
-.doc-name h1 {margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:550;line-height:24px}
+.doc-mast>h1 {max-width:min(58vw,calc(100vw - 340px));font-size:16px;font-weight:550;line-height:24px}
 .doc-name .tool {min-width:23px;color:#9299aa}
 .doc-name .tool.active {background:none;color:#976d05}
 .doc-name .tool.active svg {fill:#ffdf83}
@@ -19,4 +18,5 @@
 .doc-title-menu .action small {margin-inline-start:auto;color:#747c8c;font:10px system-ui}
 .doc-title-menu summary {cursor:pointer;color:#555e70;font-size:12px;padding:7px 10px;border-radius:5px}
 .doc-title-menu summary:hover {background:#f3f4f7}
-@media(max-width:620px){.doc-mast{padding:0 9px}.doc-actions{gap:2px}.doc-sync:not([data-state=offline]){display:none}}
+@media(max-width:620px){.doc-mast{padding:0 9px;gap:4px}.doc-mast>h1{max-width:calc(100vw - 260px)}.doc-actions{gap:2px}.doc-sync:not([data-state=offline]){display:none}}
+@media(max-width:450px){.doc-share{width:28px;padding:0;justify-content:center;font-size:0;gap:0}.doc-mast>h1{max-width:calc(100vw - 208px)}.doc-sync[data-state=offline]{max-width:32px;line-height:12px;font-size:10px}}
