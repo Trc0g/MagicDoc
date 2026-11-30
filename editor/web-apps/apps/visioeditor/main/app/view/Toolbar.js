@@ -144,7 +144,6 @@ define([
                 });
 
                 if ( mode.isEdit ) {
-                    // me.setTab('home');
                     // me.processPanelVisible();
                     // Common.NotificationCenter.on('desktop:window', _.bind(me.onDesktopWindow, me));
                 }
@@ -169,7 +168,7 @@ define([
                 } else
                 if ( tab == 'file' ) {
                     me.fireEvent('file:open');
-                    me.setTab(tab);
+                    me.requestToolbarTab(tab);
                 }
             },
 

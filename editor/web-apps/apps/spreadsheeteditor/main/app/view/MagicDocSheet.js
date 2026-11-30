@@ -41,7 +41,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             }
             b.click();
         }
-        view.sheetNavigation={show:id=>{if(id==='file'){open(file);return;}groupMenu(id);}};
+        view.openCommandPanel=id=>{if(id==='file'){open(file);return;}groupMenu(id);};
         function open(anchor){
             if(trigger===anchor){close(true);return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
             menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu);

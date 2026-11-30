@@ -200,7 +200,7 @@ define([
                 this.toolbar.collapse();
             }, this));
             Common.NotificationCenter.on('tab:set-active', _.bind(function(action, needUnfold){
-                this.toolbar.setTab(action);
+                this.toolbar.requestToolbarTab(action);
                 needUnfold && this.onChangeCompactView(null, false, true);
             }, this));
             
@@ -2920,10 +2920,10 @@ define([
         onFileMenu: function (opts) {
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab('file');
+                    this.toolbar.requestToolbarTab('file');
             } else {
                 if ( this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab();
+                    this.toolbar.requestToolbarTab();
             }
         },
 
@@ -3080,13 +3080,13 @@ define([
             this._state.viewMode = mode;
             if (isMaster) {
                 Common.NotificationCenter.trigger('tab:visible', 'slideMaster', true);
-                this.toolbar.setTab('slideMaster');
+                    this.toolbar.requestToolbarTab('slideMaster');
                 setTimeout(function() {
                     Common.UI.TooltipManager.showTip('masterTab');
                 }, 100);
             } else {
                 Common.NotificationCenter.trigger('tab:visible', 'slideMaster', false);
-                this.toolbar.setTab('home');
+                    this.toolbar.requestToolbarTab('home');
                 this.showStaticElements();
             }
 

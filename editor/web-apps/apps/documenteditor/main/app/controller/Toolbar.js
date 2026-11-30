@@ -238,7 +238,7 @@ define([
                 this.toolbar.collapse();
             }, this));
             Common.NotificationCenter.on('tab:set-active', _.bind(function(action, needUnfold){
-                this.toolbar.setTab(action);
+                this.toolbar.requestToolbarTab(action);
                 needUnfold && this.onChangeCompactView(null, false, true);
             }, this));
         },
@@ -1000,10 +1000,10 @@ define([
 
             if (this._state.inheaderfooter !== in_header) {
                 if ( !in_header && this.toolbar.isTabActive('headerfooter') )
-                    this.toolbar.setTab('home');
+                    this.toolbar.requestToolbarTab('home');
                 this.toolbar.setVisible('headerfooter', !!in_header);
                 if (in_header) {
-                    this.toolbar.setTab('headerfooter');
+                    this.toolbar.requestToolbarTab('headerfooter');
                 }
                 this._state.inheaderfooter = in_header;
             }
@@ -4028,7 +4028,7 @@ define([
                         me.toolbar.addTab(tab, $panel, 5);
                         me.toolbar.setVisible('forms', true);
                         Array.prototype.push.apply(me.toolbar.lockControls, forms.getView('FormsTab').getButtons());
-                        !compactview && (config.isFormCreator || config.isRestrictedEdit && config.canFillForms) && me.toolbar.setTab('forms');
+                        !compactview && (config.isFormCreator || config.isRestrictedEdit && config.canFillForms) && me.toolbar.requestToolbarTab('forms');
                     }
                 }
             }
@@ -4161,13 +4161,13 @@ define([
         },
 
         onFileMenu: function (opts) {
-            if(this.toolbar.wordNavigation)return;
+            if(this.toolbar.openCommandPanel)return;
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab('file');
+                    this.toolbar.requestToolbarTab('file');
             } else {
                 if ( this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab();
+                    this.toolbar.requestToolbarTab();
             }
         },
 

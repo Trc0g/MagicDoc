@@ -241,7 +241,7 @@ define([
                         me.$tabs.find('> a[data-tab=' + tab + ']').parent().toggleClass('active', true);
                     } else {
                         tab = me.$tabs.siblings(':not(.x-lone):visible').first().find('> a[data-tab]').data('tab');
-                        me.setTab(tab);
+                        me.requestToolbarTab(tab);
                     }
                 }
             },
@@ -305,7 +305,7 @@ define([
                         setTimeout(function(){
                             me._timerSetTab = false;
                         }, 500);
-                        me.setTab(tab);
+                        me.requestToolbarTab(tab);
                         me.fireEvent('tab:click', [tab]);
                         // me.processPanelVisible();
                         if ( !me.isFolded ) {
@@ -320,7 +320,23 @@ define([
                 }
             },
 
-            setTab: function (tab) {
+            requestToolbarTab: function(tab) {
+                const home = this.$panels && this.$panels.filter('[data-tab="home"]:has([data-magicdoc-home])');
+                if (!home || !home.length) return this.activateNativeRibbonTab(tab);
+                // Home exists before some controllers receive the SDK. Pin it from
+                // first render; never use a native panel as a startup fallback.
+                if (!home.hasClass('active')) {
+                    this.$panels.removeClass('active');
+                    home.addClass('active');
+                    this.lastPanel = 'home';
+                    this.$tabs.removeClass('active').find('> a[data-tab="home"]').parent().addClass('active');
+                    this.fireEvent('tab:active', ['home']);
+                    Common.NotificationCenter.trigger('tab:active', ['home']);
+                }
+                if (tab && tab !== 'home' && this.openCommandPanel) this.openCommandPanel(tab);
+            },
+
+            activateNativeRibbonTab: function (tab) {
                 var me = this;
                 if ( !tab ) {
                     // onShowFullviewPanel.call(this, false);
@@ -753,10 +769,10 @@ define([
                 this.setVisible(tab.action, visible);
                 if (!visible && this.isTabActive(tab.action) && this.isExpanded()) {
                     if (this.getTab('home'))
-                        this.setTab('home');
+                        this.requestToolbarTab('home');
                     else {
                         tab = this.$tabs.siblings(':not(.x-lone):visible').first().find('> a[data-tab]').data('tab');
-                        this.setTab(tab);
+                        this.requestToolbarTab(tab);
                     }
                 }
             },

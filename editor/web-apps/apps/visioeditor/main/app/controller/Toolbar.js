@@ -105,7 +105,7 @@ define([
                 this.toolbar.collapse();
             }, this));
             Common.NotificationCenter.on('tab:set-active', _.bind(function(action){
-                this.toolbar.setTab(action);
+                this.toolbar.requestToolbarTab(action);
                 this.onChangeCompactView(null, false, true);
             }, this));
         },
@@ -329,10 +329,10 @@ define([
         onFileMenu: function (opts) {
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab('file');
+                    this.toolbar.requestToolbarTab('file');
             } else {
                 if ( this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab();
+                    this.toolbar.requestToolbarTab();
             }
         },
 

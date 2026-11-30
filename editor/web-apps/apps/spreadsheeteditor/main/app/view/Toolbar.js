@@ -2574,22 +2574,12 @@ define([
                     Common.NotificationCenter.on('desktop:window', _.bind(me.onDesktopWindow, me));
                 }
 
-                me.setTab('home');
+                me.requestToolbarTab('home');
             }
-            if ( me.isCompactView && !me.sheetNavigation )
+            if ( me.isCompactView && !me.openCommandPanel )
                 me.setFolded(true);
 
             return this;
-        },
-
-        // Route every SDK tab request here, including contextual tabs and
-        // notifications. Only Home is a page; other panels supply commands.
-        setTab: function(tab) {
-            if(this.sheetNavigation && tab && tab !== 'home'){
-                this.sheetNavigation.show(tab);
-                return;
-            }
-            return Common.UI.Mixtbar.prototype.setTab.call(this,this.sheetNavigation?'home':tab);
         },
 
         onTabClick: function (e) {
@@ -2606,7 +2596,7 @@ define([
             } else
             if ( tab == 'file' ) {
                 me.fireEvent('file:open');
-                me.setTab(tab);
+                me.requestToolbarTab(tab);
             }
             if ( me.isTabActive('home'))
                 me.fireEvent('home:open');

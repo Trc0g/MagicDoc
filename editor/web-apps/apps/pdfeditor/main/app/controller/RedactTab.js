@@ -245,7 +245,7 @@ define([
                                     this.view.fireEvent('menu:hide', [this]);
                                 }
                                 if (this.mode.isPDFEdit) {
-                                    this.toolbar.toolbar.setTab('red')
+                                    this.toolbar.toolbar.requestToolbarTab('red')
                                 } else {
                                     Common.NotificationCenter.trigger('pdf:mode-apply', 'edit', 'red');
                                 }

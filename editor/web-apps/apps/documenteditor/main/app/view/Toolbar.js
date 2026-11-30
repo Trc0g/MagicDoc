@@ -2123,7 +2123,7 @@ define([
                     this.needShowSynchTip = false;
                     /** coauthoring end **/
 
-                    me.setTab('home');
+                    me.requestToolbarTab('home');
 
                     me.onUpdateLastCustomMargins();
                     Common.NotificationCenter.on('margins:update', _.bind(me.onUpdateLastCustomMargins, me));
@@ -2134,14 +2134,6 @@ define([
                     me.setFolded(true);
 
                 return this;
-            },
-
-            setTab: function(tab) {
-                if (this.wordNavigation && tab && tab !== 'home') {
-                    this.wordNavigation(tab);
-                    return;
-                }
-                return Common.UI.Mixtbar.prototype.setTab.call(this,this.wordNavigation?'home':tab);
             },
 
             onTabClick: function (e) {
@@ -2158,7 +2150,7 @@ define([
                 } else
                 if ( tab == 'file' ) {
                     me.fireEvent('file:open');
-                    me.setTab(tab);
+                    me.requestToolbarTab(tab);
                 }
 
                 if ( me.isTabActive('home'))

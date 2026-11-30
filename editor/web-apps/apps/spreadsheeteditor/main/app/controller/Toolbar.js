@@ -147,7 +147,7 @@ define([
             }, this));
             Common.NotificationCenter.on('oleedit:close', _.bind(this.onOleEditClose, this));
             Common.NotificationCenter.on('tab:set-active', _.bind(function(action, needUnfold){
-                this.toolbar.setTab(action);
+                this.toolbar.requestToolbarTab(action);
                 needUnfold && this.onChangeViewMode(null, false, true);
             }, this));
 
@@ -3640,10 +3640,10 @@ define([
                 var intabledesign = info.asc_getFormatTableInfo();
                 if (this._state.intabledesign !== intabledesign) {
                     if ( !intabledesign && this.toolbar.isTabActive('tabledesign') )
-                        this.toolbar.setTab('home');
+                        this.toolbar.requestToolbarTab('home');
                     this.toolbar.setVisible('tabledesign', !!intabledesign);
-                    if (intabledesign && this._state.showTableDesignTab && !this.toolbar.sheetNavigation) {
-                        this.toolbar.setTab('tabledesign');
+                    if (intabledesign && this._state.showTableDesignTab && !this.toolbar.openCommandPanel) {
+                        this.toolbar.requestToolbarTab('tabledesign');
                     }
                     this._state.intabledesign = intabledesign;
                 }
@@ -3651,10 +3651,10 @@ define([
                 var inpivot = !!info.asc_getPivotTableInfo();
                 if (this._state.inpivot !== inpivot) {
                     if ( !inpivot && this.toolbar.isTabActive('pivot') )
-                        this.toolbar.setTab('home');
+                        this.toolbar.requestToolbarTab('home');
                     this.toolbar.setVisible('pivot', !!inpivot);
-                    if (inpivot && this._state.showPivotTab && !this.toolbar.sheetNavigation)
-                        this.toolbar.setTab('pivot');
+                    if (inpivot && this._state.showPivotTab && !this.toolbar.openCommandPanel)
+                        this.toolbar.requestToolbarTab('pivot');
                     this._state.inpivot = inpivot;
                 }
                 toolbar.lockToolbar(Common.enumLock.editPivot, this._state.inpivot, { array: toolbar.btnsSetAutofilter.concat(toolbar.btnMerge, toolbar.btnInsertHyperlink, toolbar.btnInsertTable, toolbar.btnDataValidation).concat(toolbar.btnsRemoveDuplicates)});
@@ -5139,13 +5139,13 @@ define([
         },
 
         onFileMenu: function (opts) {
-            if(this.toolbar.sheetNavigation)return;
+            if(this.toolbar.openCommandPanel)return;
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab('file');
+                    this.toolbar.requestToolbarTab('file');
             } else {
                 if ( this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab();
+                    this.toolbar.requestToolbarTab();
             }
         },
 

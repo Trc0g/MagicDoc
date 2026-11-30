@@ -13,6 +13,7 @@ revision=$(git rev-parse HEAD)
 # Build and publish matching sources only. Ignored developer files never enter
 # the docker context; release tools consume the tracked tree below.
 git archive HEAD | tar -xf - -C "$out"
+python3 "$out/scripts/check-toolbar-dependencies.py"
 (
  cd "$out/editor/web-apps/build"
  npm ci --include=dev --no-audit --no-fund

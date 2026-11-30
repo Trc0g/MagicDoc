@@ -162,7 +162,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             gallery.querySelectorAll('[data-style-key]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleKey===name)));});
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
-        function tab(key){close();view.setTab(key);strip.querySelectorAll('[data-md-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mdTab==='home')));api.Resize();}
+        function tab(key){close();view.requestToolbarTab(key);strip.querySelectorAll('[data-md-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mdTab==='home')));api.Resize();}
         tabs.forEach(([k,l],i)=>{const b=node('button','',l);b.type='button';b.dataset.mdTab=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(k==='home'));b.onclick=()=>tab(k);
             b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
                 const j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
@@ -181,7 +181,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
         const fileAnchor=()=>mode==='hidden'||strip.offsetHeight?fileButton:home.querySelector('[data-word-menu=file]');
-        view.wordNavigation=key=>{
+        view.openCommandPanel=key=>{
             close();
             if(key==='file'){if(!fileMenu.isVisible())fileMenu.show();return;}
             if(mode==='hidden')layout('pro');

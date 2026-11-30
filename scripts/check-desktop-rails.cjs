@@ -15,6 +15,11 @@ if(!wordURL||!sheetURL)throw Error('Expected Studio DOCX and XLSX URLs');
             await page.goto(url);
             const f=page.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
             await f.locator(sheet?'#id-toolbar-btn-bold:not(.disabled):not(:disabled)':'.md-word-ribbon-ready .md-word').waitFor({timeout:30000});
+            await f.locator('body').evaluate(sheet=>{
+                const toolbar=(sheet?SSE:DE).getController('Toolbar').toolbar;
+                if ('setTab' in toolbar) throw Error('Legacy toolbar API is still reachable');
+                toolbar.activateNativeRibbonTab=()=>{throw Error('Custom toolbar called native activation');};
+            },sheet);
             if(sheet){
                 await f.locator('[data-sheet-target="#slot-btn-insimage"]').click();
                 await f.getByText('来自URL地址的图片',{exact:true}).filter({visible:true}).click();

@@ -1545,7 +1545,7 @@ define([
                     /** coauthoring end **/
                     Common.NotificationCenter.on('desktop:window', _.bind(this.onDesktopWindow, this));
                 }
-                (mode.isEdit || mode.isRestrictedEdit) && me.setTab('home');
+                (mode.isEdit || mode.isRestrictedEdit) && me.requestToolbarTab('home');
 
                 if ( me.isCompactView )
                     me.setFolded(true);
@@ -1567,7 +1567,7 @@ define([
                 } else
                 if ( tab == 'file' ) {
                     me.fireEvent('file:open');
-                    me.setTab(tab);
+                    me.requestToolbarTab(tab);
                 }
 
                 if ( me.isTabActive('home'))

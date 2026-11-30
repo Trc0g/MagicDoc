@@ -156,7 +156,7 @@ define([
             }, this));
             Common.NotificationCenter.on('comments:tryshowcomments', _.bind(this.turnOnShowComments, this));
             Common.NotificationCenter.on('tab:set-active', _.bind(function(action, needUnfold){
-                this.toolbar.setTab(action);
+                this.toolbar.requestToolbarTab(action);
                 needUnfold && this.onChangeCompactView(null, false, true);
             }, this));
         },
@@ -1657,9 +1657,9 @@ define([
                 this._state.initEditing = false;
             }
             if (activeTab)
-                toolbar.setTab(activeTab);
+                toolbar.requestToolbarTab(activeTab);
             else if (this.mode.isPDFEdit ||  toolbar.isTabActive('ins') || toolbar.isTabActive('forms') || toolbar.isTabActive('red'))
-                toolbar.setTab('home');
+                toolbar.requestToolbarTab('home');
 
             toolbar.setVisible('ins', this.mode.isPDFEdit);
             toolbar.setVisible('red', this.mode.isPDFEdit);
@@ -1749,10 +1749,10 @@ define([
         onFileMenu: function (opts) {
             if ( opts == 'show' ) {
                 if ( !this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab('file');
+                    this.toolbar.requestToolbarTab('file');
             } else {
                 if ( this.toolbar.isTabActive('file') )
-                    this.toolbar.setTab();
+                    this.toolbar.requestToolbarTab();
             }
         },
 

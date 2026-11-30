@@ -17,9 +17,6 @@ define(['underscore'], function (_) {
                 var format = Asc.c_oAscFileType[this.dataset.export];
                 view.api.asc_DownloadAs(new Asc.asc_CDownloadOptions(format));
             });
-            panel.on('click.magicdoc', 'button[data-panel]', function () {
-                view.setTab(this.dataset.panel);
-            });
         }
     };
 });
