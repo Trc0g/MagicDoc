@@ -16,7 +16,7 @@ define([],function(){
             b.type='button';b.tabIndex=i?-1:0;b.setAttribute('role','menuitem');b.setAttribute('aria-label',(r+1)+' 行 '+(c+1)+' 列');
             b.onpointerenter=b.onfocus=()=>paint(i);b.onclick=()=>insert(c+1,r+1);
             b.onkeydown=e=>{
-                const next={ArrowLeft:c?i-1:undefined,ArrowRight:c<size-1?i+1:i,ArrowDown:Math.min(i+size,99),ArrowUp:Math.max(i-size,c),Home:0,End:99}[e.key];
+                const last=size*size-1,next={ArrowLeft:c?i-1:undefined,ArrowRight:c<size-1?i+1:i,ArrowDown:r<size-1?i+size:i,ArrowUp:r?i-size:i,Home:0,End:last}[e.key];
                 if(next!==undefined){e.preventDefault();e.stopPropagation();grid.children[next].focus();}
             };
             grid.append(b);
@@ -29,7 +29,7 @@ define([],function(){
         const priority=g=>types(g).some(s=>s.get('data').shapeType==='line')?0:types(g).some(s=>s.get('data').shapeType==='round1Rect')?1:2;
         for(const group of [...collection.models].sort((a,b)=>priority(a)-priority(b))){
             const grid=el('div','md-shape-cells');
-            panel.append(el('div','md-shape-title',group.get('groupName')),grid);
+            panel.append(el('div','md-shape-title',priority(group)===0?'线条':group.get('groupName')),grid);
             for(const rec of types(group)){
                 const id=rec.get('data').shapeType,b=el('button'),name=rec.get('tip');
                 const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS(svg.namespaceURI,'use');

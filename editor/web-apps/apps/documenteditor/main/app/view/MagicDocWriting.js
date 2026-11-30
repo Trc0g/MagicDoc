@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['documenteditor/main/app/view/MagicDocWordRibbon'], function (WordRibbon) {
+define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable'], function (WordRibbon,MagicDocTable) {
     'use strict';
     function attach(view) {
         var home = view.$el.find('.md-word');
@@ -22,6 +22,7 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon'], function (WordRibbon
             else left.showMenu('file');
         });
         WordRibbon.mount(view, api, home[0]);
+        MagicDocTable.attach(api);
         var hint = document.createElement('div');
         hint.className = 'md-writing-hint'; hint.hidden = true;
         hint.setAttribute('aria-hidden', 'true');

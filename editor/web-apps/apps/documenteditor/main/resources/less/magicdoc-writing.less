@@ -49,6 +49,10 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 .md-word .md-caret:after{content:"";width:5px;height:5px;margin:-2px 1px 0 2px;border-right:1.25px solid currentColor;border-bottom:1.25px solid currentColor;transform:rotate(45deg);opacity:.68}
 .md-professional .md-word .md-caret{display:inline-flex;align-items:center;gap:5px}
 .md-professional #toolbar .md-word .md-paragraph-menu{display:none}
+.md-writing #toolbar .md-type-tools .combobox.open .dropdown-menu{
+    position:fixed!important;inset:auto!important;left:var(--md-combo-x)!important;top:var(--md-combo-y)!important;
+    margin:0!important;max-height:var(--md-combo-max)!important;z-index:1005;
+}
 @media(max-width:1250px){
     .md-writing:not(.md-professional) #toolbar .md-word{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
     .md-writing:not(.md-professional) #toolbar .md-word:has(.open){overflow:visible}
@@ -136,6 +140,14 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 
 .md-table-picker.md-fly,.md-shape-picker.md-fly{padding:10px;border-radius:12px;border-color:#e1e3e9;color:#363a44;}
 .md-table-picker.md-fly{width:202px;}
+.md-table-options{position:fixed;transform:translateX(-50%);z-index:8;color:#424957;font:12px/1.5 "PingFang SC",sans-serif;}
+.md-table-options[hidden],.md-table-options [hidden]{display:none!important}
+.md-table-options button,.md-table-options [role=menu]{border:1px solid #e1e4ea;border-radius:6px;background:white;box-shadow:0 2px 8px #26334412;color:inherit;font:inherit;}
+.md-table-options>button{padding:2px 9px;height:24px;}
+.md-table-options [role=menu]{position:absolute;top:27px;left:50%;transform:translateX(-50%);width:125px;padding:4px;}
+.md-table-options [role=menuitemcheckbox]{width:100%;padding:6px 9px;border:0;box-shadow:none;text-align:start;}
+.md-table-options [role=menuitemcheckbox]:hover{background:#f0f3f8}
+.md-table-options [aria-checked=true]:after{content:"✓";float:right;color:#276aff}
 .md-grid-caption{text-align:center;font:13px/21px "PingFang SC",sans-serif;font-variant-numeric:tabular-nums;margin-bottom:4px}
 .md-grid-cells{display:grid;grid-template-columns:repeat(10,1fr)}
 .md-grid-cells button{appearance:none;padding:0;border:1px solid white;border-radius:0;aspect-ratio:1;background:#e9eaed;}

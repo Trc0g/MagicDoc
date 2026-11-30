@@ -16,6 +16,21 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         let mode='pro';
         try {const saved=localStorage.getItem('magicdoc.word.ribbon');if(['pro','compact','hidden'].includes(saved))mode=saved;}catch(_){}
         const enabled=sel=>{const btn=toolbar.querySelector(sel);return !!btn&&!btn.disabled&&!btn.classList.contains('disabled');};
+        // Keep the native combobox and its controller together. Anchor the open
+        // list to the viewport, outside the horizontally scrollable command row.
+        const combos=home.querySelectorAll('.md-type-tools .combobox');
+        function positionCombos(){for(const combo of combos){
+            if(!combo.classList.contains('open'))continue;
+            const menu=combo.querySelector('.dropdown-menu');if(!menu)continue;
+            const r=combo.getBoundingClientRect(),y=Math.min(innerHeight-40,r.bottom+2);
+            menu.style.setProperty('--md-combo-y',y+'px');
+            menu.style.setProperty('--md-combo-x',Math.max(3,Math.min(r.left,innerWidth-menu.offsetWidth-3))+'px');
+            menu.style.setProperty('--md-combo-max',Math.max(30,innerHeight-y-8)+'px');
+        }}
+        const comboObserver=new MutationObserver(positionCombos);
+        for(const combo of combos)comboObserver.observe(combo,{attributes:true,attributeFilter:['class']});
+        home.addEventListener('scroll',positionCombos);window.addEventListener('resize',positionCombos);
+        window.addEventListener('pagehide',()=>{comboObserver.disconnect();home.removeEventListener('scroll',positionCombos);window.removeEventListener('resize',positionCombos);},{once:true});
         const complete=()=>Common.NotificationCenter.trigger('edit:complete',view);
         const cmd=(label,glyph,selector,action,children)=>({label,glyph,selector,action,children});
         const image=type=>DE.getController('HeaderFooterTab').onInsertImageClick(null,{value:type});

@@ -32,11 +32,12 @@
  */
 
 define([
+    'documenteditor/main/app/view/MagicDocTable',
     'core',
     'common/main/lib/component/Window',
     'documenteditor/main/app/view/Toolbar',
     'documenteditor/main/app/controller/PageLayout',
-], function () {
+], function (MagicDocTable) {
     'use strict';
 
     DE.Controllers.Toolbar = Backbone.Controller.extend(_.extend({
@@ -1896,7 +1897,7 @@ define([
         onTablePickerSelect: function(picker, columns, rows, e) {
             if (this.api) {
                 this.toolbar.fireEvent('inserttable', this.toolbar);
-                this.api.put_Table(columns, rows);
+                MagicDocTable.insert(this.api,columns,rows);
             }
 
             Common.NotificationCenter.trigger('edit:complete', this.toolbar);
@@ -1917,7 +1918,7 @@ define([
                             if (me.api) {
                                 me.toolbar.fireEvent('inserttable', me.toolbar);
 
-                                me.api.put_Table(value.columns, value.rows);
+                                MagicDocTable.insert(me.api,value.columns,value.rows);
                             }
 
                             Common.component.Analytics.trackEvent('ToolBar', 'Table');
