@@ -40,3 +40,32 @@
 .md-sheet-menu button:is(:hover,:focus-visible){background:#f0f3f8;outline:none}
 .md-sheet-menu button:disabled{color:#929bab}
 .md-sheet-menu hr{border:0;border-top:1px solid #e5e8ee;margin:4px 6px}
+
+.md-sheet-workspace:not(.md-sheet-sidebars) #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
+    >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
+    >.layout-item:has(#editor_sdk){left:0!important;width:100%!important}
+}
+.md-sheet-editor {
+    #cell-editing-box {background:#fff;border-bottom:1px solid #dce1ea;}
+    #cell-editing-box #ce-cell-name{border-radius:0;background:white;border:0;border-inline-end:1px solid #e2e5ed;text-align:center;font-size:12px;}
+    #cell-editing-box #ce-cell-content{border-radius:0;background:white;border:0;box-shadow:none;padding-inline-start:8px;font-size:12px;}
+    #statusbar {background:#f1f3f8;border-top:1px solid #dfe3eb}
+    #statusbar #status-sheets-bar .nav-tabs>li {background:transparent}
+    #statusbar #status-sheets-bar .nav-tabs>li>span{border:0;border-radius:0 0 7px 7px;padding-inline:14px;background:transparent;box-shadow:none}
+    #statusbar #status-sheets-bar .nav-tabs>li.active>span{background:white;color:#2864e9;box-shadow:none;font-weight:600}
+    #toolbar .md-sheet .dropdown-menu {border-radius:9px;border:1px solid #e1e5ec;box-shadow:0 6px 20px #24334b20;background:white}
+    #toolbar .md-sheet .dropdown-menu>li>a:not(.disabled):hover{background-color:#f0f3f8}
+    #toolbar .md-sheet .md-sheet-options{
+        position:fixed!important;inset:auto!important;top:var(--md-list-top)!important;left:var(--md-list-left)!important;
+        margin:0!important;max-height:var(--md-list-height)!important;padding:5px;box-sizing:border-box;
+    }
+    #toolbar .md-sheet #slot-field-fontname .md-sheet-options{min-width:0!important;width:224px!important}
+    #toolbar .md-sheet #slot-field-fontsize .md-sheet-options{min-width:0!important;width:112px!important}
+    #toolbar .md-sheet #slot-btn-format .md-sheet-options{min-width:0!important;width:208px!important}
+    #toolbar .md-sheet .md-sheet-options>li>a{position:relative;display:block;height:32px!important;line-height:32px;padding:0 28px 0 9px;color:#303744;border-radius:5px;font-size:13px;white-space:nowrap}
+    #toolbar .md-sheet .md-sheet-options>li.md-current>a{background:#eaf1ff}
+    #toolbar .md-sheet .md-sheet-options>li.md-current>a:after{content:"✓";position:absolute;inset-inline-end:9px;color:#276aff}
+    #toolbar .md-sheet .md-sheet-options a.font-item[data-font-name]:before{content:attr(data-font-name);position:static;display:block;width:auto;color:#303744;overflow:hidden;text-overflow:ellipsis}
+    #toolbar .md-sheet .md-sheet-options a.font-item[data-font-name] canvas{display:none}
+    #toolbar .md-sheet #slot-btn-format .md-sheet-options .display-value{font:inherit}
+}

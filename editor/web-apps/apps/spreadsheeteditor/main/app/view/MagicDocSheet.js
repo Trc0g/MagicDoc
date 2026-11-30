@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([],function(){
+define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface){
     'use strict';
     function bind(view,mode){
         const bar=view.el,home=bar.querySelector('.md-sheet');if(!home||home.dataset.bound)return;
         home.dataset.bound='1';document.documentElement.classList.add('md-sheet-editor');
         if(window.parent!==window.top)document.documentElement.classList.add('md-sheet-workspace');
+        Surface.bind(view,home);
         let menu,trigger;
         function close(focus=false){menu?.remove();trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus();menu=trigger=null;}
         const native=selector=>bar.querySelector(selector+' button');
@@ -31,6 +32,8 @@ define([],function(){
                 for(const [l,id] of [['图片','insimage'],['图表','inschart'],['链接','inshyperlink'],['复选框','inscheckbox']])slot(l,'#slot-btn-'+id,'ins');
                 row('更多插入选项',()=>view.setTab('ins'));
             }else{
+                const root=document.documentElement;
+                row(root.classList.contains('md-sheet-sidebars')?'收起侧栏':'显示侧栏',()=>{root.classList.toggle('md-sheet-sidebars');view.api?.asc_Resize();});
                 slot('数据验证','#slot-btn-data-validation','data');slot('自定义排序','#slot-btn-custom-sort','data');
                 for(const [l,id] of [['数据','data'],['公式','formula'],['视图','view'],['保护','protect']])if(bar.querySelector('.panel[data-tab="'+id+'"]'))row(l,()=>view.setTab(id));
             }
