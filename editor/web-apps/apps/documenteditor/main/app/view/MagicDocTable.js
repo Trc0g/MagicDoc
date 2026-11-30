@@ -46,7 +46,9 @@ define([],function(){
         function place(){
             const t=current(),toolbar=document.querySelector('#toolbar');
             if(!t||!t.Pages?.length||document.querySelector('.modals-mask:not([style*="display: none"])')||document.documentElement.classList.contains('md-file-open')){box.hidden=true;expanded(false);return;}
-            const bounds=t.Get_PageBounds(0),p=draw.ConvertCoordsToCursorWR((bounds.Left+bounds.Right)/2,bounds.Top,t.Get_AbsolutePage(0));
+            const page=t.GetAbsolutePage?.(0),bounds=t.Get_PageBounds(0);
+            if(!Number.isInteger(page)||!bounds){box.hidden=true;expanded(false);return;}
+            const p=draw.ConvertCoordsToCursorWR((bounds.Left+bounds.Right)/2,bounds.Top,page);
             box.hidden=p.Y-29<(toolbar?.getBoundingClientRect().bottom||0)||p.Y>innerHeight||p.X<0||p.X>innerWidth;
             if(box.hidden){expanded(false);return;}
             box.style.left=Math.max(68,Math.min(innerWidth-68,p.X))+'px';box.style.top=(p.Y-29)+'px';

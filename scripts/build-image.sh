@@ -29,6 +29,7 @@ git archive --format=tar.gz --prefix=MagicDoc/ HEAD > "$context/studio/magicdoc-
 cp "$out/studio/nginx.conf" "$context/nginx.conf"
 cp "$out/editor/build-word-entry.py" "$context/"
 cp "$out/editor/web-apps/apps/documenteditor/main/resources/less/magicdoc-first-paint.css" "$context/"
+cp "$out/editor/web-apps/apps/documenteditor/main/resources/less/magicdoc-loading.html" "$context/"
 docker build --build-arg BASE_IMAGE="$BASE_IMAGE" --build-arg REVISION="$revision" \
  --build-arg WEB_APPS_COMMIT="$WEB_APPS_COMMIT" -f "$out/editor/Dockerfile" \
  -t "magicdoc/editor:$revision" -t magicdoc/editor:local "$context"

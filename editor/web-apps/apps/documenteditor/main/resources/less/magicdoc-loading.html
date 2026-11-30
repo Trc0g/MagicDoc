@@ -1,0 +1,22 @@
+<template id="md-open-template">
+    <div class="md-open-scene" role="status" aria-live="polite">
+        <div class="md-open-sheet" aria-hidden="true">
+            <svg viewBox="0 0 72 80" fill="none">
+                <path d="M14 11h33l12 12v46a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4V15a4 4 0 0 1 4-4Z" fill="#eaf0fb" stroke="#ced9ea" transform="rotate(-9 34 42)"/>
+                <path d="M19 6h29l14 14v44a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V10a4 4 0 0 1 4-4Z" fill="white" stroke="#b5c4d9"/>
+                <path d="M48 6v11a3 3 0 0 0 3 3h11" fill="#eff4fc" stroke="#b5c4d9"/>
+                <path d="M25 28h13" stroke="#426eb5" stroke-width="3" stroke-linecap="round"/>
+                <path d="M25 37h26m-26 7h26m-26 7h15" stroke="#d4dce7" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </div>
+        <span class="md-open-label">正在打开文档</span>
+        <i class="md-open-track" aria-hidden="true"></i>
+    </div>
+</template>
+<script>
+(function () {
+    var mask = document.getElementById('loading-mask'), template = document.getElementById('md-open-template');
+    if (mask && template.content) mask.appendChild(template.content.cloneNode(true));
+    template.remove();
+})();
+</script>
