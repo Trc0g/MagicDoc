@@ -5,7 +5,7 @@
         <div class="extra right"></div>
     </section>
     <section class="box-controls" role="tabpanel">
-        <section class="panel static">
+        <% if (typeof magicHome === 'undefined' || !magicHome) { %><section class="panel static">
             <div class="group no-mask small">
                 <div class="elset">
                     <span class="btn-slot" id="slot-btn-save" data-layout-name="toolbar-save"></span>
@@ -35,8 +35,9 @@
             </div>
             <div class="separator long"></div>
         </section>
-        <section class="box-panels">
+        <% } %><section class="box-panels">
             <section class="panel" data-tab="home" role="tabpanel" aria-labelledby="home">
+                <% if (typeof magicHome !== 'undefined' && magicHome) { %><%= magicHome %><% } else { %>
                 <div class="group small">
                     <div class="elset font-attr-top display-flex-row-center">
                         <span class="btn-slot float-left" id="slot-field-fontname"></span>
@@ -141,6 +142,7 @@
                         <span class="btn-slot" id="slot-btn-select-all"></span>
                     </div>
                 </div>
+                <% } %>
             </section>
             <section class="panel" data-tab="ins" role="tabpanel" aria-labelledby="ins">
                 <div class="group">

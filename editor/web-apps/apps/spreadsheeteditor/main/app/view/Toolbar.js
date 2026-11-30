@@ -34,6 +34,8 @@ define([
     'text!spreadsheeteditor/main/app/template/Toolbar.template',
     'text!spreadsheeteditor/main/app/template/ToolbarAnother.template',
     'text!spreadsheeteditor/main/app/template/ToolbarView.template',
+    'common/main/lib/util/MagicDocLayout',
+    'text!spreadsheeteditor/main/app/template/MagicDocHome.template',
     'common/main/lib/collection/Fonts',
     'common/main/lib/component/Button',
     'common/main/lib/component/ComboBox',
@@ -48,7 +50,7 @@ define([
     'common/main/lib/component/ComboDataView'
     ,'common/main/lib/component/SynchronizeTip'
     ,'common/main/lib/component/Mixtbar'
-], function (Backbone, template, simple, template_view) { 'use strict';
+], function (Backbone, template, simple, template_view, MagicDocLayout, magicHome) { 'use strict';
 
     if (!Common.enumLock)
         Common.enumLock = {};
@@ -803,7 +805,7 @@ define([
                 }
             } else if ( config.isEdit ) {
                 Common.UI.Mixtbar.prototype.initialize.call(this, {
-                    template: _.template(template),
+                    template: MagicDocLayout.template(template, magicHome),
                     tabs: [
                         { caption: me.textTabFile, action: 'file', extcls: 'canedit', layoutname: 'toolbar-file', haspanel:false, dataHintTitle: 'F'},
                         { caption: me.textTabHome, action: 'home', extcls: 'canedit', dataHintTitle: 'H'},
@@ -2546,6 +2548,7 @@ define([
 
             if ( mode.isEdit ) {
                 me.$el.html(me.rendererComponents(me.$layout));
+                MagicDocLayout.bind(me, mode);
             } else {
                 me.$layout.find('.canedit').hide();
                 me.$layout.addClass('folded');
