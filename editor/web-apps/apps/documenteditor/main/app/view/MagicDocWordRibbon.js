@@ -99,7 +99,35 @@ define([], function () {
             b.onmousedown=e=>e.preventDefault();b.onclick=e=>{if(item.selector&&!enabled(item.selector))return;if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};rail.append(b);});
         const locks=new MutationObserver(refreshLocks);
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
-        const moreItems=()=>[cmd(pro?'紧凑模式':'专业工具栏',null,null,()=>layout(!pro)),cmd('文件菜单…','btn-menu-file',null,()=>DE.getController('LeftMenu').leftMenu.showMenu('file')),cmd('查找',null,null,()=>DE.getController('LeftMenu').leftMenu.showMenu('advancedsearch',undefined,true)),cmd('页面设置…',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'}))];
+        function showTools(anchor,focus){
+            if(trigger===anchor){close(true);return;}
+            close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
+            const p=popup=makePanel([]);p.classList.add('md-tools-panel');p.setAttribute('aria-label','文档工具');
+            p.append(node('div','md-tools-heading','文档工具'));
+            const key=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
+            const commands=[
+                ['查找','M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm5 11 5 5',key+' F',null,()=>left.leftMenu.showMenu('advancedsearch',undefined,true)],
+                ['保存','M4 4h13l3 3v13H4ZM8 4v6h8V4M8 20v-7h8v7',key+' S','#slot-btn-save button'],
+                ['打印','M7 8V3h10v5M7 17H3V9h18v8h-4M7 14h10v7H7Z',key+' P','#slot-btn-print button'],
+                ['页面设置','M5 3h10l4 4v14H5ZM9 9v8m6-8v8M8 12h8','', '#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})]
+            ];
+            for(const [label,path,hint,selector,run] of commands){
+                const b=node('button','md-tool-row');b.type='button';b.setAttribute('role','menuitem');b.disabled=!!selector&&!enabled(selector);
+                const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),line=document.createElementNS(svg.namespaceURI,'path');
+                svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');line.setAttribute('d',path);svg.append(line);
+                b.append(svg,node('span','',label));if(hint)b.append(node('kbd','',hint));
+                b.onclick=()=>{close();if(run)run();else toolbar.querySelector(selector)?.click();};p.append(b);
+            }
+            const modes=node('div','md-tools-modes');modes.append(node('div','md-mode-title','工具栏布局'));
+            for(const [full,label] of [[false,'紧凑'],[true,'专业']]){
+                const b=node('button','md-mode-choice',label);b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(pro===full));
+                const diagram=node('i',full?'md-diagram two':'md-diagram');diagram.setAttribute('aria-hidden','true');b.prepend(diagram);
+                b.onclick=()=>{layout(full);anchor.focus();};modes.append(b);
+            }
+            p.append(modes);position(p,anchor);
+            p.style.left=Math.max(6,Math.min(innerWidth-p.offsetWidth-6,anchor.getBoundingClientRect().right-p.offsetWidth))+'px';
+            if(focus)focusFirst(p);
+        }
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
         const fileAnchor=()=>pro?fileButton:home.querySelector('[data-word-menu=file]');
@@ -152,8 +180,9 @@ define([], function () {
         });
         home.addEventListener('click',e=>{
             const a=e.target.closest('[data-md-menu]');if(!a)return;
+            if(a.dataset.mdMenu==='工具'){showTools(a,e.detail===0);return;}
             if(a===exportButton&&!fileMenu.rendered)fileMenu.render();
-            const entries={'插入':()=>items,'样式':()=>records(false),'段落':paragraphItems,'更多':moreItems,'导出':()=>formats('saveas',a)}[a.dataset.mdMenu]?.();
+            const entries={'插入':()=>items,'样式':()=>records(false),'段落':paragraphItems,'导出':()=>formats('saveas',a)}[a.dataset.mdMenu]?.();
             if(entries?.length)show(a,entries,e.detail===0);
         });
         const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};
