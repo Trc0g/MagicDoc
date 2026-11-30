@@ -16,21 +16,6 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         let mode='pro';
         try {const saved=localStorage.getItem('magicdoc.word.ribbon');if(['pro','compact','hidden'].includes(saved))mode=saved;}catch(_){}
         const enabled=sel=>{const btn=toolbar.querySelector(sel);return !!btn&&!btn.disabled&&!btn.classList.contains('disabled');};
-        // Keep the native combobox and its controller together. Anchor the open
-        // list to the viewport, outside the horizontally scrollable command row.
-        const combos=home.querySelectorAll('.md-type-tools .combobox');
-        function positionCombos(){for(const combo of combos){
-            if(!combo.classList.contains('open'))continue;
-            const menu=combo.querySelector('.dropdown-menu');if(!menu)continue;
-            const r=combo.getBoundingClientRect(),y=Math.min(innerHeight-40,r.bottom+2);
-            menu.style.setProperty('--md-combo-y',y+'px');
-            menu.style.setProperty('--md-combo-x',Math.max(3,Math.min(r.left,innerWidth-menu.offsetWidth-3))+'px');
-            menu.style.setProperty('--md-combo-max',Math.max(30,innerHeight-y-8)+'px');
-        }}
-        const comboObserver=new MutationObserver(positionCombos);
-        for(const combo of combos)comboObserver.observe(combo,{attributes:true,attributeFilter:['class']});
-        home.addEventListener('scroll',positionCombos);window.addEventListener('resize',positionCombos);
-        window.addEventListener('pagehide',()=>{comboObserver.disconnect();home.removeEventListener('scroll',positionCombos);window.removeEventListener('resize',positionCombos);},{once:true});
         const complete=()=>Common.NotificationCenter.trigger('edit:complete',view);
         const cmd=(label,glyph,selector,action,children)=>({label,glyph,selector,action,children});
         const image=type=>DE.getController('HeaderFooterTab').onInsertImageClick(null,{value:type});
@@ -100,6 +85,58 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             else if(extras.length)out.push(cmd('显示更多样式',null,null,a=>show(a,records(true),true)));
             return out;
         }
+        const fontBtn=home.querySelector('.md-font-trigger'),sizeInput=home.querySelector('.md-point input'),sizeBtn=home.querySelector('[data-md-menu="字号"]');
+        const typography=()=>api.get_TextProps()?.get_TextPr();
+        function defaultFont(){
+            const doc=api.WordControl.m_oLogicDocument;
+            return doc.GetStyles().Get_DefaultTextPr()?.RFonts?.Ascii?.Name||doc.GetTheme?.()?.themeElements?.fontScheme?.minorFont?.latin||'Arial';
+        }
+        function syncType(){
+            const prop=typography(),font=prop?.get_FontFamily()?.get_Name();
+            fontBtn.firstChild.textContent=font===defaultFont()?'默认':font||'—';
+            if(document.activeElement!==sizeInput)sizeInput.value=prop?.get_FontSize()??'';
+        }
+        function locksType(){fontBtn.disabled=view.cmbFontName.isDisabled();sizeBtn.disabled=sizeInput.disabled=view.cmbFontSize.isDisabled();}
+        const typeObserver=new MutationObserver(locksType);
+        for(const combo of [view.cmbFontName,view.cmbFontSize])if(combo.el)typeObserver.observe(combo.el,{subtree:true,attributes:true,attributeFilter:['class','disabled']});
+        locksType();
+        Common.NotificationCenter.on('fonts:change',syncType);
+        api.asc_registerCallback('asc_onFontSize',syncType);
+        api.asc_registerCallback('asc_onFocusObject',syncType);
+        window.addEventListener('pagehide',()=>{typeObserver.disconnect();Common.NotificationCenter.off('fonts:change',syncType);},{once:true});
+        function setSize(n){if(n>=1&&n<=300&&!view.cmbFontSize.isDisabled()){ctl.onFontSizeSelect(view.cmbFontSize,{value:n});sizeInput.value=String(n);}}
+        function typeMenu(anchor,kind,focus=false){
+            const current=typography(),font=current?.get_FontFamily()?.get_Name(),size=current?.get_FontSize(),base=defaultFont();
+            show(anchor,p=>{
+                p.classList.add('md-type-list','md-list-'+kind);p.setAttribute('aria-label',kind==='font'?'字体列表':kind==='size'?'字号列表':'段落样式列表');
+                function option(text,active,fn,badge){
+                    const b=node('button','md-type-option');b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(active));
+                    if(badge){const i=node('i','',badge);i.setAttribute('aria-hidden','true');b.append(i);}
+                    b.append(node('span','',text));b.onclick=()=>{close();fn();};p.append(b);
+                }
+                if(kind==='font'){
+                    p.append(node('div','md-type-heading','字体列表'));
+                    const family=n=>{if(!view.cmbFontName.isDisabled()){ctl.onFontNameSelect(view.cmbFontName,{name:n});syncType();}};
+                    option('默认',font===base,()=>family(base));
+                    const fonts=new Set(view.cmbFontName.store.pluck('name').filter(Boolean));if(font)fonts.add(font);
+                    const prefer=['宋体','SimSun','微软雅黑','Microsoft YaHei','黑体','SimHei','Arial','文泉驛正黑','AR PL UKai CN','Liberation Sans'];
+                    for(const n of new Set([...prefer.filter(n=>fonts.has(n)),...fonts]))option(n,n!==base&&n===font,()=>family(n));
+                }else if(kind==='size'){
+                    const sizes=new Set([9,10,11,12,14,16,18,20,21,22,24,26,28,32,36,48,72]);if(size)sizes.add(size);
+                    for(const n of [...sizes].sort((a,b)=>a-b))option(String(n),n===size,()=>setSize(n));
+                }else{
+                    const all=records(true),simple=all.filter(s=>s.style==='Normal'||/^Heading [1-6]$/.test(s.style));
+                    for(const s of simple)option(s.label.replace('标题 ','标题'),s.style===currentStyle,s.action,s.style==='Normal'?'T':'H'+s.style.slice(-1));
+                    if(simple.length<all.length){const more=node('button','md-type-option md-type-more','更多样式…');more.type='button';more.setAttribute('role','menuitem');more.onclick=()=>{close();show(anchor,all,true);};p.append(more);}
+                }
+            },focus);
+        }
+        sizeInput.onclick=()=>{sizeInput.select();if(trigger!==sizeBtn)typeMenu(sizeBtn,'size');};
+        sizeInput.onkeydown=e=>{
+            if(e.key==='Enter'){e.preventDefault();close();const n=Number(sizeInput.value);if(n>=1&&n<=300)setSize(Math.round(n*2)/2);else sizeInput.value=typography()?.get_FontSize()??'';sizeInput.blur();complete();}
+            else if(e.key==='ArrowDown'){e.preventDefault();if(trigger!==sizeBtn)typeMenu(sizeBtn,'size',true);else focusFirst(popup);}
+        };
+        syncType();
         const gallery=home.querySelector('.md-stylestrip');
         for(const [i,s] of [styles[0],...styles.slice(3,9)].entries()){const b=node('button','md-style-chip',s[1]);b.dataset.styleKey=s[0];b.append(node('small','',i?'H'+i:'Text'));b.onclick=()=>useStyle(s[0]);gallery.append(b);}
         const more=node('button','md-style-more','▾');more.setAttribute('aria-label','更多段落样式');more.dataset.mdMenu='样式';gallery.append(more);
@@ -202,7 +239,9 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         });
         home.addEventListener('click',e=>{
             const a=e.target.closest('[data-md-menu]');if(!a)return;
-            const entries={'插入':()=>items,'样式':()=>records(false),'段落':paragraphItems}[a.dataset.mdMenu]?.();
+            const kind={'字体':'font','样式':'style','字号':'size'}[a.dataset.mdMenu];
+            if(kind){typeMenu(a,kind,e.detail===0);return;}
+            const entries={'插入':()=>items,'段落':paragraphItems}[a.dataset.mdMenu]?.();
             if(entries?.length)show(a,entries,e.detail===0);
         });
         const outside=e=>{if(popup&&!popup.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target))close();};
