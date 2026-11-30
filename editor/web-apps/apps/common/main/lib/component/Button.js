@@ -925,6 +925,8 @@ define([
         },
 
         updateHint: function(hint, isHtml) {
+            // An optional plugin can be absent from the installed locale.
+            if (hint == null) return;
             this.options.hint = hint;
             this.hint = hint;
             if (!this.rendered) return;
@@ -1176,4 +1178,3 @@ define([
         }
     };
 });
-

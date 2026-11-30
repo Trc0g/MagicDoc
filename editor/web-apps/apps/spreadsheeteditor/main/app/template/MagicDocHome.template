@@ -8,3 +8,27 @@
     <div class="md-group"><div><button data-panel="ins">⊕ 插入</button><button data-panel="formula">ƒx 公式</button></div><div><button data-panel="view">视图</button><button data-panel="protect">保护</button></div></div>
     <div class="md-group"><div><button data-export="XLSX">下载表格</button><span id="slot-btn-print"></span></div><div><button data-export="PDF">导出 PDF</button><span id="slot-btn-save"></span></div></div>
 </div>
+<!-- Native toolbar controllers also initialise shortcuts/menus for non-visible controls. -->
+<div hidden style="display:none">
+    <span class="btn-slot split" id="slot-btn-copy"></span>
+    <span class="btn-slot split" id="slot-btn-paste"></span>
+    <span class="btn-slot" id="slot-btn-cut"></span>
+    <span class="btn-slot float-left" id="slot-btn-incfont"></span>
+    <span class="btn-slot float-left" id="slot-btn-decfont"></span>
+    <span class="btn-slot float-left split" id="slot-btn-changecase"></span>
+    <span class="btn-slot split" id="slot-btn-subscript"></span>
+    <span class="btn-slot split-small" id="slot-btn-bottom"></span>
+    <span class="btn-slot split" id="slot-btn-text-orient"></span>
+    <span class="btn-slot split-small" id="slot-btn-align-just"></span>
+    <span class="btn-slot split" id="slot-btn-direction"></span>
+    <span class="btn-slot split" id="slot-btn-fill-num"></span>
+    <span class="btn-slot split" id="slot-btn-named-range"></span>
+    <span class="btn-slot slot-btn-clear-filter"></span>
+    <span class="btn-slot split-large" id="slot-btn-currency"></span>
+    <span class="btn-slot split" id="slot-btn-cell-ins"></span>
+    <span class="btn-slot split" id="slot-btn-cell-del"></span>
+    <span class="btn-slot text x-huge" id="slot-btn-cell-format"></span>
+    <div class="group small flex field-styles" id="slot-field-styles" style="width: 670px; min-width: 148px;" data-group-width="670px"></div>
+    <span class="btn-slot" id="slot-btn-replace"></span>
+    <span class="btn-slot" id="slot-btn-select-all"></span>
+</div>
