@@ -5,8 +5,25 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
         ...[1,2,3,4,5,6].map((n,i)=>['Heading '+n,'标题 '+n,[22,19,17,15,14,13][i]])];
     const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+    const filePaths={
+        save:'M4 3h13l3 3v15H4z M8 3v7h8V3 M8 21v-7h8v7',
+        rename:'m5 15-1 5 5-1L20 8l-4-4z M13 7l4 4',
+        download:'M12 3v12m-5-5 5 5 5-5 M4 16v4h16v-4',
+        copy:'M9 8h11v13H9z M16 5V3H4v14h2',
+        print:'M7 8V3h10v5 M7 17H3V9h18v8h-4 M7 14h10v7H7z',
+        history:'M3 5v5h5 M3.5 10a8.5 8.5 0 1 1 1 7 M12 7v5l3 2',
+        info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0z M12 11v6 M12 7v.5',
+        layout:'M3 4h18v16H3z M3 9h18 M7 6.5h1m2 0h1',
+        tabs:'M3 5h18v14H3z M3 10h18 M9 5v5',
+        search:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0z M15 15l6 6',
+        settings:'M5 3h10l4 4v14H5z M9 10v7m6-7v7 M8 13h8'
+    };
     function icon(id) {
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        if(id.startsWith('file:')){
+            const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',filePaths[id.slice(5)]);
+            svg.setAttribute('class','md-file-icon');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.append(path);return svg;
+        }
         const use=document.createElementNS(svg.namespaceURI,'use');use.setAttribute('href','#'+id);
         svg.setAttribute('class','icon md-cmd-icon');svg.setAttribute('aria-hidden','true');svg.append(use);return svg;
     }
@@ -77,8 +94,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
                 if(e.key==='Tab')close();};
             document.body.append(p);if(typeof entries==='function')entries(p);else for(const item of entries)entry(p,item,trigger);return p;
         }
-        function show(anchor,entries,focus=false){if(trigger===anchor){close();return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
-            popup=makePanel(entries);position(popup,anchor);if(focus)focusFirst(popup);}
+        function show(anchor,entries,focus=false,panelClass){if(trigger===anchor){close();return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
+            popup=makePanel(entries);if(panelClass)popup.classList.add(panelClass);position(popup,anchor);if(focus)focusFirst(popup);}
         function records(extended){const store=view.listStyles?.menuPicker?.store;const list=store?.models||[];
             const extras=list.filter(r=>!styles.some(s=>s[0]===r.get('title')));
             const out=styles.filter(s=>!list.length||list.some(r=>r.get('title')===s[0])).map(([style,label,size])=>({style,label,size,action:()=>useStyle(style)}));
@@ -201,16 +218,21 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         window.addEventListener('message',titleMenu);
         function fileItems(){
             const list=[];const add=(key,label,glyph,act,children)=>{if(allowed(key))list.push(cmd(label,glyph,null,act,children))};
-            add('save','保存','btn-save',()=>left.clickMenuFileItem(null,'save',false));
-            add('rename','重命名','btn-rename',()=>left.clickMenuFileItem(null,'rename',false));
-            if(fileMenu.panels.saveas)add('saveas','下载为','btn-download',null,formats('saveas'));
-            else add('saveas','下载原文件','btn-download',()=>api.asc_DownloadOrigin());
-            add('save-copy','另存副本','btn-save-copy',null,formats('save-copy'));
-            if(fileMenu.mode.canPrint)list.push(cmd('打印','btn-print',null,()=>left.clickMenuFileItem(null,'print',false)));
-            if(allowed('history'))list.push({...cmd('版本历史','btn-history',null,()=>left.clickMenuFileItem(null,'history',false)),divide:true});
-            if(allowed('info'))list.push(cmd('文件详情…','btn-info',null,()=>fileMenu.show('info')));
-            list.push(cmd('工具栏布局',null,null,null,layoutItems()));
-            if(window.top===window.parent)list.push(...toolItems().filter(i=>!list.some(x=>x.label===i.label)),cmd('专业选项卡',null,null,null,tabItems()));
+            add('save','保存','file:save',()=>left.clickMenuFileItem(null,'save',false));
+            add('rename','重命名','file:rename',()=>left.clickMenuFileItem(null,'rename',false));
+            if(fileMenu.panels.saveas)add('saveas','下载为','file:download',null,formats('saveas'));
+            else add('saveas','下载原文件','file:download',()=>api.asc_DownloadOrigin());
+            add('save-copy','另存副本','file:copy',null,formats('save-copy'));
+            if(fileMenu.mode.canPrint)list.push(cmd('打印','file:print',null,()=>left.clickMenuFileItem(null,'print',false)));
+            const start=list.length;
+            if(allowed('history'))list.push(cmd('版本历史','file:history',null,()=>left.clickMenuFileItem(null,'history',false)));
+            if(allowed('info'))list.push(cmd('文件详情','file:info',null,()=>fileMenu.show('info')));
+            list.push(cmd('工具栏布局','file:layout',null,null,layoutItems()));
+            if(start)list[start].divide=true;
+            if(window.top===window.parent){
+                const glyphs={'查找':'search','保存':'save','打印':'print','页面设置':'settings'};
+                list.push(...toolItems().filter(i=>!list.some(x=>x.label===i.label)).map(i=>({...i,glyph:'file:'+glyphs[i.label]})),cmd('专业选项卡','file:tabs',null,null,tabItems()));
+            }
             return list;
         }
         fileMenu.showRibbonMenu=key=>{
@@ -218,7 +240,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             let anchor=fileAnchor();if(!anchor.getBoundingClientRect().width){tab('home');anchor=fileAnchor();}
             let entries=key?formats(key):fileItems();if(!entries.length)entries=fileItems();
             if(!entries.length)return false;
-            show(anchor,entries,true);
+            show(anchor,entries,true,key?undefined:'md-file-list');
             popup?.setAttribute('aria-label',key==='saveas'?'下载为':key==='save-copy'?'另存副本':'文件操作');
             return true;
         };
