@@ -5,9 +5,7 @@ define(['underscore'], function (_) {
         template: function (original, home) {
             var render = _.template(original);
             return function (options) {
-                var compact = true;
-                try { compact = localStorage.getItem('magicdoc.layout') !== 'classic'; } catch (_) {}
-                return render(Object.assign({}, options, {magicHome: compact ? home : ''}));
+                return render(Object.assign({}, options, {magicHome: home}));
             };
         },
         bind: function (view, mode) {

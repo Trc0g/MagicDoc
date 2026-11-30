@@ -2,7 +2,7 @@
 
 `web-apps/` 是普通 Git 文件，不是 submodule。首次导入的目录树哈希为 `e87cd5ac11678f626d8a78c9de67ebece801796e`，与 `upstream.env` 指定的上游提交完全相同。首次导入提交仅含原始源码，定制另作提交，便于三方合并。
 
-桌面文字和表格由各自的 `main/app/template/MagicDocHome.template` 声明控件插槽，原版 Toolbar view/controller 直接在插槽渲染并绑定编辑命令；用户偏好为 classic 时走原模板。主题样式在 `apps/common/main/resources/less/magicdoc.less`。其他编辑器与移动端仍使用配套基础镜像的原生前端。
+桌面文字和表格由各自的 `main/app/template/MagicDocHome.template` 声明控件插槽，原版 Toolbar view/controller 直接在插槽渲染并绑定编辑命令。文字编辑器支持即应文档的专业和紧凑布局。主题样式在 `apps/common/main/resources/less/magicdoc.less`。其他编辑器与移动端仍使用配套基础镜像的原生前端。
 
 1. 选新 DocumentServer 镜像，核实版本、build 号与发布 tag，用 `git ls-tree <DocumentServer提交> web-apps` 取得配套前端提交。
 2. 在维护分支临时获取上游 `web-apps` 的新旧提交。在上游检出目录执行 `git diff --binary --full-index OLD NEW`，回到产品仓用 `git apply --3way --index --directory=editor/web-apps` 应用补丁（需先 fetch 上游对象以支持三方合并）。解决模板冲突，提交上游更新，并同步 `upstream.env`。
