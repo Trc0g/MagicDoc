@@ -41,6 +41,7 @@ define([
     'text!documenteditor/main/app/template/ToolbarView.template',
     'common/main/lib/util/MagicDocLayout',
     'text!documenteditor/main/app/template/MagicDocHome.template',
+    'documenteditor/main/app/view/MagicDocWriting',
     'common/main/lib/collection/Fonts',
     'common/main/lib/component/Button',
     'common/main/lib/component/ComboBox',
@@ -55,7 +56,7 @@ define([
     'common/main/lib/component/ComboDataView'
     ,'common/main/lib/component/SynchronizeTip'
     ,'common/main/lib/component/Mixtbar'
-], function ($, _, Backbone, template, template_view, MagicDocLayout, magicHome) {
+], function ($, _, Backbone, template, template_view, MagicDocLayout, magicHome, MagicDocWriting) {
     'use strict';
 
     if (!Common.enumLock)
@@ -2272,6 +2273,7 @@ define([
             onAppReady: function (config) {
                 var me = this;
                 me._isDocReady = true;
+                MagicDocWriting.attach(me);
                 if (me.cmbFontSize) {
                     var lang = config.lang ? config.lang.toLowerCase() : 'en',
                         langPrefix = lang.split(/[\-_]/)[0],
@@ -3384,6 +3386,7 @@ define([
 
             setApi: function (api) {
                 this.api = api;
+                if (this._isDocReady) MagicDocWriting.attach(this);
                 /** coauthoring begin **/
                 this.api.asc_registerCallback('asc_onSendThemeColorSchemes', _.bind(this.onSendThemeColorSchemes, this));
                 this.api.asc_registerCallback('asc_onCollaborativeChanges', _.bind(this.onCollaborativeChanges, this));
