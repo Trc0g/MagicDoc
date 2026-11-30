@@ -23,9 +23,9 @@ define([],function(){
         for(const ev of ['app:ready','uitheme:changed'])Common.NotificationCenter.on(ev,schedule);
         schedule();
         const combos=[
-            ['#slot-field-fontname',view.cmbFontName,'字体列表'],
-            ['#slot-field-fontsize',view.cmbFontSize,'字号'],
-            ['#slot-btn-format',view.cmbNumberFormat,'数字格式']
+            ['#slot-field-fontname','cmbFontName','字体列表'],
+            ['#slot-field-fontsize','cmbFontSize','字号'],
+            ['#slot-btn-format','cmbNumberFormat','数字格式']
         ];
         function position(el,menu){
             const r=el.getBoundingClientRect(),top=r.bottom+3;
@@ -34,10 +34,11 @@ define([],function(){
             menu.style.setProperty('--md-list-height',Math.max(40,Math.min(410,innerHeight-top-9))+'px');
         }
         const observers=[],updates=[];
-        for(const [selector,combo,title] of combos){
-            const el=home.querySelector(selector+' .combobox');if(!el||!combo)continue;
-            const update=()=>{
-                if(!el.classList.contains('open'))return;
+        for(const [selector,field,title] of combos){
+            const slot=home.querySelector(selector);if(!slot)continue;
+            const update=records=>{
+                if(!records.some(r=>r.target.classList.contains('combobox')))return;
+                const el=slot.querySelector('.combobox.open'),combo=view[field];if(!el||!combo)return;
                 const menu=el.querySelector('.dropdown-menu');if(!menu)return;
                 menu.classList.add('md-sheet-options');menu.setAttribute('aria-label',title);
                 const current=combo.getRawValue();
@@ -50,8 +51,8 @@ define([],function(){
                 position(el,menu);
                 combo.scroller?.update?.();
             };
-            const ob=new MutationObserver(update);ob.observe(el,{attributes:true,attributeFilter:['class']});observers.push(ob);
-            updates.push(()=>{if(el.classList.contains('open'))position(el,el.querySelector('.dropdown-menu'));});
+            const ob=new MutationObserver(update);ob.observe(slot,{subtree:true,attributes:true,attributeFilter:['class']});observers.push(ob);
+            updates.push(()=>{const el=slot.querySelector('.combobox.open');if(el)position(el,el.querySelector('.dropdown-menu'));});
         }
         const align=()=>updates.forEach(fn=>fn());
         home.addEventListener('scroll',align);window.addEventListener('resize',align);
