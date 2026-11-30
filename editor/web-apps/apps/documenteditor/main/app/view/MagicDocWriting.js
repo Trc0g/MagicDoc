@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([], function () {
+define(['documenteditor/main/app/view/MagicDocWordRibbon'], function (WordRibbon) {
     'use strict';
     function attach(view) {
         var home = view.$el.find('.md-word');
@@ -21,19 +21,7 @@ define([], function () {
             if (this.dataset.wordMenu === 'search') left.showMenu('advancedsearch', undefined, true);
             else left.showMenu('file');
         });
-        home.on('change', '[data-md-style]', function () {
-            api.put_Style(this.value);
-            Common.NotificationCenter.trigger('edit:complete', view);
-        });
-        var select = home.find('[data-md-style]')[0];
-        function styleChanged(name) {
-            if (!name) return;
-            if (!Array.from(select.options).some(function (o) { return o.value === name; })) {
-                select.add(new Option(name, name));
-            }
-            select.value = name;
-        }
-        api.asc_registerCallback('asc_onParaStyleName', styleChanged);
+        WordRibbon.mount(view, api, home[0]);
         var hint = document.createElement('div');
         hint.className = 'md-writing-hint'; hint.hidden = true;
         hint.setAttribute('aria-hidden', 'true');
