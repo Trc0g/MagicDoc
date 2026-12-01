@@ -4,14 +4,17 @@ import {EditorView,keymap,placeholder} from '@codemirror/view';
 import {history,historyKeymap,defaultKeymap} from '@codemirror/commands';
 import {collab,getSyncedVersion,sendableUpdates,receiveUpdates} from '@codemirror/collab';
 import {markdown} from '@codemirror/lang-markdown';
-import {syntaxHighlighting,defaultHighlightStyle} from '@codemirror/language';
+import {syntaxHighlighting,HighlightStyle} from '@codemirror/language';
+import {tags} from '@lezer/highlight';
+import {fencePainter} from './fence-colors';
 import {renderMarkdown} from './render.mjs';
 
 export function mountCanvas(parent,preview,initial,exchange,status){
  let stopped=false,inflight=false,timer,paint,dirty=false,view;
  const controller=new AbortController();
  const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
- function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=renderMarkdown(view.state.doc.toString());});}
+ const painter=fencePainter();
+ function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=renderMarkdown(view.state.doc.toString());painter.preview(preview);});}
  async function sync(){
     if(stopped||inflight)return;
     inflight=true;let delay=800;
@@ -28,7 +31,11 @@ export function mountCanvas(parent,preview,initial,exchange,status){
  }
  const unload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};
  view=new EditorView({parent,state:EditorState.create({doc:initial.text,extensions:[
-    markdown(),syntaxHighlighting(defaultHighlightStyle),history(),EditorView.lineWrapping,
+    markdown(),syntaxHighlighting(HighlightStyle.define([
+        {tag:tags.heading,color:'#26364d',fontWeight:'bold'},{tag:tags.strong,fontWeight:'bold'},
+        {tag:tags.emphasis,fontStyle:'italic'},{tag:tags.strikethrough,textDecoration:'line-through'},
+        {tag:[tags.link,tags.url],color:'#365989'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'#647184'}
+    ])),painter.source,history(),EditorView.lineWrapping,
     collab({startVersion:initial.version,clientID:crypto.randomUUID()}),
     keymap.of([{key:'Mod-s',run:()=>{schedule(0);return true;}},...historyKeymap,...defaultKeymap]),
     placeholder('用 Markdown 开始写作…'),EditorView.contentAttributes.of({'aria-label':'Markdown 源码',spellcheck:'false'}),

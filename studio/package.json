@@ -10,14 +10,17 @@
     "@codemirror/collab": "6.1.1",
     "@codemirror/commands": "6.11.2",
     "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.2",
+    "@lezer/highlight": "1.2.5",
     "@radix-ui/react-popover": "^1.1.15",
     "lucide-react": "0.468.0",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "refractor": "5.0.0"
   },
   "devDependencies": {
     "vite": "^7.0.0"
