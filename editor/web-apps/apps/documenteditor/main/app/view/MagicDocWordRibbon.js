@@ -202,7 +202,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             const panel=fileMenu.panels[key];
             const labels={DOCX:'Word 文档',PDF:'PDF 文档',ODT:'开放文本文档',MD:'Markdown',TXT:'纯文本',
                 DOTX:'Word 模板',RTF:'富文本文档',PDFA:'归档 PDF',OTT:'开放文档模板',DOCM:'启用宏的 Word 文档',
-                FB2:'电子书 · FB2',EPUB:'电子书 · EPUB','HTML (Zipped)':'网页压缩包',JPG:'JPEG 图片',PNG:'PNG 图片'};
+                FB2:'电子书 · FB2',EPUB:'电子书 · EPUB','HTML (Zipped)':'HTML 网页',JPG:'JPEG 图片',PNG:'PNG 图片'};
             if(!panel||!allowed(key))return [];
             const entries=panel.formats.flat().filter(f=>f.name!=='DOCM'||panel.fileType==='docm').map(f=>({
                 label:labels[f.name]||f.name,ext:f.name==='HTML (Zipped)'?'HTML':f.name,
