@@ -10,6 +10,10 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 
 root = Path(__file__).parent / "public/templates"
+def word_styles(data):
+    data = data.replace(b'<w:rFonts w:asciiTheme="minorHAnsi" w:eastAsiaTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/>',
+                        b'<w:rFonts w:ascii="Noto Sans SC" w:hAnsi="Noto Sans SC" w:eastAsia="Noto Sans SC" w:cs="Noto Sans SC"/>', 1)
+    return data.replace(b'w:eastAsia="en-US"', b'w:eastAsia="zh-CN"', 1)
 def set_grid_defaults(ws):
     ws.sheet_format.defaultColWidth = 16
     ws.sheet_format.defaultRowHeight = 21
@@ -29,6 +33,7 @@ with ZipFile(root / "blank.docx") as source, ZipFile(root / "writing.docx", "w",
             data = data.replace(b"<w:body><w:p>", b'<w:body><w:p><w:pPr><w:pStyle w:val="YunTitle"/></w:pPr>')
             data = data.replace(b'w:top="1134"', b'w:top="1545"').replace(b'w:left="1701"', b'w:left="1800"')
         elif item.filename == "word/styles.xml":
+            data = word_styles(data)
             data = data.replace(b"</w:styles>", b'<w:style w:type="paragraph" w:styleId="YunTitle"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/><w:szCs w:val="44"/></w:rPr></w:style></w:styles>')
         dest.writestr(item,data)
 for stem, title, lines in [
@@ -47,6 +52,8 @@ for stem, title, lines in [
                 text = text[:start] + para(title, 44) + "".join(para(s, 27) + "<w:p/>" for s in lines) + text[end:]
                 ET.fromstring(text)
                 data = text.encode()
+            elif item.filename == "word/styles.xml":
+                data = word_styles(data)
             dest.writestr(item, data)
 for stem, title, rows in [
     ("tasks", "任务清单", [["事项", "负责人", "截止日期", "状态"], ["确认项目范围", "", "", "待开始"]]),
