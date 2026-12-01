@@ -222,8 +222,15 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             ];
         }
         const tabItems=()=>tabs.slice(1).map(([id,label])=>cmd(label,null,null,()=>{if(!pro)layout('pro');tab(id);}));
+        let pendingList;
+        const deliverList=()=>{const e=pendingList;pendingList=null;if(e)titleMenu(e);};
+        Common.NotificationCenter.on('document:ready',deliverList);
         function titleMenu(event){
             if(event.origin!==location.origin||event.source!==window.top||window.parent===window.top||event.data?.type!=='magicdoc:title-menu')return;
+            if(!Common.Controllers.LaunchController.isScriptLoaded()||!DE.getController('Main')._isDocReady){
+                if(event.data.request==='list')pendingList=event;
+                return;
+            }
             if(!fileMenu.rendered)fileMenu.render();
             const all=[...toolItems(),...layoutItems(),...tabItems(),...(view.mode.canDownload?formats('saveas',fileAnchor(),true):[])];
             const entries=all.map(({label,selector,ext,layout,checked})=>({id:ext?'download:'+ext:layout?'layout:'+layout:label,label,ext,layout,checked,disabled:!!selector&&!enabled(selector)}));
@@ -278,7 +285,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         const dismiss=e=>{if((popup||commandPanel)&&e.key==='Escape'&&!(commandPanel&&(commandPanel.querySelector('.open')||Common.Utils.ModalWindow.isVisible()))){e.preventDefault();e.stopImmediatePropagation();close(true);}};
         window.addEventListener('keydown',dismiss,true);
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',()=>close());
-        window.addEventListener('pagehide',()=>{close();locks.disconnect();delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});
+        window.addEventListener('pagehide',()=>{close();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});
         layout(mode,false);
         root.classList.add('md-word-ribbon-ready');
     }
