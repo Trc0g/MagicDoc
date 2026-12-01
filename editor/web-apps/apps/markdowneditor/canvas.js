@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 import {EditorState,ChangeSet} from '@codemirror/state';
-import {EditorView,keymap,placeholder} from '@codemirror/view';
+import {EditorView,keymap,placeholder,lineNumbers,highlightActiveLine,highlightActiveLineGutter} from '@codemirror/view';
 import {history,historyKeymap,defaultKeymap} from '@codemirror/commands';
 import {collab,getSyncedVersion,sendableUpdates,receiveUpdates} from '@codemirror/collab';
 import {markdown} from '@codemirror/lang-markdown';
@@ -8,8 +8,9 @@ import {syntaxHighlighting,HighlightStyle} from '@codemirror/language';
 import {tags} from '@lezer/highlight';
 import {fencePainter} from './fence-colors';
 import {renderMarkdown} from './render.mjs';
+import {format,toolbarState} from './commands';
 
-export function mountCanvas(parent,preview,initial,exchange,status){
+export function mountCanvas(parent,preview,initial,exchange,status,onToolbar){
  let stopped=false,inflight=false,timer,paint,dirty=false,view;
  const controller=new AbortController();
  const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
@@ -35,12 +36,12 @@ export function mountCanvas(parent,preview,initial,exchange,status){
         {tag:tags.heading,color:'#26364d',fontWeight:'bold'},{tag:tags.strong,fontWeight:'bold'},
         {tag:tags.emphasis,fontStyle:'italic'},{tag:tags.strikethrough,textDecoration:'line-through'},
         {tag:[tags.link,tags.url],color:'#365989'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'#647184'}
-    ])),painter.source,history(),EditorView.lineWrapping,
+    ])),painter.source,history(),EditorView.lineWrapping,lineNumbers(),highlightActiveLine(),highlightActiveLineGutter(),
     collab({startVersion:initial.version,clientID:crypto.randomUUID()}),
     keymap.of([{key:'Mod-s',run:()=>{schedule(0);return true;}},...historyKeymap,...defaultKeymap]),
     placeholder('用 Markdown 开始写作…'),EditorView.contentAttributes.of({'aria-label':'Markdown 源码',spellcheck:'false'}),
-    EditorView.updateListener.of(u=>{if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
+    EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
  ]})});
  render();status('已同步');schedule(0);window.addEventListener('beforeunload',unload);
- return {text:()=>view.state.doc.toString(),focus:()=>view.focus(),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
+ return {text:()=>view.state.doc.toString(),focus:()=>view.focus(),command:(id,value)=>format(view,id,value),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
 }
