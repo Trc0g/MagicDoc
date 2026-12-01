@@ -35,10 +35,11 @@ export function format(view,id,value){
         }else if(id==='link'||id==='image'){
             body=selected||(id==='link'?'链接文字':'图片说明');left=id==='link'?'[':'![';right='](https://)';
         }else if(['code','table','rule'].includes(id)){
+            if(id!=='code')a=b=to;
             const sep=a>0&&!doc.sliceString(Math.max(0,a-2),a).endsWith('\n\n')?'\n\n':'';
             if(id==='code'){const fence='`'.repeat(Math.max(3,...(selected.match(/`+/g)||[]).map(s=>s.length+1)));left=sep+fence+'\n';body=selected||'代码';right='\n'+fence+'\n\n';}
-            else if(id==='table'){left=sep+'| ';body='列名';right=' | 值 |\n| --- | --- |\n| 项目 | 内容 |\n\n';a=b=to;}
-            else{a=b=to;left=sep+'---\n\n';body='';}
+            else if(id==='table'){left=sep+'| ';body='列名';right=' | 值 |\n| --- | --- |\n| 项目 | 内容 |\n\n';}
+            else{left=sep+'---\n\n';body='';}
         }else return;
         const start=a+left.length;
         transact({from:a,to:b,insert:left+body+right},{anchor:start,head:start+body.length});
