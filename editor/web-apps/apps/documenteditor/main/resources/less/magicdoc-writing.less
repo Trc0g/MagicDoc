@@ -227,7 +227,7 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 
 // Hosted compact and Markdown share the same geometry. Leave the explicitly
 // chosen professional and hidden layouts under their own rules.
-.md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden):has(.panel.active .md-word):not(.md-file-open){
+.md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])){
     #toolbar,#toolbar>.toolbar,#toolbar .box-controls {height:var(--writing-rail-height,40px)!important}
     #toolbar .box-controls {padding:2px var(--writing-rail-padding,6px)!important;border-bottom:1px solid var(--writing-line,#dce1e8)!important}
     #viewport-vbox-layout>.middle {top:var(--writing-rail-height,40px)!important}
