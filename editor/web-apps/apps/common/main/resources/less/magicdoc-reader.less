@@ -67,6 +67,7 @@
     >.group:not([style*="display: none"]){display:contents!important}
     .group > .btn-slot,.group>.elset,.group > .combo-dataview{position:relative!important;float:none!important;min-width:0!important;max-width:100%!important;margin:0!important}
     .group>.elset:not([style*="display: none"]){display:flex!important;align-items:center;min-height:34px;height:auto!important;padding:0 6px;gap:6px}
+    &[data-tab=home] .group>.elset:not(:has(input,.combobox)){flex-wrap:wrap}
     .elset:has(input:not([type=checkbox])),.elset:has(.combobox){grid-column:1/-1;justify-content:space-between;border-top:1px solid #eef0f4}
     .elset .spinner,.elset .combobox{flex:none}
     .group>.btn-slot:not([style*="display: none"]):not(:empty){display:flex!important;align-items:center;min-height:34px;padding:0;box-sizing:border-box}
