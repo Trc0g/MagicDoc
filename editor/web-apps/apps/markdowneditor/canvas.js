@@ -9,10 +9,13 @@ import {tags} from '@lezer/highlight';
 import {fencePainter} from './fence-colors';
 import {renderMarkdown} from './render.mjs';
 import {format,toolbarState} from './commands';
+import {presenceField,showPeers} from './presence';
 
-export function mountCanvas(parent,preview,initial,exchange,status,onToolbar){
+export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nickname){
  let stopped=false,inflight=false,timer,paint,dirty=false,view;
  const controller=new AbortController();
+ const clientID=crypto.randomUUID();
+ let visible=true,peerKey='';
  const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
  const painter=fencePainter();
  function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=renderMarkdown(view.state.doc.toString());painter.preview(preview);});}
@@ -21,13 +24,20 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar){
     inflight=true;let delay=800;
     try{
         const version=getSyncedVersion(view.state);
-        const updates=sendableUpdates(view.state).slice(0,100).map(({clientID,changes})=>({clientID,changes:changes.toJSON()}));
-        const data=await exchange(version,updates,controller.signal);if(stopped)return;
+        const pending=sendableUpdates(view.state);
+        const updates=pending.slice(0,100).map(({clientID,changes})=>({clientID,changes:changes.toJSON()}));
+        const {anchor,head}=view.state.selection.main;
+        const cursor={clientID,name:nickname(),visible:visible&&pending.length<=100,anchor,head};
+        const data=await exchange(version,updates,controller.signal,cursor);if(stopped)return;
         if(data.updates.length)view.dispatch(receiveUpdates(view.state,data.updates.map(u=>({...u,changes:ChangeSet.fromJSON(u.changes)}))));
         dirty=sendableUpdates(view.state).length>0;
+        if(getSyncedVersion(view.state)===data.version){
+            const peers=data.peers||[],key=JSON.stringify([data.version,peers]);
+            if(peerKey!==key){showPeers(view,peers);peerKey=key;}
+        }
         status(dirty?'正在保存':'已同步');
         if(dirty||data.version>getSyncedVersion(view.state))delay=0;
-    }catch(e){if(!stopped)status(dirty?'未保存 · '+e.message:'连接中断 · 正在重连');delay=2000;}
+    }catch(e){if(!stopped){showPeers(view,[]);peerKey='';status(dirty?'未保存 · '+e.message:'连接中断 · 正在重连');}delay=2000;}
     finally{inflight=false;schedule(delay);}
  }
  const unload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};
@@ -37,11 +47,11 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar){
         {tag:tags.emphasis,fontStyle:'italic'},{tag:tags.strikethrough,textDecoration:'line-through'},
         {tag:[tags.link,tags.url],color:'#365989'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'#647184'}
     ])),painter.source,history(),EditorView.lineWrapping,lineNumbers(),highlightActiveLine(),highlightActiveLineGutter(),
-    collab({startVersion:initial.version,clientID:crypto.randomUUID()}),
+    presenceField,collab({startVersion:initial.version,clientID}),
     keymap.of([{key:'Mod-s',run:()=>{schedule(0);return true;}},...historyKeymap,...defaultKeymap]),
     placeholder('用 Markdown 开始写作…'),EditorView.contentAttributes.of({'aria-label':'Markdown 源码',spellcheck:'false'}),
-    EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
+    EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));if(u.selectionSet)schedule(100);if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
  ]})});
  render();status('已同步');schedule(0);window.addEventListener('beforeunload',unload);
- return {text:()=>view.state.doc.toString(),focus:()=>view.focus(),command:(id,value)=>format(view,id,value),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
+ return {text:()=>view.state.doc.toString(),focus:()=>view.focus(),cursorVisible:v=>{visible=v;schedule(0);},command:(id,value)=>format(view,id,value),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
 }

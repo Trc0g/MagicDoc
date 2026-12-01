@@ -3,6 +3,8 @@ import json
 import re
 import sqlite3
 import uuid
+from threading import Lock
+from time import monotonic
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,6 +12,30 @@ from urllib.parse import parse_qs, urlsplit
 
 DB = Path("/var/lib/euro-office/documentserver/markdown/workspace.sqlite3")
 LIMIT = 2 * 1024 * 1024
+CURSORS = {}
+CURSOR_LOCK = Lock()
+CURSOR_TTL = 10
+
+
+def cursor_snapshot(doc_id, cursor, version, accepted, text):
+    cid = cursor["clientID"]
+    if not isinstance(cid, str) or not re.fullmatch(r"[0-9a-f-]{36}", cid):
+        raise ValueError()
+    name = cursor["name"].strip()
+    if not 1 <= len(name) <= 24 or re.search(r"[\x00-\x1f\x7f]", name):
+        raise ValueError()
+    anchor, head = cursor["anchor"], cursor["head"]
+    if any(type(pos) is not int or not 0 <= pos <= LIMIT for pos in (anchor, head)):
+        raise ValueError()
+    now = monotonic()
+    with CURSOR_LOCK:
+        for key in [k for k,v in CURSORS.items() if v[0] <= now]:
+            del CURSORS[key]
+        if accepted and cursor.get("visible") is False:
+            CURSORS.pop((doc_id,cid), None)
+        elif accepted and max(anchor,head) <= len(text.encode("utf-16-le"))//2:
+            CURSORS[(doc_id,cid)] = (now+CURSOR_TTL, version, dict(clientID=cid,name=name,anchor=anchor,head=head))
+        return [v[2] for (d,c),v in CURSORS.items() if d==doc_id and c!=cid and v[1]==version]
 
 
 def apply_change(text, sections):
@@ -54,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.headers.get_content_type() != "application/json" or not 0 < size <= LIMIT*3:
                     return self.reply(400, {"error": "无效的文档请求"})
                 body = json.loads(self.rfile.read(size))
-                db.execute("BEGIN IMMEDIATE")
+                db.execute("BEGIN" if u.path!="/" and body.get("updates")==[] else "BEGIN IMMEDIATE")
             if u.path == "/":
                 if self.command == "GET":
                     return self.reply(200, [{"id": i, "name": n} for i,n in db.execute("SELECT id,name FROM docs ORDER BY rowid DESC")])
@@ -83,9 +109,10 @@ class Handler(BaseHTTPRequestHandler):
             base = body["version"] if self.command == "POST" else int(parse_qs(u.query)["since"][0])
             if type(base) is not int or not 0 <= base <= version:
                 raise ValueError()
-            if self.command == "POST" and base == version:
+            accepted = base == version
+            if self.command == "POST" and accepted:
                 changes = body["updates"]
-                if not isinstance(changes,list) or not 1 <= len(changes) <= 100:
+                if not isinstance(changes,list) or len(changes) > 100 or (not changes and "cursor" not in body):
                     raise ValueError()
                 for update in changes:
                     if not re.fullmatch(r"[0-9a-f-]{36}", update["clientID"]):
@@ -93,10 +120,13 @@ class Handler(BaseHTTPRequestHandler):
                     text = apply_change(text, update["changes"])
                     version += 1
                     db.execute("INSERT INTO edits VALUES(?,?,?)", (i,version,json.dumps(update,separators=(",",":"))))
-                db.execute("UPDATE docs SET text=?,version=? WHERE id=?", (text,version,i))
+                if changes:
+                    db.execute("UPDATE docs SET text=?,version=? WHERE id=?", (text,version,i))
             updates = [json.loads(raw) for raw, in db.execute("SELECT data FROM edits WHERE id=? AND version>? ORDER BY version LIMIT 100",(i,base))]
+            peers = (cursor_snapshot(i,body["cursor"],version,accepted,text)
+                     if self.command == "POST" and "cursor" in body else [])
             db.commit()
-            self.reply(200, {"updates":updates,"version":version})
+            self.reply(200, {"updates":updates,"version":version,"peers":peers})
 
     def dispatch(self):
         try:
