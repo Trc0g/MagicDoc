@@ -2,7 +2,7 @@ export const formats = {
   docx: ['文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'],
 };
 export const tiles = [
-  ['文档','docx','blank','空白文档'],['表格','xlsx','blank','空白表格'],['幻灯片','pptx','blank','空白演示'],['PDF','pdf','blank','空白表单'],
+  ['文档','docx','blank','空白文档'],['表格','xlsx','blank','空白表格'],['幻灯片','pptx','blank','空白演示'],
   ['会议纪要','docx','meeting','会议纪要'],['项目简报','docx','brief','项目简报'],['任务清单','xlsx','tasks','任务清单'],['预算表','xlsx','budget','预算表'],
 ];
 export function meta() {try{return JSON.parse(localStorage.getItem('yunpage.files.v1'))||{}}catch{return {}}}
