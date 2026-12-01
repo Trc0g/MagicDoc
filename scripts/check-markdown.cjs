@@ -19,6 +19,7 @@ try{
  release();
  for(const a of [p,q])await a.waitForFunction(()=>{const s=document.querySelector('.cm-content')?.textContent;return s?.includes('来自甲🌱')&&s.includes('来自乙');});
  await q.reload();await edit(q).waitFor();assert.match(await edit(q).innerText(),/来自甲🌱/);assert.match(await edit(q).innerText(),/来自乙/);
+ await q.getByRole('button',{name:'文档操作'}).click();
  const [md]=await Promise.all([q.waitForEvent('download'),q.getByRole('button',{name:'下载 Markdown'}).click()]);
  await md.saveAs(path.join(out,'shared.md'));assert.match(fs.readFileSync(path.join(out,'shared.md'),'utf8'),/\*\*正文\*\*/);
  console.log('Markdown: creation, rendered preview, concurrent two-way edits, reload and .md export passed');
@@ -26,7 +27,9 @@ try{
  await p.goto(origin+'/studio/?file='+encodeURIComponent((await r.json()).filename));
  const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');await f.locator('.md-word').waitFor();
  const fr=p.frames().find(x=>x.url().includes('editor/main/'));await fr.waitForFunction(()=>DE.getController('Main')._isDocReady&&Common.Controllers.LaunchController.isScriptLoaded());
- await f.locator('#area_id').focus();await p.keyboard.type('## Heading');await p.keyboard.press('Enter');
+ await f.locator('#area_id').focus();
+ for(let level=1;level<=6;level++){await p.keyboard.type('#'.repeat(level)+' Heading'+level);await p.keyboard.press('Enter');}
+ await p.keyboard.type('####### literal');await p.keyboard.press('Enter');
  for(const sequence of ['**bold** ','*italic* ','~~strike~~ ']){await p.keyboard.type(sequence);await fr.waitForFunction(()=>!document.body.querySelector('span[style*="-10000px"] strong,span[style*="-10000px"] em,span[style*="-10000px"] s'));}
  await p.keyboard.type('tail');await p.getByRole('button',{name:'文档操作'}).click();
  const [word]=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:/^Word 文档/}).click()]);
@@ -36,11 +39,12 @@ with zipfile.ZipFile(sys.argv[1]) as z:
  root=E.fromstring(z.read('word/document.xml')); styles=E.fromstring(z.read('word/styles.xml'));w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
  pars=root.findall('.//{*}body/{*}p')
  text=lambda n: ''.join(t.text or '' for t in n.findall('.//{*}t'))
- print([(text(p), E.tostring(p,encoding='unicode')[:180]) for p in pars])
- heading=next(p for p in pars if text(p)=='Heading');sid=heading.find('{*}pPr/{*}pStyle').get(w+'val')
- assert any(s.get(w+'styleId')==sid and s.find('{*}name').get(w+'val').lower()=='heading 2' for s in styles.findall('{*}style'))
+ for level in range(1,7):
+  heading=next(p for p in pars if text(p)=='Heading'+str(level));sid=heading.find('{*}pPr/{*}pStyle').get(w+'val')
+  assert any(s.get(w+'styleId')==sid and s.find('{*}name').get(w+'val').lower()=='heading '+str(level) for s in styles.findall('{*}style')), level
+ assert any(text(p)=='####### literal' for p in pars)
  for token,prop in [('bold','b'),('italic','i'),('strike','strike')]:
-  assert any(token in text(r) and r.find('{*}rPr/{*}'+prop) is not None for r in root.findall('.//{*}r')), token
- assert not any(c in text(root) for c in '*~#') and 'tail' in text(root)`,file],{stdio:'inherit'});
- assert.deepEqual(errors,[]);console.log('DOCX: typed Markdown produced Heading 2, bold, italic, strike and editable trailing text');
+  assert any(token==text(r).lower() and r.find('{*}rPr/{*}'+prop) is not None for r in root.findall('.//{*}r')), token
+ assert not any(c in text(root) for c in '*~') and 'tail' in text(root)`,file],{stdio:'inherit'});
+ assert.deepEqual(errors,[]);console.log('DOCX: all six heading levels, literal seven hashes, bold, italic, strike and trailing text passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

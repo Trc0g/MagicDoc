@@ -50,6 +50,7 @@ docker compose up -d --wait
 
 ## 维护与许可
 
+- [仓库协作约定](AGENTS.md)：修改边界、界面约定、已知回归及验证方法。
 - [工作台开发说明](studio/README.md)：单独构建工作台、生成模板及数据存储。
 - [编辑器维护说明](editor/README.md)：上游版本对齐、升级、镜像发布与回退。
 - 工作台采用 [AGPL-3.0-only](studio/public/LICENSE.txt)。上游组件与素材的署名及许可见 [NOTICE](studio/public/NOTICE)；运行中的版本可从[关于与源码](http://localhost:8084/studio/about.html)下载对应源码。

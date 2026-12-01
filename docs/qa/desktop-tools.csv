@@ -1,0 +1,1352 @@
+﻿文件与模式,面板,序号,名称,控件标识,元素,1360px 命中,480px 命中,采样时禁用,宽屏点击检查,状态变化,打开的对话框,发现的子选项（尚非执行验证）,备注,独立专项证据
+docx-comment,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 DOCX；打印；返回工作台,,
+docx-comment,主工具栏,2,协作,,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,主工具栏,3,视图,,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,主工具栏,4,缩小,,BUTTON,是,是,否,已点击,否,,,,
+docx-comment,主工具栏,5,适合宽度,,BUTTON,是,是,否,已点击,否,,,,
+docx-comment,主工具栏,6,放大,,BUTTON,是,是,否,已点击,否,,,,
+docx-comment,协作,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx-comment,协作,2,添加批注,tlbtn-addcomment-0,BUTTON,是,是,是,禁用,,,,,
+docx-comment,协作,3,,slot-comment-remove,BUTTON,是,是,否,已点击,否,,,,
+docx-comment,协作,4,删除,slot-comment-remove,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-comment,协作,5,,slot-comment-resolve,BUTTON,是,是,否,已点击,否,,,,
+docx-comment,协作,6,解决,slot-comment-resolve,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,协作,7,聊天,slot-btn-chat,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-comment,协作,8,版本历史,slot-btn-history,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-comment,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx-comment,视图,2,标题,slot-btn-navigation,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,视图,3,,,INPUT,是,是,否,专项或需上下文,,,,,
+docx-comment,视图,4,,,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+docx-comment,视图,5,调整至页面大小,asc-gen205,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,视图,6,调整至宽度大小,asc-gen207,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,视图,7,放大至100%,slot-btn-zoom-100,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,视图,8,多页,slot-btn-multiple-pages,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,视图,9,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+docx-comment,视图,10,深色模式文档,slot-btn-dark-document,BUTTON,是,是,是,禁用,,,,,
+docx-comment,视图,11,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+docx-comment,视图,12,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+docx-comment,视图,13,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+docx-comment,文件菜单,1,下载 DOCX,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-comment,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-comment,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-view,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 DOCX；打印；返回工作台,,
+docx-view,主工具栏,2,视图,,BUTTON,是,是,否,已点击,是,,,,
+docx-view,主工具栏,3,缩小,,BUTTON,是,是,否,已点击,否,,,,
+docx-view,主工具栏,4,适合宽度,,BUTTON,是,是,否,已点击,否,,,,
+docx-view,主工具栏,5,放大,,BUTTON,是,是,否,已点击,否,,,,
+docx-view,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx-view,视图,2,手,slot-btn-hand-tool-view,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,3,选择,slot-btn-select-tool-view,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,4,标题,slot-btn-navigation,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,5,,,INPUT,是,是,否,专项或需上下文,,,,,
+docx-view,视图,6,,,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+docx-view,视图,7,调整至页面大小,asc-gen215,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,8,调整至宽度大小,asc-gen217,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,9,放大至100%,slot-btn-zoom-100,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,10,多页,slot-btn-multiple-pages,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,11,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+docx-view,视图,12,深色模式文档,slot-btn-dark-document,BUTTON,是,是,是,禁用,,,,,
+docx-view,视图,13,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+docx-view,视图,14,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+docx-view,视图,15,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+docx-view,文件菜单,1,下载 DOCX,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-view,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx-view,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,"重命名；下载为
+›；另存副本
+›；打印；版本历史；文件详情；工具栏布局
+›",,
+docx,主工具栏,2,撤消 (⌘+Z),slot-btn-undo,BUTTON,是,是,是,禁用,,,,,
+docx,主工具栏,3,重做 (⌘+Y),slot-btn-redo,BUTTON,是,是,是,禁用,,,,,
+docx,主工具栏,4,复制样式 (⌘+⌥+C),slot-btn-copystyle,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,5,清除样式,slot-btn-clearstyle,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,6,粘贴 (⌘+V),slot-btn-paste,BUTTON,是,是,否,已点击,否,"复制，剪切和粘贴操作
+
+使用编辑器工具栏按钮和右键快捷菜单进行的复制，剪切和粘贴操作将仅在此编辑器选项卡中执行。
+
+要在编辑器选项卡之外复制或粘贴到应用程序，请",,,
+docx,主工具栏,7,插入,,BUTTON,是,是,否,已点击,是,,"图片
+›；形状
+›；链接
+⌘ K；表格
+›；文本框；书签；公式；符号；分页符；空白页",,
+docx,主工具栏,8,字体,,BUTTON,是,是,否,已点击,是,,默认；Arial；文泉驛正黑；AR PL UKai CN；Liberation Sans；Abyssinica SIL；Ani；AR PL UKai HK；AR PL UKai TW；AR PL UKai TW MBE；Asana；Asana Math；Caladea；Carlito；DejaVu Math TeX Gyre；DejaVu Sans；DejaVu Sans Condensed；DejaVu Sans Light；DejaVu Sans Mono；DejaVu Serif；DejaVu Serif Condensed；Droid Sans Fallback；FreeMono；FreeSans；FreeSerif；Jamrul；KacstArt；KacstBook；KacstDecorative；KacstDigital；KacstFarsi；KacstLetter；KacstNaskh；KacstOffice；KacstOne；KacstPen；KacstPoster；KacstQurn；KacstScreen；KacstTitle；KacstTitleL；Khmer OS；Khmer OS System；Liberation Mono；Liberation Sans Narrow；Liberation Serif；Likhan；Lohit Assamese；Lohit Bengali；Lohit Devanagari；Lohit Gujarati；Lohit Gurmukhi；Lohit Kannada；Lohit Malayalam；Lohit Odia；Lohit Tamil；Lohit Tamil Classical；Lohit Telugu；Mitra Mono；mry_KacstQurn；Mukti Narrow；나눔바른고딕；나눔고딕；나눔명조；나눔스퀘어；나눔스퀘어 Bold；Noto Emoji；Noto Naskh Arabic；Noto Naskh Arabic UI；Noto Sans Adlam Unjoined；Noto Sans AnatoHiero；Noto Sans Avestan；Noto Sans Bamum；Noto Sans Brahmi；Noto Sans Buginese；Noto Sans Canadian Aboriginal；Noto Sans Chakma；Noto Sans Cuneiform；Noto Sans Cypriot；Noto Sans EgyptHiero；Noto Sans Glagolitic；Noto Sans ImpAramaic；Noto Sans InsPahlavi；Noto Sans InsParthi；Noto Sans Javanese；Noto Sans Kaithi；Noto Sans Kayah Li；Noto Sans Kharoshthi；Noto Sans KR；Noto Sans KR Black；Noto Sans KR Light；Noto Sans KR Medium；Noto Sans KR Thin；Noto Sans Limbu；Noto Sans Lydian；Noto Sans Mongolian；Noto Sans NewTaiLue；Noto Sans Osage；Noto Sans Osmanya；Noto Sans Phoenician；Noto Sans Rejang；Noto Sans Tagalog；Noto Sans Tagbanwa；Noto Sans Tai Le；Noto Sans Tai Tham；Noto Sans Tamil；Noto Sans Yi；Noto Serif Sinhala；Open Sans；Open Sans Extrabold；Open Sans Light；Open Sans Semibold；OpenSymbol；Padauk；Padauk Book；padmaa；Pothana2000；Rekha；Samyak Devanagari；Samyak Gujarati；Samyak Malayalam；Samyak Tamil；Symbola；TakaoExゴシック；Takaoゴシック；Takao Pゴシック；Tibetan Machine Uni；Ubuntu；Ubuntu Condensed；Ubuntu Light；Ubuntu Mono；Vemana2000；文泉驛等寬正黑；文泉驛點陣正黑,,
+docx,主工具栏,9,段落样式,,BUTTON,是,是,否,已点击,是,,"T
+正文；H1
+标题1；H2
+标题2；H3
+标题3；H4
+标题4；H5
+标题5；H6
+标题6；更多样式…",,
+docx,主工具栏,10,字号,,INPUT,是,是,否,专项或需上下文,,,,,
+docx,主工具栏,11,选择字号,,BUTTON,是,是,否,已点击,是,,9；10；11；12；14；16；18；20；21；22；24；26；28；32；36；48；72,,
+docx,主工具栏,12,增加字体大小 (⌘+]),slot-btn-incfont,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,13,减小字体大小 (⌘+[),slot-btn-decfont,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,14,粗体 (⌘+B),slot-btn-bold,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,15,斜体 (⌘+I),slot-btn-italic,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,16,下划线 (⌘+U),slot-btn-underline,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,17,删除线 (⌘+⇧+X),slot-btn-strikeout,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,主工具栏,18,高亮色,slot-btn-highlight,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,19,高亮色,slot-btn-highlight,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,20,字体颜色,slot-btn-fontcolor,BUTTON,是,是,否,已点击,否,,,,
+docx,主工具栏,21,字体颜色,slot-btn-fontcolor,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,22,项目符号,slot-btn-markers,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,23,项目符号,slot-btn-markers,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,24,编号,slot-btn-numbering,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,25,编号,slot-btn-numbering,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,26,减少缩进 (⌘+⇧+M),slot-btn-decoffset,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,27,增加缩进 (⌘+M),slot-btn-incoffset,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,28,左对齐 (⌘+L),slot-btn-align-left,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,29,居中对齐 (⌘+E),slot-btn-align-center,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,30,右对齐 (⌘+R),slot-btn-align-right,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,31,段落行距,slot-btn-linespace,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,32,正文 Text,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,33,标题 1 H1,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,34,标题 2 H2,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,35,标题 3 H3,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,36,标题 4 H4,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,37,标题 5 H5,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,38,标题 6 H6,,BUTTON,是,是,否,已点击,是,,,,
+docx,主工具栏,39,更多段落样式,,BUTTON,是,是,否,已点击,是,,"T
+正文；H1
+标题1；H2
+标题2；H3
+标题3；H4
+标题4；H5
+标题5；H6
+标题6；更多样式…",,
+docx,主工具栏,40,图片,#btn-insertimage,BUTTON,是,是,否,已点击,是,,本地图片；网络图片,,
+docx,主工具栏,41,表格,#btn-inserttable,BUTTON,是,是,否,已点击,是,,1 行 1 列；1 行 2 列；1 行 3 列；1 行 4 列；1 行 5 列；1 行 6 列；1 行 7 列；1 行 8 列；1 行 9 列；1 行 10 列；2 行 1 列；2 行 2 列；2 行 3 列；2 行 4 列；2 行 5 列；2 行 6 列；2 行 7 列；2 行 8 列；2 行 9 列；2 行 10 列；3 行 1 列；3 行 2 列；3 行 3 列；3 行 4 列；3 行 5 列；3 行 6 列；3 行 7 列；3 行 8 列；3 行 9 列；3 行 10 列；4 行 1 列；4 行 2 列；4 行 3 列；4 行 4 列；4 行 5 列；4 行 6 列；4 行 7 列；4 行 8 列；4 行 9 列；4 行 10 列；5 行 1 列；5 行 2 列；5 行 3 列；5 行 4 列；5 行 5 列；5 行 6 列；5 行 7 列；5 行 8 列；5 行 9 列；5 行 10 列；6 行 1 列；6 行 2 列；6 行 3 列；6 行 4 列；6 行 5 列；6 行 6 列；6 行 7 列；6 行 8 列；6 行 9 列；6 行 10 列；7 行 1 列；7 行 2 列；7 行 3 列；7 行 4 列；7 行 5 列；7 行 6 列；7 行 7 列；7 行 8 列；7 行 9 列；7 行 10 列；8 行 1 列；8 行 2 列；8 行 3 列；8 行 4 列；8 行 5 列；8 行 6 列；8 行 7 列；8 行 8 列；8 行 9 列；8 行 10 列；9 行 1 列；9 行 2 列；9 行 3 列；9 行 4 列；9 行 5 列；9 行 6 列；9 行 7 列；9 行 8 列；9 行 9 列；9 行 10 列；10 行 1 列；10 行 2 列；10 行 3 列；10 行 4 列；10 行 5 列；10 行 6 列；10 行 7 列；10 行 8 列；10 行 9 列；10 行 10 列；自定义行列…,,
+docx,主工具栏,42,链接,#btn-big-inserthyperlink,BUTTON,是,是,否,已点击,否,"链接设置
+外部链接放入文件中
+链接到
+显示
+屏幕提示文字
+确定取消",,,
+docx,插入,1,图片 ›,#btn-insertimage,BUTTON,是,是,否,已点击,,,"图片
+›；形状
+›；链接
+⌘ K；表格
+›；文本框；书签；公式；符号；分页符；空白页；本地图片；网络图片",,
+docx,插入,2,形状 ›,#btn-insertshape,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,3,链接 ⌘ K,#btn-big-inserthyperlink,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,4,表格 ›,#btn-inserttable,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,5,文本框,#btn-big-text,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,6,书签,#btn-bookmarks,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,7,公式,#btn-insertequation,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,8,符号,#btn-symbol,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,9,分页符,#btn-pagebreak,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,10,空白页,#btn-blankpage,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,绘图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx,绘图,2,选择,slot-btn-draw-select,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,3,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,4,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,5,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,6,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,7,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,8,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+docx,绘图,9,橡皮擦,slot-btn-draw-eraser,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx,布局,2,边距,slot-btn-pagemargins,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,3,方向,slot-btn-pageorient,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,4,大小,slot-btn-pagesize,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,5,列,slot-btn-columns,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,6,,#btn-pagebreak,BUTTON,是,是,否,已点击,否,,,,
+docx,布局,7,换行符,,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,8,行号,slot-btn-line-numbers,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,9,连字符,slot-btn-hyphenation,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,10,,slot-spin-ind-left,INPUT,是,是,否,专项或需上下文,,,,,
+docx,布局,11,,slot-spin-ind-left,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,12,,slot-spin-ind-left,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,13,,slot-spin-ind-right,INPUT,是,是,否,专项或需上下文,,,,,
+docx,布局,14,,slot-spin-ind-right,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,15,,slot-spin-ind-right,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,16,,slot-spin-space-before,INPUT,是,是,否,专项或需上下文,,,,,
+docx,布局,17,,slot-spin-space-before,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,18,,slot-spin-space-before,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,19,,slot-spin-space-after,INPUT,是,是,否,专项或需上下文,,,,,
+docx,布局,20,,slot-spin-space-after,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,21,,slot-spin-space-after,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,22,环绕,slot-img-wrapping,BUTTON,是,是,是,禁用,,,,,
+docx,布局,23,,slot-img-movefrwd,BUTTON,是,是,是,禁用,,,,,
+docx,布局,24,向前移动,slot-img-movefrwd,BUTTON,是,是,是,禁用,,,,,
+docx,布局,25,,slot-img-movebkwd,BUTTON,是,是,是,禁用,,,,,
+docx,布局,26,下移一层,slot-img-movebkwd,BUTTON,是,是,是,禁用,,,,,
+docx,布局,27,对齐,slot-img-align,BUTTON,是,是,是,禁用,,,,,
+docx,布局,28,组,slot-img-group,BUTTON,是,是,是,禁用,,,,,
+docx,布局,29,合并形状,slot-shapes-merge,BUTTON,是,是,是,禁用,,,,,
+docx,布局,30,水印,slot-btn-watermark,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,31,页面颜色,slot-btn-pagecolor,BUTTON,是,是,否,已点击,是,,,,
+docx,布局,32,配色方案,slot-btn-colorschemas,BUTTON,是,是,否,已点击,是,,,,
+docx,引用,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx,引用,2,,#btn-big-contents,BUTTON,是,是,否,已点击,否,,,,
+docx,引用,3,目录,,BUTTON,是,是,否,已点击,是,,,,
+docx,引用,4,添加文字,slot-btn-add-text,BUTTON,是,是,否,已点击,是,,,,
+docx,引用,5,更新表格,slot-btn-contents-update,BUTTON,是,是,否,已点击,否,,,,
+docx,引用,6,,slot-btn-contents-update,BUTTON,是,是,否,已点击,是,,,,
+docx,引用,7,,#btn-notes,BUTTON,是,是,否,已点击,否,,,,
+docx,引用,8,脚注,,BUTTON,是,是,否,已点击,是,,,,
+docx,引用,9,链接,id-toolbar-toolbar__icon btn-big-inserthyperlink1,BUTTON,是,是,否,已点击,否,"链接设置
+外部链接放入文件中
+链接到
+显示
+屏幕提示文字
+确定取消",,,
+docx,引用,10,书签,slot-btn-bookmarks,BUTTON,是,是,否,已点击,否,"书签
+书签名称
+
+添加
+
+排序方式
+名称
+位置
+
+
+
+前往获取链接
+删除
+
+
+隐藏的书签
+关闭",,,
+docx,引用,11,标题,slot-btn-caption,BUTTON,是,是,否,已点击,否,"插入标题
+标题
+	插入
+
+标签
+	添加标签	删除标签
+
+从标题中排除标签
+
+编号
+
+
+包括章节编号
+
+本章始于样式
+	使用分隔符
+
+示例：表2-A，图像1.",,,
+docx,引用,12,交叉引用,slot-btn-crossref,BUTTON,是,是,否,已点击,是,"交叉引用
+参照类型
+	插入引用至
+
+
+插入为链接
+
+
+包括上方/下方
+
+
+用分隔数字
+
+用于哪个编号项目
+插入关闭",,,
+docx,引用,13,图表目录,slot-btn-tof,BUTTON,是,是,否,已点击,否,"图表目录
+显示页码
+
+
+
+页码右对齐
+
+领导
+
+
+将图表设置为链接格式
+
+
+从中构建数字表
+标题
+样式
+
+
+包括标签和编号
+	样式
+确定取消",,,
+docx,引用,14,更新表格,slot-btn-tof-update,BUTTON,是,是,是,禁用,,,,,
+docx,协作,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx,协作,2,共同编辑模式,slot-btn-coauthmode,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,3,添加批注,tlbtn-addcomment-1,BUTTON,是,是,是,禁用,,,,,
+docx,协作,4,,slot-comment-remove,BUTTON,是,是,否,已点击,否,,,,
+docx,协作,5,删除,slot-comment-remove,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,协作,6,,slot-comment-resolve,BUTTON,是,是,否,已点击,否,,,,
+docx,协作,7,解决,slot-comment-resolve,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,8,,btn-review-on,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,9,跟踪更改,btn-review-on,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,10,显示模式,btn-review-view,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,11,上一个,btn-change-prev,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,12,下一个,btn-change-next,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,13,,btn-change-accept,BUTTON,是,是,否,已点击,否,,,,
+docx,协作,14,同意,btn-change-accept,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,15,,btn-change-reject,BUTTON,是,是,否,已点击,否,,,,
+docx,协作,16,否决,btn-change-reject,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,17,,slot-btn-compare,BUTTON,是,是,否,已点击,否,,,,
+docx,协作,18,比较,slot-btn-compare,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,19,,slot-btn-combine,BUTTON,是,是,否,已点击,否,,,,
+docx,协作,20,合并,slot-btn-combine,BUTTON,是,是,否,已点击,是,,,,
+docx,协作,21,聊天,slot-btn-chat,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,协作,22,版本历史,slot-btn-history,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,协作,23,邮件合并,slot-btn-mailrecepients,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,保护,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx,保护,2,加密,slot-btn-add-password,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,保护,3,保护文档,slot-btn-protect-doc,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+docx,视图,2,标题,slot-btn-navigation,BUTTON,是,是,否,已点击,是,,,,
+docx,视图,3,,,INPUT,是,是,否,专项或需上下文,,,,,
+docx,视图,4,,,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+docx,视图,5,调整至页面大小,asc-gen753,BUTTON,是,是,否,已点击,是,,,,
+docx,视图,6,调整至宽度大小,asc-gen755,BUTTON,是,是,否,已点击,是,,,,
+docx,视图,7,放大至100%,slot-btn-zoom-100,BUTTON,是,是,否,已点击,是,,,,
+docx,视图,8,多页,slot-btn-multiple-pages,BUTTON,是,是,否,已点击,是,,,,
+docx,视图,9,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+docx,视图,10,深色模式文档,slot-btn-dark-document,BUTTON,是,是,是,禁用,,,,,
+docx,视图,11,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+docx,视图,12,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+docx,视图,13,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+docx,视图,14,,slot-chk-rightmenu,LABEL,是,是,否,已点击,否,,,,
+docx,视图,15,,slot-chk-rulers,LABEL,是,是,否,已点击,否,,,,
+docx,视图,16,宏,slot-btn-macros,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,视图,17,录制宏,slot-btn-macro-start,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,视图,18,暂停录制,slot-btn-macro-pause,BUTTON,是,是,是,禁用,,,,,
+docx,file,1,重命名,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,file,2,下载为 ›,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,file,3,另存副本 ›,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,file,4,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,file,5,版本历史,,BUTTON,是,是,否,专项或需上下文,,,,,
+docx,file,6,文件详情,,BUTTON,是,是,否,已点击,,,,,
+docx,file,7,工具栏布局 ›,,BUTTON,是,是,否,已点击,,,"重命名；下载为
+›；另存副本
+›；打印；版本历史；文件详情；工具栏布局
+›；单行工具栏；双行工具栏
+✓；隐藏工具栏",,
+docx,插入,1,图片 ›,#btn-insertimage,BUTTON,是,是,否,已点击,,,"图片
+›；形状
+›；链接
+⌘ K；表格
+›；文本框；书签；公式；符号；分页符；空白页；本地图片；网络图片",,
+docx,插入,2,形状 ›,#btn-insertshape,BUTTON,是,是,否,已点击,,,"图片
+›；形状
+›；链接
+⌘ K；表格
+›；文本框；书签；公式；符号；分页符；空白页；边框；箭头；双箭头；弯头连接器；弯头箭头连接器；弯头双箭头连接器；弯曲连接器；弯曲箭头连接器；弯曲双箭头连接器；曲线；涂鸦；自由变形；矩形；圆角矩形；剪下单角矩形；剪下同一边角矩形；减去对角矩形；减去和圆形单角矩形；圆形单角矩形；圆形同侧角矩形；圆斜角矩形；文本框；矩形；椭圆；三角形；直角三角形；平行四边形；梯形；菱形；五角形；六边形；七边形；八边形；十边形；十二边形；圆饼图；和弦；泪珠；框；半框；角；对角线条纹；加；签署；能；立方体；斜角；圆环图；“否”符号；弧块；折角；笑脸；心形；闪电符号；周日；月亮；云；弧；双花括号；左括号；右括号；左括号；右大括号；右箭头；左箭头；向上箭头；向下箭头；左右箭头；上下箭头；四向箭头；左右向上箭头；弯曲箭头；U形转弯箭头；左上箭头；向上弯曲箭头；弯曲右箭头；弯曲左箭头；向上弯曲箭头；向下弯曲箭头；条纹右箭头；带凹口的右箭头；五角形；V形；右箭头标注；下箭头标注；左箭头标注；向上箭头标注；左右箭头标注；四箭头标注；圆形箭头；加；减去；乘；除法；等于；不等于；流程图：流程；流程图：交替流程；流程图：决策；流程图：数据；流程图：预定义程序；流程图：内部存储；流程图：文件；流程图：多文件；流程图：终止符；流程图：准备；流程图：手动输入；流程图：手动操作；流程图：连接器；流程图：页外连接器；流程图：卡片；流程图：穿孔纸带；流程图：求和结点；流程图：或；流程图：整理；流程图：排序；流程图：提取；流程图：合并；流程图：存储的数据；流程图：延迟；流程图：顺序访问存储器；流程图：磁盘；流程图：直接访问存储器；流程图：显示；爆炸效果1；爆炸效果2；4角星；5角星；6角星；7角星；8角星；10角星；12 角星形；16角星；24角星；32角星；向上丝带；向下丝带；向上弯曲缎带；向下弯曲的丝带；垂直滚动；水平滚动；波浪；双波浪线；矩形标注；圆角矩形标注；椭圆形标注；云标注；线形标注1；线形标注2；线形标注3；线形标注1（强调线）；线形标注2（强调线）；线形标注3（强调线）；线形标注1（无边框）；线形标注2（无边框）；线形标注3（无边框）；线形标注1（带边框和强调线）；线形标注2（带边框和强调线）；线形标注3（带边框和强调线）；返回或上一步按鈕；“前进”或“下一步”按钮；开始按钮；结束按钮；主页按钮；信息按鈕；返回按钮；电影按钮；“文档”按钮；声音按钮；“帮助”按钮；空白按钮",,
+docx,插入,3,链接 ⌘ K,#btn-big-inserthyperlink,BUTTON,是,是,否,已点击,,"链接设置
+外部链接放入文件中
+链接到
+显示
+屏幕提示文字
+确定取消",,,
+docx,插入,4,表格 ›,#btn-inserttable,BUTTON,是,是,否,已点击,,,"图片
+›；形状
+›；链接
+⌘ K；表格
+›；文本框；书签；公式；符号；分页符；空白页；1 行 1 列；1 行 2 列；1 行 3 列；1 行 4 列；1 行 5 列；1 行 6 列；1 行 7 列；1 行 8 列；1 行 9 列；1 行 10 列；2 行 1 列；2 行 2 列；2 行 3 列；2 行 4 列；2 行 5 列；2 行 6 列；2 行 7 列；2 行 8 列；2 行 9 列；2 行 10 列；3 行 1 列；3 行 2 列；3 行 3 列；3 行 4 列；3 行 5 列；3 行 6 列；3 行 7 列；3 行 8 列；3 行 9 列；3 行 10 列；4 行 1 列；4 行 2 列；4 行 3 列；4 行 4 列；4 行 5 列；4 行 6 列；4 行 7 列；4 行 8 列；4 行 9 列；4 行 10 列；5 行 1 列；5 行 2 列；5 行 3 列；5 行 4 列；5 行 5 列；5 行 6 列；5 行 7 列；5 行 8 列；5 行 9 列；5 行 10 列；6 行 1 列；6 行 2 列；6 行 3 列；6 行 4 列；6 行 5 列；6 行 6 列；6 行 7 列；6 行 8 列；6 行 9 列；6 行 10 列；7 行 1 列；7 行 2 列；7 行 3 列；7 行 4 列；7 行 5 列；7 行 6 列；7 行 7 列；7 行 8 列；7 行 9 列；7 行 10 列；8 行 1 列；8 行 2 列；8 行 3 列；8 行 4 列；8 行 5 列；8 行 6 列；8 行 7 列；8 行 8 列；8 行 9 列；8 行 10 列；9 行 1 列；9 行 2 列；9 行 3 列；9 行 4 列；9 行 5 列；9 行 6 列；9 行 7 列；9 行 8 列；9 行 9 列；9 行 10 列；10 行 1 列；10 行 2 列；10 行 3 列；10 行 4 列；10 行 5 列；10 行 6 列；10 行 7 列；10 行 8 列；10 行 9 列；10 行 10 列；自定义行列…",,
+docx,插入,5,文本框,#btn-big-text,BUTTON,是,是,否,已点击,,,,,
+docx,插入,6,书签,#btn-bookmarks,BUTTON,是,是,否,已点击,,"书签
+书签名称
+
+添加
+
+排序方式
+名称
+位置
+
+
+
+前往获取链接
+删除
+
+
+隐藏的书签
+关闭",,,
+docx,插入,7,公式,#btn-insertequation,BUTTON,是,是,否,已点击,,,,,
+docx,插入,8,符号,#btn-symbol,BUTTON,是,是,否,已点击,,"符号
+符号特殊字符
+字体
+	范围
+!""#$%&'()*+,
+-./0123456789
+:;<=>?@ABCDEF
+GHIJKLMNOPQRS
+
+最近使用的符号",,,
+docx,插入,9,分页符,#btn-pagebreak,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,插入,10,空白页,#btn-blankpage,BUTTON,是,是,否,选区或命令已变化,,,,,
+docx,字体,1,默认,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Arial
+docx,字体,2,Arial,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Arial
+docx,字体,3,文泉驛正黑,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：文泉驛正黑
+docx,字体,4,AR PL UKai CN,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：AR PL UKai CN
+docx,字体,5,Liberation Sans,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Liberation Sans
+docx,字体,6,Abyssinica SIL,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Abyssinica SIL
+docx,字体,7,Ani,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Ani
+docx,字体,8,AR PL UKai HK,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：AR PL UKai HK
+docx,字体,9,AR PL UKai TW,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：AR PL UKai TW
+docx,字体,10,AR PL UKai TW MBE,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：AR PL UKai TW MBE
+docx,字体,11,Asana,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Asana
+docx,字体,12,Asana Math,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Asana Math
+docx,字体,13,Caladea,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Caladea
+docx,字体,14,Carlito,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Carlito
+docx,字体,15,DejaVu Math TeX Gyre,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Math TeX Gyre
+docx,字体,16,DejaVu Sans,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Sans
+docx,字体,17,DejaVu Sans Condensed,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Sans Condensed
+docx,字体,18,DejaVu Sans Light,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Sans Light
+docx,字体,19,DejaVu Sans Mono,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Sans Mono
+docx,字体,20,DejaVu Serif,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Serif
+docx,字体,21,DejaVu Serif Condensed,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：DejaVu Serif Condensed
+docx,字体,22,Droid Sans Fallback,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Droid Sans Fallback
+docx,字体,23,FreeMono,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：FreeMono
+docx,字体,24,FreeSans,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：FreeSans
+docx,字体,25,FreeSerif,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：FreeSerif
+docx,字体,26,Jamrul,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Jamrul
+docx,字体,27,KacstArt,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstArt
+docx,字体,28,KacstBook,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstBook
+docx,字体,29,KacstDecorative,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstDecorative
+docx,字体,30,KacstDigital,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstDigital
+docx,字体,31,KacstFarsi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstFarsi
+docx,字体,32,KacstLetter,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstLetter
+docx,字体,33,KacstNaskh,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstNaskh
+docx,字体,34,KacstOffice,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstOffice
+docx,字体,35,KacstOne,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstOne
+docx,字体,36,KacstPen,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstPen
+docx,字体,37,KacstPoster,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstPoster
+docx,字体,38,KacstQurn,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstQurn
+docx,字体,39,KacstScreen,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstScreen
+docx,字体,40,KacstTitle,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstTitle
+docx,字体,41,KacstTitleL,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：KacstTitleL
+docx,字体,42,Khmer OS,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Khmer OS
+docx,字体,43,Khmer OS System,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Khmer OS System
+docx,字体,44,Liberation Mono,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Liberation Mono
+docx,字体,45,Liberation Sans Narrow,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Liberation Sans Narrow
+docx,字体,46,Liberation Serif,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Liberation Serif
+docx,字体,47,Likhan,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Likhan
+docx,字体,48,Lohit Assamese,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Assamese
+docx,字体,49,Lohit Bengali,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Bengali
+docx,字体,50,Lohit Devanagari,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Devanagari
+docx,字体,51,Lohit Gujarati,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Gujarati
+docx,字体,52,Lohit Gurmukhi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Gurmukhi
+docx,字体,53,Lohit Kannada,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Kannada
+docx,字体,54,Lohit Malayalam,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Malayalam
+docx,字体,55,Lohit Odia,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Odia
+docx,字体,56,Lohit Tamil,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Tamil
+docx,字体,57,Lohit Tamil Classical,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Tamil Classical
+docx,字体,58,Lohit Telugu,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Lohit Telugu
+docx,字体,59,Mitra Mono,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Mitra Mono
+docx,字体,60,mry_KacstQurn,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：mry_KacstQurn
+docx,字体,61,Mukti Narrow,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Mukti Narrow
+docx,字体,62,나눔바른고딕,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：나눔바른고딕
+docx,字体,63,나눔고딕,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：나눔고딕
+docx,字体,64,나눔명조,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：나눔명조
+docx,字体,65,나눔스퀘어,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：나눔스퀘어
+docx,字体,66,나눔스퀘어 Bold,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：나눔스퀘어 Bold
+docx,字体,67,Noto Emoji,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Emoji
+docx,字体,68,Noto Naskh Arabic,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Naskh Arabic
+docx,字体,69,Noto Naskh Arabic UI,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Naskh Arabic UI
+docx,字体,70,Noto Sans Adlam Unjoined,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Adlam Unjoined
+docx,字体,71,Noto Sans AnatoHiero,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans AnatoHiero
+docx,字体,72,Noto Sans Avestan,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Avestan
+docx,字体,73,Noto Sans Bamum,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Bamum
+docx,字体,74,Noto Sans Brahmi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Brahmi
+docx,字体,75,Noto Sans Buginese,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Buginese
+docx,字体,76,Noto Sans Canadian Aboriginal,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Canadian Aboriginal
+docx,字体,77,Noto Sans Chakma,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Chakma
+docx,字体,78,Noto Sans Cuneiform,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Cuneiform
+docx,字体,79,Noto Sans Cypriot,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Cypriot
+docx,字体,80,Noto Sans EgyptHiero,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans EgyptHiero
+docx,字体,81,Noto Sans Glagolitic,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Glagolitic
+docx,字体,82,Noto Sans ImpAramaic,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans ImpAramaic
+docx,字体,83,Noto Sans InsPahlavi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans InsPahlavi
+docx,字体,84,Noto Sans InsParthi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans InsParthi
+docx,字体,85,Noto Sans Javanese,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Javanese
+docx,字体,86,Noto Sans Kaithi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Kaithi
+docx,字体,87,Noto Sans Kayah Li,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Kayah Li
+docx,字体,88,Noto Sans Kharoshthi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Kharoshthi
+docx,字体,89,Noto Sans KR,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans KR
+docx,字体,90,Noto Sans KR Black,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans KR Black
+docx,字体,91,Noto Sans KR Light,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans KR Light
+docx,字体,92,Noto Sans KR Medium,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans KR Medium
+docx,字体,93,Noto Sans KR Thin,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans KR Thin
+docx,字体,94,Noto Sans Limbu,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Limbu
+docx,字体,95,Noto Sans Lydian,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Lydian
+docx,字体,96,Noto Sans Mongolian,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Mongolian
+docx,字体,97,Noto Sans NewTaiLue,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans NewTaiLue
+docx,字体,98,Noto Sans Osage,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Osage
+docx,字体,99,Noto Sans Osmanya,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Osmanya
+docx,字体,100,Noto Sans Phoenician,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Phoenician
+docx,字体,101,Noto Sans Rejang,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Rejang
+docx,字体,102,Noto Sans Tagalog,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Tagalog
+docx,字体,103,Noto Sans Tagbanwa,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Tagbanwa
+docx,字体,104,Noto Sans Tai Le,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Tai Le
+docx,字体,105,Noto Sans Tai Tham,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Tai Tham
+docx,字体,106,Noto Sans Tamil,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Tamil
+docx,字体,107,Noto Sans Yi,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Sans Yi
+docx,字体,108,Noto Serif Sinhala,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Noto Serif Sinhala
+docx,字体,109,Open Sans,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Open Sans
+docx,字体,110,Open Sans Extrabold,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Open Sans Extrabold
+docx,字体,111,Open Sans Light,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Open Sans Light
+docx,字体,112,Open Sans Semibold,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Open Sans Semibold
+docx,字体,113,OpenSymbol,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：OpenSymbol
+docx,字体,114,Padauk,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Padauk
+docx,字体,115,Padauk Book,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Padauk Book
+docx,字体,116,padmaa,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：padmaa
+docx,字体,117,Pothana2000,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Pothana2000
+docx,字体,118,Rekha,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Rekha
+docx,字体,119,Samyak Devanagari,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Samyak Devanagari
+docx,字体,120,Samyak Gujarati,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Samyak Gujarati
+docx,字体,121,Samyak Malayalam,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Samyak Malayalam
+docx,字体,122,Samyak Tamil,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Samyak Tamil
+docx,字体,123,Symbola,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Symbola
+docx,字体,124,TakaoExゴシック,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：TakaoExゴシック
+docx,字体,125,Takaoゴシック,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Takaoゴシック
+docx,字体,126,Takao Pゴシック,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Takao Pゴシック
+docx,字体,127,Tibetan Machine Uni,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Tibetan Machine Uni
+docx,字体,128,Ubuntu,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Ubuntu
+docx,字体,129,Ubuntu Condensed,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Ubuntu Condensed
+docx,字体,130,Ubuntu Light,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Ubuntu Light
+docx,字体,131,Ubuntu Mono,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Ubuntu Mono
+docx,字体,132,Vemana2000,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：Vemana2000
+docx,字体,133,文泉驛等寬正黑,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：文泉驛等寬正黑
+docx,字体,134,文泉驛點陣正黑,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：文泉驛點陣正黑
+docx,样式,1,T 正文,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,2,H1 标题1,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,3,H2 标题2,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,4,H3 标题3,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,5,H4 标题4,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,6,H5 标题5,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,7,H6 标题6,,BUTTON,是,是,否,已点击,,,,,
+docx,样式,8,更多样式…,,BUTTON,是,是,否,已点击,,,"正文；标题；副标题；标题 1；标题 2；标题 3；标题 4；标题 5；✓
+标题 6；无间距；标题 7；标题 8；标题 9；轻微强调；强调；明显强调；强；引用；强调引用；轻微引用；强烈引用；书名；段落列表；标题；页眉；页脚；脚注文本；尾注文本",,
+docx,字号,1,9,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：9
+docx,字号,2,10,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：10
+docx,字号,3,11,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：11
+docx,字号,4,12,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：12
+docx,字号,5,14,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：14
+docx,字号,6,16,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：16
+docx,字号,7,18,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：18
+docx,字号,8,20,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：20
+docx,字号,9,21,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：21
+docx,字号,10,22,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：22
+docx,字号,11,24,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：24
+docx,字号,12,26,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：26
+docx,字号,13,28,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：28
+docx,字号,14,32,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：32
+docx,字号,15,36,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：36
+docx,字号,16,48,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：48
+docx,字号,17,72,,BUTTON,是,是,否,专项或需上下文,,,,,符合；光标实际属性：72
+pdf-view,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 PDF；打印；返回工作台,,
+pdf-view,主工具栏,2,开始,,BUTTON,是,是,否,已点击,是,,,,
+pdf-view,主工具栏,3,协作,,BUTTON,是,是,否,已点击,是,,,,
+pdf-view,主工具栏,4,视图,,BUTTON,是,是,否,已点击,是,,,,
+pdf-view,主工具栏,5,缩小,,BUTTON,是,是,否,已点击,否,,,,
+pdf-view,主工具栏,6,适合宽度,,BUTTON,是,是,否,已点击,否,,,,
+pdf-view,主工具栏,7,放大,,BUTTON,是,是,否,已点击,否,,,,
+pdf-view,开始,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf-view,开始,2,,slot-btn-pages,INPUT,否,否,是,禁用,,,,,
+pdf-view,开始,3,,slot-btn-pages,INPUT,是,是,是,禁用,,,,,
+pdf-view,开始,4,,slot-btn-first-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf-view,开始,5,,slot-btn-prev-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf-view,开始,6,,slot-btn-next-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf-view,开始,7,,slot-btn-last-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf-view,开始,8,,,INPUT,是,是,是,禁用,,,,,
+pdf-view,开始,9,,,BUTTON,是,是,是,禁用,,,,,
+pdf-view,开始,10,适合页面,tlbtn-btn-ftp-0,BUTTON,是,是,是,禁用,,,,,
+pdf-view,开始,11,适应宽度,tlbtn-btn-ftw-0,BUTTON,是,是,是,禁用,,,,,
+pdf-view,协作,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf-view,协作,2,共同编辑模式,slot-btn-coauthmode,BUTTON,是,是,否,已点击,是,,,,
+pdf-view,协作,3,聊天,slot-btn-chat,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf-view,协作,4,版本历史,slot-btn-history,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf-view,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf-view,视图,2,标题,slot-btn-navigation,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf-view,视图,3,,,INPUT,是,是,否,专项或需上下文,,,,,
+pdf-view,视图,4,,,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf-view,视图,5,适合页面,asc-gen234,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf-view,视图,6,适应宽度,asc-gen236,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf-view,视图,7,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf-view,视图,8,深色模式文档,slot-btn-dark-document,BUTTON,是,是,是,禁用,,,,,
+pdf-view,视图,9,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+pdf-view,视图,10,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+pdf-view,视图,11,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+pdf-view,文件菜单,1,下载 PDF,,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf-view,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf-view,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf-view,开始,4,转到第一页,slot-btn-first-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf-view,开始,5,跳转到上一页,slot-btn-prev-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf-view,开始,6,跳转到下一页,slot-btn-next-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf-view,开始,7,转到最后一页,slot-btn-last-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 PDF；打印；返回工作台,,
+pdf,主工具栏,2,开始,,BUTTON,是,是,否,已点击,是,,,,
+pdf,主工具栏,3,批注,,BUTTON,是,是,否,已点击,是,,,,
+pdf,主工具栏,4,协作,,BUTTON,是,是,否,已点击,是,,,,
+pdf,主工具栏,5,视图,,BUTTON,是,是,否,已点击,是,,,,
+pdf,主工具栏,6,缩小,,BUTTON,是,是,否,已点击,否,,,,
+pdf,主工具栏,7,适合宽度,,BUTTON,是,是,否,已点击,否,,,,
+pdf,主工具栏,8,放大,,BUTTON,是,是,否,已点击,否,,,,
+pdf,开始,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf,开始,2,,slot-btn-pages,INPUT,否,否,是,禁用,,,,,
+pdf,开始,3,,slot-btn-pages,INPUT,是,是,是,禁用,,,,,
+pdf,开始,4,,slot-btn-first-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf,开始,5,,slot-btn-prev-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf,开始,6,,slot-btn-next-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf,开始,7,,slot-btn-last-page,BUTTON,是,未显示,是,禁用,,,,,
+pdf,开始,8,,,INPUT,是,是,是,禁用,,,,,
+pdf,开始,9,,,BUTTON,是,是,是,禁用,,,,,
+pdf,开始,10,适合页面,tlbtn-btn-ftp-0,BUTTON,是,是,是,禁用,,,,,
+pdf,开始,11,适应宽度,tlbtn-btn-ftw-0,BUTTON,是,是,是,禁用,,,,,
+pdf,批注,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf,批注,2,批注,slot-btn-comment,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,批注,3,,slot-btn-text-comment,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,批注,4,文本批注,slot-btn-text-comment,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,批注,5,高亮,slot-btn-highlight,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,批注,6,高亮,slot-btn-highlight,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,批注,7,删除,slot-btn-strikeout,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,批注,8,删除,slot-btn-strikeout,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,批注,9,下划线,slot-btn-underline,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,10,下划线,slot-btn-underline,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,11,请选择,slot-btn-draw-select,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,12,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,13,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,14,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,15,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,16,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,17,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,18,橡皮擦,slot-btn-draw-eraser,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,19,,slot-btn-stamp,BUTTON,是,是,否,已点击,否,,,,
+pdf,批注,20,图章,slot-btn-stamp,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,21,,slot-btn-shape-comment,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,22,,slot-btn-shape-comment,BUTTON,是,是,否,已点击,是,,,,
+pdf,批注,23,,slot-chk-showcomment,LABEL,是,是,否,已点击,否,,,,
+pdf,协作,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf,协作,2,共同编辑模式,slot-btn-coauthmode,BUTTON,是,是,否,已点击,是,,,,
+pdf,协作,3,添加批注,tlbtn-addcomment-0,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,协作,4,,slot-comment-remove,BUTTON,是,是,否,已点击,否,,,,
+pdf,协作,5,删除,slot-comment-remove,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,协作,6,聊天,slot-btn-chat,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,协作,7,版本历史,slot-btn-history,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pdf,视图,2,标题,slot-btn-navigation,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,视图,3,,,INPUT,是,是,否,专项或需上下文,,,,,
+pdf,视图,4,,,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,视图,5,适合页面,asc-gen238,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,视图,6,适应宽度,asc-gen240,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,视图,7,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,选区或命令已变化,,,,,
+pdf,视图,8,深色模式文档,slot-btn-dark-document,BUTTON,是,是,是,禁用,,,,,
+pdf,视图,9,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+pdf,视图,10,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+pdf,视图,11,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+pdf,文件菜单,1,下载 PDF,,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+pdf,开始,4,转到第一页,slot-btn-first-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf,开始,5,跳转到上一页,slot-btn-prev-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf,开始,6,跳转到下一页,slot-btn-next-page,BUTTON,未显示,是,是,未执行,,,,,
+pdf,开始,7,转到最后一页,slot-btn-last-page,BUTTON,未显示,是,是,未执行,,,,,
+pptx-view,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 PPTX；打印；返回工作台,,
+pptx-view,主工具栏,2,视图,,BUTTON,是,是,否,已点击,是,,,,
+pptx-view,主工具栏,3,缩小,,BUTTON,是,是,否,已点击,否,,,,
+pptx-view,主工具栏,4,适合宽度,,BUTTON,是,是,否,已点击,否,,,,
+pptx-view,主工具栏,5,放大,,BUTTON,是,是,否,已点击,否,,,,
+pptx-view,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx-view,视图,2,手,slot-btn-hand-tool,BUTTON,是,是,否,已点击,是,,,,
+pptx-view,视图,3,选择,slot-btn-select-tool,BUTTON,是,是,否,已点击,是,,,,
+pptx-view,视图,4,,slot-field-zoom,INPUT,是,是,否,专项或需上下文,,,,,
+pptx-view,视图,5,,slot-field-zoom,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+pptx-view,视图,6,适应幻灯片,slot-btn-fts,BUTTON,是,是,否,已点击,是,,,,
+pptx-view,视图,7,调整至合适宽度,slot-btn-ftw,BUTTON,是,是,否,已点击,是,,,,
+pptx-view,视图,8,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+pptx-view,视图,9,,slot-chk-notes,LABEL,是,是,否,已点击,否,,,,
+pptx-view,视图,10,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+pptx-view,视图,11,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+pptx-view,视图,12,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+pptx-view,文件菜单,1,下载 PPTX,,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx-view,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx-view,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,主工具栏,1,新建幻灯片,,BUTTON,是,是,否,已点击,否,,,,
+pptx,主工具栏,2,幻灯片操作,,BUTTON,是,是,否,已点击,是,,新建幻灯片；复制当前页,,
+pptx,主工具栏,3,撤销,,BUTTON,是,是,是,禁用,,,,,
+pptx,主工具栏,4,重做,,BUTTON,是,是,是,禁用,,,,,
+pptx,主工具栏,5,文本,,BUTTON,是,是,否,已点击,否,,,,
+pptx,主工具栏,6,形状,,BUTTON,是,是,否,已点击,是,,,,
+pptx,主工具栏,7,连接线,,BUTTON,是,是,否,已点击,是,,直线；折线；曲线,,
+pptx,主工具栏,8,图片,,BUTTON,是,是,否,已点击,是,,本地图片；网络图片,,
+pptx,主工具栏,9,表格,,BUTTON,是,是,否,已点击,是,,,,
+pptx,主工具栏,10,格式,,BUTTON,是,是,否,已点击,是,,,,
+pptx,主工具栏,11,主题,,BUTTON,是,是,否,已点击,是,,,,
+pptx,主工具栏,12,更多,,BUTTON,是,是,否,已点击,是,,开始；插入；绘图；设计；切换；动画；协作；视图,,
+pptx,主工具栏,13,菜单,,BUTTON,是,是,否,已点击,是,,下载 PPTX；打印；返回工作台,,
+pptx,开始,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,开始,2,字体,slot-field-fontname,INPUT,是,是,是,禁用,,,,,
+pptx,开始,3,,slot-field-fontname,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,4,字体大小,slot-field-fontsize,INPUT,是,是,是,禁用,,,,,
+pptx,开始,5,,slot-field-fontsize,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,6,增加字体大小 (⌘+]),slot-btn-incfont,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,7,减小字体大小 (⌘+[),slot-btn-decfont,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,8,更改大小写,slot-btn-changecase,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,9,粗体 (⌘+B),slot-btn-bold,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,10,斜体 (⌘+I),slot-btn-italic,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,11,下划线 (⌘+U),slot-btn-underline,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,12,删除线 (⌘+5),slot-btn-strikeout,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,13,"上标 (⌘+,)",slot-btn-superscript,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,14,下标 (⌘+.),slot-btn-subscript,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,15,高亮色,slot-btn-highlight,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,16,高亮色,slot-btn-highlight,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,17,字体颜色,slot-btn-fontcolor,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,18,字体颜色,slot-btn-fontcolor,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,19,清除样式,slot-btn-clearstyle,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,20,项目符号,slot-btn-markers,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,21,项目符号,slot-btn-markers,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,22,编号,slot-btn-numbering,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,23,编号,slot-btn-numbering,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,24,减少缩进 (⌘+⇧+M),slot-btn-decoffset,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,25,增加缩进 (⌘+M),slot-btn-incoffset,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,26,水平对齐,slot-btn-halign,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,27,垂直对齐,slot-btn-valign,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,28,行间距,slot-btn-linespace,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,29,插入列,slot-btn-columns,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,30,文本方向,slot-btn-direction,BUTTON,否,否,是,禁用,,,,,
+pptx,开始,31,,#btn-big-text,BUTTON,是,是,否,已点击,是,,,,
+pptx,开始,32,文本框,,BUTTON,是,是,否,已点击,是,,,,
+pptx,开始,33,图片,#btn-insertimage,BUTTON,是,是,否,已点击,是,,,,
+pptx,开始,34,选择样式,,BUTTON,是,是,否,已点击,是,,,,
+pptx,开始,35,排列形状,slot-btn-arrange-shape,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,36,合并形状,slot-btn-shapes-merge,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,37,对齐形状,slot-btn-align-shape,BUTTON,是,是,是,禁用,,,,,
+pptx,开始,38,替换 (^+H),slot-btn-replace,BUTTON,是,是,否,已点击,是,,,,
+pptx,开始,39,全选 (⌘+A),slot-btn-select-all,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,插入,2,表格,slot-btn-inserttable,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,3,图片,#btn-insertimage,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,4,形状,,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,5,智能图形,slot-btn-inssmartart,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,6,图表,slot-btn-insertchart,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,7,批注,tlbtn-addcomment-0,BUTTON,是,是,否,已点击,是,"John Smith
+2026/12/1 15:51
+ 添加 取消",,,
+pptx,插入,8,,slot-btn-smartpicker,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,9,链接,slot-btn-insertlink,BUTTON,是,是,是,禁用,,,,,
+pptx,插入,10,,#btn-big-text,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,11,文本框,,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,12,艺术字,slot-btn-instextart,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,13,页眉和页脚,slot-btn-editheader,BUTTON,是,是,否,已点击,是,"页眉/页脚设置
+幻灯片笔记和讲义
+
+
+日期和时间
+
+
+自动更新
+
+
+格式
+
+语言
+
+
+固定
+
+
+
+
+幻灯片编号
+
+
+页脚
+
+
+
+
+不要显示在标题幻灯片上
+预览",,,
+pptx,插入,14,日期和时间,slot-btn-datetime,BUTTON,是,是,否,已点击,是,"页眉/页脚设置
+幻灯片笔记和讲义
+
+
+日期和时间
+
+
+自动更新
+
+
+格式
+
+语言
+
+
+固定
+
+
+
+
+幻灯片编号
+
+
+页脚
+
+
+
+
+不要显示在标题幻灯片上
+预览",,,
+pptx,插入,15,幻灯片编号,slot-btn-slidenum,BUTTON,是,是,否,已点击,是,"页眉/页脚设置
+幻灯片笔记和讲义
+
+
+日期和时间
+
+
+自动更新
+
+
+格式
+
+语言
+
+
+固定
+
+
+
+
+幻灯片编号
+
+
+页脚
+
+
+
+
+不要显示在标题幻灯片上
+预览",,,
+pptx,插入,16,,slot-btn-insertequation,BUTTON,是,是,否,已点击,否,,,,
+pptx,插入,17,方程式,slot-btn-insertequation,BUTTON,是,是,否,已点击,是,,,,
+pptx,插入,18,符号,slot-btn-inssymbol,BUTTON,是,是,是,禁用,,,,,
+pptx,绘图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,绘图,2,选择,slot-btn-draw-select,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,3,画笔 1,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,4,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,5,画笔 2,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,6,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,7,画笔 3,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,8,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+pptx,绘图,9,橡皮擦,slot-btn-draw-eraser,BUTTON,是,是,否,已点击,是,,,,
+pptx,设计,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,设计,2,主题,slot-field-styles,BUTTON,是,是,否,已点击,是,,,,
+pptx,设计,3,颜色,slot-btn-colorschemas,BUTTON,是,是,否,已点击,是,,,,
+pptx,设计,4,幻灯片尺寸,slot-btn-slidesize,BUTTON,是,是,否,已点击,是,,,,
+pptx,切换,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,切换,2,切换效果,,BUTTON,是,是,否,已点击,是,,,,
+pptx,切换,3,选项,transit-button-parameters,BUTTON,是,是,是,禁用,,,,,
+pptx,切换,4,,transit-spin-duration,INPUT,是,是,是,禁用,,,,,
+pptx,切换,5,,transit-spin-duration,BUTTON,是,是,是,禁用,,,,,
+pptx,切换,6,,transit-spin-duration,BUTTON,是,是,是,禁用,,,,,
+pptx,切换,7,预览,transit-button-preview,BUTTON,是,是,是,禁用,,,,,
+pptx,切换,8,,transit-checkbox-startonclick,LABEL,是,是,否,已点击,否,,,,
+pptx,切换,9,,transit-checkbox-delay,LABEL,是,是,否,已点击,否,,,,
+pptx,切换,10,,transit-spin-delay,INPUT,是,是,否,专项或需上下文,,,,,
+pptx,切换,11,,transit-spin-delay,BUTTON,是,是,否,选区或命令已变化,,,,,
+pptx,切换,12,,transit-spin-delay,BUTTON,是,是,否,选区或命令已变化,,,,,
+pptx,切换,13,应用于所有幻灯片,transit-button-apply,BUTTON,是,是,否,已点击,是,,,,
+pptx,动画,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,动画,2,动画效果,,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,3,选项,animation-button-parameters,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,4,添加动画,animation-button-add-effect,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,5,,animation-button-preview,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,6,预览,animation-button-preview,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,7,,animation-start,INPUT,是,是,是,禁用,,,,,
+pptx,动画,8,,animation-start,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,9,触发器,animation-trigger,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,10,,animation-spin-duration,INPUT,是,是,是,禁用,,,,,
+pptx,动画,11,,animation-spin-duration,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,12,,animation-spin-delay,INPUT,是,是,是,禁用,,,,,
+pptx,动画,13,,animation-spin-delay,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,14,,animation-spin-delay,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,15,,animation-spin-repeat,INPUT,是,是,是,禁用,,,,,
+pptx,动画,16,,animation-spin-repeat,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,17,,animation-checkbox-rewind,LABEL,是,是,是,禁用,,,,,
+pptx,动画,18,往前移动,animation-moveearlier,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,19,往后移动,animation-movelater,BUTTON,是,是,是,禁用,,,,,
+pptx,动画,20,动画窗格,animation-button-pane,BUTTON,是,是,否,已点击,是,,,,
+pptx,协作,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,协作,2,共同编辑模式,slot-btn-coauthmode,BUTTON,是,是,否,已点击,是,,,,
+pptx,协作,3,添加批注,tlbtn-addcomment-1,BUTTON,是,是,否,已点击,是,"John Smith
+2026/12/1 15:52
+ 添加 取消",,,
+pptx,协作,4,,slot-comment-remove,BUTTON,是,是,否,已点击,否,,,,
+pptx,协作,5,删除,slot-comment-remove,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,协作,6,,slot-comment-resolve,BUTTON,是,是,否,已点击,否,,,,
+pptx,协作,7,解決,slot-comment-resolve,BUTTON,是,是,否,已点击,是,,,,
+pptx,协作,8,聊天,slot-btn-chat,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,协作,9,版本历史,slot-btn-history,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+pptx,视图,2,正文,slot-btn-normal,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,3,幻灯片母版,slot-btn-slide-master,BUTTON,是,是,否,已点击,,,,,
+pptx,视图,4,,slot-field-zoom,INPUT,是,是,否,专项或需上下文,,,,,
+pptx,视图,5,,slot-field-zoom,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+pptx,视图,6,适应幻灯片,slot-btn-fts,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,7,调整至合适宽度,slot-btn-ftw,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,8,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,9,,slot-chk-notes,LABEL,是,是,否,已点击,否,,,,
+pptx,视图,10,,slot-chk-rulers,LABEL,是,是,否,已点击,否,,,,
+pptx,视图,11,,slot-btn-guides,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,12,参考线,slot-btn-guides,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,13,,slot-btn-gridlines,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,14,网格线,slot-btn-gridlines,BUTTON,是,是,否,已点击,是,,,,
+pptx,视图,15,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+pptx,视图,16,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+pptx,视图,17,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+pptx,视图,18,,slot-chk-rightmenu,LABEL,是,是,否,已点击,否,,,,
+pptx,视图,19,宏,slot-btn-macros,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,视图,20,录制宏,slot-btn-macro-start,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,视图,21,暂停录制,slot-btn-macro-pause,BUTTON,是,是,是,禁用,,,,,
+pptx,文件菜单,1,下载 PPTX,,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+pptx,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+vsdx,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 VSDX；打印；返回工作台,,
+vsdx,主工具栏,2,查看,,BUTTON,是,是,否,已点击,是,,,,
+vsdx,主工具栏,3,缩小,,BUTTON,是,是,否,已点击,否,,,,
+vsdx,主工具栏,4,适合宽度,,BUTTON,是,是,否,已点击,否,,,,
+vsdx,主工具栏,5,放大,,BUTTON,是,是,否,已点击,否,,,,
+vsdx,查看,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+vsdx,查看,2,,slot-field-zoom,INPUT,是,是,否,专项或需上下文,,,,,
+vsdx,查看,3,,slot-field-zoom,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+vsdx,查看,4,适合页面,slot-btn-fts,BUTTON,是,是,否,已点击,是,,,,
+vsdx,查看,5,适应宽度,slot-btn-ftw,BUTTON,是,是,否,已点击,是,,,,
+vsdx,查看,6,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+vsdx,查看,7,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+vsdx,查看,8,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+vsdx,查看,9,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+vsdx,文件菜单,1,下载 VSDX,,BUTTON,是,是,否,专项或需上下文,,,,,
+vsdx,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+vsdx,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx-view,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,下载 XLSX；打印；返回工作台,,
+xlsx-view,主工具栏,2,视图,,BUTTON,是,是,否,已点击,是,,,,
+xlsx-view,主工具栏,3,缩小,,BUTTON,是,是,否,已点击,否,,,,
+xlsx-view,主工具栏,4,放大,,BUTTON,是,是,否,已点击,否,,,,
+xlsx-view,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx-view,视图,2,,slot-field-zoom,INPUT,是,是,否,专项或需上下文,,,,,
+xlsx-view,视图,3,,slot-field-zoom,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+xlsx-view,视图,4,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+xlsx-view,视图,5,,slot-chk-formula,LABEL,是,是,否,已点击,否,,,,
+xlsx-view,视图,6,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+xlsx-view,视图,7,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+xlsx-view,视图,8,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+xlsx-view,文件菜单,1,下载 XLSX,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx-view,文件菜单,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx-view,文件菜单,3,返回工作台,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,主工具栏,1,菜单,,BUTTON,是,是,否,已点击,是,,保存；打印；下载 Excel 工作簿；下载 PDF,,
+xlsx,主工具栏,2,插入,,BUTTON,是,是,否,已点击,是,,图片；图表；链接；复选框；更多插入选项,,
+xlsx,主工具栏,3,撤消 (⌘+Z),slot-btn-undo,BUTTON,是,是,是,禁用,,,,,
+xlsx,主工具栏,4,重做 (⌘+Y),slot-btn-redo,BUTTON,是,是,是,禁用,,,,,
+xlsx,主工具栏,5,粘贴 (⌘+V),slot-btn-paste,BUTTON,是,是,否,已点击,否,"复制，剪切和粘贴操作
+
+使用编辑器工具栏按钮和右键快捷菜单进行的复制，剪切和粘贴操作将仅在此编辑器选项卡中执行。
+
+要在编辑器选项卡之外复制或粘贴到应用程序，请",,,
+xlsx,主工具栏,6,复制样式,slot-btn-copystyle,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,7,清除,slot-btn-clear,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,8,字体,slot-field-fontname,INPUT,是,是,否,专项或需上下文,,,,,
+xlsx,主工具栏,9,,slot-field-fontname,BUTTON,是,是,否,已点击,是,,Abyssinica SIL；Ani；AR PL UKai CN；AR PL UKai HK；AR PL UKai TW；AR PL UKai TW MBE；Asana；Asana Math；Caladea；Carlito；DejaVu Math TeX Gyre；DejaVu Sans；DejaVu Sans Condensed；DejaVu Sans Light；DejaVu Sans Mono；DejaVu Serif；DejaVu Serif Condensed；Droid Sans Fallback；FreeMono；FreeSans；FreeSerif；Jamrul；KacstArt；KacstBook；KacstDecorative；KacstDigital；KacstFarsi；KacstLetter；KacstNaskh；KacstOffice；KacstOne；KacstPen；KacstPoster；KacstQurn；KacstScreen；KacstTitle；KacstTitleL；Khmer OS；Khmer OS System；Liberation Mono；Liberation Sans；Liberation Sans Narrow；Liberation Serif；Likhan；Lohit Assamese；Lohit Bengali；Lohit Devanagari；Lohit Gujarati；Lohit Gurmukhi；Lohit Kannada；Lohit Malayalam；Lohit Odia；Lohit Tamil；Lohit Tamil Classical；Lohit Telugu；Mitra Mono；mry_KacstQurn；Mukti Narrow；나눔바른고딕；나눔고딕；나눔명조；나눔스퀘어；나눔스퀘어 Bold；Noto Emoji；Noto Naskh Arabic；Noto Naskh Arabic UI；Noto Sans Adlam Unjoined；Noto Sans AnatoHiero；Noto Sans Avestan；Noto Sans Bamum；Noto Sans Brahmi；Noto Sans Buginese；Noto Sans Canadian Aboriginal；Noto Sans Chakma；Noto Sans Cuneiform；Noto Sans Cypriot；Noto Sans EgyptHiero；Noto Sans Glagolitic；Noto Sans ImpAramaic；Noto Sans InsPahlavi；Noto Sans InsParthi；Noto Sans Javanese；Noto Sans Kaithi；Noto Sans Kayah Li；Noto Sans Kharoshthi；Noto Sans KR；Noto Sans KR Black；Noto Sans KR Light；Noto Sans KR Medium；Noto Sans KR Thin；Noto Sans Limbu；Noto Sans Lydian；Noto Sans Mongolian；Noto Sans NewTaiLue；Noto Sans Osage；Noto Sans Osmanya；Noto Sans Phoenician；Noto Sans Rejang；Noto Sans Tagalog；Noto Sans Tagbanwa；Noto Sans Tai Le；Noto Sans Tai Tham；Noto Sans Tamil；Noto Sans Yi；Noto Serif Sinhala；Open Sans；Open Sans Extrabold；Open Sans Light；Open Sans Semibold；OpenSymbol；Padauk；Padauk Book；padmaa；Pothana2000；Rekha；Samyak Devanagari；Samyak Gujarati；Samyak Malayalam；Samyak Tamil；Symbola；TakaoExゴシック；Takaoゴシック；Takao Pゴシック；Tibetan Machine Uni；Ubuntu；Ubuntu Condensed；Ubuntu Light；Ubuntu Mono；Vemana2000；文泉驛正黑；文泉驛等寬正黑；文泉驛點陣正黑,,
+xlsx,主工具栏,10,字体大小,slot-field-fontsize,INPUT,是,是,否,专项或需上下文,,,,,
+xlsx,主工具栏,11,,slot-field-fontsize,BUTTON,是,是,否,已点击,是,,8；9；10；11；12；14；16；18；20；22；24；26；28；36；48；72；96,,
+xlsx,主工具栏,12,边框,slot-btn-borders,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,13,边框,slot-btn-borders,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,14,粗体 (⌘+B),slot-btn-bold,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,15,斜体 (⌘+I),slot-btn-italic,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,16,下划线 (⌘+U),slot-btn-underline,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,17,删除线 (⌘+5),slot-btn-strikeout,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,主工具栏,18,字体颜色,slot-btn-fontcolor,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,19,字体颜色,slot-btn-fontcolor,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,20,填充顏色,slot-btn-fillparag,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,21,填充顏色,slot-btn-fillparag,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,22,顶端对齐,slot-btn-top,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,23,居中对齐,slot-btn-middle,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,24,底部对齐,slot-btn-bottom,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,25,左对齐,slot-btn-align-left,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,26,居中对齐,slot-btn-align-center,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,27,右对齐,slot-btn-align-right,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,28,文字换行,slot-btn-wrap,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,29,换行,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,30,合并和居中,slot-btn-merge,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,31,合并和居中,slot-btn-merge,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,32,合并单元格,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,33,数字格式,slot-btn-format,INPUT,是,是,否,专项或需上下文,,,,,
+xlsx,主工具栏,34,,slot-btn-format,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,35,会计类型,slot-btn-currency,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,36,会计类型,slot-btn-currency,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,37,百分比样式,slot-btn-percents,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,38,减少小数,slot-btn-digit-dec,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,39,增加小数,slot-btn-digit-inc,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,40,格式化为表格模板,slot-btn-table-tpl,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,41,表格样式,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,42,条件格式,slot-btn-condformat,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,43,条件格式,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,44,筛选 (Ctrl+Shift+L),id-toolbar-toolbar__icon btn-autofilter0,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,45,筛选,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,46,降序排序,id-toolbar-toolbar__icon btn-sort-up0,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,47,升序,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,48,升序排序,id-toolbar-toolbar__icon btn-sort-down0,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,49,降序,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,50,求和 (⌘+⌥+=),slot-btn-formula,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,51,求和 (⌘+⌥+=),slot-btn-formula,BUTTON,是,是,否,已点击,是,,,,
+xlsx,主工具栏,52,公式,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,53,数据验证,,BUTTON,是,是,否,已点击,否,"数据验证
+设置
+输入消息
+错误警报
+允许
+	数据
+
+
+忽略空白
+
+
+将这些更改应用于具有相同设置的所有其他单元格
+确定取消",,,
+xlsx,主工具栏,54,图片,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,55,图表,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,56,复选框,,BUTTON,是,是,否,已点击,否,,,,
+xlsx,主工具栏,57,更多,,BUTTON,是,是,否,已点击,是,,显示侧栏；设置选中列宽（16 字符）；设置选中行高（21 磅）；数据验证；自定义排序；绘图；布局；公式；数据；协作；保护；视图,,
+xlsx,插入,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,插入,2,数据透视表,id-toolbar-toolbar__icon btn-big-pivot-sum0,BUTTON,是,是,否,已点击,否,"创建数据透视表
+源数据范围
+
+
+选择要放置表格的位置
+
+新工作表
+
+
+现有工作表
+
+
+确定取消",,,
+xlsx,插入,3,表格,slot-btn-instable,BUTTON,是,是,否,已点击,是,"建立表格
+我的表格有表头
+确定取消",,,
+xlsx,插入,4,图片,slot-btn-insimage,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,5,形状,slot-btn-insshape,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,6,智能图形,slot-btn-inssmartart,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,7,,slot-btn-inscheckbox,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,8,推荐的图表,slot-btn-insrecommend,BUTTON,是,是,否,已点击,否,"插入图表
+推荐的
+柱状图
+折线图
+圆饼图
+条形图
+面积图
+股票
+XY（散点图）
+雷达图
+组合图
+
+簇状柱形图
+
+确定取消",,,
+xlsx,插入,9,图表,slot-btn-inschart,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,10,迷你图,slot-btn-inssparkline,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,11,批注,tlbtn-addcomment-0,BUTTON,是,是,否,已点击,是,"John Smith
+2026/12/1 15:51
+ 添加 取消",,,
+xlsx,插入,12,,slot-btn-smartpicker,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,13,链接,slot-btn-inshyperlink,BUTTON,是,是,否,已点击,否,"链接设置
+外部链接内部数据范围
+链接到
+显示
+屏幕提示文字
+确定取消",,,
+xlsx,插入,14,切片器,slot-btn-insslicer,BUTTON,是,是,是,禁用,,,,,
+xlsx,插入,15,,slot-btn-instext,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,16,文本框,slot-btn-instext,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,17,艺术字,slot-btn-instextart,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,18,页眉和页脚,tlbtn-editheader-0,BUTTON,是,是,否,已点击,否,"页眉/页脚设置
+首页不同
+
+随文档缩放
+
+
+奇偶页不同
+
+与页面边界对齐
+所有页面
+页眉
+
+预设
+插入
+
+
+
+
+页脚
+
+
+预设
+插入
+
+
+
+
+确定取消",,,
+xlsx,插入,19,,slot-btn-insequation,BUTTON,是,是,否,已点击,否,,,,
+xlsx,插入,20,公式,slot-btn-insequation,BUTTON,是,是,否,已点击,是,,,,
+xlsx,插入,21,符号,slot-btn-inssymbol,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,绘图,2,请选择,slot-btn-draw-select,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,3,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,4,,slot-btn-draw-pen-0,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,5,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,6,,slot-btn-draw-pen-1,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,7,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,8,,slot-btn-draw-pen-2,BUTTON,是,是,否,已点击,是,,,,
+xlsx,绘图,9,橡皮擦,slot-btn-draw-eraser,BUTTON,是,是,否,已点击,是,,,,
+xlsx,布局,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,布局,2,边距,slot-btn-pagemargins,BUTTON,是,是,否,已点击,是,,,,
+xlsx,布局,3,方向,slot-btn-pageorient,BUTTON,是,是,否,已点击,是,,,,
+xlsx,布局,4,大小,slot-btn-pagesize,BUTTON,是,是,否,已点击,是,,,,
+xlsx,布局,5,打印区域,slot-btn-printarea,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,布局,6,换行符,slot-btn-pagebreak,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,7,页眉和页脚,tlbtn-editheader-1,BUTTON,是,是,否,已点击,否,"页眉/页脚设置
+首页不同
+
+随文档缩放
+
+
+奇偶页不同
+
+与页面边界对齐
+所有页面
+页眉
+
+预设
+插入
+
+
+
+
+页脚
+
+
+预设
+插入
+
+
+
+
+确定取消",,,
+xlsx,布局,8,缩放以适合,slot-btn-scale,BUTTON,是,是,否,已点击,是,,,,
+xlsx,布局,9,打印标题,slot-btn-printtitles,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,布局,10,工作表从右到左,slot-btn-rtl-sheet,BUTTON,是,是,否,已点击,是,,,,
+xlsx,布局,11,,slot-chk-print-gridlines,LABEL,是,是,否,已点击,否,,,,
+xlsx,布局,12,,slot-chk-print-headings,LABEL,是,是,否,已点击,否,,,,
+xlsx,布局,13,,slot-img-movefrwd,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,14,向前移动,slot-img-movefrwd,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,15,,slot-img-movebkwd,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,16,下移一层,slot-img-movebkwd,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,17,对齐,slot-img-align,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,18,组,slot-img-group,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,19,合并形状,slot-shapes-merge,BUTTON,是,是,是,禁用,,,,,
+xlsx,布局,20,颜色,slot-btn-colorschemas,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,公式,2,函数,slot-btn-additional-formula,BUTTON,是,是,否,已点击,否,"插入函数
+选择函数组
+选择函数
+SUM
+AVERAGE
+IF
+HYPERLINK
+COUNT
+MAX
+SIN
+SUMIF
+PMT
+STDEV
+SUM(数字1, ",,,
+xlsx,公式,3,,slot-btn-autosum,BUTTON,是,是,否,已点击,否,,,,
+xlsx,公式,4,自动求和,slot-btn-autosum,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,5,最近使用的,slot-btn-recent,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,6,金融,slot-btn-financial,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,7,合乎逻辑,slot-btn-logical,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,8,文字和数据,slot-btn-text,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,9,日期和时间,slot-btn-datetime,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,10,查找和参考,slot-btn-lookup,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,11,数学和三角学,slot-btn-math,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,12,更多函数,slot-btn-more,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,13,命名范围,slot-btn-named-range-huge,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,14,追踪引用单元格,slot-btn-trace-prec,BUTTON,是,是,否,已点击,否,"警告
+“追踪先例”命令要求活动单元格包含包含有效引用的公式。
+确定",,,
+xlsx,公式,15,追踪从属单元格,slot-btn-trace-dep,BUTTON,是,是,否,已点击,否,"警告
+Trace Dependents命令未找到引用活动单元格的公式。
+确定",,,
+xlsx,公式,16,删除箭头,slot-btn-remove-arrows,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,公式,17,,slot-btn-remove-arrows,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,18,显示公式,slot-btn-show-formulas,BUTTON,是,是,否,已点击,是,,,,
+xlsx,公式,19,监视窗口,slot-btn-watch-window,BUTTON,是,是,否,已点击,是,"监视窗口
+新增监视
+删除监视
+
+
+书
+工作表
+名称
+单元格
+值
+公式
+关闭",,,
+xlsx,公式,20,,slot-btn-calculate,BUTTON,是,是,否,已点击,否,,,,
+xlsx,公式,21,计算,slot-btn-calculate,BUTTON,是,是,否,已点击,是,,,,
+xlsx,数据,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,数据,2,获取数据,slot-btn-data-from-text,BUTTON,是,是,否,已点击,是,,,,
+xlsx,数据,3,外部链接,slot-btn-data-external-links,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,数据,4,筛选 (Ctrl+Shift+L),id-toolbar-toolbar__icon btn-autofilter1,BUTTON,是,是,否,已点击,是,,,,
+xlsx,数据,5,升序排序,id-toolbar-toolbar__icon btn-sort-down1,BUTTON,是,是,否,已点击,是,,,,
+xlsx,数据,6,清空筛选条件,id-toolbar-toolbar__icon btn-clear-filter1,BUTTON,是,是,是,禁用,,,,,
+xlsx,数据,7,降序排序,id-toolbar-toolbar__icon btn-sort-up1,BUTTON,是,是,否,已点击,是,,,,
+xlsx,数据,8,自定义排序,slot-btn-custom-sort,BUTTON,是,是,否,已点击,否,"分类
+层级
+新建 复制 选项    	删除
+
+列
+排序依据
+排序
+排序方式
+确定取消",,,
+xlsx,数据,9,分列,slot-btn-text-column,BUTTON,是,是,否,选区或命令已变化,,,,,
+xlsx,数据,10,删除重复项,slot-btn-rem-duplicates,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,数据,11,数据验证,slot-btn-data-validation,BUTTON,是,是,否,已点击,否,"数据验证
+设置
+输入消息
+错误警报
+允许
+	数据
+
+
+忽略空白
+
+
+将这些更改应用于具有相同设置的所有其他单元格
+确定取消",,,
+xlsx,数据,12,单变量求解,slot-btn-goal-seek,BUTTON,是,是,否,已点击,否,"单变量求解
+设置单元格
+
+
+改为值
+
+
+通过更改单元格
+
+确定取消",,,
+xlsx,数据,13,求解器,slot-btn-solver,BUTTON,是,是,否,已点击,否,"规划求解器参数
+设置目标
+
+
+
+
+到
+最大值
+最小值
+值
+
+通过改变变量单元格
+
+
+受约束条件限制
+添加修改
+删除
+
+
+目前尚未创建任何约束条件。
+至少创建一个",,,
+xlsx,数据,14,,slot-btn-group,BUTTON,是,是,否,已点击,否,"组
+行
+列
+确定取消",,,
+xlsx,数据,15,组,slot-btn-group,BUTTON,是,是,否,已点击,是,,,,
+xlsx,数据,16,,slot-btn-ungroup,BUTTON,是,是,否,已点击,否,"警告
+无法取消分组。若要启动大纲，请选择详细信息的行或列，并对其进行分组。
+确定",,,
+xlsx,数据,17,取消组合,slot-btn-ungroup,BUTTON,是,是,否,已点击,是,,,,
+xlsx,协作,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,协作,2,共同编辑模式,slot-btn-coauthmode,BUTTON,是,是,否,已点击,是,,,,
+xlsx,协作,3,添加批注,tlbtn-addcomment-1,BUTTON,是,是,否,已点击,是,"John Smith
+2026/12/1 15:52
+ 添加 取消",,,
+xlsx,协作,4,,slot-comment-remove,BUTTON,是,是,否,已点击,否,,,,
+xlsx,协作,5,删除,slot-comment-remove,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,协作,6,,slot-comment-resolve,BUTTON,是,是,否,已点击,否,,,,
+xlsx,协作,7,解决,slot-comment-resolve,BUTTON,是,是,否,已点击,是,,,,
+xlsx,协作,8,聊天,slot-btn-chat,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,协作,9,版本历史,slot-btn-history,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,保护,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,保护,2,加密,slot-btn-add-password,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,保护,3,保护工作簿,slot-btn-protect-wb,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,保护,4,保护工作表,slot-btn-protect-sheet,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,保护,5,,slot-chk-locked-cell,LABEL,是,是,否,已点击,否,,,,
+xlsx,保护,6,,slot-chk-hidden-formula,LABEL,是,是,否,已点击,否,,,,
+xlsx,保护,7,,slot-chk-locked-shape,LABEL,是,是,是,禁用,,,,,
+xlsx,保护,8,,slot-chk-locked-text,LABEL,是,是,是,禁用,,,,,
+xlsx,保护,9,保护范围,slot-btn-protect-range,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,视图,1,关闭工具面板,,BUTTON,是,是,否,已点击,,,,,
+xlsx,视图,2,工作表视图,slot-btn-sheet-view,BUTTON,是,是,否,已点击,是,,,,
+xlsx,视图,3,新建,slot-createview,BUTTON,是,是,否,已点击,是,,,,
+xlsx,视图,4,关闭,slot-closeview,BUTTON,是,是,是,禁用,,,,,
+xlsx,视图,5,正常,slot-btn-view-normal,BUTTON,是,是,否,已点击,是,,,,
+xlsx,视图,6,分页预览,slot-btn-view-pagebreak,BUTTON,是,是,否,已点击,是,,,,
+xlsx,视图,7,,slot-field-zoom,INPUT,是,是,否,专项或需上下文,,,,,
+xlsx,视图,8,,slot-field-zoom,BUTTON,是,是,否,已点击,是,,50%；75%；100%；125%；150%；175%；200%；300%；400%；500%,,
+xlsx,视图,9,界面主题,slot-btn-interface-theme,BUTTON,是,是,否,已点击,是,,,,
+xlsx,视图,10,冻结窗格,slot-btn-freeze,BUTTON,是,是,否,已点击,是,,,,
+xlsx,视图,11,,slot-chk-formula,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,12,,slot-chk-heading,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,13,,slot-chk-gridlines,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,14,,slot-chk-zeros,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,15,,slot-chk-toolbar,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,16,,slot-chk-statusbar,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,17,,slot-chk-leftmenu,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,18,,slot-chk-rightmenu,LABEL,是,是,否,已点击,否,,,,
+xlsx,视图,19,宏,slot-btn-macros,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,视图,20,录制宏,slot-btn-macro-start,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,视图,21,暂停录制,slot-btn-macro-pause,BUTTON,是,是,是,禁用,,,,,
+xlsx,文件,1,保存,,BUTTON,是,是,是,禁用,,,,,
+xlsx,文件,2,打印,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,文件,3,下载 Excel 工作簿,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,文件,4,下载 PDF,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,插入,1,图片,,BUTTON,是,是,否,已点击,,,,,
+xlsx,插入,2,图表,,BUTTON,是,是,否,需复核,,,,TimeoutError: locator.waitFor: Timeout 1500ms exceeded.,480px 真实菜单选图并导出，已检查 xl/charts/chart1.xml
+xlsx,插入,3,链接,,BUTTON,是,是,否,已点击,,"链接设置
+外部链接内部数据范围
+链接到
+显示
+屏幕提示文字
+确定取消",,,
+xlsx,插入,4,复选框,,BUTTON,是,是,否,已点击,,,,,
+xlsx,插入,5,更多插入选项,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,1,显示侧栏,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,2,设置选中列宽（16 字符）,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,3,设置选中行高（21 磅）,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,4,数据验证,,BUTTON,是,是,否,已点击,,"数据验证
+设置
+输入消息
+错误警报
+允许
+	数据
+
+
+忽略空白
+
+
+将这些更改应用于具有相同设置的所有其他单元格
+确定取消",,,
+xlsx,更多,5,自定义排序,,BUTTON,是,是,否,已点击,,"分类
+层级
+新建 复制 选项    	删除
+
+列
+排序依据
+排序
+排序方式
+确定取消",,,
+xlsx,更多,6,绘图,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,7,布局,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,8,公式,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,9,数据,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,10,协作,,BUTTON,是,是,否,已点击,,,,,
+xlsx,更多,11,保护,,BUTTON,是,是,否,专项或需上下文,,,,,
+xlsx,更多,12,视图,,BUTTON,是,是,否,已点击,,,,,
