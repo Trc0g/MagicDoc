@@ -34,6 +34,26 @@
 .md-reader-heading{width:100%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e1e6ec;margin-bottom:3px;padding-inline:4px}
 .md-reader-menu{position:fixed;z-index:9900;top:var(--md-top);left:var(--md-left);width:178px;padding:5px;border-radius:9px;background:white;border:1px solid #dfe4ec;box-shadow:0 6px 22px #24344a22}
 .md-reader-menu button{width:100%;text-align:start;padding:8px}
+.md-slide-desk {
+    #toolbar{height:58px!important}
+    #viewport-vbox-layout>.middle{top:86px!important}
+    &.md-reader-hosted #viewport-vbox-layout>.middle{top:58px!important}
+    .md-reader-rail{height:57px;background:#f8f9fb;gap:0;padding-inline:16px;}
+    .md-reader-kind,.md-reader-groups,.md-reader-zoom,.md-reader-access{display:none}
+    .md-slide-add,.md-slide-add-opts,.md-slide-play{flex:none;background:white;border:1px solid #d7dce7;border-radius:5px;height:32px}
+    .md-slide-add{border-radius:5px 0 0 5px}.md-slide-add:before{content:"+";display:inline-grid;place-items:center;margin-inline-end:6px;width:16px;height:16px;border-radius:50%;background:#407dff;color:white;font:15px/1 system-ui}
+    .md-slide-add-opts{border-inline-start:0;border-radius:0 5px 5px 0;}
+    .md-slide-tools{display:flex;align-items:center;justify-content:safe center;overflow:auto;scrollbar-width:thin;flex:1;min-width:0;padding-inline:8px}
+    .md-slide-tools button{flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;min-width:45px;height:46px;font-size:12px}
+    .md-slide-tools button:disabled{opacity:.4}
+    .md-slide-tools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+    .md-slide-tools button:nth-child(3),.md-slide-tools button:nth-last-child(3){border-inline-start:1px solid #dce0e8;border-radius:0}
+    .md-reader-rail>button[aria-haspopup=menu]{flex:none;color:#667185}
+    #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
+        >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
+        >#editor-container{left:0!important;width:100%!important}
+    }
+}
 
 /* Slide commands are a two-column menu, not a scaled-down horizontal ribbon.
    A gallery's full picker still belongs to the SDK; only its ribbon preview is

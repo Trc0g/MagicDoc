@@ -14,6 +14,7 @@
 .doc-sync[data-state=offline] {color:#9c582f}
 .doc-share {gap:5px;height:28px;padding:0 12px;border-radius:18px;background:#f3f4f7;color:#333641;font-size:13px}
 .doc-share:hover,.doc-share[data-state=open] {background:#e8ebf2}
+.doc-slideshow{height:29px;padding:0 10px;border-radius:6px;border:1px solid #d9dee7;background:white;color:#273044;white-space:nowrap;font:500 13px system-ui}.doc-slideshow:hover{background:#f0f4fa}
 .doc-create {position:relative;margin-inline-start:4px}
 .doc-create:before {content:"";position:absolute;left:-5px;height:14px;border-left:1px solid #d8dbe3}
 .doc-mast :is(a,button):focus-visible {outline:2px solid #407af1;outline-offset:2px}

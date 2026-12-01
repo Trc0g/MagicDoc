@@ -12,7 +12,9 @@ const assert=require('node:assert/strict');
         for(const width of [1280,480]){
             await page.setViewportSize({width,height:740});
             for(const id of ['ins','draw','design','transit','animate','review','view']){
-                await f.locator(`[data-command-group="${id}"]`).click();
+                await f.locator('.md-slide-tools').getByRole('button',{name:'更多',exact:true}).click();
+                const label=await f.locator(`[data-command-group="${id}"]`).textContent();
+                await f.locator('.md-reader-menu').getByRole('menuitem',{name:label,exact:true}).click();
                 const panel=f.locator('[data-md-command-surface]');
                 await panel.waitFor();
                 const result=await panel.evaluate(el=>{

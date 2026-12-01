@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([],function(){
+define(['presentationeditor/main/app/view/MagicDocSlideDesk'],function(SlideDesk){
     'use strict';
     const profiles={
         presentationeditor:['幻灯片','PPTX'],pdfeditor:['PDF','PDF'],visioeditor:['图页','VSDX'],
@@ -89,13 +89,17 @@ define([],function(){
             anchor?.setAttribute('aria-expanded','true');
         }
         view.readerNavigation=open;
+        function pop(b,entries){close();anchor=b;menu=document.createElement('div');menu.className='md-reader-menu';menu.setAttribute('role','menu');
+            for(const [label,fn,enabled=true] of entries){const item=button(label,()=>{close();fn();},menu);item.disabled=!enabled;item.setAttribute('role','menuitem');}
+            document.body.append(menu);position(menu,b,178);anchor.setAttribute('aria-expanded','true');menu.querySelector('button:not(:disabled)')?.focus();}
         const outside=e=>{if(anchor&&!rail.contains(e.target)&&!panel?.contains(e.target)&&!menu?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
         const keys=e=>{if(anchor&&e.key==='Escape'&&!panel?.querySelector('.open')&&!Common.Utils.ModalWindow.isVisible()){e.preventDefault();close(true);}};
         const resize=()=>close(),observer=new MutationObserver(buttons);
         if(view.$boxpanels[0])observer.observe(view.$boxpanels[0],{childList:true});
         const tabs=host.querySelector('.box-tabs .tabs');if(tabs)observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
         buttons();document.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',keys);window.addEventListener('resize',resize);
-        view.releaseReaderRail=()=>{close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
+        const releaseDesk=app==='presentationeditor'&&mode.isEdit&&!mode.isRestrictedEdit?SlideDesk.mount({view,rail,button,open,close,pop,groups:categories,file}):null;
+        view.releaseReaderRail=()=>{releaseDesk?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
             window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted');};
     }
     return {mount};

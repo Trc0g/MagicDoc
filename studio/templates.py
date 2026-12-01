@@ -5,13 +5,16 @@ from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
+from pptx import Presentation
+from pptx.util import Inches, Pt
+from pptx.dml.color import RGBColor
 
 root = Path(__file__).parent / "public/templates"
 wb = Workbook()
 ws = wb.active
 ws.title = "工作表1"
-ws.sheet_format.defaultColWidth = 14
-ws.sheet_format.defaultRowHeight = 18
+ws.sheet_format.defaultColWidth = 19
+ws.sheet_format.defaultRowHeight = 25.5
 ws.sheet_format.customHeight = True
 ws.sheet_view.selection[0].activeCell = "C4"
 ws.sheet_view.selection[0].sqref = "C4"
@@ -49,6 +52,9 @@ for stem, title, rows in [
     wb = Workbook()
     ws = wb.active
     ws.title = title
+    ws.sheet_format.defaultRowHeight = 25.5
+    ws.sheet_format.customHeight = True
+    ws.sheet_format.defaultColWidth = 19
     for row in rows:
         ws.append(row)
     for c in ws[1]:
@@ -60,3 +66,22 @@ for stem, title, rows in [
     ws.row_dimensions[1].height = 29
     ws.freeze_panes = "A2"
     wb.save(root / f"{stem}.xlsx")
+
+# A real 16:9 deck: editable text boxes in slide coordinates, not canvas overlays.
+deck = Presentation()
+deck.slide_width, deck.slide_height = Inches(13.3333), Inches(7.5)
+for title, sub, middle in [
+    ("演示文稿标题", "演讲者信息 / 日期", True),
+    ("章节标题", "在此输入章节内容", False),
+    ("非常感谢", "", True),
+]:
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    for text, y, size, bold in [(title, 2.55 if middle else .75, 48 if middle else 32, True),
+                                (sub, 4.15 if middle else 1.85, 22 if middle else 18, False)]:
+        if not text: continue
+        box = slide.shapes.add_textbox(Inches(.85), Inches(y), Inches(11.6), Inches(1.3))
+        p = box.text_frame.paragraphs[0]
+        r = p.add_run(); r.text = text
+        r.font.name = "Microsoft YaHei"; r.font.size = Pt(size); r.font.bold = bold
+        r.font.color.rgb = RGBColor.from_string("292B30" if bold else "454951")
+deck.save(root / "presentation.pptx")

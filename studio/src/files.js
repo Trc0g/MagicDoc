@@ -16,4 +16,4 @@ export async function listFiles(){
  return [...html.querySelectorAll('a.stored-edit')].map(a=>({name:new URL(a.getAttribute('href'),location.origin+'/example/').searchParams.get('fileName')})).filter(x=>x.name);
 }
 export async function upload(blob,name){const data=new FormData();data.append('uploadedFile',blob,name);const r=await fetch('/example/upload',{method:'POST',body:data});if(!r.ok)throw Error('上传失败：'+r.status);const out=await r.json();if(out.error||!out.filename)throw Error(out.error||'未返回文件名');return out.filename}
-export async function create(tile){const [,ext,template,title]=tile;const source=template==='blank'?({docx:'writing',xlsx:'grid'}[ext]||'blank'):template;const r=await fetch(`/studio/templates/${source}.${ext}`);if(!r.ok)throw Error('无法读取模板');return upload(await r.blob(),`${title}.${ext}`)}
+export async function create(tile){const [,ext,template,title]=tile;const source=template==='blank'?({docx:'writing',xlsx:'grid',pptx:'presentation'}[ext]||'blank'):template;const r=await fetch(`/studio/templates/${source}.${ext}`);if(!r.ok)throw Error('无法读取模板');return upload(await r.blob(),`${title}.${ext}`)}
