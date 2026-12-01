@@ -26,7 +26,7 @@ export function Editor({name,notify}){
  const renderAction=e=>{const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>request('run',e.id)}>{Icon&&<Icon/>}{e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  return <main className="edit-page">
   <DocumentHeader name={name} leftTitle={leftTitle} state={sync} notify={notify} standalone={nativeURL(name)}
-    status={sync&&({ready:'已启用自动保存',editing:'正在同步更改',offline:'连接已断开'}[sync])}
+    status={sync&&({ready:'已同步',editing:'正在保存',offline:'连接已断开'}[sync])}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={slides&&slideFrame&&<button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>▷ 开始演示</button>}>
     {entries.length>0&&<><section>{entries.filter(e=>icons[e.id]).map(renderAction)}</section>

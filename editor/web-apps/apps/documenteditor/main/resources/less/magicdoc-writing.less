@@ -225,6 +225,19 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     &.md-workspace-frame #viewport-vbox-layout>.middle{top:0!important}
 }
 
+// Hosted compact and Markdown share the same geometry. Leave the explicitly
+// chosen professional and hidden layouts under their own rules.
+.md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden):has(.panel.active .md-word):not(.md-file-open){
+    #toolbar,#toolbar>.toolbar,#toolbar .box-controls {height:var(--writing-rail-height,40px)!important}
+    #toolbar .box-controls {padding:2px var(--writing-rail-padding,6px)!important;border-bottom:1px solid var(--writing-line,#dce1e8)!important}
+    #viewport-vbox-layout>.middle {top:var(--writing-rail-height,40px)!important}
+    #toolbar .md-word {justify-content:flex-start;height:35px;color:var(--writing-ink,#273242);font:13px/1.4 var(--writing-ui,system-ui)}
+    #toolbar .md-word .md-group:nth-child(2) {order:-5}
+    #toolbar .md-word .md-group:nth-child(4) {order:-4}
+    #toolbar .md-word button {border-radius:var(--writing-control-radius,4px)}
+    #toolbar .md-word button:is([data-word-menu],[data-md-menu]) {height:var(--writing-control-height,28px)}
+}
+
 /* The File view is shared by shortcuts, print preview, info, settings and
    both save pickers. Style that view itself, not just its toolbar trigger. */
 .md-file-open {

@@ -1,16 +1,18 @@
+@import '@fontsource/noto-sans-sc/400.css';
+@import '@fontsource/noto-sans-sc/700.css';
 .markdown-page {
     --ink:#242a34; --muted:#596474; --line:#dce1e8; --panel:#f5f6f9;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans SC",monospace;
     color:var(--ink); background:#fff;
 }
-.mdx-bar {display:flex;align-items:center;justify-content:space-between;flex:none;height:40px;padding-inline:6px;background:#fff;border-bottom:1px solid var(--line)}
+.mdx-bar {display:flex;align-items:center;justify-content:space-between;flex:none;margin:0;height:var(--writing-rail-height);padding-inline:var(--writing-rail-padding);background:#fff;border-bottom:1px solid var(--writing-line);font:13px/1.4 var(--writing-ui)}
 .mdx-edit-tools,.mdx-view-tools,.mdx-group,.mdx-heading {display:flex;align-items:center}
 .mdx-edit-tools {min-width:0;overflow-x:auto;scrollbar-width:none}
 .mdx-edit-tools::-webkit-scrollbar {display:none}
 .mdx-view-tools {flex:none;padding-left:4px}
 .mdx-group,.mdx-heading {position:relative;flex:none;gap:2px;padding-inline:6px}
 .mdx-group:not(:last-child)::after,.mdx-heading::after {content:"";position:absolute;right:0;height:16px;width:1px;background:#d3d8e0}
-.mdx-bar button {flex:none;width:28px;height:28px;display:grid;place-items:center;background:transparent;color:#333b46;border:1px solid transparent;border-radius:4px;padding:0}
+.mdx-bar button {flex:none;width:28px;height:var(--writing-control-height);display:grid;place-items:center;background:transparent;color:var(--writing-ink);border:1px solid transparent;border-radius:var(--writing-control-radius);padding:0}
 .mdx-bar button svg {width:15px;height:15px;stroke-width:1.65}
 .mdx-bar button:not(:disabled):hover {background:#f0f2f5}
 .mdx-bar button:disabled {color:#a3aab4}
@@ -41,7 +43,9 @@
 .markdown-source :is(.cm-activeLine,.cm-activeLineGutter) {background:#edeff3}
 .markdown-page[data-line-numbers=false] .cm-gutters {display:none}
 .markdown-source .cm-focused {outline:none}
-.markdown-preview {padding:clamp(16px,4vw,56px);font-size:16px;line-height:1.75;overflow-wrap:anywhere;border-inline-start:1px solid var(--line)}
+.markdown-preview {padding:clamp(16px,4vw,56px);font:400 16px/1.65 "Noto Sans SC",sans-serif;overflow-wrap:anywhere;border-inline-start:1px solid var(--line)}
+.markdown-preview :is(em,i) {font-synthesis:style}
+.markdown-preview :is(h1,h2,h3,h4,h5,h6,strong) {font-weight:700}
 .markdown-preview h1,.markdown-preview h2 {line-height:1.35;margin:1em 0 .45em;letter-spacing:-.025em}
 .markdown-preview>:first-child {margin-top:0}
 .markdown-preview blockquote {margin-inline:0;border-inline-start:3px solid #b6bfcd;padding-inline:1em;color:var(--muted)}

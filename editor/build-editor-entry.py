@@ -29,7 +29,8 @@ for entry in (directory / app / "main" / filename
     anchor = b'<div id="viewport"'
     if html.count(anchor) != 1:
         raise ValueError(f"Unexpected desktop editor viewport: {entry}")
-    entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", b'<style id="magicdoc-first-paint">\n'
+    surface = b'<link rel="stylesheet" href="/studio/writing-surface.css">' if word else b''
+    entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", surface + b'<style id="magicdoc-first-paint">\n'
                                    + style + b"\n</style>\n</head>"))
     # Never serve a precompressed copy of an older entry.
     for suffix in (".gz", ".br"):

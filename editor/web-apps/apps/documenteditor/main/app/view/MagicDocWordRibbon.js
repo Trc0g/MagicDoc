@@ -30,7 +30,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
     function mount(view,api,home){
         const root=document.documentElement, toolbar=view.el, ctl=DE.getController('Toolbar');
         let pro=true, currentStyle='Normal', trigger=null, popup=null, sub=null, owner=null,commandPanel=null,commandHeading=null;
-        let mode='pro';
+        let mode='compact';
         try {const saved=localStorage.getItem('magicdoc.word.ribbon');if(['pro','compact','hidden'].includes(saved))mode=saved;}catch(_){}
         const enabled=sel=>{const btn=toolbar.querySelector(sel);return !!btn&&!btn.disabled&&!btn.classList.contains('disabled');};
         const complete=()=>Common.NotificationCenter.trigger('edit:complete',view);
@@ -158,7 +158,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         const gallery=home.querySelector('.md-stylestrip');
         for(const [i,s] of [styles[0],...styles.slice(3,9)].entries()){const b=node('button','md-style-chip',s[1]);b.dataset.styleKey=s[0];b.append(node('small','',i?'H'+i:'Text'));b.onclick=()=>useStyle(s[0]);gallery.append(b);}
         const more=node('button','md-style-more','▾');more.setAttribute('aria-label','更多段落样式');more.dataset.mdMenu='样式';gallery.append(more);
-        api.asc_registerCallback('asc_onParaStyleName',name=>{if(!name)return;currentStyle=name;home.querySelector('[data-style-name]').textContent=styles.find(s=>s[0]===name)?.[1]||name;
+        api.asc_registerCallback('asc_onParaStyleName',name=>{if(!name)return;currentStyle=name;home.querySelector('[data-style-name]').textContent=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;
             gallery.querySelectorAll('[data-style-key]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleKey===name)));});
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
@@ -221,7 +221,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
                 cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'}))
             ];
         }
-        const tabItems=()=>tabs.slice(1).map(([id,label])=>cmd(label,null,null,()=>{if(!pro)layout('pro');tab(id);}));
+        const tabItems=()=>tabs.slice(1).map(([id,label])=>cmd(label,null,null,()=>tab(id)));
         let pendingList;
         const deliverList=()=>{const e=pendingList;pendingList=null;if(e)titleMenu(e);};
         Common.NotificationCenter.on('document:ready',deliverList);
