@@ -27,6 +27,12 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         }
         function groupMenu(id,anchor=more){
             close();const p=panelFor(id);if(!p||!p.children.length)return;
+            if(id==='tabledesign'||id==='pivot'){
+                const cell=view.api?.asc_getCellInfo();
+                const props=id==='tabledesign'?cell?.asc_getFormatTableInfo():cell?.asc_getPivotTableInfo();
+                if(!props)return;
+                SSE.getController(id==='tabledesign'?'TableDesignTab':'PivotTable').ChangeSettings(props);
+            }
             group=p;trigger=anchor;anchor.setAttribute('aria-expanded','true');
             const tab=bar.querySelector('.ribtab>a[data-tab="'+CSS.escape(id)+'"]');
             caption=document.createElement('header');caption.className='md-sheet-panel-heading';caption.textContent=tab?.dataset.title||tab?.textContent||'工作表工具';

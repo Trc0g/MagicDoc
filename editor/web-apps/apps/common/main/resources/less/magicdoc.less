@@ -31,6 +31,13 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         max-height:calc(100vh - var(--md-panel-y) - 6px);overflow:auto;padding:9px!important;
         background:#fff;border:1px solid #dde2e9;border-radius:10px;box-shadow:0 6px 24px #25354a22;
         >.group:not([style*="display: none"]),.elset:not([style*="display: none"]){display:contents!important}
+        // The SDK positions style previews inside their group. Removing that
+        // containing block makes the preview cover the heading and close button.
+        &:is([data-tab=tabledesign],[data-tab=pivot])>.group:has(>.combo-dataview):not([style*="display: none"]){
+            position:relative!important;display:block!important;flex:0 0 100%;min-width:0!important;
+            height:58px!important;margin:0!important;
+            >.combo-dataview{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%}
+        }
         >.separator,>.more-box{display:none!important}
         .btn-slot{position:relative;float:none;margin:0}
         .btn-toolbar.x-huge{height:32px!important;display:inline-flex!important;align-items:center;gap:4px;min-width:0;padding:0 5px;border-radius:5px}
