@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+import {EditorState,ChangeSet} from '@codemirror/state';
+import {EditorView,keymap,placeholder} from '@codemirror/view';
+import {history,historyKeymap,defaultKeymap} from '@codemirror/commands';
+import {collab,getSyncedVersion,sendableUpdates,receiveUpdates} from '@codemirror/collab';
+import {markdown} from '@codemirror/lang-markdown';
+import {syntaxHighlighting,defaultHighlightStyle} from '@codemirror/language';
+import MarkdownIt from 'markdown-it';
+
+const parser=new MarkdownIt({html:false,linkify:false});
+export function mountCanvas(parent,preview,initial,exchange,status){
+ let stopped=false,inflight=false,timer,paint,dirty=false,view;
+ const controller=new AbortController();
+ const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
+ function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=parser.render(view.state.doc.toString());});}
+ async function sync(){
+    if(stopped||inflight)return;
+    inflight=true;let delay=800;
+    try{
+        const version=getSyncedVersion(view.state);
+        const updates=sendableUpdates(view.state).slice(0,100).map(({clientID,changes})=>({clientID,changes:changes.toJSON()}));
+        const data=await exchange(version,updates,controller.signal);if(stopped)return;
+        if(data.updates.length)view.dispatch(receiveUpdates(view.state,data.updates.map(u=>({...u,changes:ChangeSet.fromJSON(u.changes)}))));
+        dirty=sendableUpdates(view.state).length>0;
+        status(dirty?'正在保存':'已同步');
+        if(dirty||data.version>getSyncedVersion(view.state))delay=0;
+    }catch(e){if(!stopped)status(dirty?'未保存 · '+e.message:'连接中断 · 正在重连');delay=2000;}
+    finally{inflight=false;schedule(delay);}
+ }
+ const unload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};
+ view=new EditorView({parent,state:EditorState.create({doc:initial.text,extensions:[
+    markdown(),syntaxHighlighting(defaultHighlightStyle),history(),EditorView.lineWrapping,
+    collab({startVersion:initial.version,clientID:crypto.randomUUID()}),
+    keymap.of([{key:'Mod-s',run:()=>{schedule(0);return true;}},...historyKeymap,...defaultKeymap]),
+    placeholder('用 Markdown 开始写作…'),EditorView.contentAttributes.of({'aria-label':'Markdown 源码',spellcheck:'false'}),
+    EditorView.updateListener.of(u=>{if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
+ ]})});
+ render();status('已同步');schedule(0);window.addEventListener('beforeunload',unload);
+ return {text:()=>view.state.doc.toString(),focus:()=>view.focus(),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
+}

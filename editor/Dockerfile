@@ -12,3 +12,5 @@ RUN python3 /tmp/magicdoc-entry/build-editor-entry.py \
     /var/www/euro-office/documentserver/web-apps/apps /tmp/magicdoc-entry && rm -r /tmp/magicdoc-entry
 COPY studio/ /srv/studio/
 COPY nginx.conf /etc/nginx/includes/ds-studio.conf
+COPY markdown/server.py /srv/magicdoc/markdown/server.py
+COPY markdown/supervisor.conf /etc/supervisor/conf.d/magicdoc-markdown.conf

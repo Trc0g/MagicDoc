@@ -1,7 +1,7 @@
 import React from 'react';
 import * as Pop from '@radix-ui/react-popover';
-import { FileText,Table2,Presentation,FileType2,ListChecks,ClipboardList,ChartColumn,NotebookPen,Files } from 'lucide-react';
-const glyphs={docx:FileText,xlsx:Table2,pptx:Presentation,pdf:FileType2,meeting:NotebookPen,brief:ClipboardList,tasks:ListChecks,budget:ChartColumn};
+import { FileText,Table2,Presentation,FileType2,ListChecks,ClipboardList,ChartColumn,NotebookPen,Files,FileCode2 } from 'lucide-react';
+const glyphs={md:FileCode2,docx:FileText,xlsx:Table2,pptx:Presentation,pdf:FileType2,meeting:NotebookPen,brief:ClipboardList,tasks:ListChecks,budget:ChartColumn};
 const colors={docx:'#3287ff',xlsx:'#09b87c',pptx:'#ff7843',pdf:'#fa5365',meeting:'#efa818',brief:'#7564eb',tasks:'#00b6ae',budget:'#3b9ae7'};
 export function Glyph({kind,small=false}){let G=glyphs[kind]||Files;return <span className={'glyph '+(small?'sm':'')} style={{'--tone':colors[kind]||'#5778b7'}}><G size={small?15:20} strokeWidth={2.1}/></span>}
 export const PRODUCT_NAME='即应文档';
