@@ -15,7 +15,9 @@ define([],function(){
             if(heading&&doc.IsSelectionLocked(AscCommon.changestype_Paragraph_Properties,null,true))return;
             const marker=heading?line:inline[1], saved=doc.GetSelectionState();
             for(const ch of marker)doc.MoveCursorLeft(true,false);
-            if(api.asc_GetSelectedText()!==marker){doc.SetSelectionState(saved);return;}
+            // Selecting all visible text in a paragraph adds CRLF to the SDK
+            // text representation, even though we never selected across paragraphs.
+            if(api.asc_GetSelectedText().replace(/\r?\n$/,'')!==marker){doc.SetSelectionState(saved);return;}
             e.preventDefault();e.stopImmediatePropagation();
             if(heading){
                 doc.StartAction(AscDFH.historydescription_Document_AutoCorrectCommon);

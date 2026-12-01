@@ -5,14 +5,13 @@ import {history,historyKeymap,defaultKeymap} from '@codemirror/commands';
 import {collab,getSyncedVersion,sendableUpdates,receiveUpdates} from '@codemirror/collab';
 import {markdown} from '@codemirror/lang-markdown';
 import {syntaxHighlighting,defaultHighlightStyle} from '@codemirror/language';
-import MarkdownIt from 'markdown-it';
+import {renderMarkdown} from './render.mjs';
 
-const parser=new MarkdownIt({html:false,linkify:false});
 export function mountCanvas(parent,preview,initial,exchange,status){
  let stopped=false,inflight=false,timer,paint,dirty=false,view;
  const controller=new AbortController();
  const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
- function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=parser.render(view.state.doc.toString());});}
+ function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=renderMarkdown(view.state.doc.toString());});}
  async function sync(){
     if(stopped||inflight)return;
     inflight=true;let delay=800;

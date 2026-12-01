@@ -14,7 +14,8 @@
     "@codemirror/view": "6.44.2",
     "@radix-ui/react-popover": "^1.1.15",
     "lucide-react": "0.468.0",
-    "markdown-it": "15.0.3",
+    "micromark": "4.0.3",
+    "micromark-extension-gfm": "3.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
