@@ -60,8 +60,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             }else{
                 const root=document.documentElement;
                 row(root.classList.contains('md-sheet-sidebars')?'收起侧栏':'显示侧栏',()=>{root.classList.toggle('md-sheet-sidebars');view.api?.asc_Resize();});
-                row('加宽选中列（19 字符）',()=>view.api.asc_setColumnWidth(19),enabled(native('#slot-btn-cell-format')));
-                row('加高选中行（25.5 磅）',()=>view.api.asc_setRowHeight(25.5),enabled(native('#slot-btn-cell-format')));
+                row('设置选中列宽（16 字符）',()=>view.api.asc_setColumnWidth(16),enabled(native('#slot-btn-cell-format')));
+                row('设置选中行高（21 磅）',()=>view.api.asc_setRowHeight(21),enabled(native('#slot-btn-cell-format')));
                 slot('数据验证','#slot-btn-data-validation');slot('自定义排序','#slot-btn-custom-sort');
                 for(const tab of bar.querySelectorAll('.ribtab>a[data-tab]')){
                     const id=tab.dataset.tab;if(['home','file','ins'].includes(id)||tab.parentElement.style.display==='none'||!panelFor(id))continue;

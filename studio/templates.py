@@ -10,12 +10,15 @@ from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 
 root = Path(__file__).parent / "public/templates"
+def set_grid_defaults(ws):
+    ws.sheet_format.defaultColWidth = 16
+    ws.sheet_format.defaultRowHeight = 21
+    ws.sheet_format.customHeight = True
+
 wb = Workbook()
 ws = wb.active
 ws.title = "工作表1"
-ws.sheet_format.defaultColWidth = 19
-ws.sheet_format.defaultRowHeight = 25.5
-ws.sheet_format.customHeight = True
+set_grid_defaults(ws)
 ws.sheet_view.selection[0].activeCell = "C4"
 ws.sheet_view.selection[0].sqref = "C4"
 wb.save(root / "grid.xlsx")
@@ -52,9 +55,7 @@ for stem, title, rows in [
     wb = Workbook()
     ws = wb.active
     ws.title = title
-    ws.sheet_format.defaultRowHeight = 25.5
-    ws.sheet_format.customHeight = True
-    ws.sheet_format.defaultColWidth = 19
+    set_grid_defaults(ws)
     for row in rows:
         ws.append(row)
     for c in ws[1]:
