@@ -32,9 +32,14 @@ define([],function(){
         const locks=new MutationObserver(sync);for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}sync();
         function surface(){if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
             Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#417bff',ThumbnailsPageNumberTextActive:'#386fff'});view.api.updateSkin();}
-        const start=()=>{if(view.api?.getCountPages()>0)PE.getController('Statusbar').onPreview(0,false,false);};
+        const start=()=>{if(view.api?.getCountPages()>0){window.focus();PE.getController('Statusbar').onPreview(0,false,false);}};
         const message=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')start();};
-        const ready=()=>{surface();sync();if(top!==parent)top.postMessage({type:'magicdoc:slides-ready'},location.origin);};
+        const ready=()=>{surface();sync();
+            const w=view.api?.WordControl,split=w?.splitters?.[0];
+            if(split?.position>0&&innerWidth>=640){
+                const mm=Math.min(190,innerWidth*.17)*25.4/96;split.setPosition(mm);w.onSplitterResize();
+            }
+            if(top!==parent)top.postMessage({type:'magicdoc:slides-ready'},location.origin);};
         Common.NotificationCenter.on('app:ready',ready);Common.NotificationCenter.on('uitheme:changed',surface);
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',start).className='md-slide-play';

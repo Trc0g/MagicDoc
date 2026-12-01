@@ -956,7 +956,7 @@ define([
                     this.api.asc_setSpellCheckSettings(value);
                 }
 
-                value = Common.localStorage.getBool('pe-hidden-notes', this.appOptions.customization && this.appOptions.customization.hideNotes===true);
+                value = Common.localStorage.getBool('pe-hidden-notes', this.appOptions.customization?.hideNotes!==false);
                 me.api.asc_ShowNotes(!value);
 
                 function checkWarns() {

@@ -76,8 +76,8 @@ for title, sub, middle in [
     ("非常感谢", "", True),
 ]:
     slide = deck.slides.add_slide(deck.slide_layouts[6])
-    for text, y, size, bold in [(title, 2.55 if middle else .75, 48 if middle else 32, True),
-                                (sub, 4.15 if middle else 1.85, 22 if middle else 18, False)]:
+    for text, y, size, bold in [(title, 2.55 if middle else .75, 64 if middle else 32, True),
+                                (sub, 4.65 if middle else 1.85, 26 if middle else 18, False)]:
         if not text: continue
         box = slide.shapes.add_textbox(Inches(.85), Inches(y), Inches(11.6), Inches(1.3))
         p = box.text_frame.paragraphs[0]
