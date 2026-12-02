@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {CloudCheck,ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Folder,Info,ExternalLink} from 'lucide-react';
+import {ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Folder,Info,ExternalLink} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,update} from './files';
 import './editor-header.css';
@@ -35,7 +35,7 @@ export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details
     </div>
     {!leftTitle&&title}
     <div className="doc-actions title-end">
-      {(word||sheet)&&status&&<span className="doc-sync" data-state={state} role="status">{sheet&&state==='ready'&&<CloudCheck size={15}/>} {status}</span>}
+      {(word||sheet)&&status&&<span className="doc-sync" data-state={state} role="status">{sheet&&state==='ready'&&<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M7 18a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8z"/><path d="m9 12 2 2 4-4"/></svg>} {status}</span>}
       <Popup align="end" trigger={<button className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup>
       {extra}
       <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
