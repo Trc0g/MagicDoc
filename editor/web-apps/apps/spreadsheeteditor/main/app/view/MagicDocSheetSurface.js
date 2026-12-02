@@ -31,7 +31,7 @@ define([],function(){
             const r=el.getBoundingClientRect(),top=r.bottom+3;
             menu.style.setProperty('--md-list-top',top+'px');
             menu.style.setProperty('--md-list-left',Math.max(4,Math.min(r.left,innerWidth-menu.offsetWidth-5))+'px');
-            menu.style.setProperty('--md-list-height',Math.max(40,Math.min(410,innerHeight-top-9))+'px');
+            menu.style.setProperty('--md-list-height',Math.max(40,Math.min(menu.getAttribute('aria-label')==='字体列表'?innerHeight:410,innerHeight-top-9))+'px');
         }
         const observers=[],updates=[];
         for(const [selector,field,title] of combos){
@@ -45,7 +45,7 @@ define([],function(){
                 for(const li of menu.querySelectorAll(':scope > li[id]')){
                     const record=combo.store.get(li.id),a=li.querySelector('a');if(!record||!a)continue;
                     const name=record.get('name')||record.get('displayValue')||record.get('value');
-                    if(selector==='#slot-field-fontname'){a.dataset.fontName=name;a.setAttribute('aria-label',name);}
+                    if(selector==='#slot-field-fontname'){const label=name===view.api?.getDefaultFontFamily?.()?'默认':name;a.dataset.fontName=label;a.setAttribute('aria-label',label);}
                     li.classList.toggle('md-current',String(name)===String(current));
                 }
                 position(el,menu);

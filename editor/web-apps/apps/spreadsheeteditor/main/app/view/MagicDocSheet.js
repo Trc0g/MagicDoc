@@ -187,6 +187,13 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                     const item=button.menu.items.find(item=>item.value===value);
                     if(item)row(label,()=>{if(!button.isDisabled())ctl.onInsertFormulaMenu(button.menu,item);},!button.isDisabled());
                 }
+                divider();
+                section('计算选项',()=>{
+                    const slot='#slot-btn-calculate';
+                    for(const [label,type] of [['计算整个工作簿',Asc.c_oAscCalculateType.All],['计算当前工作表',Asc.c_oAscCalculateType.ActiveSheet]]){
+                        row(label,()=>{if(enabled(native(slot)))SSE.getController('FormulaDialog').onCalculate({type});},enabled(native(slot)));
+                    }
+                });
             }
             function freezeMenu(){
                 const ctl=SSE.getController('ViewTab'),frozen=view.api?.asc_getSheetViewSettings()?.asc_getIsFreezePane();
