@@ -308,7 +308,11 @@ define([
                     {caption: this.textZoomRotate, value: Asc.c_oAscSlideTransitionParams.Zoom_AndRotate},
                     {caption: this.textMorphObjects, value: Asc.c_oAscSlideTransitionParams.Morph_Objects},
                     {caption: this.textMorphWord, value: Asc.c_oAscSlideTransitionParams.Morph_Words},
-                    {caption: this.textMorphLetters, value: Asc.c_oAscSlideTransitionParams.Morph_Letters}
+                    {caption: this.textMorphLetters, value: Asc.c_oAscSlideTransitionParams.Morph_Letters},
+                    {caption: '向左翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Left},
+                    {caption: '向右翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Right},
+                    {caption: '向上翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Top},
+                    {caption: '向下翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Bottom}
                 ];
 
                 var itemsMenu = [];
@@ -373,6 +377,8 @@ define([
                         minMax = [0, 1];
                         break;
                     case Asc.c_oAscSlideTransitionTypes.Cube:
+                        minMax = [23, 26];
+                        break;
                     case Asc.c_oAscSlideTransitionTypes.Push:
                         minMax = [2, 5];
                         break;
@@ -399,16 +405,9 @@ define([
                         break;
                 }
 
-                const normalDirections = [this.textLeft,this.textTop,this.textRight,this.textBottom];
                 var selectedElement;
 
                 _.each(this.btnParameters.menu.getItems(), function (element, index) {
-                    if (index >= 2 && index <= 5) {
-                        const labels = effect === Asc.c_oAscSlideTransitionTypes.Cube
-                            ? ['向左翻转立方体','向上翻转立方体','向右翻转立方体','向下翻转立方体']
-                            : normalDirections;
-                        element.setCaption(labels[index - 2]);
-                    }
                     if ((index >= minMax[0]) && (index <= minMax[1])) {
                         element.setVisible(true);
                         if (value != undefined) {

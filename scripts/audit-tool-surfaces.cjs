@@ -67,11 +67,8 @@ async function audit(browser,ext,mode='edit'){
                 const trigger=f.locator(`[data-command-group="${g.key}"]`);
                 if(await trigger.isVisible())await trigger.click();
                 else if(ext==='pptx'&&normal){
-                    if(g.key==='home')await f.locator('.md-slide-tools').getByRole('button',{name:'格式',exact:true}).click();
-                    else{
-                        await f.locator('.md-slide-tools').getByRole('button',{name:'更多',exact:true}).click();
-                        await f.locator('.md-reader-menu').getByRole('menuitem',{name:await trigger.textContent(),exact:true}).click();
-                    }
+                    await f.locator('.md-slide-tools').getByRole('button',{name:'更多',exact:true}).click();
+                    await f.locator('.md-reader-menu').getByRole('menuitem',{name:await trigger.textContent(),exact:true}).click();
                 }else throw Error('当前权限和选区未提供入口');
             }else await nav(g.key);
             const panel=f.locator(panels).filter({visible:true}).last();await panel.waitFor({timeout:1500});return panel;
