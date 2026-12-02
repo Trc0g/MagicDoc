@@ -18,7 +18,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         }
         function close(focus=false){
             closeBranch();menu?.remove();caption?.remove();group?.removeAttribute('data-md-sheet-panel');source?.removeAttribute('data-md-native-anchor');
-            trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus();menu=trigger=group=source=caption=null;
+            trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus({preventScroll:true});menu=trigger=group=source=caption=null;
         }
         const native=selector=>bar.querySelector(selector+' button');
         const enabled=b=>b&&!b.disabled&&!b.classList.contains('disabled');
@@ -79,7 +79,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu);
             let list=menu;
             function row(label,run,available=true,example='',selected=false){
-                const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=!available;b.setAttribute('role','menuitem');
+                const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);b.disabled=!available;b.setAttribute('role','menuitem');
                 if(example){const sample=document.createElement('small');sample.textContent=example;b.append(sample);}
                 if(selected){b.classList.add('md-chosen');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked','true');}
                 b.onmousedown=e=>e.preventDefault();
@@ -108,11 +108,13 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             function numberMenu(){
                 const ctl=SSE.getController('Toolbar'),code=view.api?.asc_getCellInfo()?.asc_getXfs()?.asc_getNumFormat();
                 const allowed=!view.cmbNumberFormat.isDisabled();
+                const now=new Date();
+                const dateValue=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours(),now.getMinutes(),now.getSeconds())/86400000+25569;
                 for(const f of formats){
                     if(!f){divider();continue;}
                     const [name,format]=f;
                     row(name,()=>{if(!view.cmbNumberFormat.isDisabled())ctl.onNumberFormatSelect(view.cmbNumberFormat,{format})},allowed,
-                        format==='General'?'':view.api?.asc_getLocaleExample(format),format===code);
+                        format==='General'?'':view.api?.asc_getLocaleExample(format,/[ymdh]/i.test(format)?dateValue:1234.1234),format===code);
                 }
                 divider();row('更多格式',()=>ctl.onCustomNumberFormat(),allowed);
             }
