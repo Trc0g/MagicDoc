@@ -39,18 +39,19 @@ define([],function () {
             else if(value)api.asc_addCustomProperty(key,type,value);
             refresh();
         }
-        function setTitle(text,expected){
+        function setTitle(text,expected,restoreBody=false){
             const logic=doc(),p=titleParagraph(logic),value=clean(text)||'无标题文档';
             if(!canRename() || title(p)!==expected){notify('标题已被修改或暂时无法编辑，请重新打开标题。');return;}
             if(value===expected)return;
             if(p){
-                const saved=logic.GetSelectionState();
+                const saved=logic.GetSelectionState(),wasInBody=logic.GetCurrentParagraph()!==p;
                 logic.MoveCursorToStartPos(false);
                 for(const char of Array.from(p.GetText().replace(/\r?\n$/,'')))logic.MoveCursorRight(true,false);
                 if(logic.IsSelectionLocked(AscCommon.changestype_Paragraph_Content,null,true) || clean(api.asc_GetSelectedText())!==expected){
                     logic.SetSelectionState(saved);notify('标题暂时无法编辑。');return;
                 }
                 api.asc_AddText(value);
+                if(restoreBody && wasInBody){logic.SetSelectionState(saved);api.UpdateInterfaceState();}
             }else{
                 const props=api.asc_getCoreProps();
                 if(!props)return;
@@ -106,6 +107,7 @@ define([],function () {
             if(state!==lastState && window.top!==window.parent){
                 lastState=state;window.top.postMessage({type:'magicdoc:document-details',...JSON.parse(state)},location.origin);
             }
+            wrapper.classList.toggle('untitled',modelTitle==='无标题文档');
             wrapper.hidden=!p || document.documentElement.classList.contains('md-file-open');
             if(wrapper.hidden)return;
             const canvas=document.getElementById('id_main_view')?.getBoundingClientRect();
@@ -118,13 +120,14 @@ define([],function () {
             wrapper.style.height=Math.max(20,end.Y-start.Y)+'px';
             input.style.fontSize=(32*z)+'px';input.style.height=(62*z)+'px';
             details.style.bottom=(24*z)+'px';
-            if(!editing){input.value=modelTitle;input.readOnly=!canRename();}
+            if(!editing){input.value=modelTitle==='无标题文档'?'':modelTitle;input.readOnly=!canRename();}
         }
         function message(e){
-            if(e.origin!==location.origin||e.source!==window.top )return;
+            if(e.origin!==location.origin||e.source!==window.top)return;
+            if(e.data?.type==='magicdoc:focus-title' && canRename() && !wrapper.hidden){input.focus();return;}
             if(e.data?.type==='magicdoc:set-title-icon'){setIcon(e.data.value);return;}
             if(e.data?.type!=='magicdoc:rename-title')return;
-            if(typeof e.data.value==='string'&&typeof e.data.expected==='string')setTitle(e.data.value,e.data.expected);
+            if(typeof e.data.value==='string'&&typeof e.data.expected==='string')setTitle(e.data.value,e.data.expected,true);
         }
         window.addEventListener('message',message);
         window.addEventListener('pagehide',()=>window.removeEventListener('message',message),{once:true});

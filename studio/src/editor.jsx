@@ -29,7 +29,14 @@ export function Editor({name,notify}){
  const host=useRef(null),editor=useRef(null),[sync,setSync]=useState(''),[entries,setEntries]=useState([]),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const read=e=>{
     if(e.origin!==location.origin||e.source?.parent!==host.current?.contentWindow)return;
-    if(e.data?.type==='magicdoc:document-details'){setDetails(e.data);return;}
+    if(e.data?.type==='magicdoc:document-details'){
+       setDetails(e.data);
+       if(e.data.canRename && sessionStorage.getItem('magicdoc.new-title')===name){
+          sessionStorage.removeItem('magicdoc.new-title');
+          e.source.postMessage({type:'magicdoc:focus-title'},location.origin);
+       }
+       return;
+    }
     if(e.data?.type==='magicdoc:open-title-icon'&&e.source===editor.current){setIconOpen(true);return;}
     if(e.data?.type==='magicdoc:title-feedback'){notify(e.data.message);return;}
     if(e.data?.type==='magicdoc:slides-ready'){setSlideFrame(e.source);return;}
