@@ -5,7 +5,7 @@ export const formats = {
 };
 export const tiles = [
   ['文档','rich','blank','无标题文档'],['表格','xlsx','blank','空白表格'],['幻灯片','pptx','blank','空白演示'],
-  ['Markdown','md','blank','空白 Markdown'],['会议纪要','docx','meeting','会议纪要'],['项目简报','docx','brief','项目简报'],['任务清单','xlsx','tasks','任务清单'],['预算表','xlsx','budget','预算表'],
+  ['Markdown','md','blank','空白 Markdown'],['会议纪要','rich','meeting','会议纪要'],['项目简报','rich','brief','项目简报'],['任务清单','xlsx','tasks','任务清单'],['预算表','xlsx','budget','预算表'],
 ];
 export function meta() {try{return JSON.parse(localStorage.getItem('yunpage.files.v1'))||{}}catch{return {}}}
 export function update(name,changes){let all=meta();all[name]={...all[name],...changes};localStorage.setItem('yunpage.files.v1',JSON.stringify(all))}
@@ -34,4 +34,14 @@ export async function convertOfficeDocument(name) {
  return importDocument(new File([await response.blob()],name));
 }
 export async function upload(blob,name){if(extOf(name)==='md'){if(blob.size>2*1024*1024)throw Error('Markdown 文件超过 2 MiB');return 'md:'+(await markdownAPI('',{name,text:await blob.text()})).id;}const data=new FormData();data.append('uploadedFile',blob,name);const r=await fetch('/example/upload',{method:'POST',body:data});if(!r.ok)throw Error('上传失败：'+r.status);const out=await r.json();if(out.error||!out.filename)throw Error(out.error||'未返回文件名');return out.filename}
-export async function create(tile){const [,ext,template,title]=tile;if(ext==='rich')return newDocument();if(ext==='md')return upload(new Blob(),title+'.md');const source=template==='blank'?({xlsx:'grid',pptx:'presentation'}[ext]||'blank'):template;const r=await fetch(`/studio/templates/${source}.${ext}`);if(!r.ok)throw Error('无法读取模板');const blob=await r.blob();return upload(blob,`${title}.${ext}`)}
+export async function create([,kind,template,title]) {
+ if(kind==='rich' && template==='blank')return newDocument();
+ if(kind==='md')return upload(new Blob(),title+'.md');
+ const extension=kind==='rich'?'docx':kind;
+ const source=template==='blank'?({xlsx:'grid',pptx:'presentation'}[kind]||'blank'):template;
+ const response=await fetch(`/studio/templates/${source}.${extension}`);
+ if(!response.ok)throw Error('无法读取模板');
+ const blob=await response.blob();
+ const name=title+'.'+extension;
+ return kind==='rich'?importDocument(new File([blob],name)):upload(blob,name);
+}
