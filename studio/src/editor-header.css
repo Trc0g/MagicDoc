@@ -36,3 +36,21 @@
 .word-mast .doc-share {background:#f4f4f4}
 
 @media(max-width:450px){.word-mast .doc-mode span,.word-mast .doc-mode svg:last-child{display:none}.word-mast .doc-actions{gap:2px}}
+.word-mast .word-name:disabled{color:inherit;opacity:1;cursor:default}
+.word-mast .doc-sync {color:#92949c}
+.word-mast .doc-name .tool{min-width:18px}
+.word-mast .doc-name a.tool{color:#17181c}
+.word-popover.popover{box-sizing:border-box;background:#fff;color:#17181c;border:none;border-radius:12px;padding:4px;box-shadow:0 0 0 .5px #565b7647,0 2px 4px #00000014,0 4px 12px -4px #00000014,0 16px 24px -4px #00000029;font:14px/1.45 -apple-system,"PingFang SC",sans-serif}
+.word-popover .action{border-radius:8px;min-height:32px;padding:6px 10px;color:#17181c}
+.word-popover .action:hover{background:#f2f2f4}
+.word-popover .action svg{color:inherit}
+.word-mode-list{width:216px}
+.word-mode-list .action{gap:12px;min-height:52px}
+.word-mode-list .action span{display:grid;text-align:start}
+.word-mode-list small,.word-location small{font-size:12px;color:#85878e}
+.word-mode-list .mode-check{margin-left:auto;color:#2465ef}
+.word-rename form{display:flex;gap:6px;padding:8px}
+.word-rename input{min-width:0;width:185px;font:inherit;border:1px solid #96b7f9;border-radius:6px;padding:4px 8px}
+.word-rename button{color:#2168d9;background:#edf2ff;border:0;border-radius:6px}
+.word-location{width:240px}
+.word-location strong,.word-location small{display:block;margin:8px 10px;overflow-wrap:anywhere}

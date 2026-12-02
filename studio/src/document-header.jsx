@@ -5,17 +5,24 @@ import {meta,update} from './files';
 import './editor-header.css';
 import './title-layout.css';
 
-export function DocumentHeader({name,fileKey=name,word=false,onFind,leftTitle=false,status,state,notify,extra,standalone,menuOpen,onMenuChange,children}){
+export function DocumentHeader({name,fileKey=name,word=false,details,onRename,onFind,leftTitle=false,status,state,notify,extra,standalone,menuOpen,onMenuChange,children}){
  const [star,setStar]=useState(()=>!!meta()[fileKey]?.star);
  const share=async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制本机文档链接')}catch{notify('请复制地址栏中的文档链接')}};
- const displayName=name.replace(/\.[^.]+$/,'');
+ const [draft,setDraft]=useState(''),[editing,setEditing]=useState(false),[original,setOriginal]=useState('');
+ const displayName=details?.title||name.replace(/\.[^.]+$/,'');
  const title=<h1 title={name}>{displayName}</h1>;
  return <header className={'doc-mast '+(word?'word-mast ':'')+(leftTitle?'sheet-title-row':'center-title-row')}>
     <div className="doc-name title-start">
       <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
-      {word?<Popup trigger={<button className="word-name" aria-label="文档信息"><span>{displayName}</span><ChevronDown size={13}/></button>}>
-        <h4>{name}</h4><Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>即应文档 / 我的云盘</Action>
-      </Popup>:leftTitle&&title}
+      {word?<><Popup open={editing} onOpenChange={open=>{setEditing(open);if(open){setOriginal(displayName);setDraft(displayName)}}} className="word-popover word-rename"
+        trigger={<button className="word-name" aria-label="编辑文档标题" disabled={!onRename}><span>{displayName}</span></button>}>
+        <form onSubmit={e=>{e.preventDefault();if(onRename){onRename(draft,original);setEditing(false)}}}>
+          <input aria-label="新标题" value={draft} maxLength={160} autoFocus onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)}/><button type="submit">确定</button>
+        </form>
+      </Popup><Popup className="word-popover word-location" trigger={<button className="tool" aria-label="文档信息" title="文档位置"><ChevronDown size={13}/></button>}>
+        <strong>{displayName}</strong><Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>即应文档 / 我的云盘</Action>
+        {status&&<small>{status}</small>}
+      </Popup></>:leftTitle&&title}
       <Tool label="星标" icon={Star} active={star} aria-pressed={star} onClick={()=>{update(fileKey,{star:!star});setStar(!star)}}/>
       {!word&&status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
     </div>
@@ -24,7 +31,7 @@ export function DocumentHeader({name,fileKey=name,word=false,onFind,leftTitle=fa
       {word&&status&&<span className="doc-sync" data-state={state} role="status">{status}</span>}
       <Popup align="end" trigger={<button className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup>
       {extra}
-      <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className="doc-title-menu" trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
+      <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
         {children}
         <Action onClick={()=>location.assign('/studio/')}><Home/>返回工作台</Action>
         <Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>打开云盘</Action>

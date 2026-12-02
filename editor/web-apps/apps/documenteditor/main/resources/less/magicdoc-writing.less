@@ -311,3 +311,54 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 }
 @media(max-height:560px),(max-width:640px){.md-template-shelf{display:none}}
 .md-file-open .md-template-shelf,html:has(.modals-mask) .md-template-shelf{visibility:hidden}
+
+// Desktop document toolbar and menus. The host uses the same neutral ink and panel shadow.
+.md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden) {
+    #id_main {background:#fff!important}
+    #toolbar .md-word {color:#17181c!important;font:14px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif!important}
+    #toolbar .md-word .md-group {flex:none}
+    #toolbar .md-word .md-group>div {gap:4px}
+    #toolbar .md-word .md-type-tools :is(#slot-btn-incfont,#slot-btn-decfont),#toolbar .md-word #slot-btn-paste{display:none!important}
+    #toolbar .md-word .md-paragraph :is(#slot-btn-decoffset,#slot-btn-incoffset){display:inline-flex!important}
+    #toolbar .md-word button[data-writing-action] {height:28px;width:28px;display:grid;place-items:center;background:transparent;color:inherit;border:0;border-radius:5px;padding:0}
+    #toolbar .md-word button[data-writing-action]:hover:not(:disabled){background:#f1f1f3}
+    #toolbar .md-word button[data-writing-action]:disabled{opacity:.35}
+    #toolbar .md-word .md-caret:after{border:0;width:0;height:0;border-top:4px solid #92949a;border-left:3px solid transparent;border-right:3px solid transparent;transform:none}
+    #toolbar .md-word .md-group>div>button.md-menu{font-weight:400}
+    #toolbar .md-word .md-paragraph-menu{font-size:0}
+    .md-writing-hint{color:#a5a6aa}
+}
+.md-writing .md-fly,.md-writing .md-type-list.md-fly,.md-writing .md-file-list.md-fly {
+    border:0;border-radius:12px;padding:4px;color:#17181c;background:#fff;
+    font:14px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    box-shadow:0 0 0 .5px #565b7647,0 2px 4px #00000014,0 4px 12px -4px #00000014,0 16px 24px -4px #00000029;
+}
+.md-writing .md-file-list.md-fly{width:200px}
+.md-writing .md-file-list .md-fly-row{display:flex}
+.md-writing .md-list-style.md-fly{width:160px}
+.md-writing .md-list-size.md-fly{min-width:76px;width:80px}
+.md-writing :is(.md-fly-row,.md-type-option){height:32px;padding:0 8px;border-radius:8px;color:#17181c;font-size:14px}
+.md-writing :is(.md-fly-row,.md-type-option)+:is(.md-fly-row,.md-type-option){margin-top:4px}
+.md-writing .md-type-option[aria-checked=true]{background:#e9f0ff}
+.md-writing .md-fly-row:hover:not(:disabled),.md-writing .md-type-option:hover{background:#f2f2f4}
+.md-writing .md-insert-picker{min-width:235px;max-height:min(490px,80vh)}
+.md-insert-search{box-sizing:border-box;width:calc(100% - 12px);margin:6px;padding:8px 10px;border:0;background:#f4f4f5;border-radius:7px;font:inherit}
+.md-writing .md-color-picker{min-width:268px;max-width:268px;padding:12px 16px}
+.md-color-head,.md-color-custom{display:flex;align-items:center;justify-content:space-between;min-height:30px}
+.md-color-head button{background:none;border:0;font:inherit;color:inherit}
+.md-color-head span{color:#7f8187;font-size:13px}
+.md-color-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:10px 0}
+.md-color-grid button{border:0;border-radius:2px;box-shadow:inset 0 0 0 .5px #00000012;aspect-ratio:1;padding:0}
+.md-color-grid button:is(:focus-visible,:hover,[aria-checked=true]){outline:2px solid #2465ee;outline-offset:1px}
+.md-color-custom{padding-top:8px;border-top:1px solid #eee;cursor:pointer}
+.md-color-custom input{width:26px;height:23px;border:0;background:none;cursor:pointer}
+.md-document-heading{position:fixed;z-index:2;pointer-events:none;font-family:-apple-system,"PingFang SC",sans-serif}
+.md-document-heading[hidden],.md-file-open .md-document-heading,html:has(.modals-mask) .md-document-heading{display:none}
+.md-document-heading input{display:block;pointer-events:auto;width:100%;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;outline:0;background:transparent;color:transparent;caret-color:transparent;margin:0;padding:0;font:600 32px/1.35 -apple-system,"PingFang SC",sans-serif}
+.md-document-heading input:read-only{pointer-events:none}
+.md-document-heading.editing input{color:#242528;caret-color:#17181c;background:white}
+.md-document-heading input::placeholder{color:#cccdcf}
+.md-document-details{position:static;color:#909298}
+.md-document-details button{position:absolute;left:0;pointer-events:auto;background:white;border:0;padding:0;color:inherit;font:13px/20px -apple-system,"PingFang SC",sans-serif}
+.md-document-details button:hover{text-decoration:underline}
+.md-title-focus #toolbar .md-word{opacity:.32}

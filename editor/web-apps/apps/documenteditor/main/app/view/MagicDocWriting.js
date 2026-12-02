@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable','documenteditor/main/app/view/MagicDocMarkdown','documenteditor/main/app/view/MagicDocBlankDocument'], function (WordRibbon,MagicDocTable,Markdown,BlankDocument) {
+define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable','documenteditor/main/app/view/MagicDocMarkdown','documenteditor/main/app/view/MagicDocBlankDocument','documenteditor/main/app/view/MagicDocHeading'], function (WordRibbon,MagicDocTable,Markdown,BlankDocument,Heading) {
     'use strict';
     function attach(view) {
         var home = view.$el.find('.md-word');
@@ -25,6 +25,7 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         MagicDocTable.attach(api);
         Markdown.attach(api);
         const blank = BlankDocument.attach(api);
+        const refreshHeading=Heading.attach(api,home[0]);
         var hint = document.createElement('div');
         hint.className = 'md-writing-hint'; hint.hidden = true;
         hint.setAttribute('aria-hidden', 'true');
@@ -32,6 +33,7 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         function place() {
             var doc = api.WordControl && api.WordControl.m_oLogicDocument;
             blank.refresh();
+            refreshHeading();
             const starter = blank.isStarter(doc);
             var caret = document.getElementById('id_target_cursor');
             var r = caret && caret.getBoundingClientRect();
