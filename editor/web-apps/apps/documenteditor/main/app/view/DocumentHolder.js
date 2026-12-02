@@ -316,7 +316,9 @@ define([
 
         focus: function() {
             var me = this;
-            _.defer(function(){  me.cmpEl.focus(); }, 50);
+            _.defer(function(){
+                if (!document.documentElement.classList.contains('md-title-focus')) me.cmpEl.focus();
+            }, 50);
         },
 
         SetDisabled: function(state, canProtect, fillFormMode) {

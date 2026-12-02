@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Search,Save,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,Trash2,Download,ChevronRight,SlidersHorizontal,PanelsTopLeft,FolderPlus,ExternalLink,Link as LinkIcon} from 'lucide-react';
+import {Search,Save,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,Trash2,Download,ChevronRight,SlidersHorizontal,PanelsTopLeft,FolderPlus,FileText,ExternalLink,Link as LinkIcon} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
 import {extOf,nativeURL,update} from './files';
 import {DocumentHeader} from './document-header';
@@ -70,7 +70,7 @@ export function Editor({name,notify}){
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
       <section>{action('查找','查找替换')}
         <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制文档链接')}catch{notify('请复制地址栏中的文档链接')}}}><LinkIcon/>复制链接</Action>
-        {action('添加副本')}</section>
+        {entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}{action('添加副本')}</section>
       <section>{downloads.length>0&&<Submenu label="下载到本地" icon={Download}>{downloads.map(e=>renderAction(e))}</Submenu>}
         {action('打印')}</section>
       <section>{action('文档信息')}{action('历史记录')}{action('偏好设置')}</section>
