@@ -73,7 +73,7 @@ function taggedStyles(parts) {
   if (!parts[path]) throw Error('文件缺少 Word 正文');
   const xml = parser.parseFromString(strFromU8(parts[path]), 'application/xml');
   prepareElements(xml,parts);
-  const table = [], indices = new Map(), styleMap = ['r.NativeListMarker => span.native-list-marker:fresh','r.NativeEquation => span.native-equation:fresh','p.NativeContents => div.native-contents:fresh','p.NativePageBreak => div.native-break:fresh','u => u', 'highlight => mark', 'p.Title => h1:fresh','p.MagicCode => pre:fresh','p.MagicQuote => blockquote > p:fresh','p.MagicCallout => div.callout > p:fresh'];
+  const table = [], indices = new Map(), styleMap = ["table[style-name='Magic Layout Columns'] => table.native-columns:fresh",'r.NativeListMarker => span.native-list-marker:fresh','r.NativeEquation => span.native-equation:fresh','p.NativeContents => div.native-contents:fresh','p.NativePageBreak => div.native-break:fresh','u => u', 'highlight => mark', 'p.Title => h1:fresh','p.MagicCode => pre:fresh','p.MagicQuote => blockquote > p:fresh','p.MagicCallout => div.callout > p:fresh'];
   for (const kind of ['p', 'r']) {
     for (const node of xml.getElementsByTagNameNS(w, kind)) {
       const props = child(node, kind + 'Pr');
@@ -155,6 +155,15 @@ export async function readWord(file) {
       const previous=paragraph.previousElementSibling;
       input.remove();paragraph.replaceWith(list);list.append(item);item.append(paragraph);
       if(previous?.matches('ul[data-type=taskList]')){previous.append(item);list.remove()}
+    }
+    for(const table of template.content.querySelectorAll('table.native-columns')){
+      if(table.rows.length!==1||![2,3].includes(table.rows[0].cells.length))continue;
+      const group=document.createElement('div');group.dataset.layoutColumns='';
+      for(const cell of table.rows[0].cells){
+        const column=document.createElement('div');column.dataset.layoutColumn='';
+        column.append(...Array.from(cell.childNodes));group.append(column);
+      }
+      table.replaceWith(group);
     }
     return generateJSON(template.innerHTML, extensions);
   } catch (error) {

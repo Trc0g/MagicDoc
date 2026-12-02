@@ -59,6 +59,14 @@ export async function wordBlob(name, doc) {
       } else if (node.type === 'codeBlock') {
         const lines=(node.content||[]).map(n=>n.text||'').join('').split('\n');
         output.push(new Paragraph({style:'MagicCode',children:lines.map((text,i)=>new TextRun({text,break:i?1:undefined,font:'Consolas'}))}));
+      } else if (node.type === 'layoutColumns') {
+        const cells=[];
+        for(const column of node.content){
+          cells.push(new TableCell({children:await blocks(column.content),width:{size:100/node.content.length,type:WidthType.PERCENTAGE}}));
+        }
+        const none={style:'nil',size:0,color:'FFFFFF'};
+        output.push(new Table({style:'MagicLayoutColumns',rows:[new TableRow({children:cells})],width:{size:100,type:WidthType.PERCENTAGE},
+          borders:{top:none,bottom:none,left:none,right:none,insideHorizontal:none,insideVertical:none}}));
       } else if (node.type === 'table') {
         const rows = [];
         for (const row of node.content) {
@@ -100,7 +108,7 @@ export async function wordBlob(name, doc) {
   }
   const children = await blocks(doc.content);
   const file = new Document({title: name, numbering: {config: numbering}, features:{updateFields:true},
-    styles:{paragraphStyles:[
+    styles:{importedStyles:[ImportedXmlComponent.fromXmlString('<w:style w:type="table" w:styleId="MagicLayoutColumns"><w:name w:val="Magic Layout Columns"/></w:style>').root[0]],paragraphStyles:[
       {id:'MagicCode',name:'Code Block',basedOn:'Normal',run:{font:'Consolas'},paragraph:{shading:{fill:'F4F5F7'}}},
       {id:'MagicQuote',name:'Block Quote',basedOn:'Normal',paragraph:{indent:{left:440},border:{left:{style:'single',size:15,color:'D3D8E1',space:8}}}},
       {id:'MagicCallout',name:'Callout',basedOn:'Normal',paragraph:{shading:{fill:'FFF5D9'},indent:{left:220}}},

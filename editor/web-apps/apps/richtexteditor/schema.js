@@ -1,6 +1,6 @@
 import {Mark} from '@tiptap/core';
 import {TaskItem,TaskList} from '@tiptap/extension-list';
-import {ParagraphLayout,Formula,Callout,Contents,PageDivider} from './blocks';
+import {ParagraphLayout,Formula,Callout,Contents,PageDivider,LayoutColumns,LayoutColumn} from './blocks';
 import StarterKit from '@tiptap/starter-kit';
 import {TableKit} from '@tiptap/extension-table';
 import Image from '@tiptap/extension-image';
@@ -14,7 +14,7 @@ const verticalMarks = ['sup', 'sub'].map(tag => Mark.create({
 }));
 
 export const extensions = [
-  ...verticalMarks, ParagraphLayout, Formula, Callout, Contents, PageDivider, TaskList, TaskItem.configure({nested:true}),
+  ...verticalMarks, ParagraphLayout, Formula, Callout, Contents, PageDivider, LayoutColumns, LayoutColumn, TaskList, TaskItem.configure({nested:true}),
   StarterKit.configure({link: {openOnClick: false}, trailingNode: false}),
   TextStyleKit, Highlight.configure({multicolor: true}),
   TextAlign.configure({types: ['heading', 'paragraph']}),

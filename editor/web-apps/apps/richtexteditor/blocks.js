@@ -66,3 +66,14 @@ export const Contents = Node.create({
   }}
 });
 
+
+export const LayoutColumns=Node.create({
+  name:'layoutColumns',group:'block',content:'layoutColumn{2,3}',isolating:true,
+  parseHTML(){return [{tag:'div[data-layout-columns]'}]},
+  renderHTML(){return ['div',{'data-layout-columns':''},0]}
+});
+export const LayoutColumn=Node.create({
+  name:'layoutColumn',content:'block+',isolating:true,
+  parseHTML(){return [{tag:'div[data-layout-column]'}]},
+  renderHTML(){return ['div',{'data-layout-column':''},0]}
+});

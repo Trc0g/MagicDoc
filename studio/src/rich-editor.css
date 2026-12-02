@@ -49,3 +49,26 @@
 .rich-colors{display:grid;grid-template-columns:repeat(7,22px);gap:2px}.rich-colors span{border:1px solid #0002}
 
 .rich-page:not(:has(.rich-templates)) .rich-canvas[data-empty=true][data-readonly=false] .tiptap>p:only-child::before{content:'输入“/”快速插入'}
+.rich-insert.word-popover{width:264px;padding:6px 0;border-radius:12px}
+.rich-insert .insert-search{padding:5px 12px 3px;display:block}
+.rich-insert .insert-search input{display:block;width:100%;height:32px;padding:4px 8px;border:1px solid #d6d8dd;border-radius:5px;outline:none;font-size:13px}
+.rich-insert .insert-search input:focus{border-color:#4383eb;box-shadow:0 0 0 2px #4383eb16}
+.rich-insert .insert-items{border:0;max-height:min(804px,calc(var(--radix-popover-content-available-height) - 54px));scrollbar-width:thin}
+.rich-insert .insert-items section{padding:4px 5px;border-bottom:0}
+.rich-insert .insert-items section:has(.insert-basic),.rich-insert .insert-items .insert-recent{padding-bottom:10px;border-bottom:1px solid #efeff2}
+.rich-insert .insert-items small{padding:6px 10px;font-weight:400;color:#999ba2}
+.insert-basic{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));row-gap:2px}
+.insert-basic button{padding:0;height:30px;font-size:14px;border-radius:5px;color:#22242b}
+.insert-basic button:hover,.insert-recent button:hover,.insert-files button:hover{background:#f1f2f4}
+.insert-recent>div{display:flex;gap:5px;flex-wrap:wrap;padding:3px 8px}
+.insert-recent button{font-size:13px;background:#f4f4f5;border-radius:5px;padding:5px 12px}
+.rich-insert .insert-items .action{display:flex;align-items:center;height:34px;min-height:0;padding:0 9px;gap:9px;font-size:14px;font-weight:400}
+.insert-alias{margin-left:auto;color:#999ba4;font-size:13px}
+.insert-side-row{display:flex;align-items:center;border-radius:6px}.insert-side-row[data-open=true]{background:#f2f3f5}
+.insert-side-row .action{flex:1}.insert-expand{height:32px;padding:0 5px;color:#575b62}
+.insert-flyout.word-popover{padding:5px;width:208px;max-width:calc(100vw - 24px);z-index:1100}
+.insert-flyout .action{display:flex;justify-content:flex-start;width:100%}.insert-files{padding:6px;max-height:310px;overflow:auto}
+.insert-files input{width:100%;padding:5px;border:1px solid #d5d7dd;border-radius:4px}
+.insert-files .action{overflow-wrap:anywhere}.rich-canvas [data-layout-columns]{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;margin:8px 0}
+.rich-canvas [data-layout-column]{min-height:32px;padding:4px 8px;border:1px dashed #dadce1;border-radius:4px}
+.rich-canvas[data-readonly=true] [data-layout-column]{border-color:transparent}

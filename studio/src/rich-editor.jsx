@@ -121,7 +121,7 @@ function Document({id, initial, notify}) {
       <Action onClick={exportWord}><Download/>导出 Word (.docx)</Action>
       <Action onClick={copy}><Copy/>保存为副本</Action>
     </DocumentHeader>
-    {editor && <RichToolbar editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen} onImport={()=>importInput.current.click()} onExport={exportWord}/>}
+    {editor && <RichToolbar notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen} onImport={()=>importInput.current.click()} onExport={exportWord}/>}
     {finding && <form className="rich-find" onSubmit={e=>{e.preventDefault();findNext()}}><Search size={15}/><input autoFocus aria-label="查找正文" value={query} onChange={e=>setQuery(e.target.value)}/><button>查找下一个</button><button type="button" onClick={()=>setFinding(false)}>关闭</button></form>}
     {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>将当前编辑保存为副本</button></div>}
     {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}

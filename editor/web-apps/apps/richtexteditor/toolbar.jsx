@@ -19,7 +19,7 @@ palette.push('#ffffff','#eeeeee','#d8d8d8','#bdbdbd','#999999','#646464','#33333
 const backgrounds = ['#fff19d','#ffcfc8','#d9eacb','#c9e6ff','#ebdbfb','#ffffff','#dddddd','#ffe17d','#ffaaa2','#b1dc96','#91c4ed','#c7aff1','#f4d2e8','#f0f2f5'];
 const alignments = [['left','左对齐',AlignLeft],['center','居中',AlignCenter],['right','右对齐',AlignRight],['justify','两端对齐',AlignJustify]];
 
-export function RichToolbar({editor, enabled, onImport, onExport, insertOpen, setInsertOpen}) {
+export function RichToolbar({editor, notify, enabled, onImport, onExport, insertOpen, setInsertOpen}) {
   const image = useRef(null), [linkOpen,setLinkOpen] = useState(false),[href,setHref] = useState(''),[error,setError] = useState('');
   const run = () => editor.chain().focus();
   const level = editor.getAttributes('heading').level || 0;
@@ -79,7 +79,7 @@ export function RichToolbar({editor, enabled, onImport, onExport, insertOpen, se
   }
   return <div className="rich-toolbar" role="toolbar" aria-label="正文格式">
     <Dropdown label="文档菜单" caption="菜单" icon={Menu}><Action onClick={onImport}><FileInput/>导入 Word 为新文档</Action><Action onClick={onExport}><Download/>导出 Word (.docx)</Action></Dropdown>
-    <InsertMenu editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} pickImage={()=>image.current.click()}
+    <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} pickImage={()=>image.current.click()}
       openLink={()=>{setHref(editor.getAttributes('link').href||'');setError('');setLinkOpen(true)}}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>
     <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>
