@@ -73,6 +73,10 @@ def handle(handler, path):
     size = int(handler.headers.get("Content-Length", 0))
     if not 12 <= size <= LIMIT:
         return handler.reply(413, {"error": "媒体文件须在 100 MiB 以内"})
+    # The presentation converter pairs display8 preview images with media of the
+    # same basename, both when opening PPTX and when writing embedded OOXML parts.
+    preview = folder / ("display8image" + stem + ".png")
+    target = preview.with_suffix("." + ext)
     head = handler.rfile.read(12)
     if ext == "mp4":
         valid = head[4:8] == b"ftyp"
@@ -91,7 +95,12 @@ def handle(handler, path):
             remaining -= len(chunk)
         tmp.flush()
         try:
-            os.link(tmp.name, target)
+            os.link(folder / (stem + ".png"), preview)
+            try:
+                os.link(tmp.name, target)
+            except OSError:
+                preview.unlink()
+                raise
         except FileExistsError:
             return handler.reply(409, {"error": "该预览已有关联媒体"})
-    return handler.reply(201, {"name": target.name})
+    return handler.reply(201, {"name": target.name, "preview": preview.name})

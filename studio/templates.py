@@ -8,7 +8,10 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from pptx import Presentation
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
-from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+from lxml import etree
 
 root = Path(__file__).parent / "public/templates"
 def word_styles(data):
@@ -87,16 +90,34 @@ for title, sub, middle in [
     ("章节标题", "在此输入章节内容", False),
     ("非常感谢", "", True),
 ]:
-    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    slide = deck.slides.add_slide(deck.slide_layouts[0 if middle else 2])
     for text, y, size, bold in [(title, 2.55 if middle else .75, 64 if middle else 32, True),
                                 (sub, 4.65 if middle else 1.85, 26 if middle else 18, False)]:
         if not text: continue
-        box = slide.shapes.add_textbox(Inches(.85), Inches(y), Inches(11.6), Inches(1.3))
+        box = slide.shapes.title if bold else slide.placeholders[1]
+        box.left, box.top = Inches(.85), Inches(y)
+        box.width, box.height = Inches(11.6), Inches(1.3)
+        box.text_frame.vertical_anchor = MSO_ANCHOR.TOP
         p = box.text_frame.paragraphs[0]
+        p.alignment = PP_ALIGN.LEFT
         r = p.add_run(); r.text = text
+        r._r.get_or_add_rPr().set("lang", "zh-CN")
         r.font.name = "Noto Sans SC"; r.font.size = Pt(size); r.font.bold = bold
+        r.font.color.theme_color = MSO_THEME_COLOR.TEXT_1
         east_asian = OxmlElement("a:ea")
         east_asian.set("typeface", "Noto Sans SC")
         r._r.get_or_add_rPr().append(east_asian)
-        r.font.color.rgb = RGBColor.from_string("292B30" if bold else "454951")
+
+# New placeholders and inserted text use a font available in the rendering engine.
+theme_part = deck.slide_masters[0].part.part_related_by(RT.THEME)
+theme = etree.fromstring(theme_part.blob)
+for family in theme.findall(".//{*}fontScheme/*"):
+    for font in family:
+        if etree.QName(font).localname in {"latin", "ea"} or font.get("script") == "Hans":
+            font.set("typeface", "Noto Sans SC")
+scheme = theme.find(".//{*}clrScheme")
+scheme.set("name", "默认")
+for index, hex_color in enumerate("4472C4 5DBEAC 0089FF 6C3BCF FB8C00 E53935".split(), 1):
+    scheme.find("{*}accent" + str(index))[0].set("val", hex_color)
+theme_part._blob = etree.tostring(theme, encoding="UTF-8", xml_declaration=True, standalone=True)
 deck.save(root / "presentation.pptx")

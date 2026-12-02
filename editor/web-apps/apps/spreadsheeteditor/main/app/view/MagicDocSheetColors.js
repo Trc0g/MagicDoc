@@ -106,7 +106,7 @@ define([], function () {
                 for(const hex of ['DFEBF6','E4EDDB','FFF3CE','F9E5D7','F0EBF7','F3F3F3']){
                     const el=button(grid,'',()=>{
                         const rule=new Asc.asc_CConditionalFormattingRule(), dxf=new Asc.asc_CellXfs();
-                        rule.asc_setType(Asc.c_oAscCFType.expression);rule.asc_setValue1('MOD(ROW(),2)=0');
+                        rule.asc_setType(Asc.c_oAscCFType.expression);rule.asc_setValue1('=MOD(ROW(),2)=0');
                         dxf.asc_setFillColor(Common.Utils.ThemeColor.getRgbColor(hex));rule.asc_setDxf(dxf);
                         view.api.asc_setCF([rule],[]);close();
                     });el.setAttribute('aria-label','交替行 #'+hex);el.style.setProperty('--swatch','#'+hex);

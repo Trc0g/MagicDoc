@@ -29,13 +29,15 @@ define([],function(){
                 const poster=await preview(file),url=await uploadPoster(api,new File([poster],'preview.png',{type:'image/png'}));
                 const local=AscCommon.g_oDocumentUrls.getImageLocal(url),stem=local?.split('/').pop()?.replace(/\.png$/i,'');
                 if(!/^[0-9a-f]{32}$/.test(stem))throw Error('无法关联媒体预览');
-                const name=stem+'.'+ext,response=await fetch(endpoint+name,{method:'POST',headers:headers(api),body:file});
+                const response=await fetch(endpoint+stem+'.'+ext,{method:'POST',headers:headers(api),body:file});
                 if(!response.ok){const err=await response.json().catch(()=>({}));throw Error(err.error||'媒体上传失败');}
+                const stored=await response.json();
+                AscCommon.g_oDocumentUrls.addImageUrl(stored.preview,url);
                 if(!allowed()||api.getCurrentPage()!==page)throw Error('当前幻灯片已更改，请重新插入媒体。');
                 api.ImageLoader.LoadImagesWithCallback([url],()=>{
                     if(!allowed()||api.getCurrentPage()!==page)return;
                     const image={src:url,Image:{width:320,height:180}};
-                    image[ext==='mp4'?'videoUrl':'audioUrl']=name;
+                    image[ext==='mp4'?'videoUrl':'audioUrl']=stored.name;
                     api.WordControl.m_oLogicDocument.addImages([image]);
                 });
             }catch(e){warn(e.message);}finally{api.sync_EndAction(Asc.c_oAscAsyncActionType.BlockInteraction,Asc.c_oAscAsyncAction.UploadImage);}
