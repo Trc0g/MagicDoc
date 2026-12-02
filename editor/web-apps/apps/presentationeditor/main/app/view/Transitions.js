@@ -123,6 +123,8 @@ define([
                     {title: this.textCover, imageUrl: "btn-transition-cover", value: Asc.c_oAscSlideTransitionTypes.Cover, id: Common.UI.getId()},
                     {title: this.textClock, imageUrl: "btn-transition-clock", value: Asc.c_oAscSlideTransitionTypes.Clock, id: Common.UI.getId()},
                     {title: this.textZoom, imageUrl: "btn-transition-zoom", value: Asc.c_oAscSlideTransitionTypes.Zoom, id: Common.UI.getId()},
+                    {title: "滑入+淡出", imageUrl: "btn-transition-push", value: Asc.c_oAscSlideTransitionTypes.SlideFade, id: Common.UI.getId()},
+                    {title: "翻转", imageUrl: "btn-transition-flip", value: Asc.c_oAscSlideTransitionTypes.Flip, id: Common.UI.getId()},
                     {title: "立方体翻转", imageUrl: "btn-transition-cube", value: Asc.c_oAscSlideTransitionTypes.Cube, id: Common.UI.getId()},
                     {title: this.textRandom, imageUrl: "btn-transition-random", value: Asc.c_oAscSlideTransitionTypes.Random, id: Common.UI.getId(), cls: 'last-item'}
                 ];
@@ -305,14 +307,22 @@ define([
                     {caption: this.textWedge, value: Asc.c_oAscSlideTransitionParams.Clock_Wedge},
                     {caption: this.textZoomIn, value: Asc.c_oAscSlideTransitionParams.Zoom_In},
                     {caption: this.textZoomOut, value: Asc.c_oAscSlideTransitionParams.Zoom_Out},
-                    {caption: this.textZoomRotate, value: Asc.c_oAscSlideTransitionParams.Zoom_AndRotate},
+                    {caption: "平面旋转", value: Asc.c_oAscSlideTransitionParams.Zoom_AndRotate},
                     {caption: this.textMorphObjects, value: Asc.c_oAscSlideTransitionParams.Morph_Objects},
                     {caption: this.textMorphWord, value: Asc.c_oAscSlideTransitionParams.Morph_Words},
                     {caption: this.textMorphLetters, value: Asc.c_oAscSlideTransitionParams.Morph_Letters},
                     {caption: '向左翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Left},
                     {caption: '向右翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Right},
                     {caption: '向上翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Top},
-                    {caption: '向下翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Bottom}
+                    {caption: '向下翻转立方体', value: Asc.c_oAscSlideTransitionParams.Param_Bottom},
+                    {caption: '从右侧滑入+淡出', value: Asc.c_oAscSlideTransitionParams.Param_Right},
+                    {caption: '从底部滑入+淡出', value: Asc.c_oAscSlideTransitionParams.Param_Bottom},
+                    {caption: '从左侧滑入+淡出', value: Asc.c_oAscSlideTransitionParams.Param_Left},
+                    {caption: '从上部滑入+淡出', value: Asc.c_oAscSlideTransitionParams.Param_Top},
+                    {caption: '向右翻转', value: Asc.c_oAscSlideTransitionParams.Param_Right},
+                    {caption: '向左翻转', value: Asc.c_oAscSlideTransitionParams.Param_Left},
+                    {caption: '向上翻转', value: Asc.c_oAscSlideTransitionParams.Param_Top},
+                    {caption: '向下翻转', value: Asc.c_oAscSlideTransitionParams.Param_Bottom}
                 ];
 
                 var itemsMenu = [];
@@ -375,6 +385,12 @@ define([
                 switch (effect) {
                     case Asc.c_oAscSlideTransitionTypes.Fade:
                         minMax = [0, 1];
+                        break;
+                    case Asc.c_oAscSlideTransitionTypes.SlideFade:
+                        minMax = [27, 30];
+                        break;
+                    case Asc.c_oAscSlideTransitionTypes.Flip:
+                        minMax = [31, 34];
                         break;
                     case Asc.c_oAscSlideTransitionTypes.Cube:
                         minMax = [23, 26];

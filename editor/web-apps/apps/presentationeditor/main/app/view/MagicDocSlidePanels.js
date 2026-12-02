@@ -66,9 +66,12 @@ define([],function(){
             }else color(bg,'颜色',colorHex(inner?.get_color?.(),'#ffffff'),v=>setFill(types.FILL_TYPE_SOLID,[v]),locked);
             button(bg,'应用于全部',()=>{const p=new Asc.CAscSlideProps();p.put_ApplyBackgroundToAll(true);view.api.SetSlideProps(p);},locked);
             const tr=section('过渡效果'), t=Asc.c_oAscSlideTransitionTypes, opt=Asc.c_oAscSlideTransitionParams;
-            const effects=[[t.None,0,'无'],[t.Push,opt.Param_Right,'从右侧滑入'],[t.Push,opt.Param_Bottom,'从底部滑入'],[t.Push,opt.Param_Left,'从左侧滑入'],[t.Push,opt.Param_Top,'从上部滑入'],[t.Fade,opt.Fade_Smoothly,'淡出'],[t.Zoom,opt.Zoom_In,'前后缩放'],
+            const effects=[[t.None,0,'无'],[t.Push,opt.Param_Right,'从右侧滑入'],[t.Push,opt.Param_Bottom,'从底部滑入'],[t.Push,opt.Param_Left,'从左侧滑入'],[t.Push,opt.Param_Top,'从上部滑入'],[t.SlideFade,opt.Param_Right,'从右侧滑入+淡出'],
+                [t.SlideFade,opt.Param_Bottom,'从底部滑入+淡出'],[t.SlideFade,opt.Param_Left,'从左侧滑入+淡出'],[t.SlideFade,opt.Param_Top,'从上部滑入+淡出'],
+                [t.Zoom,opt.Zoom_In,'前后缩放'],[t.Flip,opt.Param_Right,'向右翻转'],[t.Flip,opt.Param_Left,'向左翻转'],
+                [t.Flip,opt.Param_Top,'向上翻转'],[t.Flip,opt.Param_Bottom,'向下翻转'],[t.Zoom,opt.Zoom_AndRotate,'平面旋转'],
                 [t.Cube,opt.Param_Left,'向左翻转立方体'],[t.Cube,opt.Param_Right,'向右翻转立方体'],
-                [t.Cube,opt.Param_Top,'向上翻转立方体'],[t.Cube,opt.Param_Bottom,'向下翻转立方体']];
+                [t.Cube,opt.Param_Top,'向上翻转立方体'],[t.Cube,opt.Param_Bottom,'向下翻转立方体'],[t.Fade,opt.Fade_Smoothly,'淡出']];
             const transition=pr.get_transition(),type=transition?.get_TransitionType()||0,param=transition?.get_TransitionOption()||0;
             select(tr,'过渡效果',effects.map(([a,b,n])=>[a+','+b,n]),type+','+(type?param:0),value=>{
                 const [a,b]=value.split(',').map(Number),change=new Asc.CAscSlideTransition();

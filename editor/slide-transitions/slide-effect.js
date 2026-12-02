@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Called by the SDK's animation clock in both the slide preview and the slideshow.
-function drawCubeFrame(transition, nextFrame, directions) {
+function drawSlideEffect(transition, nextFrame, directions, types) {
     transition.CurrentTime = Date.now();
     if (transition.CurrentTime >= transition.EndTime) {
         transition.End(false);
@@ -18,13 +18,16 @@ function drawCubeFrame(transition, nextFrame, directions) {
     const vertical = transition.Param === directions.Param_Top || transition.Param === directions.Param_Bottom;
     const reverse = transition.Param === directions.Param_Right || transition.Param === directions.Param_Bottom;
     const axis = vertical ? h : w, cross = vertical ? w : h;
-    const angle = Math.PI * Math.max(0, Math.min(1, transition._getPart())) / 2;
+    const progress = Math.max(0, Math.min(1, transition._getPart()));
+    const flip = transition.Type === types.Flip;
+    const angle = Math.PI * progress * (flip ? 1 : 0.5);
     const cos = Math.cos(angle), sin = Math.sin(angle);
 
     // Project both visible faces around their common edge. Keep that nearest
     // edge in the screen plane so the rotating box stays inside the slide.
     function project(position, depth) {
-        const scale = 2.6 / (2.6 - depth + cos + sin);
+        const nearest = flip ? sin : cos + sin;
+        const scale = 2.6 / (2.6 - depth + nearest);
         return {along: axis * (1 + (reverse ? -1 : 1) * position * scale) / 2, span: cross * scale};
     }
     function face(cache, start, end, light) {
@@ -65,10 +68,31 @@ function drawCubeFrame(transition, nextFrame, directions) {
     ctx.translate(x, y);
     ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
     ctx.fillStyle = '#181a1e'; ctx.fillRect(0, 0, w, h);
-    const seam = [cos - sin, cos + sin];
-    face(transition.CacheImage1, [-cos - sin, cos - sin], seam, cos);
-    face(transition.CacheImage2, seam, [cos + sin, sin - cos], sin);
+    if (transition.Type === types.SlideFade) {
+        function layer(cache, dx, dy) {
+            if (cache.Image) ctx.drawImage(cache.Image, dx, dy, w, h);
+            else {
+                const c = cache.Color;
+                ctx.fillStyle = c ? 'rgb(' + [c.r,c.g,c.b].join(',') + ')' : '#000';
+                ctx.fillRect(dx, dy, w, h);
+            }
+        }
+        ctx.globalAlpha = 1 - progress;
+        layer(transition.CacheImage1, 0, 0);
+        ctx.globalAlpha = progress;
+        const offset = (reverse ? 1 : -1) * (1 - progress);
+        layer(transition.CacheImage2, vertical ? 0 : offset * w, vertical ? offset * h : 0);
+    } else if (flip) {
+        const incoming = progress >= 0.5;
+        const halfWidth = Math.abs(cos), depth = incoming ? -sin : sin;
+        face(incoming ? transition.CacheImage2 : transition.CacheImage1,
+             [-halfWidth, -depth], [halfWidth, depth], halfWidth);
+    } else {
+        const seam = [cos - sin, cos + sin];
+        face(transition.CacheImage1, [-cos - sin, cos - sin], seam, cos);
+        face(transition.CacheImage2, seam, [cos + sin, sin - cos], sin);
+    }
     ctx.restore();
-    transition.TimerId = nextFrame(transition._startCube);
+    transition.TimerId = nextFrame(transition._startSlideEffect);
     transition.OnAfterAnimationDraw();
 }
