@@ -6,6 +6,8 @@ LABEL org.opencontainers.image.title="MagicDoc" \
       org.opencontainers.image.source="https://github.com/chaitin/MagicDoc" \
       org.opencontainers.image.revision="${REVISION}" \
       cloud.magicdoc.web-apps.upstream="${WEB_APPS_COMMIT}"
+COPY slide-transitions/ /tmp/magicdoc-slide-transitions/
+RUN python3 /tmp/magicdoc-slide-transitions/install.py /var/www/euro-office/documentserver/sdkjs/slide && rm -r /tmp/magicdoc-slide-transitions
 COPY web-apps/ /var/www/euro-office/documentserver/web-apps/
 COPY build-editor-entry.py magicdoc-first-paint.css magicdoc-opening.css magicdoc-loading.html /tmp/magicdoc-entry/
 RUN python3 /tmp/magicdoc-entry/build-editor-entry.py \

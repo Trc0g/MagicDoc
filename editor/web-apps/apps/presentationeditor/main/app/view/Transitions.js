@@ -123,6 +123,7 @@ define([
                     {title: this.textCover, imageUrl: "btn-transition-cover", value: Asc.c_oAscSlideTransitionTypes.Cover, id: Common.UI.getId()},
                     {title: this.textClock, imageUrl: "btn-transition-clock", value: Asc.c_oAscSlideTransitionTypes.Clock, id: Common.UI.getId()},
                     {title: this.textZoom, imageUrl: "btn-transition-zoom", value: Asc.c_oAscSlideTransitionTypes.Zoom, id: Common.UI.getId()},
+                    {title: "立方体翻转", imageUrl: "btn-transition-cube", value: Asc.c_oAscSlideTransitionTypes.Cube, id: Common.UI.getId()},
                     {title: this.textRandom, imageUrl: "btn-transition-random", value: Asc.c_oAscSlideTransitionTypes.Random, id: Common.UI.getId(), cls: 'last-item'}
                 ];
                 this._arrEffectName.forEach(function (item) {
@@ -371,6 +372,7 @@ define([
                     case Asc.c_oAscSlideTransitionTypes.Fade:
                         minMax = [0, 1];
                         break;
+                    case Asc.c_oAscSlideTransitionTypes.Cube:
                     case Asc.c_oAscSlideTransitionTypes.Push:
                         minMax = [2, 5];
                         break;
@@ -397,9 +399,16 @@ define([
                         break;
                 }
 
+                const normalDirections = [this.textLeft,this.textTop,this.textRight,this.textBottom];
                 var selectedElement;
 
                 _.each(this.btnParameters.menu.getItems(), function (element, index) {
+                    if (index >= 2 && index <= 5) {
+                        const labels = effect === Asc.c_oAscSlideTransitionTypes.Cube
+                            ? ['向左翻转立方体','向上翻转立方体','向右翻转立方体','向下翻转立方体']
+                            : normalDirections;
+                        element.setCaption(labels[index - 2]);
+                    }
                     if ((index >= minMax[0]) && (index <= minMax[1])) {
                         element.setVisible(true);
                         if (value != undefined) {
