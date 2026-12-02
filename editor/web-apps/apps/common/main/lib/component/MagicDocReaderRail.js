@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['presentationeditor/main/app/view/MagicDocSlideDesk'],function(SlideDesk){
+define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor/main/app/view/MagicDocSlideMedia'],function(SlideDesk,Media){
     'use strict';
     const profiles={
         presentationeditor:['幻灯片','PPTX'],pdfeditor:['PDF','PDF'],visioeditor:['图页','VSDX'],
@@ -100,8 +100,9 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk'],function(SlideDesk
         if(view.$boxpanels[0])observer.observe(view.$boxpanels[0],{childList:true});
         const tabs=host.querySelector('.box-tabs .tabs');if(tabs)observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
         buttons();document.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',keys);window.addEventListener('resize',resize);
+        const releaseMedia=app==='presentationeditor'?Media.playback(view):null;
         const releaseDesk=app==='presentationeditor'&&mode.isEdit&&!mode.isRestrictedEdit?SlideDesk.mount({view,rail,button,open,close,pop,groups:categories,file}):null;
-        view.releaseReaderRail=()=>{releaseDesk?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
+        view.releaseReaderRail=()=>{releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
             window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted');};
     }
     return {mount};

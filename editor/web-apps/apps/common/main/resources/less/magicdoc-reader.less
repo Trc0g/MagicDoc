@@ -51,7 +51,7 @@
     .md-reader-rail>button[aria-haspopup=menu]{flex:none;color:#667185}
     #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
         >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
-        >#editor-container{left:0!important;width:100%!important}
+        >#editor-container{left:0!important;width:calc(100% - var(--md-slide-panel-width,0px))!important}
     }
 }
 
@@ -111,8 +111,8 @@
 
 .md-slide-desk body {--font-family-base-custom:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
 .md-slide-desk :is(.md-reader-rail,.md-reader-menu,.md-reader-heading,.md-slide-properties){font-family:var(--font-family-base-custom)}
-.md-slide-desk.md-slide-panel-open #editor-container {width:calc(100% - min(320px,80vw))!important}
-.md-slide-desk.md-slide-panel-open #viewport-hbox-layout:has(>#right-menu[style*="width: 40px"])>#editor-container{width:calc(100% - min(320px,80vw))!important}
+.md-slide-desk.md-slide-panel-open {--md-slide-panel-width:min(320px,80vw)}
+@media(max-width:600px){.md-slide-desk.md-slide-panel-open {--md-slide-panel-width:0px}}
 .md-slide-properties{
     position:fixed;z-index:1000;right:0;top:86px;bottom:var(--statusbar-height,28px);width:min(320px,80vw);
     display:flex;flex-direction:column;background:#fff;border-inline-start:1px solid #e5e6ea;color:#222328;

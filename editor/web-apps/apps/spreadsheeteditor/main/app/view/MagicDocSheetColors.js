@@ -24,7 +24,8 @@ define([], function () {
         const ctl = SSE.getController('Toolbar');
         let panel, anchor, current, card = '标准色卡', native = false;
         function close(focus) {
-            panel?.remove(); panel = null;
+            if (!panel) return;
+            panel.remove(); panel = null;
             anchor?.setAttribute('aria-expanded', 'false');
             if (focus) anchor?.focus();
         }
@@ -64,12 +65,18 @@ define([], function () {
             const color = view.mnuBorderColorPicker.currentColor;
             const colorRow = element('div',settings); colorRow.append('颜色');
             const swatch = button(colorRow,'',() => palette('border')); swatch.setAttribute('aria-label','边框颜色');
-            swatch.style.setProperty('--swatch','#'+(color?.color || color || '000000'));
-            const styles = {Thin:'细实线',Hair:'发丝线',Dotted:'点线',Dashed:'虚线',Medium:'中实线',Thick:'粗实线',Double:'双线',MediumDashed:'中虚线',DashDot:'点划线',DashDotDot:'双点划线'};
+            swatch.style.setProperty('--swatch','#'+(typeof color==='string'?color:typeof color?.color==='string'?color.color:'000000'));
+            const styles = {DashDot:'点划线',MediumDashDot:'中点划线',DashDotDot:'双点划线',MediumDashDotDot:'中双点划线',SlantDashDot:'斜点划线',Thin:'细实线',Hair:'发丝线',Dotted:'点线',Dashed:'虚线',Medium:'中实线',Thick:'粗实线',Double:'双线',MediumDashed:'中虚线'};
             const lineRow = element('div',settings); lineRow.append('线型');
+            const lineControl = element('div',lineRow,'md-line-control');
+            const linePreview = document.createElementNS('http://www.w3.org/2000/svg','svg');
+            const lineUse = document.createElementNS(linePreview.namespaceURI,'use');
+            linePreview.setAttribute('aria-hidden','true');linePreview.append(lineUse);lineControl.append(linePreview);
             const widths = view.mnuBorderWidth.items;
-            choose(lineRow,'线型',widths.map(i => [i.value,Object.keys(styles).find(k=>Asc.c_oAscBorderStyles[k]===i.value)]).map(([v,k])=>[v,styles[k]||'点划线']),view.btnBorders.options.borderswidth,
-                value => {const item=widths.find(i=>i.value===Number(value));item.setChecked(true,true);ctl.onBordersWidth(view.mnuBorderWidth,item,true);});
+            const setLine = item => lineUse.setAttribute('href','#'+item.options.imgId);
+            const active = widths.find(item=>item.value===view.btnBorders.options.borderswidth);if(active)setLine(active);
+            choose(lineControl,'线型',widths.map(i => [i.value,Object.keys(styles).find(k=>Asc.c_oAscBorderStyles[k]===i.value)]).map(([v,k])=>[v,styles[k]||'点划线']),view.btnBorders.options.borderswidth,
+                value => {const item=widths.find(i=>i.value===Number(value));item.setChecked(true,true);setLine(item);ctl.onBordersWidth(view.mnuBorderWidth,item,true);});
             button(panel,'默认',()=>borderButton(items.find(i=>i.options.borderId==='none')));
             button(panel,'更多边框',showOriginal);
         }

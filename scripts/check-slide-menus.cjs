@@ -39,6 +39,10 @@ const assert=require('node:assert/strict');
                 const pane=f.locator('.md-slide-properties');
                 await pane.getByText(section,{exact:true}).waitFor();
                 const r=await pane.boundingBox();assert(r && r.width<=320 && r.x>=0 && r.x+r.width<=width+1);
+                if(width>=640){
+                    const canvas=await f.locator('#editor-container').boundingBox();
+                    assert(canvas.x+canvas.width<=r.x+1,'the properties panel covers the slide');
+                }
                 await pane.getByRole('button',{name:'关闭工具面板'}).click();
             }
             console.log(`Eight command menus and two property panels passed at ${width}px`);

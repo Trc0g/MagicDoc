@@ -23,7 +23,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
             'Title and Vertical Text':'标题与竖排文本','Vertical Title and Text':'竖排标题与文本'
         };
         const layoutName=layout=>layoutNames[layout.get('title')]||layout.get('title');
-        const panels=Panels.mount(view,ctl,layoutName),releaseMedia=Media.playback(view);
+        const panels=Panels.mount(view,ctl,layoutName);
         const addOpts=button('⌄',anchor=>{
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
                 layoutName(layout),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button'),layout.get('imageUrl')
@@ -71,7 +71,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start()).className='md-slide-play';
         window.addEventListener('message',message);
-        return ()=>{panels.destroy();releaseMedia();locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
+        return ()=>{panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
     }
     return {mount};
 });

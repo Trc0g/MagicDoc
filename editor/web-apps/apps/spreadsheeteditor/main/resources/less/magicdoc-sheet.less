@@ -204,3 +204,12 @@
     .md-band-colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
     .md-band-colors button{height:42px;border:1px solid #ddd;background:repeating-linear-gradient(white 0 6px,var(--swatch) 6px 12px)}
 }
+
+.md-sheet-colors .md-line-control{
+    position:relative;width:84px;
+    select{width:100%;color:transparent;appearance:none;padding-inline-end:16px}
+    option{color:#222328}
+    svg{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:53px;height:14px;pointer-events:none}
+    &:after{content:'⌄';position:absolute;right:6px;top:2px;pointer-events:none}
+}
+.md-sheet-editor #toolbar .md-sheet #slot-field-fontname .md-sheet-options>li>a{height:36px!important;line-height:36px;font-size:14px}
