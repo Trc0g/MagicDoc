@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia'],function(Panels,Media){
+define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons'],function(Panels,Media,Icons){
     'use strict';
     const paths={icon:'m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z',emoji:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M8 14q4 5 8 0 M8 9h1m6 0h1',media:'M3 5h13v14H3z M16 10l5-3v10l-5-3',undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',redo:'m15 5 6 6-6 5m5-5H10a6 6 0 0 0-6 6',text:'M3 5h18m-9 0v15m-4 0h8',shape:'M3 3h12v12H3z M16 10a6 6 0 1 1-6 6',line:'M3 4h7v13h10m-4-4 4 4-4 4',image:'M3 4h18v16H3z M3 17l6-6 4 3 4-5 4 5',format:'m5 15 10-10 4 4L9 19l-6 2z M12 8l4 4',theme:'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-11-6-12z M7 10h1m2-3h1m4 1h1',table:'M3 4h18v16H3z M3 10h18M10 10v10',more:'M4 12h2m5 0h2m5 0h2'};
     function mount({view,rail,button,open,close,pop,groups,file}){
@@ -39,9 +39,11 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('连接线','line',shapes,b=>pop(b,[['折线','bentConnector5'],['曲线','curvedConnector3'],['多段线','polyline2'],['直线','line']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)])));
         const imageButton='.slot-insertimg button',symbol='#slot-btn-inssymbol button';
         action('图片','image',imageButton,()=>ctl.onInsertImageClick('file'));
-        action('图标','icon',shapes,b=>pop(b,[
-            ['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']
-        ].map(([label,id])=>[label,()=>ctl.onInsertShape(id),allowed(shapes)])));
+        action('图标','icon',shapes,b=>{
+            const enabled=allowed(shapes);
+            const quickShapes=[['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']];
+            pop(b,[...Icons.menu(view.api,allowed(imageButton)),['常用形状',quickShapes.map(([name,id])=>[name,()=>ctl.onInsertShape(id),enabled])]],'md-slide-icons');
+        });
         const emojiGroups=[
             ['表情',['😀','🙂','👍','👏','🎉','❤️','😁','😊','🤔','😅','😎','🙌']],
             ['工具',['🔧','🔨','📎','📌','🔍','🔑','📏','💡']],

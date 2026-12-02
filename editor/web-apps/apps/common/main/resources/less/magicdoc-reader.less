@@ -111,6 +111,14 @@
     button{padding:4px;text-align:center;font-size:18px}
 }
 
+.md-reader-menu.md-slide-icons{
+    width:min(300px,calc(100vw - 12px));max-height:min(420px,calc(100vh - var(--md-top) - 8px));overflow-y:auto;
+    [role=group]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+    strong{grid-column:1 / -1;margin:7px 6px 2px;font-size:12px}
+    button{font-size:11px;padding:5px 2px;text-align:center;white-space:normal}
+    img{width:25px;height:25px;display:block;margin:0 auto 3px}
+}
+
 .md-slide-desk body {--font-family-base-custom:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
 .md-slide-desk :is(.md-reader-rail,.md-reader-menu,.md-reader-heading,.md-slide-properties){font-family:var(--font-family-base-custom)}
 .md-slide-desk.md-slide-panel-open {--md-slide-panel-width:min(320px,80vw)}
