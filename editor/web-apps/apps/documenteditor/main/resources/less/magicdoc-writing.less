@@ -228,12 +228,19 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 // Hosted compact and Markdown share the same geometry. Leave the explicitly
 // chosen professional and hidden layouts under their own rules.
 .md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])){
-    #toolbar,#toolbar>.toolbar,#toolbar .box-controls {height:var(--writing-rail-height,40px)!important}
+    #toolbar,#toolbar>.toolbar,#toolbar .box-controls {height:45px!important}
     #toolbar .box-controls {padding:2px var(--writing-rail-padding,6px)!important;border-bottom:1px solid var(--writing-line,#dce1e8)!important}
-    #viewport-vbox-layout>.middle {top:var(--writing-rail-height,40px)!important}
-    #toolbar .md-word {justify-content:flex-start;height:35px;color:var(--writing-ink,#273242);font:13px/1.4 var(--writing-ui,system-ui)}
-    #toolbar .md-word .md-group:nth-child(2) {order:-5}
-    #toolbar .md-word .md-group:nth-child(4) {order:-4}
+    #viewport-vbox-layout>.middle {top:45px!important}
+    #toolbar .md-word {justify-content:safe center;height:39px;color:var(--writing-ink,#273242);font:13px/1.4 var(--writing-ui,system-ui)}
+    --md-paper-surround:#fff;
+    body {--canvas-background:#fff;--canvas-page-border:#fff}
+    #id_main {background:#fff!important}
+    #toolbar .md-word .md-group:first-child + .md-group + .md-group:before {display:none}
+    #toolbar .md-word .md-group > div {gap:4px}
+    #toolbar .md-word .md-group {padding-inline:6px}
+    #toolbar .md-word .md-type-tools > div {gap:2px}
+    .md-group+.md-group:before {top:8px;bottom:8px}
+
     #toolbar .md-word button {border-radius:var(--writing-control-radius,4px)}
     #toolbar .md-word button:is([data-word-menu],[data-md-menu]) {height:var(--writing-control-height,28px)}
 }
@@ -283,3 +290,21 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
         :is(#panel-saveas,#panel-savecopy) .content-container{padding:10px 22px 18px!important;}
     }
 }
+
+.md-template-shelf {
+    box-sizing:border-box;position:fixed;z-index:3;bottom:28px;left:50%;transform:translateX(-50%);
+    width:min(880px,calc(100% - 48px));font:14px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;color:#25272a;
+    [hidden],&[hidden]{display:none!important}
+    .md-template-filter{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    input{box-sizing:border-box;width:200px;height:32px;padding:0 10px;color:inherit;background:#f3f3f5;border:0;border-radius:7px}
+    .md-template-filter button{width:24px;height:24px;border:0;border-radius:50%;background:#f5f5f6;color:#73767a;font:18px/20px sans-serif}
+    .md-template-cards{display:flex;gap:16px;overflow-x:auto;padding:2px 2px 5px}
+    .md-template-cards button{flex:1 0 140px;min-width:0;max-width:210px;height:158px;padding:14px 15px;text-align:start;background:white;color:inherit;border:1px solid #e1e2e4;border-radius:12px;box-shadow:0 2px 5px #0000000a;overflow:hidden}
+    .md-template-cards button:hover,.md-template-cards button:focus-visible{border-color:#91b8ef;box-shadow:0 2px 8px #183b6817}
+    strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+    .md-template-preview{display:block;margin-top:15px;font:8px/12px "PingFang SC",sans-serif;color:#535963}
+    .md-template-preview span{display:block;margin-bottom:8px}
+    .md-template-preview span:after{display:block;content:"";height:2px;width:83%;background:#e5e6e8;margin-top:3px;box-shadow:0 4px #eff0f1}
+}
+@media(max-height:560px),(max-width:640px){.md-template-shelf{display:none}}
+.md-file-open .md-template-shelf,html:has(.modals-mask) .md-template-shelf{visibility:hidden}

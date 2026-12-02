@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+define([], function () {
+    'use strict';
+    const templates = [
+        ['会议纪要', ['会议主题', '讨论记录', '决议与待办']],
+        ['个人说明书', ['关于我', '我的工作方式', '如何与我协作']],
+        ['职场通用年终总结计划汇报', ['年度成果', '经验与反思', '下一年计划']],
+        ['旅行出游计划', ['目的地与日期', '每日行程', '交通与住宿']]
+    ];
+
+    // Only the two-paragraph starter shipped by Studio gets the template shelf.
+    function isStarter(doc) {
+        if (!doc || doc.Content.length !== 2) return false;
+        const [title, body] = doc.Content;
+        return body.IsEmpty?.() && title.GetText?.().trim() === '无标题文档' &&
+            doc.GetStyles().GetName(title.GetParagraphStyle?.()) === 'Title';
+    }
+    function attach(api) {
+        const shelf = document.createElement('section');
+        shelf.className = 'md-template-shelf';
+        shelf.hidden = true;
+        shelf.setAttribute('aria-label', '文档模板');
+        shelf.innerHTML = '<div class="md-template-filter"><input type="search" aria-label="搜索模板" placeholder="输入关键词搜索模板"><button type="button" aria-label="收起模板">×</button></div><div class="md-template-cards"></div>';
+        const cards = shelf.querySelector('.md-template-cards');
+        let dismissed = false;
+        function insert(name, sections) {
+            const doc = api.WordControl.m_oLogicDocument;
+            if (!isStarter(doc) || !api.canEdit() || AscCommon.CollaborativeEditing.Get_GlobalLock()) return;
+            doc.MoveCursorToEndPos(false);
+            if (doc.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true)) return;
+            const fragment = document.createElement('div');
+            fragment.style.cssText = 'position:fixed;left:-10000px;font:11pt "Noto Sans SC",sans-serif';
+            for (const [index, label] of [name, ...sections].entries()) {
+                const heading = document.createElement(index ? 'h2' : 'h1');
+                heading.textContent = label;
+                fragment.append(heading, document.createElement('p'));
+            }
+            document.body.append(fragment);
+            const done = () => { fragment.remove(); refresh(); };
+            document.getElementById('area_id')?.focus();
+            api.asc_PasteData(AscCommon.c_oAscClipboardDataFormat.HtmlElement, fragment, null, null, false, done, true, done);
+        }
+        templates.forEach(([name, sections]) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.setAttribute('aria-label', '使用模板：' + name);
+            const title = document.createElement('strong');
+            title.textContent = name;
+            const preview = document.createElement('span');
+            preview.className = 'md-template-preview';
+            preview.setAttribute('aria-hidden', 'true');
+            sections.forEach(text => {
+                const row = document.createElement('span');
+                row.textContent = text;
+                preview.append(row);
+            });
+            card.append(title, preview);
+            card.onclick = () => insert(name, sections);
+            cards.append(card);
+        });
+        const search = shelf.querySelector('input');
+        const empty = document.createElement('span');
+        empty.textContent = '没有匹配的模板';
+        empty.hidden = true;
+        empty.setAttribute('role', 'status');
+        cards.append(empty);
+        search.oninput = () => {
+            const names = Array.from(cards.querySelectorAll('button'));
+            names.forEach(card => { card.hidden = !card.textContent.includes(search.value.trim()); });
+            empty.hidden = names.some(card => !card.hidden);
+        };
+        shelf.querySelector('button').onclick = () => {
+            dismissed = true;
+            shelf.hidden = true;
+            document.getElementById('area_id')?.focus();
+        };
+        document.body.append(shelf);
+        function refresh() {
+            shelf.hidden = dismissed || !api.canEdit() || !isStarter(api.WordControl.m_oLogicDocument);
+        }
+        return {refresh, isStarter};
+    }
+    return {attach};
+});

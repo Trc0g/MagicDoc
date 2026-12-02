@@ -25,3 +25,12 @@
 .doc-title-menu summary:hover {background:#f3f4f7}
 @media(max-width:620px){.doc-mast{padding:0 9px;gap:4px}.doc-mast>h1{max-width:calc(100vw - 260px)}.doc-actions{gap:2px}.doc-sync:not([data-state=offline]){display:none}}
 @media(max-width:450px){.doc-share{width:28px;padding:0;justify-content:center;font-size:0;gap:0}.doc-mast>h1{max-width:calc(100vw - 208px)}.doc-sync[data-state=offline]{max-width:32px;line-height:12px;font-size:10px}}
+
+.doc-mast.word-mast {height:52px;padding-inline:16px;border-color:#dedede;color:#242526}
+.word-mast .doc-name {gap:2px}
+.word-mast .word-name {display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;white-space:nowrap;border:0;border-radius:5px;background:transparent;color:inherit;font:550 16px/26px "PingFang SC",sans-serif;padding:0 3px}
+.word-name span {overflow:hidden;text-overflow:ellipsis}
+.word-name svg {flex:none;color:#85878a}
+.word-mast .word-name:hover {background:#f3f3f3}
+.word-mast .doc-actions {gap:8px}
+.word-mast .doc-share {background:#f4f4f4}

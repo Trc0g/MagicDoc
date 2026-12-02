@@ -58,7 +58,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
         // Reuse the glyph that this build actually registers for each control.
         for(const item of items){const use=toolbar.querySelector(item.selector)?.querySelector('use');const href=use?.getAttribute('href')||use?.getAttribute('xlink:href');if(href)item.glyph=href.slice(1);}
         function close(refocus=false){commandHeading?.remove();commandPanel?.removeAttribute('data-md-sheet-panel');commandPanel=commandHeading=null;sub?.remove();popup?.remove();trigger?.setAttribute('aria-expanded','false');
-            if(refocus)trigger?.focus();sub=popup=trigger=owner=null;}
+            if(refocus){if(trigger?.id==='id_target_cursor')document.getElementById('area_id')?.focus();else trigger?.focus();}sub=popup=trigger=owner=null;}
         function position(panel,anchor,side=false){
             const a=anchor.getBoundingClientRect(),r=panel.getBoundingClientRect(),m=6;
             let x=side?a.right+3:a.left, y=side?a.top:a.bottom+5;
@@ -281,11 +281,25 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers'], function (pickers
             const entries={'插入':()=>items,'段落':paragraphItems}[a.dataset.mdMenu]?.();
             if(entries?.length)show(a,entries,e.detail===0);
         });
+        // Quick insert shares the toolbar commands and their permission checks.
+        function quickInsert(e) {
+            if (e.key !== '/' || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
+                e.target.id !== 'area_id' || !api.canEdit() || AscCommon.CollaborativeEditing.Get_GlobalLock()) return;
+            const doc = api.WordControl.m_oLogicDocument;
+            const caret = document.getElementById('id_target_cursor');
+            if (!caret || doc.IsSelectionUse() || !doc.GetCurrentParagraph()?.IsEmpty() ||
+                doc.IsSelectionLocked(AscCommon.changestype_Paragraph_Content, null, true)) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const literal = cmd('输入 /', null, null, () => api.asc_AddText('/'));
+            show(caret, [...items, literal], true);
+        }
+        window.addEventListener('keydown',quickInsert,true);
         const outside=e=>{if((popup||commandPanel)&&!popup?.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target)&&!commandPanel?.contains(e.target)&&!(commandPanel&&e.target.closest('.dropdown-menu,.asc-window,.modals-mask')))close();};
         const dismiss=e=>{if((popup||commandPanel)&&e.key==='Escape'&&!(commandPanel&&(commandPanel.querySelector('.open')||Common.Utils.ModalWindow.isVisible()))){e.preventDefault();e.stopImmediatePropagation();close(true);}};
         window.addEventListener('keydown',dismiss,true);
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',()=>close());
-        window.addEventListener('pagehide',()=>{close();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});
+        window.addEventListener('pagehide',()=>{window.removeEventListener('keydown',quickInsert,true);close();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);},{once:true});
         layout(mode,false);
         root.classList.add('md-word-ribbon-ready');
     }

@@ -1,14 +1,14 @@
 <div class="md-ribbon md-word" data-magicdoc-home="word">
     <div class="md-group"><div><button class="md-menu" data-word-menu="file" aria-haspopup="menu"><svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>菜单</button></div></div>
     <div class="md-group"><div><span id="slot-btn-undo"></span><span id="slot-btn-redo"></span><span id="slot-btn-copystyle"></span><span id="slot-btn-clearstyle"></span></div></div>
-    <div class="md-group"><div><button class="md-caret" data-md-menu="插入" aria-haspopup="menu"><svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>插入</button></div></div>
+    <div class="md-group"><div><button class="md-caret" data-md-menu="插入" aria-haspopup="menu"><svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M12 7v10M7 12h10" stroke="white"/></svg>插入</button></div></div>
     <div class="md-group md-type-tools"><div>
         <button class="md-caret md-font-trigger" data-md-menu="字体" aria-label="字体" aria-haspopup="menu"><span>默认</span></button>
         <button class="md-caret" data-md-menu="样式" aria-label="段落样式" aria-haspopup="menu"><span data-style-name>正文</span></button>
         <span class="md-point"><input aria-label="字号" inputmode="decimal" autocomplete="off" aria-haspopup="menu"><button type="button" class="md-caret" data-md-menu="字号" aria-label="选择字号" aria-haspopup="menu"></button></span>
         <span id="slot-btn-incfont"></span><span id="slot-btn-decfont"></span>
     </div></div>
-    <div class="md-group"><div><span id="slot-btn-bold"></span><span id="slot-btn-italic"></span><span id="slot-btn-underline"></span><span id="slot-btn-strikeout"></span><span id="slot-btn-highlight"></span><span id="slot-btn-fontcolor"></span></div></div>
+    <div class="md-group"><div><span id="slot-btn-bold"></span><span id="slot-btn-italic"></span><span id="slot-btn-underline"></span><span id="slot-btn-strikeout"></span><span id="slot-btn-fontcolor"></span><span id="slot-btn-highlight"></span></div></div>
     <div class="md-group md-paragraph"><div><span id="slot-btn-markers"></span><span id="slot-btn-numbering"></span><button class="md-caret md-paragraph-menu" data-md-menu="段落" aria-haspopup="menu"><svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 10h11M4 14h16M4 18h11"/></svg>段落</button><span id="slot-btn-decoffset"></span><span id="slot-btn-incoffset"></span><span id="slot-btn-align-left"></span><span id="slot-btn-align-center"></span><span id="slot-btn-align-right"></span><span id="slot-btn-linespace"></span></div></div>
     <div class="md-stylestrip" aria-label="常用样式"></div>
     <div class="md-quick-insert"></div>

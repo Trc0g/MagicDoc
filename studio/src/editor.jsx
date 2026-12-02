@@ -7,8 +7,9 @@ import {DocumentHeader} from './document-header';
 // The workspace owns navigation and file identity. All editor commands,
 // selections and layout live inside the compiled web-apps frontend.
 export function Editor({name,notify}){
+ const word=['docx','doc','docm','dotx','dotm','odt','ott','rtf','txt'].includes(extOf(name));
  const sheet=['xlsx','xls','xlsm','xlsb','xltx','xltm','ods','ots','csv'].includes(extOf(name));
- const slides=['pptx','ppt','pptm','pps','ppsx','odp'].includes(extOf(name)),leftTitle=sheet||slides;
+ const slides=['pptx','ppt','pptm','pps','ppsx','odp'].includes(extOf(name)),leftTitle=word||sheet||slides;
  const [slideFrame,setSlideFrame]=useState(null);
  const host=useRef(null),editor=useRef(null),[sync,setSync]=useState(''),[entries,setEntries]=useState([]),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const read=e=>{
@@ -25,7 +26,7 @@ export function Editor({name,notify}){
  const icons={'查找':Search,'保存':Save,'打印':Printer,'页面设置':Settings2},downloads=entries.filter(e=>e.ext),primary=['DOCX','PDF','ODT'];
  const renderAction=e=>{const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>request('run',e.id)}>{Icon&&<Icon/>}{e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  return <main className="edit-page">
-  <DocumentHeader name={name} leftTitle={leftTitle} state={sync} notify={notify} standalone={nativeURL(name)}
+  <DocumentHeader name={name} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle={leftTitle} state={sync} notify={notify} standalone={nativeURL(name)}
     status={sync&&({ready:'已同步',editing:'正在保存',offline:'连接已断开'}[sync])}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={slides&&slideFrame&&<button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>▷ 开始演示</button>}>
