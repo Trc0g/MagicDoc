@@ -34,3 +34,5 @@
 .word-mast .word-name:hover {background:#f3f3f3}
 .word-mast .doc-actions {gap:8px}
 .word-mast .doc-share {background:#f4f4f4}
+
+@media(max-width:450px){.word-mast .doc-mode span,.word-mast .doc-mode svg:last-child{display:none}.word-mast .doc-actions{gap:2px}}

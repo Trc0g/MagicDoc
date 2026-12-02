@@ -32,7 +32,7 @@ with ZipFile(root / "blank.docx") as source, ZipFile(root / "writing.docx", "w",
         if item.filename == "word/document.xml":
             data = data.replace(b"<w:body><w:p>", b'<w:body><w:p><w:pPr><w:pStyle w:val="YunTitle"/></w:pPr>')
             data = data.replace(b"</w:p><w:sectPr", '<w:r><w:t>无标题文档</w:t></w:r></w:p><w:p/><w:sectPr'.encode())
-            data = data.replace(b'w:top="1134"', b'w:top="720"').replace(b'w:left="1701"', b'w:left="360"').replace(b'w:right="850"', b'w:right="360"')
+            data = data.replace(b'w:top="1134"', b'w:top="480"').replace(b'w:left="1701"', b'w:left="435"').replace(b'w:right="850"', b'w:right="360"')
         elif item.filename == "word/styles.xml":
             data = word_styles(data)
             data = data.replace(b"</w:styles>", b'<w:style w:type="paragraph" w:styleId="YunTitle"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="0" w:after="780"/></w:pPr><w:rPr><w:b/><w:sz w:val="48"/><w:szCs w:val="48"/></w:rPr></w:style></w:styles>')
