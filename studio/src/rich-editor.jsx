@@ -2,11 +2,12 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Editor} from '@tiptap/core';
 import {UserRound, Clock3, Download, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
+import {backgrounds,marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import {DocumentHeader} from './document-header';
 import {Action, Popup, PRODUCT_NAME} from './ui';
 import {documentAPI, importDocument, newDocument} from './rich-api';
-import {fileURL, update} from './files';
+import {fileURL, meta, update} from './files';
 import './rich-editor.css';
 
 export default function RichEditor({id, notify}) {
@@ -44,6 +45,17 @@ function Document({id, initial, notify}) {
   const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
   const save = useRef({version:initial.version,dirty:false,busy:false,conflict:false,timer:0});
   const fileKey = 'rich:'+id;
+  const [view,setView]=useState(()=>({width:'standard',background:'#ffffff',title:true,outline:false,...meta()[fileKey]?.readingView}));
+  const [stats,setStats]=useState(null);
+  function changeView(patch){
+    const next={...view,...patch};setView(next);update(fileKey,{readingView:next});
+  }
+  function changeMode(read){setReadOnly(read);editor?.setEditable(!read)}
+  function count(){
+    const text=editor.getText({blockSeparator:'\n'}),chars=Array.from(text.replace(/\s/gu,'')).length;
+    const words=Array.from(new Intl.Segmenter('zh',{granularity:'word'}).segment(text)).filter(s=>s.isWordLike).length;
+    setStats({chars,words});
+  }
   async function flush() {
     const s = save.current;
     if (!s.dirty || s.busy || s.conflict) return;
@@ -113,21 +125,33 @@ function Document({id, initial, notify}) {
   const title=name||'无标题文档';
   const time=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(initial.created));
   const modeMenu=<Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share" aria-label="文档模式">{readOnly?<Eye size={14}/>:<Pencil size={14}/>} {readOnly?'阅读':'编辑'}<ChevronDown size={12}/></button>}>
-    {[[false,'编辑',Pencil],[true,'阅读',Eye]].map(([read,label,Icon])=><Action key={label} onClick={()=>{setReadOnly(read);editor?.setEditable(!read)}}><Icon/>{label}{readOnly===read&&<Check className="mode-check"/>}</Action>)}</Popup>;
-  return <main className="rich-page">
+    {[[false,'编辑',Pencil],[true,'阅读',Eye]].map(([read,label,Icon])=><Action key={label} onClick={()=>changeMode(read)}><Icon/>{label}{readOnly===read&&<Check className="mode-check"/>}</Action>)}</Popup>;
+  const layout=editor?.state.doc.attrs||{}, landscape=layout.orientation==='landscape';
+  const margin=marginMm[layout.paperMargin]||25.4;
+  const width=view.width==='full'?'100%':(view.width==='wide'?960:728)+(landscape?232:0)+'px';
+  const background=backgrounds.find(([color])=>color===view.background)?.[0]||'#fff';
+  const headings=[];
+  if(view.outline)editor?.state.doc.descendants((node,pos)=>{if(node.type.name==='heading'&&node.textContent)headings.push({pos,level:node.attrs.level,text:node.textContent})});
+  const textSize=[9,10,11,12,14,16,18].includes(layout.baseFontSize)?layout.baseFontSize:11;
+  const gap=[0,4,6,12].includes(layout.paragraphGap)?layout.paragraphGap+'pt':'.55em';
+  return <main className="rich-page" style={{'--reading-width':width,'--margin-adjust':Math.round((25.4-margin)*5)+'px','--reading-bg':background,'--base-text':textSize+'pt','--paragraph-gap':gap}}>
+    <style media="print">{'@page {size:A4 '+(landscape?'landscape':'portrait')+';margin:'+margin+'mm}'}</style>
     <DocumentHeader word leftTitle fileKey={fileKey} name={title} details={{title,icon}} iconOpen={iconOpen} setIconOpen={setIconOpen}
       onRename={readOnly?undefined:rename} onIcon={value=>{setIcon(value);edit({icon:value})}} status={status} state={status==='已保存'?'ready':'editing'} extra={modeMenu} notify={notify} onFind={()=>setFinding(value=>!value)}>
       <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
       <Action onClick={exportWord}><Download/>导出 Word (.docx)</Action>
       <Action onClick={copy}><Copy/>保存为副本</Action>
     </DocumentHeader>
-    {editor && <RichToolbar notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen} onImport={()=>importInput.current.click()} onExport={exportWord}/>}
+    {editor && <RichToolbar actions={{view,changeView,changeMode,find:()=>setFinding(true),count,copy}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen} onImport={()=>importInput.current.click()} onExport={exportWord}/>}
     {finding && <form className="rich-find" onSubmit={e=>{e.preventDefault();findNext()}}><Search size={15}/><input autoFocus aria-label="查找正文" value={query} onChange={e=>setQuery(e.target.value)}/><button>查找下一个</button><button type="button" onClick={()=>setFinding(false)}>关闭</button></form>}
     {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>将当前编辑保存为副本</button></div>}
     {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
+        {stats&&<div className="rich-statistics" role="status"><strong>字数统计</strong><span>{stats.words} 个词</span><span>{stats.chars} 个字符（不含空格）</span><button aria-label="关闭字数统计" onClick={()=>setStats(null)}><X size={14}/></button></div>}
+    {view.outline&&<section className="rich-outline" aria-label="文档大纲"><header>大纲<button aria-label="关闭大纲" onClick={()=>changeView({outline:false})}><X size={14}/></button></header>
+      {headings.length?headings.map(h=><button key={h.pos} style={{paddingInlineStart:8+(h.level-1)*10}} onClick={()=>{editor.chain().focus().setTextSelection(h.pos+1).scrollIntoView().run();if(innerWidth<900)changeView({outline:false})}}>{h.text}</button>):<small>输入的标题将展示在此</small>}</section>}
     <div className="rich-scroll"><article className="rich-paper">
-      <input ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
-      <div className="rich-meta"><span><UserRound size={14}/>本机用户</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
+      <input hidden={!view.title} ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
+      <div hidden={!view.title} className="rich-meta"><span><UserRound size={14}/>本机用户</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
       <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
     </article></div>
     {editor?.isEmpty&&!readOnly&&!templatesClosed&&<section className="rich-templates" aria-label="文档模板">

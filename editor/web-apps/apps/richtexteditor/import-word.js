@@ -118,7 +118,27 @@ function taggedStyles(parts) {
     }
   }
   parts[path] = strToU8(new XMLSerializer().serializeToString(xml));
-  return {table, styleMap};
+  const layout={};
+  const section=child(child(xml.documentElement,'body'),'sectPr');
+  const page=child(section,'pgSz'),margin=child(section,'pgMar');
+  if(page?.getAttributeNS(w,'orient')==='landscape')layout.orientation='landscape';
+  if(margin){
+    const sides=['left','right','top','bottom'].map(side=>Number(margin.getAttributeNS(w,side)));
+    const preset={737:'narrow',1440:'normal',1814:'wide'}[sides[0]];
+    if(preset&&sides.every(value=>value===sides[0]))layout.paperMargin=preset;
+  }
+  if(parts['word/styles.xml']){
+    const styles=parser.parseFromString(strFromU8(parts['word/styles.xml']),'application/xml');
+    const defaults=child(styles.documentElement,'docDefaults');
+    const size=Number(val(child(child(child(defaults,'rPrDefault'),'rPr'),'sz')))/2;
+    if([9,10,11,12,14,16,18].includes(size))layout.baseFontSize=size;
+    const spacing=child(child(child(defaults,'pPrDefault'),'pPr'),'spacing');
+    if(spacing?.hasAttributeNS(w,'after')){
+      const gap=Number(spacing.getAttributeNS(w,'after'))/20;
+      if([0,4,6,12].includes(gap))layout.paragraphGap=gap;
+    }
+  }
+  return {table,styleMap,layout};
 }
 
 export async function readWord(file) {
@@ -131,7 +151,7 @@ export async function readWord(file) {
       if (total > 96 * 1024 * 1024) throw Error('解压后的文档过大');
       return true;
     }});
-    const {table, styleMap} = taggedStyles(parts);
+    const {table, styleMap,layout} = taggedStyles(parts);
     const result = await mammoth.convertToHtml({arrayBuffer: zipSync(parts, {level: 0}).buffer},
       {styleMap, includeEmbeddedStyleMap: false, ignoreEmptyParagraphs: false});
     const template = document.createElement('template');
@@ -165,7 +185,7 @@ export async function readWord(file) {
       }
       table.replaceWith(group);
     }
-    return generateJSON(template.innerHTML, extensions);
+    return {...generateJSON(template.innerHTML, extensions),attrs:layout};
   } catch (error) {
     throw new Error('无法导入 Word 文档：' + error.message);
   }

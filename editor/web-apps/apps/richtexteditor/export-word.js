@@ -107,11 +107,16 @@ export async function wordBlob(name, doc) {
     return output;
   }
   const children = await blocks(doc.content);
+  const layout=doc.attrs||{},margin={normal:1440,narrow:737,wide:1814}[layout.paperMargin];
+  const page={size:{orientation:layout.orientation==='landscape'?'landscape':'portrait'},
+    margin:margin?{top:margin,bottom:margin,left:margin,right:margin}:undefined};
   const file = new Document({title: name, numbering: {config: numbering}, features:{updateFields:true},
-    styles:{importedStyles:[ImportedXmlComponent.fromXmlString('<w:style w:type="table" w:styleId="MagicLayoutColumns"><w:name w:val="Magic Layout Columns"/></w:style>').root[0]],paragraphStyles:[
+    externalStyles:'<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="table" w:styleId="MagicLayoutColumns"><w:name w:val="Magic Layout Columns"/></w:style></w:styles>',
+    styles:{default:{document:{run:layout.baseFontSize?{size:layout.baseFontSize*2}:undefined,
+      paragraph:layout.paragraphGap!=null?{spacing:{after:layout.paragraphGap*20}}:undefined}},paragraphStyles:[
       {id:'MagicCode',name:'Code Block',basedOn:'Normal',run:{font:'Consolas'},paragraph:{shading:{fill:'F4F5F7'}}},
       {id:'MagicQuote',name:'Block Quote',basedOn:'Normal',paragraph:{indent:{left:440},border:{left:{style:'single',size:15,color:'D3D8E1',space:8}}}},
       {id:'MagicCallout',name:'Callout',basedOn:'Normal',paragraph:{shading:{fill:'FFF5D9'},indent:{left:220}}},
-    ]}, sections: [{children}]});
+    ]}, sections: [{children,properties:{page}}]});
   return Packer.toBlob(file);
 }

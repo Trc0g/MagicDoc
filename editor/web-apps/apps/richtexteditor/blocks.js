@@ -8,6 +8,7 @@ export const ParagraphLayout = Extension.create({
   name:'paragraphLayout',
   addGlobalAttributes(){
     return [
+      {types:['doc'],attributes:{paperMargin:{default:null},orientation:{default:null},baseFontSize:{default:null},paragraphGap:{default:null}}},
       {types:['paragraph','heading'],attributes:{
         indent:{default:0,parseHTML:el=>Math.max(0,parseFloat(el.style.marginLeft)/2||0),
           renderHTML:a=>a.indent?{style:'margin-left:'+a.indent*2+'em'}:{}},
