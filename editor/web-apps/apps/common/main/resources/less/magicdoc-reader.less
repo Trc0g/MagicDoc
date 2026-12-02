@@ -105,8 +105,10 @@
     button:last-child{grid-column:1 / -1;border-top:1px solid #e5e7eb;text-align:start}
 }
 .md-reader-menu.md-slide-emoji{
-    display:grid;grid-template-columns:repeat(3,1fr);width:144px;
-    button{font-size:20px;text-align:center}
+    width:min(264px,calc(100vw - 12px));max-height:calc(100vh - var(--md-top) - 8px);overflow-y:auto;
+    [role=group]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+    strong{grid-column:1 / -1;margin:7px 6px 2px;font-size:12px}
+    button{padding:4px;text-align:center;font-size:18px}
 }
 
 .md-slide-desk body {--font-family-base-custom:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}

@@ -42,8 +42,14 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('图标','icon',shapes,b=>pop(b,[
             ['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']
         ].map(([label,id])=>[label,()=>ctl.onInsertShape(id),allowed(shapes)])));
-        action('表情','emoji',symbol,b=>pop(b,['😀','🙂','👍','👏','🎉','❤️'].map(face=>[
-            face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)
+        const emojiGroups=[
+            ['表情',['😀','🙂','👍','👏','🎉','❤️','😁','😊','🤔','😅','😎','🙌']],
+            ['工具',['🔧','🔨','📎','📌','🔍','🔑','📏','💡']],
+            ['优先级',['🔴','🟠','🟡','🟢','🔵','🟣']],
+            ['任务',['✅','❌','⌛','📅','📋','🎯','🚧','🏁']]
+        ];
+        action('表情','emoji',symbol,b=>pop(b,emojiGroups.map(([name,faces])=>[
+            name,faces.map(face=>[face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)])
         ]),'md-slide-emoji'));
         action('媒体','media',imageButton,()=>Media.choose(view.api,()=>allowed(imageButton)));
         action('格式','format',null,b=>panels.open('格式',b));

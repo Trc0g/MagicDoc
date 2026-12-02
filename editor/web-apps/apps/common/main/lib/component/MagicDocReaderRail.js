@@ -90,8 +90,17 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         }
         view.readerNavigation=open;
         function pop(b,entries,style){close();anchor=b;menu=document.createElement('div');menu.className='md-reader-menu';if(style)menu.classList.add(style);menu.setAttribute('role','menu');
-            for(const [label,fn,enabled=true,preview] of entries){const item=button(label,()=>{close();fn();},menu);item.disabled=!enabled;item.setAttribute('role','menuitem');
+            function addItem([label,fn,enabled=true,preview],parent){
+                const item=button(label,()=>{close();fn();},parent);
+                item.disabled=!enabled;item.setAttribute('role','menuitem');
                 if(preview){const image=document.createElement('img');image.src=preview;image.alt='';item.prepend(image);}
+            }
+            for(const entry of entries){
+                if(!Array.isArray(entry[1])){addItem(entry,menu);continue;}
+                const [label,items]=entry,group=document.createElement('div'),title=document.createElement('strong');
+                group.setAttribute('role','group');group.setAttribute('aria-label',label);
+                title.textContent=label;group.append(title);menu.append(group);
+                items.forEach(item=>addItem(item,group));
             }
             document.body.append(menu);position(menu,b,menu.offsetWidth);anchor.setAttribute('aria-expanded','true');menu.querySelector('button:not(:disabled)')?.focus();}
         const outside=e=>{if(anchor&&!rail.contains(e.target)&&!panel?.contains(e.target)&&!menu?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
