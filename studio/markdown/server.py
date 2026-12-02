@@ -4,6 +4,7 @@ import re
 import sqlite3
 import uuid
 import rich_documents
+import slide_media
 from threading import Lock
 from time import monotonic
 from contextlib import closing
@@ -75,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def handle_request(self):
         u = urlsplit(self.path)
+        if u.path.startswith("/slide-media/"):
+            return slide_media.handle(self, u.path)
         with closing(sqlite3.connect(DB, timeout=10)) as db, db:
             if u.path.startswith("/rich/"):
                 return rich_documents.handle(self, db, u.path)

@@ -172,3 +172,35 @@
 .md-sheet-editor #toolbar .md-sheet #slot-field-fontname .md-sheet-options:before{
     content:'字体列表';display:block;padding:4px 9px 6px;color:#858991;font-size:12px
 }
+
+.md-sheet-editor:lang(zh),.md-sheet-editor body {
+    --font-family-base-custom: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+.md-sheet-editor .md-sheet,.md-sheet-menu button,.md-sheet-colors,.md-sheet-colors :is(button,select) {
+    font-family:var(--font-family-base-custom,"PingFang SC"),sans-serif;
+}
+.md-sheet-colors {
+    position:fixed;z-index:9900;box-sizing:border-box;width:254px;max-width:calc(100vw - 8px);overflow:auto;
+    padding:8px;background:white;color:#222328;border:1px solid #e4e5e8;border-radius:8px;
+    box-shadow:0 5px 18px #17233624;font-size:14px;line-height:20px;
+    button,select{background:white;color:inherit;font:inherit;cursor:pointer;border:0;border-radius:4px}
+    button:focus-visible,select:focus-visible{outline:2px solid #367afb;outline-offset:-1px}
+    >button{display:block;width:100%;text-align:start;height:32px;padding:0 8px;margin-top:3px}
+    button:hover{background-color:#f1f3f5}
+    select{border:1px solid #dadce0;height:28px}
+    .md-color-head,.md-border-settings>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .md-color-head button{padding:4px}
+    .md-swatch-row{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-bottom:4px}
+    .md-swatch-row:nth-child(2){margin-bottom:12px}
+    .md-swatch-row button,.md-border-settings button{background:var(--swatch);border:1px solid #0002;height:20px;border-radius:3px;padding:0}
+    .md-swatch-row button:hover{outline:2px solid #a3b6cf}
+    .md-swatch-row button[aria-pressed=true]:after{content:'✓';color:white;text-shadow:0 0 2px black}
+    .md-border-body{display:flex;gap:10px;border-bottom:1px solid #eceef1;margin-bottom:5px;padding-bottom:7px}
+    .md-border-grid{display:grid;grid-template-columns:repeat(3,28px);gap:4px}
+    .md-border-grid button{height:28px;display:grid;place-items:center;padding:0}
+    .md-border-grid svg{width:20px;height:20px;fill:currentColor}
+    .md-border-settings{flex:1;min-width:0}
+    .md-border-settings button{width:48px}
+    .md-band-colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .md-band-colors button{height:42px;border:1px solid #ddd;background:repeating-linear-gradient(white 0 6px,var(--swatch) 6px 12px)}
+}

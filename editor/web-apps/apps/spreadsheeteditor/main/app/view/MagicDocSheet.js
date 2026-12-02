@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface){
+define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(Surface,Colors){
     'use strict';
     const formats=[
         ['常规','General'],['文本','@'],null,
@@ -12,6 +12,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         home.dataset.bound='1';document.documentElement.classList.add('md-sheet-editor');
         if(window.parent!==window.top)document.documentElement.classList.add('md-sheet-workspace');
         Surface.bind(view,home);
+        Colors.bind(view,home);
         const glyphs={top:'top',middle:'middle',bottom:'bottom',undo:'undo',redo:'redo',merge:'merge','digit-inc':'decimals-plus','digit-dec':'decimals-minus'};
         for(const [slot,glyph] of Object.entries(glyphs)){
             const icon=home.querySelector('#slot-btn-'+slot+' button svg');

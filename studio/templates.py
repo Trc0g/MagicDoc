@@ -6,6 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from pptx import Presentation
+from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 
@@ -23,7 +24,7 @@ wb = Workbook()
 ws = wb.active
 ws.title = "Sheet1"
 wb._cell_styles[0].alignmentId = wb._alignments.add(Alignment(vertical="center"))
-wb._fonts[0] = Font(name="Calibri", size=10, family=2, scheme="minor")
+wb._fonts[0] = Font(name="Noto Sans SC", size=10, family=2)
 ws.sheet_format.defaultColWidth = 11.43
 ws.sheet_format.defaultRowHeight = 16.5
 ws.sheet_format.customHeight = True
@@ -93,6 +94,9 @@ for title, sub, middle in [
         box = slide.shapes.add_textbox(Inches(.85), Inches(y), Inches(11.6), Inches(1.3))
         p = box.text_frame.paragraphs[0]
         r = p.add_run(); r.text = text
-        r.font.name = "Microsoft YaHei"; r.font.size = Pt(size); r.font.bold = bold
+        r.font.name = "Noto Sans SC"; r.font.size = Pt(size); r.font.bold = bold
+        east_asian = OxmlElement("a:ea")
+        east_asian.set("typeface", "Noto Sans SC")
+        r._r.get_or_add_rPr().append(east_asian)
         r.font.color.rgb = RGBColor.from_string("292B30" if bold else "454951")
 deck.save(root / "presentation.pptx")

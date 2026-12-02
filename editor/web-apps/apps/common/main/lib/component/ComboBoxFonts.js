@@ -542,7 +542,12 @@ define([
 
                 this.loadSprite(function() {
                     spriteCols = Math.floor(me.spriteThumbs.width / (thumbs[thumbIdx].width)) || 1;
-                    me.store.set(store.toJSON());
+                    var fonts = store.toJSON(), preferred = me.options.preferredFonts;
+                    if (preferred) {
+                        const rank = name => preferred.includes(name) ? preferred.indexOf(name) : preferred.length;
+                        fonts.sort((a,b) => rank(a.name) - rank(b.name));
+                    }
+                    me.store.set(fonts);
 
                     me.rendered = false;
                     if (!_.isUndefined(me.scroller)) {

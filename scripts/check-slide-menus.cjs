@@ -12,8 +12,7 @@ const assert=require('node:assert/strict');
         for(const width of [1280,480]){
             await page.setViewportSize({width,height:740});
             for(const id of ['home','ins','draw','design','transit','animate','review','view']){
-                if(id==='home')await f.locator('.md-slide-tools').getByRole('button',{name:'格式',exact:true}).click();
-                else{
+                {
                     await f.locator('.md-slide-tools').getByRole('button',{name:'更多',exact:true}).click();
                     const label=await f.locator(`[data-command-group="${id}"]`).textContent();
                     await f.locator('.md-reader-menu').getByRole('menuitem',{name:label,exact:true}).click();
@@ -35,7 +34,14 @@ const assert=require('node:assert/strict');
                 }
                 if(await panel.isVisible())await panel.getByRole('button',{name:'关闭工具面板'}).click();
             }
-            console.log(`Eight slide menus passed at ${width}px`);
+            for(const [name,section] of [['格式','背景填充'],['主题','主题配色']]){
+                await f.locator('.md-slide-tools').getByRole('button',{name,exact:true}).click();
+                const pane=f.locator('.md-slide-properties');
+                await pane.getByText(section,{exact:true}).waitFor();
+                const r=await pane.boundingBox();assert(r && r.width<=320 && r.x>=0 && r.x+r.width<=width+1);
+                await pane.getByRole('button',{name:'关闭工具面板'}).click();
+            }
+            console.log(`Eight command menus and two property panels passed at ${width}px`);
         }
         assert.deepEqual(errors,[]);
     }finally{await browser.close();}

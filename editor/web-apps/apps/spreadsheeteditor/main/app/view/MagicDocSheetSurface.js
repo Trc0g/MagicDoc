@@ -45,7 +45,7 @@ define([],function(){
                 for(const li of menu.querySelectorAll(':scope > li[id]')){
                     const record=combo.store.get(li.id),a=li.querySelector('a');if(!record||!a)continue;
                     const name=record.get('name')||record.get('displayValue')||record.get('value');
-                    if(selector==='#slot-field-fontname'){const label=name===view.api?.getDefaultFontFamily?.()?'默认':name;a.dataset.fontName=label;a.setAttribute('aria-label',label);}
+                    if(selector==='#slot-field-fontname'){const label=name===view.api?.getDefaultFontFamily?.()?'默认':({'Noto Sans SC':'思源黑体（Noto Sans SC）','文泉驛正黑':'文泉驿正黑','AR PL UKai CN':'文鼎楷体（简体）'}[name]||name);a.dataset.fontName=label;a.setAttribute('aria-label',label);}
                     li.classList.toggle('md-current',String(name)===String(current));
                 }
                 position(el,menu);

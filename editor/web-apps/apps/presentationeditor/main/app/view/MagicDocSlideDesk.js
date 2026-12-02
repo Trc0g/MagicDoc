@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([],function(){
+define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia'],function(Panels,Media){
     'use strict';
     const paths={icon:'m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z',emoji:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M8 14q4 5 8 0 M8 9h1m6 0h1',media:'M3 5h13v14H3z M16 10l5-3v10l-5-3',undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',redo:'m15 5 6 6-6 5m5-5H10a6 6 0 0 0-6 6',text:'M3 5h18m-9 0v15m-4 0h8',shape:'M3 3h12v12H3z M16 10a6 6 0 1 1-6 6',line:'M3 4h7v13h10m-4-4 4 4-4 4',image:'M3 4h18v16H3z M3 17l6-6 4 3 4-5 4 5',format:'m5 15 10-10 4 4L9 19l-6 2z M12 8l4 4',theme:'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-11-6-12z M7 10h1m2-3h1m4 1h1',table:'M3 4h18v16H3z M3 10h18M10 10v10',more:'M4 12h2m5 0h2m5 0h2'};
     function mount({view,rail,button,open,close,pop,groups,file}){
@@ -22,9 +22,11 @@ define([],function(){
             'Content with Caption':'内容与说明','Picture with Caption':'图片与说明',
             'Title and Vertical Text':'标题与竖排文本','Vertical Title and Text':'竖排标题与文本'
         };
+        const layoutName=layout=>layoutNames[layout.get('title')]||layout.get('title');
+        const panels=Panels.mount(view,ctl,layoutName),releaseMedia=Media.playback(view);
         const addOpts=button('⌄',anchor=>{
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
-                layoutNames[layout.get('title')]||layout.get('title'),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button'),layout.get('imageUrl')
+                layoutName(layout),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button'),layout.get('imageUrl')
             ]);
             pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]],'md-slide-layouts');
         });
@@ -43,13 +45,9 @@ define([],function(){
         action('表情','emoji',symbol,b=>pop(b,['😀','🙂','👍','👏','🎉','❤️'].map(face=>[
             face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)
         ]),'md-slide-emoji'));
-        if(view.btnInsAudio||view.btnInsVideo){
-            action('媒体','media',null,b=>pop(b,[['音频','#slot-btn-insaudio button'],['视频','#slot-btn-insvideo button']]
-                .filter(([,selector])=>source(selector))
-                .map(([label,selector])=>[label,()=>source(selector).click(),allowed(selector)])));
-        }
-        action('格式','format',null,b=>open('home',b));
-        action('主题','theme',null,b=>open('design',b));
+        action('媒体','media',imageButton,()=>Media.choose(view.api,()=>allowed(imageButton)));
+        action('格式','format',null,b=>panels.open('格式',b));
+        action('主题','theme',null,b=>panels.open('主题',b));
         action('更多','more',null,b=>pop(b,[
             ['表格',()=>{open('ins',b);source('#slot-btn-inserttable button')?.click();},allowed('#slot-btn-inserttable button')],
             ['网络图片',()=>ctl.onInsertImageClick('url'),allowed(imageButton)],
@@ -73,7 +71,7 @@ define([],function(){
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start()).className='md-slide-play';
         window.addEventListener('message',message);
-        return ()=>{locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
+        return ()=>{panels.destroy();releaseMedia();locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
     }
     return {mount};
 });

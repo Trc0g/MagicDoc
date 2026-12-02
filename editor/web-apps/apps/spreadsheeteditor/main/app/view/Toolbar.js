@@ -485,6 +485,7 @@ define([
                     });
 
                     me.cmbFontName = new Common.UI.ComboBoxFonts({
+                        preferredFonts: ['Noto Sans SC', '文泉驛正黑', 'AR PL UKai CN', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono'],
                         cls         : 'input-group-nr',
                         menuCls     : 'scrollable-menu menu-absolute',
                         menuStyle   : 'min-width: 325px;',
@@ -906,6 +907,7 @@ define([
                 });
 
                 me.cmbFontName = new Common.UI.ComboBoxFonts({
+                        preferredFonts: ['Noto Sans SC', '文泉驛正黑', 'AR PL UKai CN', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono'],
                     cls         : 'input-group-nr',
                     menuCls     : 'scrollable-menu',
                     menuStyle   : 'min-width: 325px;',
