@@ -21,10 +21,11 @@ def set_grid_defaults(ws):
 
 wb = Workbook()
 ws = wb.active
-ws.title = "工作表1"
-set_grid_defaults(ws)
-ws.sheet_view.selection[0].activeCell = "C4"
-ws.sheet_view.selection[0].sqref = "C4"
+ws.title = "Sheet1"
+wb._fonts[0] = Font(name="Calibri", size=10, family=2, scheme="minor")
+ws.sheet_format.defaultColWidth = 11.43
+ws.sheet_format.defaultRowHeight = 16.5
+ws.sheet_format.customHeight = True
 wb.save(root / "grid.xlsx")
 with ZipFile(root / "blank.docx") as source, ZipFile(root / "writing.docx", "w", ZIP_DEFLATED) as dest:
     for item in source.infolist():

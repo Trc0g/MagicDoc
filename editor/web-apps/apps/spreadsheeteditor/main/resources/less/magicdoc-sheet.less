@@ -80,3 +80,27 @@
     #toolbar .md-sheet .md-sheet-options a.font-item[data-font-name] canvas{display:none}
     #toolbar .md-sheet #slot-btn-format .md-sheet-options .display-value{font:inherit}
 }
+
+.md-sheet-editor {
+    #toolbar .box-controls{background:#f8f9fa;border-color:#e5e6e9}
+    .md-sheet{color:#232429}
+    .md-sheet .md-group{border-color:#e3e4e6;padding-inline:7px}
+    .md-sheet .combobox,.md-sheet .md-num-trigger{background:#edeef1}
+    .md-sheet .md-native-command{display:flex;flex-direction:column;align-items:center;justify-content:center;height:51px}
+    .md-sheet .md-native-command button{height:auto;min-width:22px}
+    .md-sheet .md-native-command>button{height:20px;padding:0 3px;display:block}
+    .md-sheet .md-native-command>span button{display:inline-flex;align-items:center;justify-content:center}
+    .md-sheet .md-cell-layout button[data-sheet-menu],.md-sheet .md-num-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px;height:23px;min-width:94px}
+    .md-sheet button[data-sheet-menu="换行方式"]:after,.md-sheet .md-num-trigger:after{content:'';width:0;height:0;border:4px solid transparent;border-bottom:0;border-top-color:#9599a1}
+    .md-sheet button.md-num-trigger{background:#edeef1;width:112px;text-align:start}
+    #cell-editing-box #ce-cell-name{width:90px}
+}
+.md-sheet-menu{min-width:201px;border-color:#e3e4e7;color:#252629;box-shadow:0 2px 5px #1417220d,0 7px 20px #1417221c}
+.md-sheet-menu[aria-label="数字格式"]{width:222px}
+.md-sheet-menu button{display:flex;align-items:center;gap:8px;padding-inline:9px;height:34px}
+.md-sheet-menu button small{margin-inline-start:auto;font:inherit;color:#95979d}
+.md-sheet-menu button.md-chosen,.md-sheet-menu button[aria-expanded=true]{background:#eaf0fb}
+.md-sheet-menu button.md-chosen:after{content:'✓';margin-inline-start:auto;color:#3275ef}
+.md-sheet-menu button.md-chosen small{display:none}
+.md-sheet-menu button[aria-haspopup=menu]:after{content:'›';margin-inline-start:auto;font-size:17px;color:#757a82}
+.md-sheet-menu:focus{outline:0}

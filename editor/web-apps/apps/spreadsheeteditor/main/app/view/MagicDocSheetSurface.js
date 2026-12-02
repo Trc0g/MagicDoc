@@ -11,12 +11,12 @@ define([],function(){
             s.updateStyle();
             if(!dark){
                 const [normal,selected,hover]=s.header.style;
-                normal.background=s.getCColor('#f2f3f7');normal.border=s.getCColor('#d8dce6');normal.color=s.getCColor('#424953');
+                normal.background=s.getCColor('#f2f3f7');normal.border=s.getCColor('#e0e1e4');normal.color=s.getCColor('#424953');
                 selected.background=s.getCColor('#dfe8ff');selected.border=s.getCColor('#4277ff');selected.color=s.getCColor('#234c9a');
                 hover.background=s.getCColor('#e9edf5');
             }
-            s.cells.defaultState.border=dark?original[0]:s.getCColor('#d8dce6');
-            s.activeCellBorderColor=dark?original[1]:s.getCColor('#386fff');
+            s.cells.defaultState.border=dark?original[0]:s.getCColor('#e0e1e4');
+            s.activeCellBorderColor=dark?original[1]:s.getCColor('#3778f6');
             ws.draw();
         }
         const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);};
