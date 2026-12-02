@@ -23,6 +23,8 @@ const [pdf,sheet,out]=process.argv.slice(2),origin=process.env.STUDIO_ORIGIN||'h
                 const picker=f.locator('#slot-btn-inschart .dropdown-menu:visible');
                 await picker.locator('.item:visible').first().click();
                 await f.locator('[data-sheet-menu="文件"]').click();
+                await f.getByRole('menuitem',{name:'表格',exact:true}).hover();
+                await f.getByRole('menuitem',{name:'下载为',exact:true}).hover();
                 const [d]=await Promise.all([p.waitForEvent('download'),f.getByRole('menuitem',{name:'下载 Excel 工作簿'}).click()]);
                 const dest=path.join(out,'chart.xlsx');await d.saveAs(dest);
                 execFileSync('python3',['-c',"import sys,zipfile;assert 'xl/charts/chart1.xml' in zipfile.ZipFile(sys.argv[1]).namelist()",dest]);

@@ -28,6 +28,8 @@ const [input,out]=process.argv.slice(2),origin=process.env.STUDIO_ORIGIN||'http:
     if(await panel.isVisible())await panel.getByRole('button',{name:'关闭工具面板'}).click();
     await open('数据透视表');await bounds();await panel.getByRole('button',{name:'关闭工具面板'}).click();
     await f.locator('[data-sheet-menu="文件"]').click();
+    await f.getByRole('menuitem',{name:'表格',exact:true}).hover();
+    await f.getByRole('menuitem',{name:'下载为',exact:true}).hover();
     const [dl]=await Promise.all([p.waitForEvent('download'),f.getByRole('menuitem',{name:'下载 Excel 工作簿'}).click()]);
     const output=path.join(out,'table-design.xlsx');await dl.saveAs(output);
     execFileSync('python3',['-c',`import sys,zipfile,xml.etree.ElementTree as E

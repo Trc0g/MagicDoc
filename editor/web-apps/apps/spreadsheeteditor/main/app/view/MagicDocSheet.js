@@ -17,12 +17,16 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             const icon=home.querySelector('#slot-btn-'+slot+' button svg');
             if(icon){icon.setAttribute('class','md-control-icon');icon.querySelector('use')?.setAttribute('href','#md-sheet-'+glyph);}
         }
-        let menu,trigger,group,source,caption,flyout,branch;
-        function closeBranch(){
-            flyout?.remove();branch?.setAttribute('aria-expanded','false');flyout=branch=null;
+        let menu,trigger,group,source,caption;
+        const branches=[];
+        function closeBranches(depth=0){
+            for(const {panel,button} of branches.splice(depth).reverse()){
+                panel.remove();
+                button.setAttribute('aria-expanded','false');
+            }
         }
         function close(focus=false){
-            closeBranch();menu?.remove();caption?.remove();group?.removeAttribute('data-md-sheet-panel');source?.removeAttribute('data-md-native-anchor');
+            closeBranches();menu?.remove();caption?.remove();group?.removeAttribute('data-md-sheet-panel');source?.removeAttribute('data-md-native-anchor');
             trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus({preventScroll:true});menu=trigger=group=source=caption=null;
         }
         const native=selector=>bar.querySelector(selector+' button');
@@ -104,26 +108,45 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                 if(selected){b.classList.add('md-chosen');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked','true');}
                 b.onmousedown=e=>e.preventDefault();
                 b.onclick=e=>{e.stopPropagation();close();run();};
-                if(list===menu)b.onpointerenter=closeBranch;
+                const depth=branches.length;
+                b.onpointerenter=()=>closeBranches(depth);
                 list.append(b);return b;
             }
             const divider=()=>list.append(document.createElement('hr'));
             function section(label,fill){
                 const b=row(label,()=>{});b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');
+                const depth=branches.length;
                 function expand(focus){
-                    if(branch!==b){
-                        closeBranch();branch=b;b.setAttribute('aria-expanded','true');
-                        flyout=document.createElement('div');flyout.className='md-sheet-menu';flyout.setAttribute('oo_editor_input','true');flyout.setAttribute('role','menu');flyout.setAttribute('aria-label',label);
-                        list=flyout;fill();list=menu;document.body.append(flyout);
-                        const r=b.getBoundingClientRect(),w=flyout.offsetWidth;
-                        flyout.style.left=(r.right+w+6<innerWidth?r.right-2:Math.max(4,r.left-w+2))+'px';
-                        flyout.style.top=Math.max(4,Math.min(r.top-4,innerHeight-flyout.offsetHeight-6))+'px';
+                    if(branches[depth]?.button!==b){
+                        closeBranches(depth);
+                        b.setAttribute('aria-expanded','true');
+                        const panel=document.createElement('div');
+                        panel.className='md-sheet-menu';
+                        panel.setAttribute('oo_editor_input','true');
+                        panel.setAttribute('role','menu');
+                        panel.setAttribute('aria-label',label);
+                        branches.push({panel,button:b});
+                        const parent=list;
+                        list=panel;
+                        fill();
+                        list=parent;
+                        document.body.append(panel);
+                        const r=b.getBoundingClientRect(),w=panel.offsetWidth;
+                        panel.style.left=(r.right+w+6<innerWidth?r.right-2:Math.max(4,r.left-w+2))+'px';
+                        panel.style.top=Math.max(4,Math.min(r.top-4,innerHeight-panel.offsetHeight-6))+'px';
                     }
-                    if(focus)flyout.querySelector('button:not(:disabled)')?.focus();
+                    if(focus)branches[depth].panel.querySelector('button:not(:disabled)')?.focus();
                 }
                 b.onclick=e=>{e.stopPropagation();expand(true)};b.onpointerenter=()=>expand(false);
             }
-            function slot(label,sel){row(label,()=>invoke(sel,anchor),!!enabled(native(sel)));}
+            function slot(label,sel,hint=''){row(label,()=>invoke(sel,anchor),!!enabled(native(sel)),hint);}
+            function nativeOptions(control,handler){
+                for(const item of control.menu.items){
+                    row(item.caption,()=>{
+                        if(!control.isDisabled()&&!item.isDisabled())SSE.getController('Toolbar')[handler](control.menu,item);
+                    },!control.isDisabled()&&!item.isDisabled(),'',item.isChecked());
+                }
+            }
             function download(label,fmt){row(label,()=>{if(mode.canDownload&&view.api)view.api.asc_DownloadAs(new Asc.asc_CDownloadOptions(Asc.c_oAscFileType[fmt]));},!!mode.canDownload);}
             function numberMenu(){
                 const ctl=SSE.getController('Toolbar'),code=view.api?.asc_getCellInfo()?.asc_getXfs()?.asc_getNumFormat();
@@ -154,18 +177,90 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                     if(enabled(native('#slot-btn-wrap'))){view.api.asc_setCellTextWrap(value);Common.NotificationCenter.trigger('edit:complete',view);}
                 },!wrapButton.disabled,'',wrapped===value);
             }
+            const command=Common.Utils.isMac?'⌘':'Ctrl';
+            function insertMenu(){
+                slot('透视表','.slot-add-pivot');
+                divider();
+                slot('浮动图片','#slot-btn-insimage');
+                divider();
+                slot('图表','#slot-btn-inschart');
+                slot('公式','#slot-btn-additional-formula');
+                divider();
+                slot('评论','.slot-comment',command+' Shift M');
+                slot('链接','#slot-btn-inshyperlink',command+' K');
+                divider();
+                slot('复选框','#slot-btn-inscheckbox');
+                row('下拉列表',()=>listButton.click(),!listButton.disabled);
+                divider();
+                row('更多插入选项',()=>groupMenu('ins',anchor));
+            }
+            function formatMenu(){
+                section('数据格式',numberMenu);
+                for(const [label,selector] of [['字体','#slot-field-fontname'],['字号','#slot-field-fontsize']]){
+                    const button=home.querySelector(selector+' .dropdown-toggle');
+                    row(label,()=>{if(enabled(button))button.click();},!!enabled(button));
+                }
+                section('文本样式',()=>{
+                    slot('加粗','#slot-btn-bold');
+                    slot('斜体','#slot-btn-italic');
+                    slot('下划线','#slot-btn-underline');
+                    slot('删除线','#slot-btn-strikeout');
+                });
+                section('对齐方式',()=>{
+                    slot('左对齐','#slot-btn-align-left');
+                    slot('居中','#slot-btn-align-center');
+                    slot('右对齐','#slot-btn-align-right');
+                    divider();
+                    slot('顶端对齐','#slot-btn-top');
+                    slot('垂直居中','#slot-btn-middle');
+                    slot('底端对齐','#slot-btn-bottom');
+                });
+                section('换行方式',wrapMenu);
+                section('旋转',()=>nativeOptions(view.btnTextOrient,'onTextOrientationMenu'));
+                section('合并单元格',()=>nativeOptions(view.btnMerge,'onMergeCellsMenu'));
+                divider();
+                slot('条件格式','#slot-btn-condformat');
+                const clear=view.btnClearStyle;
+                row('清除格式',()=>{
+                    if(!clear.isDisabled())SSE.getController('Toolbar').onClearStyleMenu(clear.menu,{value:Asc.c_oAscCleanOptions.Format});
+                },!clear.isDisabled());
+            }
             const key=anchor.dataset.sheetMenu;
             if(key==='文件'){
-                section('格式',()=>{row('数据格式',()=>open(formatButton),!formatButton.disabled);row('换行方式',()=>open(wrapButton),!wrapButton.disabled);slot('条件格式','#slot-btn-condformat');slot('表格样式','#slot-btn-table-tpl');});
-                section('数据',()=>{slot('筛选','.slot-btn-setfilter');sortMenu();slot('数据验证','#slot-btn-data-validation');slot('重复项','#slot-btn-rem-duplicates');});
-                section('视图',freezeMenu);divider();
-                slot('保存','#slot-btn-save');slot('打印','#slot-btn-print');divider();
-                download('下载 Excel 工作簿','XLSX');download('下载 PDF','PDF');
+                section('表格',()=>{
+                    section('下载为',()=>{download('下载 Excel 工作簿','XLSX');download('下载 PDF','PDF');});
+                    slot('打印','#slot-btn-print',command+' P');
+                    divider();
+                    slot('保存','#slot-btn-save');
+                });
+                section('插入',insertMenu);
+                section('格式',formatMenu);
+                section('数据',()=>{
+                    slot('筛选','.slot-btn-setfilter');
+                    section('排序',sortMenu);
+                    section('分组',()=>{slot('组合','#slot-btn-group');slot('取消组合','#slot-btn-ungroup');});
+                    slot('锁定','#slot-btn-protect-sheet');
+                    slot('分列','#slot-btn-text-column');
+                    slot('数据验证','#slot-btn-data-validation');
+                });
+                section('视图',()=>{
+                    freezeMenu();
+                    divider();
+                    const controller=SSE.getController('ViewTab'),grid=controller.view.chGridlines;
+                    const visible=view.api?.asc_getSheetViewSettings()?.asc_getShowGridLines();
+                    row(visible?'隐藏网格':'显示网格',()=>{
+                        if(grid&&!grid.isDisabled())controller.onViewSettings(2,!visible);
+                    },grid&&!grid.isDisabled());
+                    section('缩放',()=>{
+                        const zoom=controller.view.cmbZoom;
+                        for(const record of zoom.store.models){
+                            const value=record.get('value');
+                            row(value+'%',()=>{if(!zoom.isDisabled())controller.applyZoom(value);},!zoom.isDisabled(),'',value===Math.round(view.api.asc_getZoom()*100));
+                        }
+                    });
+                });
             }else if(key==='插入'){
-                slot('透视表','.slot-add-pivot');divider();slot('浮动图片','#slot-btn-insimage');divider();
-                slot('图表','#slot-btn-inschart');slot('公式','#slot-btn-additional-formula');divider();
-                slot('评论','.slot-comment');slot('链接','#slot-btn-inshyperlink');divider();slot('复选框','#slot-btn-inscheckbox');row('下拉列表',()=>listButton.click(),!listButton.disabled);
-                divider();row('更多插入选项',()=>groupMenu('ins',anchor));
+                insertMenu();
             }else if(key==='数字格式'){numberMenu();
             }else if(key==='冻结'){freezeMenu();
             }else if(key==='排序'){sortMenu();
@@ -200,22 +295,24 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         home.addEventListener('click',e=>{const a=e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target]');if(!a)return;
             e.stopPropagation();
             if(a.dataset.sheetMenu)open(a);else invoke(target(a),a);});
-        const outside=e=>{if((menu||group)&&!menu?.contains(e.target)&&!flyout?.contains(e.target)&&!group?.contains(e.target)&&!trigger?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
+        const outside=e=>{if((menu||group)&&!menu?.contains(e.target)&&!branches.some(({panel})=>panel.contains(e.target))&&!group?.contains(e.target)&&!trigger?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
         const keys=e=>{if(!menu&&!group)return;if(e.key==='Escape'){
             if(document.querySelector('.asc-window:not([style*="display: none"])')||group?.querySelector('.open'))return;
             e.preventDefault();e.stopImmediatePropagation();
-            if(flyout){const previous=branch;closeBranch();previous?.focus()}else close(true);
+            if(branches.length){const previous=branches.at(-1).button;closeBranches(branches.length-1);previous.focus()}else close(true);
         }else if(menu&&['Enter',' '].includes(e.key)&&document.activeElement?.matches('.md-sheet-menu button:not(:disabled)')){
             e.preventDefault();e.stopImmediatePropagation();document.activeElement.click();
-        }else if(flyout&&e.key==='ArrowLeft'){
-            const previous=branch;closeBranch();previous.focus();e.preventDefault();e.stopPropagation();
+        }else if(branches.length&&e.key==='ArrowLeft'){
+            const previous=branches.at(-1).button;closeBranches(branches.length-1);previous.focus();e.preventDefault();e.stopPropagation();
         }else if(menu&&e.key==='ArrowRight'&&document.activeElement?.matches('[aria-haspopup=menu]')){
             document.activeElement.click();e.preventDefault();e.stopPropagation();
         }else if(menu&&['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
-            e.preventDefault();e.stopPropagation();const activeList=flyout?.contains(document.activeElement)?flyout:menu;
+            e.preventDefault();e.stopPropagation();const activeList=document.activeElement?.closest('.md-sheet-menu')||menu;
             const all=[...activeList.querySelectorAll('button:not(:disabled)')],at=all.indexOf(document.activeElement);
             const index=e.key==='Home'?0:e.key==='End'?all.length-1:at<0?(e.key==='ArrowDown'?0:all.length-1):(at+(e.key==='ArrowDown'?1:-1)+all.length)%all.length;
-            if(activeList===menu&&branch!==all[index])closeBranch();all[index]?.focus();
+            const depth=branches.findIndex(({panel})=>panel===activeList)+1;
+            if(branches[depth]?.button!==all[index])closeBranches(depth);
+            all[index]?.focus();
         }else if(e.key==='Tab')close();};
         window.addEventListener('keydown',keys,true);document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);
         window.addEventListener('pagehide',()=>{Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);close();},{once:true});

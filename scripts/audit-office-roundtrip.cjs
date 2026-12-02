@@ -55,6 +55,10 @@ try{
                 }
                 await f.locator('.md-reader-rail').getByRole('button',{name:'菜单',exact:true}).click();
             }
+            if(ext==='xlsx'){
+                await f.getByRole('menuitem',{name:'表格',exact:true}).hover();
+                await f.getByRole('menuitem',{name:'下载为',exact:true}).hover();
+            }
             const label={docx:/^Word 文档/,xlsx:'下载 Excel 工作簿',pptx:'下载 PPTX',pdf:'下载 PDF',vsdx:/下载 (VSDX)|下载原文件/}[ext];
             const [d]=await Promise.all([p.waitForEvent('download'),(ext==='docx'?p.getByRole('button',{name:label}):f.getByRole('menuitem',{name:label}).first()).click()]);
             const artifact=path.join(out,'roundtrip.'+ext);await d.saveAs(artifact);
