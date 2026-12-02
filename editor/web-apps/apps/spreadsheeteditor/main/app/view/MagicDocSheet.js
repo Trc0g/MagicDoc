@@ -186,7 +186,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                 slot('图表','#slot-btn-inschart');
                 slot('公式','#slot-btn-additional-formula');
                 divider();
-                slot('评论','.slot-comment',command+' Shift M');
+                slot('评论','.slot-comment',Common.Utils.isMac?'⌘ ⌥ A':'Alt H');
                 slot('链接','#slot-btn-inshyperlink',command+' K');
                 divider();
                 slot('复选框','#slot-btn-inscheckbox');
@@ -227,9 +227,15 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             }
             const key=anchor.dataset.sheetMenu;
             if(key==='文件'){
+                const left=SSE.getController('LeftMenu');
                 section('表格',()=>{
                     section('下载为',()=>{download('下载 Excel 工作簿','XLSX');download('下载 PDF','PDF');});
                     slot('打印','#slot-btn-print',command+' P');
+                    if(Common.UI.LayoutManager.isElementVisible('toolbar-file-info'))
+                        row('文档信息',()=>left.leftMenu.showMenu('file:info'));
+                    if(left.mode?.canUseHistory&&!left.mode.isDisconnected)
+                        row('历史记录',()=>left.clickMenuFileItem(left.leftMenu.menuFile,'history'));
+
                     divider();
                     slot('保存','#slot-btn-save');
                 });
@@ -258,6 +264,10 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                             row(value+'%',()=>{if(!zoom.isDisabled())controller.applyZoom(value);},!zoom.isDisabled(),'',value===Math.round(view.api.asc_getZoom()*100));
                         }
                     });
+                });
+                section('帮助',()=>{
+                    if(left.mode?.canHelp)row('使用手册',()=>left.onShortcut('help'),!left.isEditFormula);
+                    row('快捷键',()=>new Common.Views.ShortcutsDialog({api:view.api}).show());
                 });
             }else if(key==='插入'){
                 insertMenu();
