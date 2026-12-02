@@ -155,13 +155,11 @@
     .md-commands .md-style-anchor {left:auto;right:0}
     .md-commands [data-sheet-menu="更多"] {margin-left:4px}
 }
-.md-sheet-editor #toolbar .md-align {
-    #slot-btn-top,#slot-btn-middle,#slot-btn-bottom {
-        button {position:relative}
-        button>svg {visibility:hidden}
-        button:after {content:'';position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:16px 16px;pointer-events:none}
-    }
-    #slot-btn-top button:after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke-width='1.5'%3E%3Cpath d='M2 3h16' stroke='%2325272c'/%3E%3Cpath d='M10 17V6m-4 4 4-4 4 4' stroke='%234a76d2'/%3E%3C/svg%3E")}
-    #slot-btn-middle button:after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke-width='1.5'%3E%3Cpath d='M1 10h18' stroke='%2325272c'/%3E%3Cpath d='M10 1v6m-3-3 3 3 3-3m-3 15v-6m-3 3 3-3 3 3' stroke='%234a76d2'/%3E%3C/svg%3E")}
-    #slot-btn-bottom button:after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke-width='1.5'%3E%3Cpath d='M2 17h16' stroke='%2325272c'/%3E%3Cpath d='M10 3v11m-4-4 4 4 4-4' stroke='%234a76d2'/%3E%3C/svg%3E")}
+.md-sheet-editor #toolbar .md-sheet .md-control-icon {
+    display:inline-block;vertical-align:middle;width:16px;height:16px;pointer-events:none;overflow:visible
 }
+.md-sheet-editor #toolbar .md-sheet .md-yuan {
+    width:24px;height:24px;border:0;border-radius:4px;background:none;color:#242528;font:16px/24px Arial,sans-serif;padding:0
+}
+.md-sheet-editor #toolbar .md-sheet .md-yuan:hover:not(:disabled){background:#e9ebf1}
+.md-sheet-editor #toolbar .md-number>div:last-child{justify-content:space-between}

@@ -22,6 +22,7 @@ def set_grid_defaults(ws):
 wb = Workbook()
 ws = wb.active
 ws.title = "Sheet1"
+wb._cell_styles[0].alignmentId = wb._alignments.add(Alignment(vertical="center"))
 wb._fonts[0] = Font(name="Calibri", size=10, family=2, scheme="minor")
 ws.sheet_format.defaultColWidth = 11.43
 ws.sheet_format.defaultRowHeight = 16.5
