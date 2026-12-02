@@ -13,8 +13,17 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
             window.top.postMessage({type:'magicdoc:writing-state', state:disconnected === true ? 'offline' :
                 api.isDocumentModified() ? 'editing' : 'ready'}, location.origin);
         }
+        function saveBeforeMode(e) {
+            if(e.origin!==location.origin || e.source!==window.top || e.data?.type!=='magicdoc:save-before-mode')return;
+            if(api.isDocumentModified())api.asc_Save();
+            sendState();
+        }
+        window.addEventListener('message',saveBeforeMode);
+        window.addEventListener('pagehide',()=>window.removeEventListener('message',saveBeforeMode),{once:true});
         sendState();
         api.asc_registerCallback('asc_onDocumentModifiedChanged', function () { sendState(); });
+        api.asc_registerCallback('asc_onDocumentCanSaveChanged', function () { sendState(); });
+        api.asc_registerCallback('asc_onEndAction', function () { sendState(); });
         api.asc_registerCallback('asc_onCoAuthoringDisconnect', function () { sendState(true); });
         home.on('click', '[data-word-menu]', function () {
             var left = DE.getController('LeftMenu').leftMenu;

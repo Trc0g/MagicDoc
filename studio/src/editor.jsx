@@ -19,8 +19,8 @@ export function Editor({name,notify}){
  const [details,setDetails]=useState(null),[iconOpen,setIconOpen]=useState(false);
  const [presenting,setPresenting]=useState(false);
  useEffect(()=>{const sync=()=>setPresenting(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
- function changeMode(next){
-    if(next===mode)return;
+ const [pendingMode,setPendingMode]=useState(null);
+ function navigateMode(next){
     const url=new URL(location.href);
     if(next==='edit')url.searchParams.delete('mode');else url.searchParams.set('mode',next);
     location.assign(url);
@@ -51,6 +51,19 @@ export function Editor({name,notify}){
  const ModeIcon=activeMode[3];
  const request=(request,id)=>editor.current?.postMessage({type:'magicdoc:title-menu',request,id},location.origin);
  useEffect(()=>{if(sync)request('list')},[menuOpen,sync]);
+ function changeMode(next){
+    if(next===mode || pendingMode || sync==='offline')return;
+    if(sync!=='editing'){navigateMode(next);return;}
+    setPendingMode(next);
+    editor.current?.postMessage({type:'magicdoc:save-before-mode'},location.origin);
+ }
+ useEffect(()=>{
+    if(!pendingMode)return;
+    if(sync==='ready'){navigateMode(pendingMode);return;}
+    if(sync==='offline'){setPendingMode(null);return;}
+    const timer=setTimeout(()=>{setPendingMode(null);notify('文档仍有未保存的修改，已保留当前编辑页面')},25000);
+    return ()=>clearTimeout(timer);
+ },[pendingMode,sync]);
  const icons={'查找':Search,'保存':Save,'打印':Printer,'页面设置':Settings2,'文档信息':Info,'历史记录':History,'添加副本':FolderPlus,'偏好设置':SlidersHorizontal};
  const widths=['实际大小','适合宽度','适合整页'];
  const downloads=entries.filter(e=>e.ext),tabs=entries.filter(e=>!e.ext&&!e.layout&&!icons[e.id]&&!widths.includes(e.id));
@@ -61,10 +74,10 @@ export function Editor({name,notify}){
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
  return <main className="edit-page">
   <DocumentHeader name={name} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={chooseIcon} onRename={mode==='edit'&&details?.canRename?rename:undefined} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle={leftTitle} state={sync} notify={notify} standalone={editorURL}
-    status={sync&&({ready:'已保存',editing:'正在保存',offline:'连接已断开'}[sync])}
+    status={sync&&({ready:'已保存',editing:pendingMode?'正在保存':'有未保存修改',offline:'连接已断开'}[sync])}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={word?<><Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share doc-mode" aria-label="文档模式"><ModeIcon size={14}/><span>{activeMode[1]}</span><ChevronDown size={12}/></button>}>
-      {modes.map(([key,label,description,Icon])=><Action key={key} disabled={mode!==key&&(sync==='editing'||sync==='offline')} onClick={()=>changeMode(key)}><Icon/><span>{label}<small>{description}</small></span>{mode===key&&<Check className="mode-check"/>}</Action>)}
+      {modes.map(([key,label,description,Icon])=><Action key={key} disabled={mode!==key&&(!!pendingMode||sync==='offline')} onClick={()=>changeMode(key)}><Icon/><span>{label}<small>{description}</small></span>{mode===key&&<Check className="mode-check"/>}</Action>)}
     </Popup>{document.fullscreenEnabled&&<button className="tool" title="全屏展示" aria-label="全屏展示" aria-pressed={presenting} onClick={()=>{const op=presenting?document.exitFullscreen():document.documentElement.requestFullscreen();op.catch(()=>notify('当前窗口无法进入全屏'))}}><MonitorPlay size={16}/></button>}</>:slides&&slideFrame&&<button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>▷ 开始演示</button>}>
     {word&&<div className="word-more-menu">
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
