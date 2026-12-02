@@ -3176,10 +3176,8 @@ define([
                 this.btnCondFormat.setMenu( new Common.UI.Menu({
                     items: [
                         {
-                            caption     : Common.define.conditionalData.textValue,
-                            menu        : new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
+                            caption: '突出显示单元格',
+                            menu: new Common.UI.Menu({menuAlign: 'tl-tr', items: [
                                     {   caption     : Common.define.conditionalData.textGreater,    type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.greaterThan },
                                     {   caption     : Common.define.conditionalData.textGreaterEq,  type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.greaterThanOrEqual },
                                     {   caption     : Common.define.conditionalData.textLess,       type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.lessThan },
@@ -3187,28 +3185,42 @@ define([
                                     {   caption     : Common.define.conditionalData.textEqual,      type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.equal },
                                     {   caption     : Common.define.conditionalData.textNotEqual,   type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.notEqual },
                                     {   caption     : Common.define.conditionalData.textBetween,    type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.between },
-                                    {   caption     : Common.define.conditionalData.textNotBetween, type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.notBetween }
-                                ]
-                            })
+                                    {   caption     : Common.define.conditionalData.textNotBetween, type        : Asc.c_oAscCFType.cellIs, value       : Asc.c_oAscCFOperator.notBetween },
+                                    {caption: '--'},
+                                    { caption: Common.define.conditionalData.textContains,   type: Asc.c_oAscCFType.containsText },
+                                    { caption: Common.define.conditionalData.textNotContains,   type: Asc.c_oAscCFType.notContainsText },
+                                    { caption: Common.define.conditionalData.textBegins,   type: Asc.c_oAscCFType.beginsWith },
+                                    { caption: Common.define.conditionalData.textEnds,   type: Asc.c_oAscCFType.endsWith },
+                                    {caption: '--'},
+                                    { caption: Common.define.conditionalData.textYesterday,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.yesterday },
+                                    { caption: Common.define.conditionalData.textToday,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.today},
+                                    { caption: Common.define.conditionalData.textTomorrow,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.tomorrow},
+                                    { caption: Common.define.conditionalData.textLast7days,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.last7Days},
+                                    { caption: Common.define.conditionalData.textLastWeek,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.lastWeek},
+                                    { caption: Common.define.conditionalData.textThisWeek,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.thisWeek},
+                                    { caption: Common.define.conditionalData.textNextWeek,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.nextWeek},
+                                    { caption: Common.define.conditionalData.textLastMonth,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.lastMonth},
+                                    { caption: Common.define.conditionalData.textThisMonth,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.thisMonth},
+                                    { caption: Common.define.conditionalData.textNextMonth,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.nextMonth},
+                                    {caption: '--'},
+                                    { caption: Common.define.conditionalData.textBlanks,   type: Asc.c_oAscCFType.containsBlanks },
+                                    { caption: Common.define.conditionalData.textNotBlanks,type: Asc.c_oAscCFType.notContainsBlanks },
+                                    { caption: Common.define.conditionalData.textErrors,   type: Asc.c_oAscCFType.containsErrors },
+                                    { caption: Common.define.conditionalData.textNotErrors,type: Asc.c_oAscCFType.notContainsErrors },
+                                    {caption: '--'},
+                                    { caption: Common.define.conditionalData.textDuplicate,    type: Asc.c_oAscCFType.duplicateValues },
+                                    { caption: Common.define.conditionalData.textUnique,       type: Asc.c_oAscCFType.uniqueValues },
+                                    {caption: Common.define.conditionalData.textFormula, type: Asc.c_oAscCFType.expression}
+                            ]})
                         },
                         {
-                            caption     : Common.define.conditionalData.textTop + '/' + Common.define.conditionalData.textBottom,
-                            type        : Asc.c_oAscCFType.top10,
-                            menu        : new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
+                            caption: '最前/最后/平均值',
+                            menu: new Common.UI.Menu({menuAlign: 'tl-tr', items: [
                                     { caption: Common.define.conditionalData.textTop + ' 10 ' + this.textItems,      type: Asc.c_oAscCFType.top10, value: 0, percent: false },
                                     { caption: Common.define.conditionalData.textTop + ' 10%',      type: Asc.c_oAscCFType.top10, value: 0, percent: true },
                                     { caption: Common.define.conditionalData.textBottom + ' 10 ' + this.textItems,   type: Asc.c_oAscCFType.top10, value: 1, percent: false },
-                                    { caption: Common.define.conditionalData.textBottom + ' 10%',   type: Asc.c_oAscCFType.top10, value: 1, percent: true }
-                                ]
-                            })
-                        },
-                        {
-                            caption: Common.define.conditionalData.textAverage,
-                            menu: new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
+                                    { caption: Common.define.conditionalData.textBottom + ' 10%',   type: Asc.c_oAscCFType.top10, value: 1, percent: true },
+                                    {caption: '--'},
                                     { caption: Common.define.conditionalData.textAbove, type: Asc.c_oAscCFType.aboveAverage, value: 0},
                                     { caption: Common.define.conditionalData.textBelow, type: Asc.c_oAscCFType.aboveAverage, value: 1},
                                     { caption: Common.define.conditionalData.textEqAbove, type: Asc.c_oAscCFType.aboveAverage, value: 2},
@@ -3219,60 +3231,7 @@ define([
                                     { caption: Common.define.conditionalData.text2Below, type: Asc.c_oAscCFType.aboveAverage, value: 7},
                                     { caption: Common.define.conditionalData.text3Above, type: Asc.c_oAscCFType.aboveAverage, value: 8},
                                     { caption: Common.define.conditionalData.text3Below, type: Asc.c_oAscCFType.aboveAverage, value: 9}
-                                ]
-                            })
-                        },
-                        {
-                            caption     : Common.define.conditionalData.textText,
-                            menu        : new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
-                                    { caption: Common.define.conditionalData.textContains,   type: Asc.c_oAscCFType.containsText },
-                                    { caption: Common.define.conditionalData.textNotContains,   type: Asc.c_oAscCFType.notContainsText },
-                                    { caption: Common.define.conditionalData.textBegins,   type: Asc.c_oAscCFType.beginsWith },
-                                    { caption: Common.define.conditionalData.textEnds,   type: Asc.c_oAscCFType.endsWith }
-                                ]
-                            })
-                        },
-                        {
-                            caption     : Common.define.conditionalData.textDate,
-                            menu        : new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
-                                    { caption: Common.define.conditionalData.textYesterday,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.yesterday },
-                                    { caption: Common.define.conditionalData.textToday,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.today},
-                                    { caption: Common.define.conditionalData.textTomorrow,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.tomorrow},
-                                    { caption: Common.define.conditionalData.textLast7days,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.last7Days},
-                                    { caption: Common.define.conditionalData.textLastWeek,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.lastWeek},
-                                    { caption: Common.define.conditionalData.textThisWeek,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.thisWeek},
-                                    { caption: Common.define.conditionalData.textNextWeek,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.nextWeek},
-                                    { caption: Common.define.conditionalData.textLastMonth,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.lastMonth},
-                                    { caption: Common.define.conditionalData.textThisMonth,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.thisMonth},
-                                    { caption: Common.define.conditionalData.textNextMonth,  type: Asc.c_oAscCFType.timePeriod,  value: Asc.c_oAscTimePeriod.nextMonth}
-                                ]
-                            })
-                        },
-                        {
-                            caption: Common.define.conditionalData.textBlank + '/' + Common.define.conditionalData.textError,
-                            menu        : new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
-                                    { caption: Common.define.conditionalData.textBlanks,   type: Asc.c_oAscCFType.containsBlanks },
-                                    { caption: Common.define.conditionalData.textNotBlanks,type: Asc.c_oAscCFType.notContainsBlanks },
-                                    { caption: Common.define.conditionalData.textErrors,   type: Asc.c_oAscCFType.containsErrors },
-                                    { caption: Common.define.conditionalData.textNotErrors,type: Asc.c_oAscCFType.notContainsErrors }
-                                ]
-                            })
-                        },
-                        {
-                            caption: Common.define.conditionalData.textDuplicate + '/' + Common.define.conditionalData.textUnique,
-                            menu        : new Common.UI.Menu({
-                                menuAlign   : 'tl-tr',
-                                items: [
-                                    { caption: Common.define.conditionalData.textDuplicate,    type: Asc.c_oAscCFType.duplicateValues },
-                                    { caption: Common.define.conditionalData.textUnique,       type: Asc.c_oAscCFType.uniqueValues }
-                                ]
-                            })
+                            ]})
                         },
                         {caption: '--'},
                         this.mnuDataBars = new Common.UI.MenuItem({
@@ -3304,16 +3263,15 @@ define([
                         }),
                         {caption: '--'},
                         {
-                            caption     : Common.define.conditionalData.textFormula,
-                            type        : Asc.c_oAscCFType.expression
-                        },
-                        {caption: '--'},
-                        {
-                            caption     : this.textNewRule,
+                            caption     : '新建规则',
                             value       : 'new'
                         },
                         {
-                            caption     : this.textClearRule,
+                            caption     : '查看已有规则',
+                            value       : 'manage'
+                        },
+                        {
+                            caption     : '清除规则',
                             menu        : new Common.UI.Menu({
                                 menuAlign   : 'tl-tr',
                                 items: [
@@ -3323,10 +3281,6 @@ define([
                                     { value: 'clear', type: Asc.c_oAscSelectionForCFType.pivot, caption: this.textThisPivot }
                                 ]
                             })
-                        },
-                        {
-                            caption     : this.textManageRule,
-                            value       : 'manage'
                         }
                     ]
                 }));

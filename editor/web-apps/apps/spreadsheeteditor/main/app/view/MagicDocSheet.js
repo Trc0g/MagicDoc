@@ -44,6 +44,9 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         }
         function sync(){
             syncIndent();
+            for(const [name,slot] of [['公式','#slot-btn-formula'],['图片','#slot-btn-insimage']])
+                home.querySelector('[data-sheet-menu="'+name+'"]').disabled=!enabled(native(slot));
+            home.querySelector('[data-sheet-menu="重复项"]').disabled=!enabled(native('#slot-btn-rem-duplicates'))&&!enabled(native('#slot-btn-condformat'));
             listButton.disabled=!enabled(native('#slot-btn-data-validation'));
             for(const b of tools)b.disabled=!enabled(native(target(b)));
             formatButton.disabled=!view.cmbNumberFormat||view.cmbNumberFormat.isDisabled();
@@ -63,7 +66,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         Common.NotificationCenter.on('fonts:change',selection);
         const locks=new MutationObserver(sync);
         for(const b of tools){const slot=bar.querySelector(target(b));if(slot)locks.observe(slot,{attributes:true,childList:true,subtree:true,attributeFilter:['disabled','class']});}
-        for(const sel of ['#slot-btn-freeze','#slot-btn-wrap','#slot-btn-format']){
+        for(const sel of ['#slot-btn-freeze','#slot-btn-wrap','#slot-btn-format','#slot-btn-formula','#slot-btn-rem-duplicates','#slot-btn-insimage']){
             const holder=bar.querySelector(sel);if(holder)locks.observe(holder,{attributes:true,childList:true,subtree:true,attributeFilter:['disabled','class']});
         }
         sync();
@@ -161,7 +164,30 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                 }
                 divider();row('更多格式',()=>ctl.onCustomNumberFormat(),allowed);
             }
-            function sortMenu(){slot('升序','.slot-sortasc');slot('降序','.slot-sortdesc');divider();slot('自定义排序','#slot-btn-custom-sort');}
+            function sortMenu(){
+                const ctl=SSE.getController('Toolbar');
+                for(const [scope,expand] of [['表格',true],['选区',false]]){
+                    for(const [label,slot,order] of [['升序','.slot-sortasc',Asc.c_oAscSortOptions.Ascending],['降序','.slot-sortdesc',Asc.c_oAscSortOptions.Descending]]){
+                        row(scope+label,()=>{if(enabled(native(slot)))ctl.onSortType(order,null,expand);},enabled(native(slot)));
+                    }
+                    divider();
+                }
+                slot('自定义排序','#slot-btn-custom-sort');
+            }
+            function duplicateMenu(){
+                const ctl=SSE.getController('Toolbar'),button=view.btnCondFormat;
+                row('高亮重复项',()=>{
+                    if(!button.isDisabled())ctl.onCondFormatMenu(button.menu,{options:{type:Asc.c_oAscCFType.duplicateValues}});
+                },!button.isDisabled());
+                slot('删除重复项','#slot-btn-rem-duplicates');
+            }
+            function formulaMenu(){
+                const ctl=SSE.getController('Toolbar'),button=view.btnInsertFormula;
+                for(const [label,value] of [['Sum(求和)','SUM'],['Average(均值)','AVERAGE'],['Count(计数)','COUNT'],['Max(最大值)','MAX'],['Min(最小值)','MIN'],['全部函数','more']]){
+                    const item=button.menu.items.find(item=>item.value===value);
+                    if(item)row(label,()=>{if(!button.isDisabled())ctl.onInsertFormulaMenu(button.menu,item);},!button.isDisabled());
+                }
+            }
             function freezeMenu(){
                 const ctl=SSE.getController('ViewTab'),frozen=view.api?.asc_getSheetViewSettings()?.asc_getIsFreezePane();
                 const allowed=!!enabled(native('#slot-btn-freeze'));
@@ -273,6 +299,9 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                 insertMenu();
             }else if(key==='数字格式'){numberMenu();
             }else if(key==='冻结'){freezeMenu();
+            }else if(key==='重复项'){duplicateMenu();
+            }else if(key==='公式'){formulaMenu();
+            }else if(key==='图片'){slot('浮动图片','#slot-btn-insimage');
             }else if(key==='排序'){sortMenu();
             }else if(key==='换行方式'){wrapMenu();
             }else{

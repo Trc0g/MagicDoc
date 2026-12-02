@@ -1632,11 +1632,11 @@ define([
             Common.NotificationCenter.trigger('edit:complete', this.toolbar);
         },
 
-        onSortType: function(type, btn) {
-            Common.NotificationCenter.trigger('protect:check', this.onSortTypeCallback, this, [type, btn]);
+        onSortType: function(type, btn, expand) {
+            Common.NotificationCenter.trigger('protect:check', this.onSortTypeCallback, this, [type, btn, expand]);
         },
 
-        onSortTypeCallback: function(type, btn) {
+        onSortTypeCallback: function(type, btn, expand) {
             if (this.api) {
                 if (this.api.asc_getCellInfo().asc_getSelectionType()==Asc.c_oAscSelectionType.RangeSlicer) {
                     var selectedObjects = this.api.asc_getGraphicObjectProps();
@@ -1656,6 +1656,10 @@ define([
                     var res = this.api.asc_sortCellsRangeExpand();
                     switch (res) {
                         case Asc.c_oAscSelectionSortExpand.showExpandMessage:
+                            if (typeof expand === 'boolean') {
+                                this.api.asc_sortColFilter(type, '', undefined, undefined, expand);
+                                break;
+                            }
                             var config = {
                                 width: 500,
                                 title: this.txtSorting,
@@ -2260,11 +2264,12 @@ define([
             if (cmp.mnuDataBars.menu.items.length>0) // menu is inited
                 return;
 
-            cmp.btnCondFormat.menu.on('item:click', _.bind(this.onCondFormatMenu, this));
-            for (var i=0; i<7; i++) {
-                cmp.btnCondFormat.menu.items[i].menu.on('item:click', _.bind(this.onCondFormatMenu, this));
+            var runRule = this.onCondFormatMenu.bind(this);
+            cmp.btnCondFormat.menu.on('item:click', runRule);
+            for (const item of cmp.btnCondFormat.menu.items) {
+                if (item.menu && item.menu.items.length)
+                    item.menu.on('item:click', runRule);
             }
-            cmp.btnCondFormat.menu.items[15].menu.on('item:click', _.bind(this.onCondFormatMenu, this));
 
             var collectionPresets = SSE.getCollection('ConditionalFormatIconsPresets');
             if (collectionPresets.length<1)
