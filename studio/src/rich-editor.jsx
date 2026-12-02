@@ -1,0 +1,121 @@
+import React, {useEffect, useRef, useState} from 'react';
+import {Editor} from '@tiptap/core';
+import {UserRound, Clock3, Download, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search} from 'lucide-react';
+import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
+import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
+import {DocumentHeader} from './document-header';
+import {Action, Popup, PRODUCT_NAME} from './ui';
+import {documentAPI, importDocument, newDocument} from './rich-api';
+import {fileURL, update} from './files';
+import './rich-editor.css';
+
+export default function RichEditor({id, notify}) {
+  const [initial,setInitial] = useState(null), [error,setError] = useState('');
+  useEffect(()=>{
+    const ctrl = new AbortController();
+    documentAPI(id, undefined, ctrl.signal).then(setInitial).catch(e=>{if(!ctrl.signal.aborted)setError(e.message)});
+    return ()=>ctrl.abort();
+  },[id]);
+  if (!initial) return <main className="rich-loading" role="status">{error || '正在打开在线文档…'} {error && <a href="/studio/">返回工作台</a>}</main>;
+  return <Document id={id} initial={initial} notify={notify}/>;
+}
+
+function Document({id, initial, notify}) {
+  const canvas = useRef(null), titleInput = useRef(null), importInput = useRef(null);
+  const [editor,setEditor] = useState(null), [,render] = useState(0);
+  const [name,setName] = useState(initial.name), [icon,setIcon] = useState(initial.icon);
+  const [iconOpen,setIconOpen] = useState(false), [readOnly,setReadOnly] = useState(false), [insertOpen,setInsertOpen] = useState(false);
+  const [status,setStatus] = useState('已保存'), [conflict,setConflict] = useState(false), [titleFocus,setTitleFocus] = useState(false);
+  const [finding,setFinding] = useState(false), [query,setQuery] = useState('');
+  const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
+  const save = useRef({version:initial.version,dirty:false,busy:false,conflict:false,timer:0});
+  const fileKey = 'rich:'+id;
+  async function flush() {
+    const s = save.current;
+    if (!s.dirty || s.busy || s.conflict) return;
+    s.busy = true;
+    try {
+      while (s.dirty) {
+        s.dirty = false;
+        const result = await documentAPI(id, {...draft.current,version:s.version});
+        s.version = result.version;
+      }
+      setStatus('已保存');
+    } catch(e) {
+      s.dirty = true;
+      s.conflict = e.status===409;
+      setConflict(s.conflict);
+      setStatus(s.conflict?'版本冲突':e.status===413?'文档过大，未保存':'未保存');
+      notify(e.message);
+    } finally {s.busy=false}
+  }
+  function edit(changes) {
+    Object.assign(draft.current, changes);
+    const s=save.current;
+    s.dirty=true;
+    if(!s.conflict)setStatus('正在保存…');
+    clearTimeout(s.timer);
+    s.timer=setTimeout(flush,300);
+  }
+  function rename(value) {setName(value);edit({name:value})}
+  useEffect(()=>{
+    const s=save.current;
+    const instance=new Editor({element:canvas.current,extensions,content:initial.content,
+      editorProps:{attributes:{role:'textbox','aria-label':'文档正文','aria-multiline':'true'},
+        handleKeyDown(view,e){if(e.key==='/' && !view.state.selection.$from.parent.content.size && !e.isComposing){e.preventDefault();setInsertOpen(true);return true}return false}},
+      onTransaction:()=>render(n=>n+1), onUpdate:({editor})=>edit({content:editor.getJSON()})});
+    setEditor(instance);
+    update(fileKey,{opened:Date.now()});
+    if(sessionStorage.getItem('magicdoc.new-title')===fileKey){sessionStorage.removeItem('magicdoc.new-title');titleInput.current.focus()}
+    function beforeUnload(e){if(s.dirty||s.busy){e.preventDefault();e.returnValue='';flush()}}
+    function hidden(){if(document.visibilityState==='hidden')flush()}
+    window.addEventListener('beforeunload',beforeUnload);
+    window.addEventListener('online',flush);
+    document.addEventListener('visibilitychange',hidden);
+    return ()=>{clearTimeout(s.timer);instance.destroy();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',flush);document.removeEventListener('visibilitychange',hidden)};
+  },[id]);
+  useEffect(()=>{document.title=(name||'无标题文档')+' · '+PRODUCT_NAME},[name]);
+  async function exportWord() {
+    try {
+      const {wordBlob}=await import('../../editor/web-apps/apps/richtexteditor/export-word');
+      const url=URL.createObjectURL(await wordBlob(name||'无标题文档',draft.current.content));
+      const a=document.createElement('a');a.href=url;a.download=(name||'无标题文档')+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    } catch(e){notify(e.message)}
+  }
+  async function copy() {
+    try {
+      const d=draft.current,key=await newDocument((d.name||'无标题文档').slice(0,155)+' 副本',d.content,d.icon);
+      save.current.dirty=false;location.assign(fileURL(key));
+    } catch(e){notify(e.message)}
+  }
+  function findNext(){
+    if (!editor||!query) return;
+    const hits=[];
+    editor.state.doc.descendants((node,pos)=>{if(node.isText){let at=node.text.indexOf(query);while(at>=0){hits.push(pos+at);at=node.text.indexOf(query,at+query.length)}}});
+    if(!hits.length){notify('未找到匹配文字');return}
+    const from=hits.find(pos=>pos>=editor.state.selection.to)??hits[0];
+    editor.chain().focus().setTextSelection({from,to:from+query.length}).scrollIntoView().run();
+  }
+  const title=name||'无标题文档';
+  const time=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(initial.created));
+  const modeMenu=<Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share" aria-label="文档模式">{readOnly?<Eye size={14}/>:<Pencil size={14}/>} {readOnly?'阅读':'编辑'}<ChevronDown size={12}/></button>}>
+    {[[false,'编辑',Pencil],[true,'阅读',Eye]].map(([read,label,Icon])=><Action key={label} onClick={()=>{setReadOnly(read);editor?.setEditable(!read)}}><Icon/>{label}{readOnly===read&&<Check className="mode-check"/>}</Action>)}</Popup>;
+  return <main className="rich-page">
+    <DocumentHeader word leftTitle fileKey={fileKey} name={title} details={{title,icon}} iconOpen={iconOpen} setIconOpen={setIconOpen}
+      onRename={readOnly?undefined:rename} onIcon={value=>{setIcon(value);edit({icon:value})}} status={status} state={status==='已保存'?'ready':'editing'} extra={modeMenu} notify={notify} onFind={()=>setFinding(value=>!value)}>
+      <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
+      <Action onClick={exportWord}><Download/>导出 Word (.docx)</Action>
+      <Action onClick={copy}><Copy/>保存为副本</Action>
+    </DocumentHeader>
+    {editor && <RichToolbar editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen} onImport={()=>importInput.current.click()} onExport={exportWord}/>}
+    {finding && <form className="rich-find" onSubmit={e=>{e.preventDefault();findNext()}}><Search size={15}/><input autoFocus aria-label="查找正文" value={query} onChange={e=>setQuery(e.target.value)}/><button>查找下一个</button><button type="button" onClick={()=>setFinding(false)}>关闭</button></form>}
+    {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>将当前编辑保存为副本</button></div>}
+    {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
+    <div className="rich-scroll"><article className="rich-paper">
+      <input ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
+      <div className="rich-meta"><span><UserRound size={14}/>本机用户</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
+      <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
+    </article></div>
+    <input hidden ref={importInput} type="file" aria-label="导入 Word 为新文档" accept=".docx" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await importDocument(file);await flush();location.assign(fileURL(key))}catch(err){notify(err.message)}}}/>
+  </main>;
+}

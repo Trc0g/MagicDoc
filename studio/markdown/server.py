@@ -3,6 +3,7 @@ import json
 import re
 import sqlite3
 import uuid
+import rich_documents
 from threading import Lock
 from time import monotonic
 from contextlib import closing
@@ -75,6 +76,8 @@ class Handler(BaseHTTPRequestHandler):
     def handle_request(self):
         u = urlsplit(self.path)
         with closing(sqlite3.connect(DB, timeout=10)) as db, db:
+            if u.path.startswith("/rich/"):
+                return rich_documents.handle(self, db, u.path)
             if self.command == "POST":
                 size = int(self.headers.get("Content-Length", 0))
                 if self.headers.get_content_type() != "application/json" or not 0 < size <= LIMIT*3:
@@ -132,9 +135,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.handle_request()
         except (ValueError, TypeError, KeyError, AttributeError, IndexError):
-            self.reply(400, {"error":"无效的 Markdown 文档或编辑内容"})
+            self.reply(400, {"error":"无效的文档或编辑内容"})
         except sqlite3.Error:
-            self.reply(503, {"error":"暂时无法保存 Markdown 文档"})
+            self.reply(503, {"error":"文档服务暂不可用"})
 
     do_GET = do_POST = dispatch
 
@@ -142,6 +145,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     DB.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(DB)) as db:
+        db.execute(rich_documents.SCHEMA)
         db.executescript("""PRAGMA journal_mode=WAL;
         CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY,name TEXT UNIQUE,text TEXT NOT NULL,version INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS edits(id TEXT,version INTEGER,data TEXT NOT NULL,PRIMARY KEY(id,version));""")
