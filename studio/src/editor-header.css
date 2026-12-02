@@ -76,3 +76,7 @@
 .workbook-mast .title-start>a.tool svg{fill:#191a1d;stroke:#191a1d;width:14px;height:14px}
 .workbook-mast .doc-sync{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#949baa}
 @media(max-width:620px){.workbook-mast .doc-sync:not([data-state=offline]){display:none}}
+
+.slide-play-controls{display:inline-flex;align-items:center}
+.slide-play-controls>.doc-slideshow{display:flex;align-items:center;gap:6px;border-radius:6px 0 0 6px;border-right:0}
+.slide-play-controls .slide-play-options{display:grid;place-items:center;width:23px;padding:0;border-radius:0 6px 6px 0}

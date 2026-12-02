@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 define([],function(){
     'use strict';
-    const paths={undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',redo:'m15 5 6 6-6 5m5-5H10a6 6 0 0 0-6 6',text:'M3 5h18m-9 0v15m-4 0h8',shape:'M3 3h12v12H3z M16 10a6 6 0 1 1-6 6',line:'M3 4h7v13h10m-4-4 4 4-4 4',image:'M3 4h18v16H3z M3 17l6-6 4 3 4-5 4 5',format:'m5 15 10-10 4 4L9 19l-6 2z M12 8l4 4',theme:'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-11-6-12z M7 10h1m2-3h1m4 1h1',table:'M3 4h18v16H3z M3 10h18M10 10v10',more:'M4 12h2m5 0h2m5 0h2'};
+    const paths={icon:'m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z',emoji:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M8 14q4 5 8 0 M8 9h1m6 0h1',media:'M3 5h13v14H3z M16 10l5-3v10l-5-3',undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',redo:'m15 5 6 6-6 5m5-5H10a6 6 0 0 0-6 6',text:'M3 5h18m-9 0v15m-4 0h8',shape:'M3 3h12v12H3z M16 10a6 6 0 1 1-6 6',line:'M3 4h7v13h10m-4-4 4 4-4 4',image:'M3 4h18v16H3z M3 17l6-6 4 3 4-5 4 5',format:'m5 15 10-10 4 4L9 19l-6 2z M12 8l4 4',theme:'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-11-6-12z M7 10h1m2-3h1m4 1h1',table:'M3 4h18v16H3z M3 10h18M10 10v10',more:'M4 12h2m5 0h2m5 0h2'};
     function mount({view,rail,button,open,close,pop,groups,file}){
         const root=document.documentElement;root.classList.add('md-slide-desk');
         const ctl=PE.getController('Toolbar'),host=view.el;
@@ -16,24 +16,47 @@ define([],function(){
         }
         const add=button('新建幻灯片',()=>{if(allowed('#slot-addslide button'))ctl.onAddSlide();});
         add.className='md-slide-add';rail.prepend(add);bindings.push([add,'#slot-addslide button']);
-        const addOpts=button('⌄',a=>pop(a,[['新建幻灯片',()=>ctl.onAddSlide(),allowed('#slot-addslide button')],['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]]));
-        addOpts.className='md-slide-add-opts';addOpts.setAttribute('aria-label','幻灯片操作');add.after(addOpts);
+        const addOpts=button('⌄',anchor=>{
+            const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
+                layout.get('title'),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button')
+            ]);
+            pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]]);
+        });
+        addOpts.className='md-slide-add-opts';addOpts.setAttribute('aria-label','幻灯片操作');
+        addOpts.setAttribute('aria-haspopup','menu');add.after(addOpts);bindings.push([addOpts,'#slot-addslide button']);
         for(const [label,id] of [['撤销','undo'],['重做','redo']]){const sel='#slot-btn-'+id+' button';action(label,id,sel,()=>source(sel).click());}
         action('文本','text','.slot-instext button',()=>source('.slot-instext button').click());
         const shapes='.slot-combo-insertshape .open-menu';
         action('形状','shape',shapes,b=>{open('ins',b);source(shapes)?.click();});
         action('连接线','line',shapes,b=>pop(b,[['直线','line'],['折线','bentConnector5'],['曲线','curvedConnector3']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)])));
-        action('图片','image','.slot-insertimg button',b=>pop(b,[['本地图片',()=>ctl.onInsertImageClick('file')],['网络图片',()=>ctl.onInsertImageClick('url')]]));
-        action('表格','table','#slot-btn-inserttable button',b=>{open('ins',b);source('#slot-btn-inserttable button').click();});
+        const imageButton='.slot-insertimg button',symbol='#slot-btn-inssymbol button';
+        action('图片','image',imageButton,()=>ctl.onInsertImageClick('file'));
+        action('图标','icon',shapes,b=>pop(b,[
+            ['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']
+        ].map(([label,id])=>[label,()=>ctl.onInsertShape(id),allowed(shapes)])));
+        action('表情','emoji',symbol,b=>pop(b,['😀','🙂','👍','👏','🎉','❤️'].map(face=>[
+            face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)
+        ])));
+        if(view.btnInsAudio||view.btnInsVideo){
+            action('媒体','media',null,b=>pop(b,[['音频','#slot-btn-insaudio button'],['视频','#slot-btn-insvideo button']]
+                .filter(([,selector])=>source(selector))
+                .map(([label,selector])=>[label,()=>source(selector).click(),allowed(selector)])));
+        }
         action('格式','format',null,b=>open('home',b));
         action('主题','theme',null,b=>open('design',b));
-        action('更多','more',null,b=>pop(b,[...groups.querySelectorAll('button')].map(t=>[t.textContent,()=>open(t.dataset.commandGroup,b)])));
+        action('更多','more',null,b=>pop(b,[
+            ['表格',()=>{open('ins',b);source('#slot-btn-inserttable button')?.click();},allowed('#slot-btn-inserttable button')],
+            ['网络图片',()=>ctl.onInsertImageClick('url'),allowed(imageButton)],
+            ...[...groups.querySelectorAll('button')].map(t=>[t.textContent,()=>open(t.dataset.commandGroup,b)])
+        ]));
         const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
         const locks=new MutationObserver(sync);for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}sync();
         function surface(){if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
             Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#417bff',ThumbnailsPageNumberTextActive:'#386fff'});view.api.updateSkin();}
-        const start=()=>{if(view.api?.getCountPages()>0){window.focus();PE.getController('Statusbar').onPreview(0,false,false);}};
-        const message=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')start();};
+        const start=(fromCurrent=false)=>{if(view.api?.getCountPages()>0){
+            window.focus();PE.getController('Statusbar').onPreview(fromCurrent?view.api.getCurrentPage():0,false,fromCurrent);
+        }};
+        const message=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')start(e.data.fromCurrent===true);};
         const ready=()=>{surface();sync();
             const w=view.api?.WordControl,split=w?.splitters?.[0];
             if(split?.position>0&&innerWidth>=640){
@@ -42,7 +65,7 @@ define([],function(){
             if(top!==parent)top.postMessage({type:'magicdoc:slides-ready'},location.origin);};
         Common.NotificationCenter.on('app:ready',ready);Common.NotificationCenter.on('uitheme:changed',surface);
         if(PE.getController('Main')._isDocReady)ready();
-        if(top===parent)button('开始演示',start).className='md-slide-play';
+        if(top===parent)button('开始演示',()=>start()).className='md-slide-play';
         window.addEventListener('message',message);
         return ()=>{locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
     }

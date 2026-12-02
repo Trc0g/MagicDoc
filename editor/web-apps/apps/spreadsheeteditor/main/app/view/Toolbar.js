@@ -3235,7 +3235,7 @@ define([
                         },
                         {caption: '--'},
                         this.mnuDataBars = new Common.UI.MenuItem({
-                            caption     : this.textDataBars,
+                            caption     : '数据条',
                             type        : Asc.c_oAscCFType.dataBar,
                             menu        : new Common.UI.Menu({
                                 menuAlign   : 'tl-tr',

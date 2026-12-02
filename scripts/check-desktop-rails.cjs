@@ -20,7 +20,8 @@ if(!wordURL||!sheetURL)throw Error('Expected Studio DOCX and XLSX URLs');
                 if ('setTab' in toolbar || 'activateNativeRibbonTab' in toolbar) throw Error('Legacy toolbar API is still reachable');
             },sheet);
             if(sheet){
-                await f.locator('[data-sheet-target="#slot-btn-insimage"]').click();
+                await f.locator('[data-sheet-menu="图片"]').click();
+                await f.getByRole('menuitem',{name:'浮动图片',exact:true}).click();
                 await f.getByText('来自URL地址的图片',{exact:true}).filter({visible:true}).click();
                 await f.locator('.asc-window:visible').first().waitFor();
                 await page.keyboard.press('Escape');

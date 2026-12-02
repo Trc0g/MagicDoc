@@ -79,7 +79,13 @@ export function Editor({name,notify}){
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={word?<><Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share doc-mode" aria-label="文档模式"><ModeIcon size={14}/><span>{activeMode[1]}</span><ChevronDown size={12}/></button>}>
       {modes.map(([key,label,description,Icon])=><Action key={key} disabled={mode!==key&&(!!pendingMode||sync==='offline')} onClick={()=>changeMode(key)}><Icon/><span>{label}<small>{description}</small></span>{mode===key&&<Check className="mode-check"/>}</Action>)}
-    </Popup>{document.fullscreenEnabled&&<button className="tool" title="全屏展示" aria-label="全屏展示" aria-pressed={presenting} onClick={()=>{const op=presenting?document.exitFullscreen():document.documentElement.requestFullscreen();op.catch(()=>notify('当前窗口无法进入全屏'))}}><MonitorPlay size={16}/></button>}</>:slides&&slideFrame&&<button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>▷ 开始演示</button>}>
+    </Popup>{document.fullscreenEnabled&&<button className="tool" title="全屏展示" aria-label="全屏展示" aria-pressed={presenting} onClick={()=>{const op=presenting?document.exitFullscreen():document.documentElement.requestFullscreen();op.catch(()=>notify('当前窗口无法进入全屏'))}}><MonitorPlay size={16}/></button>}</>:slides&&slideFrame&&<div className="slide-play-controls">
+      <button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}><MonitorPlay size={15}/>开始演示</button>
+      <Popup align="end" trigger={<button className="doc-slideshow slide-play-options" aria-label="演示选项"><ChevronDown size={13}/></button>}>
+        <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>从头开始</Action>
+        <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides',fromCurrent:true},location.origin)}>从当前页开始</Action>
+      </Popup>
+    </div>}>
     {word&&<div className="word-more-menu">
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
       <section>{action('查找','查找替换')}
