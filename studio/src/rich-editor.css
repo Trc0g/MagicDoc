@@ -87,3 +87,11 @@
 .rich-outline{position:absolute;z-index:5;left:12px;top:112px;width:min(170px,45vw);background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:8px;max-height:60vh;overflow:auto}
 .rich-outline header{display:flex;justify-content:space-between;align-items:center;padding:4px 6px;font-weight:600}.rich-outline>button{display:block;width:100%;text-align:left;padding:5px;overflow-wrap:anywhere}.rich-outline small{color:#92959c}
 @media print{html,body,#root,.rich-page,.rich-scroll{height:auto!important;overflow:visible!important;display:block!important;background:white!important}.rich-page>*:not(.rich-scroll){display:none!important}.rich-page .rich-paper{width:100%;margin:0;padding:0}.rich-canvas .tiptap{min-height:0}.rich-canvas .rich-page-break{break-after:page;color:transparent;border:0}.rich-canvas[data-empty=true] .tiptap>p:only-child::before{content:none!important}}
+.rich-paint{display:inline-flex;align-items:center;flex:none}
+.rich-paint>button:first-child{position:relative;padding:1px 4px 5px;min-width:24px;border-radius:5px 0 0 5px}
+.rich-paint>button:first-child span{position:absolute;bottom:4px;left:5px;right:5px;height:3px;border-radius:1px}
+.rich-paint>button:last-child{min-width:14px;padding:0 1px;border-radius:0 5px 5px 0}
+.rich-colors .action{display:grid;place-items:center;min-height:22px;height:22px;padding:1px}
+.rich-colors .action span{display:grid;place-items:center}
+.rich-colors .action:hover span,.rich-colors .action:focus-visible span{outline:1px solid #737984;outline-offset:1px}
+.rich-dropdown[data-state=closed],.rich-insert[data-state=closed],.document-command-menu[data-state=closed]{animation:none;pointer-events:none}

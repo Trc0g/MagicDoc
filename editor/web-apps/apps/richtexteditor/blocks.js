@@ -4,6 +4,14 @@ import temml from 'temml';
 export const bulletStyles = [['disc','实心圆点','•'],['circle','空心圆点','○'],['square','方块','▪']];
 export const numberStyles = [['1','数字','1.'],['a','小写字母','a.'],['A','大写字母','A.'],['i','小写罗马数字','i.'],['I','大写罗马数字','I.']];
 
+// Word stores paragraph distances in twentieths of a point.
+function paragraphDistance(attribute, property) {
+  return {default:null,parseHTML:el=>{
+    const value=el.style.getPropertyValue(property);
+    return /^-?[\d.]+pt$/.test(value)?Math.round(parseFloat(value)*20):null;
+  },renderHTML:attrs=>attrs[attribute]==null?{}:{style:property+':'+attrs[attribute]/20+'pt'}};
+}
+
 export const ParagraphLayout = Extension.create({
   name:'paragraphLayout',
   addGlobalAttributes(){
@@ -12,6 +20,10 @@ export const ParagraphLayout = Extension.create({
       {types:['paragraph','heading'],attributes:{
         indent:{default:0,parseHTML:el=>Math.max(0,parseFloat(el.style.marginLeft)/2||0),
           renderHTML:a=>a.indent?{style:'margin-left:'+a.indent*2+'em'}:{}},
+        firstLine:paragraphDistance('firstLine','text-indent'),
+        rightIndent:paragraphDistance('rightIndent','margin-right'),
+        spaceBefore:paragraphDistance('spaceBefore','margin-top'),
+        spaceAfter:paragraphDistance('spaceAfter','margin-bottom'),
         spacing:{default:null,parseHTML:el=>/^\d+(\.\d+)?$/.test(el.style.lineHeight)?el.style.lineHeight:null,
           renderHTML:a=>a.spacing?{style:'line-height:'+a.spacing}:{}},
       }},

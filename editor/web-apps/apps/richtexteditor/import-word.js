@@ -73,24 +73,57 @@ function taggedStyles(parts) {
   if (!parts[path]) throw Error('文件缺少 Word 正文');
   const xml = parser.parseFromString(strFromU8(parts[path]), 'application/xml');
   prepareElements(xml,parts);
+  const stylesPart=parts['word/styles.xml'];
+  const styles=stylesPart?parser.parseFromString(strFromU8(stylesPart),'application/xml'):null;
+  const paragraphStyles=new Map(Array.from(styles?.getElementsByTagNameNS(w,'style')||[])
+    .filter(style=>style.getAttributeNS(w,'type')==='paragraph')
+    .map(style=>[style.getAttributeNS(w,'styleId'),style]));
+  const defaultStyle=Array.from(paragraphStyles.values()).find(style=>style.getAttributeNS(w,'default')==='1');
+  function paragraphSpacing(style, direct, field) {
+    if(direct?.hasAttributeNS(w,field))return direct.getAttributeNS(w,field);
+    const seen=new Set();
+    for(let current=style;current&&!seen.has(current);current=paragraphStyles.get(val(child(current,'basedOn')))){
+      seen.add(current);
+      const spacing=child(child(current,'pPr'),'spacing');
+      if(spacing?.hasAttributeNS(w,field))return spacing.getAttributeNS(w,field);
+    }
+    return null;
+  }
   const table = [], indices = new Map(), styleMap = ["table[style-name='Magic Layout Columns'] => table.native-columns:fresh",'r.NativeListMarker => span.native-list-marker:fresh','r.NativeEquation => span.native-equation:fresh','p.NativeContents => div.native-contents:fresh','p.NativePageBreak => div.native-break:fresh','u => u', 'highlight => mark', 'p.Title => h1:fresh','p.MagicCode => pre:fresh','p.MagicQuote => blockquote > p:fresh','p.MagicCallout => div.callout > p:fresh'];
   for (const kind of ['p', 'r']) {
     for (const node of xml.getElementsByTagNameNS(w, kind)) {
-      const props = child(node, kind + 'Pr');
+      let props = child(node, kind + 'Pr');
+      if (!props && kind==='p' && defaultStyle) {
+        props=xml.createElementNS(w,'w:pPr');node.prepend(props);
+      }
       if (!props) continue;
       const style = child(props, kind + 'Style');
       let tag, css = {};
       if (kind === 'p') {
         if (child(props, 'numPr')) continue;
+        const styleId=val(style);
+        // Leave semantic list and custom block styles under Mammoth's control.
+        const standard=!styleId||/^(Normal|Title|Subtitle|Caption|Heading\s*[1-6]|标题\s*[1-6])$/i.test(styleId);
+        const definition=standard?(paragraphStyles.get(styleId)||defaultStyle):null;
         const align = val(child(props, 'jc'));
-        const indent=child(props,'ind')?.getAttributeNS(w,'left');
+        const indents=child(props,'ind');
+        const indent=indents?.getAttributeNS(w,'left');
         const spacing=child(props,'spacing');
+        for(const [property,node,key] of [['marginRight',indents,'right'],['textIndent',indents,'firstLine']]){
+          if(node?.hasAttributeNS(w,key))css[property]=Number(node.getAttributeNS(w,key))/20+'pt';
+        }
+        if(indents?.hasAttributeNS(w,'hanging'))css.textIndent=-Number(indents.getAttributeNS(w,'hanging'))/20+'pt';
         if(indent>0)css.marginLeft=(Number(indent)/220)+'em';
-        if(spacing?.getAttributeNS(w,'lineRule')==='auto')css.lineHeight=String(Number(spacing.getAttributeNS(w,'line'))/240);
+        for(const [field,property] of [['before','marginTop'],['after','marginBottom']]){
+          const value=paragraphSpacing(definition,spacing,field);
+          if(value!=null)css[property]=Number(value)/20+'pt';
+        }
+        const line=paragraphSpacing(definition,spacing,'line'),rule=paragraphSpacing(definition,spacing,'lineRule');
+        if(line>0&&(!rule||rule==='auto'))css.lineHeight=String(Number(line)/240);
         if(['center','end','right','both','left','start'].includes(align)) css.textAlign = ({both:'justify',end:'right',start:'left'})[align] || align;
         if (!Object.keys(css).length || ['MagicCode','MagicQuote','MagicCallout'].includes(val(style))) continue;
         const heading = /^(?:Heading|标题)\s*([1-6])$/i.exec(val(style) || '');
-        tag = heading ? 'h' + heading[1] : 'p';
+        tag = heading ? 'h' + heading[1] : styleId==='Title'?'h1':'p';
       } else {
         const fonts = child(props, 'rFonts');
         const font = fonts?.getAttributeNS(w,'eastAsia') || fonts?.getAttributeNS(w,'ascii');
@@ -127,8 +160,7 @@ function taggedStyles(parts) {
     const preset={737:'narrow',1440:'normal',1814:'wide'}[sides[0]];
     if(preset&&sides.every(value=>value===sides[0]))layout.paperMargin=preset;
   }
-  if(parts['word/styles.xml']){
-    const styles=parser.parseFromString(strFromU8(parts['word/styles.xml']),'application/xml');
+  if(styles){
     const defaults=child(styles.documentElement,'docDefaults');
     const size=Number(val(child(child(child(defaults,'rPrDefault'),'rPr'),'sz')))/2;
     if([9,10,11,12,14,16,18].includes(size))layout.baseFontSize=size;

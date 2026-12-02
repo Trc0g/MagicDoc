@@ -97,8 +97,12 @@ export async function wordBlob(name, doc) {
         output.push(new Paragraph({thematicBreak: true}));
       } else {
         output.push(new Paragraph({style,
-          indent: attrs.indent?{left:Math.round(attrs.indent*440)}:undefined,
-          spacing: attrs.spacing?{line:Math.round(Number(attrs.spacing)*240),lineRule:'auto'}:undefined,
+          indent: attrs.indent||attrs.rightIndent!=null||attrs.firstLine!=null?{
+            left:attrs.indent?Math.round(attrs.indent*440):undefined,right:attrs.rightIndent??undefined,
+            firstLine:attrs.firstLine>=0?attrs.firstLine??undefined:undefined,hanging:attrs.firstLine<0?-attrs.firstLine:undefined}:undefined,
+          spacing: attrs.spacing||attrs.spaceBefore!=null||attrs.spaceAfter!=null?{
+            before:attrs.spaceBefore??undefined,after:attrs.spaceAfter??undefined,
+            line:attrs.spacing?Math.round(Number(attrs.spacing)*240):undefined,lineRule:attrs.spacing?'auto':undefined}:undefined,
           heading: node.type === 'heading' ? 'Heading' + attrs.level : undefined,
           alignment: attrs.textAlign === 'justify' ? 'both' : attrs.textAlign || undefined,
           children: await Promise.all((node.content || []).map(inline))}));

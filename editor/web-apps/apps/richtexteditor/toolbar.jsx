@@ -6,14 +6,45 @@ import {DocumentMenu} from './document-menu';
 import {InsertMenu} from './insert-menu';
 import {bulletStyles,numberStyles} from './blocks';
 
-function Dropdown({label, caption, icon: Icon, children, disabled}) {
-  const pointer=useRef(false);
-  return <Popup className="word-popover rich-dropdown" onOpenAutoFocus={e=>{if(pointer.current){e.preventDefault();e.currentTarget.focus({preventScroll:true})}}} trigger={<button onPointerDown={()=>{pointer.current=true}} onKeyDown={()=>{pointer.current=false}} disabled={disabled} aria-label={label} title={label} onMouseDown={e=>e.preventDefault()}>
+function Dropdown({label, caption, icon: Icon, children, disabled, columns=1}) {
+  const trigger=useRef(null),pointer=useRef(false),escape=useRef(false);
+  const [open,setOpen]=useState(false);
+  function navigate(event){
+    const items=Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+    const current=items.indexOf(document.activeElement);
+    const step={ArrowDown:columns,ArrowUp:-columns,...(columns>1?{ArrowLeft:-1,ArrowRight:1}:{})}[event.key];
+    let next;
+    if(event.key==='Home')next=0;
+    else if(event.key==='End')next=items.length-1;
+    else if(step!==undefined)next=current<0?(step>0?0:items.length-1):(current+step+items.length)%items.length;
+    else return;
+    event.preventDefault();items[next]?.focus();
+  }
+  return <Popup open={open} onOpenChange={setOpen} sideOffset={5} className="word-popover rich-dropdown"
+    onKeyDown={navigate} onEscapeKeyDown={()=>{escape.current=true}}
+    onCloseAutoFocus={e=>{e.preventDefault();if(escape.current){escape.current=false;trigger.current?.focus()}}}
+    onOpenAutoFocus={e=>{
+      e.preventDefault();const panel=e.currentTarget;
+      const target=pointer.current?panel:(panel.querySelector('[data-selected=true]')||panel.querySelector('button:not(:disabled)'));
+      target?.focus({preventScroll:true});
+    }}
+    trigger={<button ref={trigger} onPointerDown={()=>{pointer.current=true}} onKeyDown={e=>{
+      pointer.current=false;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();setOpen(true)}
+    }} disabled={disabled} aria-label={label} title={label} onMouseDown={e=>e.preventDefault()}>
     {Icon && <Icon size={16}/>} {caption} <ChevronDown size={12}/>
   </button>}>{children}</Popup>;
 }
 function Choice({label, checked, select, style}) {
-  return <Action onClick={select}><span style={style}>{label}</span>{checked && <Check size={14}/>}</Action>;
+  return <Action selected={checked} onClick={select}><span style={style}>{label}</span>{checked && <Check size={14}/>}</Action>;
+}
+function normalizeColor(value){
+  if(!value)return '';
+  const rgb=/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value);
+  return rgb?'#'+rgb.slice(1).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):value.toLowerCase();
+}
+function ink(hex){
+  const [r,g,b]=hex.slice(1).match(/../g).map(v=>parseInt(v,16));
+  return r*.299+g*.587+b*.114>150?'#202124':'#fff';
 }
 const formatMarks=['bold','italic','underline','strike','sup','sub','highlight','textStyle','code'];
 const palette = ['#17181c','#73777f','#d14a40','#d4851a','#31834a','#2771da','#8051be'];
@@ -23,6 +54,7 @@ const alignments = [['left','左对齐',AlignLeft],['center','居中',AlignCente
 
 export function RichToolbar({editor, notify, enabled, actions, onImport, onExport, insertOpen, setInsertOpen}) {
   const image = useRef(null), [linkOpen,setLinkOpen] = useState(false),[href,setHref] = useState(''),[error,setError] = useState('');
+  const lastColor=useRef({'文字颜色':'#17181c','高亮颜色':'#fff19d'});
   const run = () => editor.chain().focus();
   const level = editor.getAttributes('heading').level || 0;
   const style = editor.getAttributes('textStyle');
@@ -87,15 +119,23 @@ export function RichToolbar({editor, notify, enabled, actions, onImport, onExpor
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>
     <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>
     <Tool label="格式刷" icon={PaintRoller} active={!!brush} disabled={disabled} onClick={startBrush}/>
-    <Tool label="清除格式" icon={Eraser} disabled={disabled} onClick={()=>run().unsetAllMarks().clearNodes().resetAttributes('paragraph',['indent','spacing','textAlign']).run()}/><i/>
+    <Tool label="清除格式" icon={Eraser} disabled={disabled} onClick={()=>run().unsetAllMarks().clearNodes().resetAttributes('paragraph',['indent','firstLine','rightIndent','spaceBefore','spaceAfter','spacing','textAlign']).run()}/><i/>
     <Dropdown label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</Dropdown>
     <Dropdown label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</Dropdown>
     <Dropdown label="字号" caption={currentSize} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice key={n} label={n} checked={n===currentSize} select={()=>run().setFontSize(n+'pt').run()}/>)}</Dropdown><i/>
     {toggle('加粗',Bold,'bold','toggleBold')}{toggle('斜体',Italic,'italic','toggleItalic')}{toggle('下划线',Underline,'underline','toggleUnderline')}{toggle('删除线',Strikethrough,'strike','toggleStrike')}
-    {[[false,'文字颜色',Baseline,palette],[true,'高亮颜色',Highlighter,backgrounds]].map(([bg,label,Icon,colors])=><Dropdown key={label} label={label} icon={Icon} disabled={disabled}>
-      <div className="rich-colors">{colors.map(c=><Action key={c} onClick={()=>bg?run().unsetBackgroundColor().setHighlight({color:c}).run():run().setColor(c).run()}><span title={c} aria-label={c} style={{background:c}}/></Action>)}</div>
-      <Action onClick={()=>bg?run().unsetBackgroundColor().unsetHighlight().run():run().unsetColor().run()}>恢复默认</Action>
-    </Dropdown>)}<i/>
+    {[[false,'文字颜色',Baseline,palette],[true,'高亮颜色',Highlighter,backgrounds]].map(([bg,label,Icon,colors])=>{
+      const current=bg?(editor.getAttributes('highlight').color||style.backgroundColor):style.color;
+      const active=normalizeColor(current);
+      const paint=color=>bg?run().unsetBackgroundColor().setHighlight({color}).run():run().setColor(color).run();
+      return <div key={label} className="rich-paint">
+        <button aria-label={'应用'+label} title={'应用'+label} disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>paint(lastColor.current[label])}><Icon size={16}/><span style={{background:lastColor.current[label]}}/></button>
+        <Dropdown label={label} disabled={disabled} columns={7}><div className="rich-colors">{colors.map(c=><Action key={c} selected={active===c} onClick={()=>{lastColor.current[label]=c;paint(c)}}>
+          <span title={c} aria-label={c} style={{background:c}}>{active===c&&<Check size={13} color={ink(c)}/>}</span></Action>)}</div>
+          <Action onClick={()=>bg?run().unsetBackgroundColor().unsetHighlight().run():run().unsetColor().run()}>恢复默认</Action>
+        </Dropdown>
+      </div>;
+    })}<i/>
     {toggle('项目符号',List,'bulletList','toggleBulletList')}{listChoices(false)}{toggle('编号列表',ListOrdered,'orderedList','toggleOrderedList')}{listChoices(true)}{toggle('待办清单',ListChecks,'taskList','toggleTaskList')}
     <Dropdown label="段落对齐" icon={currentAlign[2]} disabled={disabled}>{alignments.map(([key,label])=><Choice key={key} label={label} checked={key===currentAlign[0]} select={()=>run().setTextAlign(key).run()}/>)}</Dropdown>
     <Dropdown label="行距" icon={ListCollapse} disabled={disabled}>{[1,1.15,1.5,1.75,2,2.5,3].map(n=><Choice key={n} label={n+' 倍'} checked={Number(paragraph.spacing||1.75)===n} select={()=>applyParagraph(()=>({spacing:String(n)}))}/>)}</Dropdown>
