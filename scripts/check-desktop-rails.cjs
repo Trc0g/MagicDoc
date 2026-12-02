@@ -20,6 +20,13 @@ if(!wordURL||!sheetURL)throw Error('Expected Studio DOCX and XLSX URLs');
                 if ('setTab' in toolbar || 'activateNativeRibbonTab' in toolbar) throw Error('Legacy toolbar API is still reachable');
             },sheet);
             if(sheet){
+                for(const [slot,more] of [['fontcolor','工作簿主题色'],['borders','更多边框']]){
+                    const source=f.locator('#slot-btn-'+slot);
+                    await source.locator('.dropdown-toggle').click();
+                    await f.locator('.md-sheet-colors').getByRole('button',{name:more,exact:true}).click();
+                    await source.locator('.dropdown-menu:visible').first().waitFor();
+                    await page.keyboard.press('Escape');
+                }
                 await f.locator('[data-sheet-menu="图片"]').click();
                 await f.getByRole('menuitem',{name:'浮动图片',exact:true}).click();
                 await f.getByText('来自URL地址的图片',{exact:true}).filter({visible:true}).click();

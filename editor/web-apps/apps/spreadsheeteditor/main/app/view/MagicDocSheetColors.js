@@ -34,7 +34,10 @@ define([], function () {
         }
         function button(parent, label, fn) {
             const el = element('button', parent); el.type = 'button'; el.textContent = label;
-            el.onclick = () => { if (!anchor.disabled && !anchor.closest('.disabled')) fn(); };
+            el.onclick = event => {
+                event.stopPropagation();
+                if (!anchor.disabled && !anchor.closest('.disabled')) fn();
+            };
             return el;
         }
         function choose(parent, label, values, selected, apply) {
@@ -44,7 +47,13 @@ define([], function () {
             return sel;
         }
         function showOriginal() {
-            close(); native = true; try { anchor.click(); } finally { native = false; }
+            const target = anchor;
+            close();
+            requestAnimationFrame(() => {
+                if (!target.isConnected || target.disabled || target.closest('.disabled')) return;
+                native = true;
+                try { target.click(); } finally { native = false; }
+            });
         }
         function borderButton(item) {
             ctl.onBordersMenu(view.btnBorders.menu, item); close();
