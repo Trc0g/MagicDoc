@@ -36,7 +36,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('文本','text','.slot-instext button',()=>source('.slot-instext button').click());
         const shapes='.slot-combo-insertshape .open-menu';
         action('形状','shape',shapes,b=>{open('ins',b);source(shapes)?.click();});
-        action('连接线','line',shapes,b=>pop(b,[['直线','line'],['折线','bentConnector5'],['曲线','curvedConnector3']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)])));
+        action('连接线','line',shapes,b=>pop(b,[['折线','bentConnector5'],['曲线','curvedConnector3'],['多段线','polyline2'],['直线','line']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)])));
         const imageButton='.slot-insertimg button',symbol='#slot-btn-inssymbol button';
         action('图片','image',imageButton,()=>ctl.onInsertImageClick('file'));
         action('图标','icon',shapes,b=>pop(b,[
