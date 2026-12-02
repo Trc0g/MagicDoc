@@ -89,9 +89,11 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk'],function(SlideDesk
             anchor?.setAttribute('aria-expanded','true');
         }
         view.readerNavigation=open;
-        function pop(b,entries){close();anchor=b;menu=document.createElement('div');menu.className='md-reader-menu';menu.setAttribute('role','menu');
-            for(const [label,fn,enabled=true] of entries){const item=button(label,()=>{close();fn();},menu);item.disabled=!enabled;item.setAttribute('role','menuitem');}
-            document.body.append(menu);position(menu,b,178);anchor.setAttribute('aria-expanded','true');menu.querySelector('button:not(:disabled)')?.focus();}
+        function pop(b,entries,style){close();anchor=b;menu=document.createElement('div');menu.className='md-reader-menu';if(style)menu.classList.add(style);menu.setAttribute('role','menu');
+            for(const [label,fn,enabled=true,preview] of entries){const item=button(label,()=>{close();fn();},menu);item.disabled=!enabled;item.setAttribute('role','menuitem');
+                if(preview){const image=document.createElement('img');image.src=preview;image.alt='';item.prepend(image);}
+            }
+            document.body.append(menu);position(menu,b,menu.offsetWidth);anchor.setAttribute('aria-expanded','true');menu.querySelector('button:not(:disabled)')?.focus();}
         const outside=e=>{if(anchor&&!rail.contains(e.target)&&!panel?.contains(e.target)&&!menu?.contains(e.target)&&!e.target.closest('.dropdown-menu,.asc-window,.modals-mask'))close();};
         const keys=e=>{if(anchor&&e.key==='Escape'&&!panel?.querySelector('.open')&&!Common.Utils.ModalWindow.isVisible()){e.preventDefault();close(true);}};
         const resize=()=>close(),observer=new MutationObserver(buttons);

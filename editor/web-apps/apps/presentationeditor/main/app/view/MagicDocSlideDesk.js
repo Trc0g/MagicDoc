@@ -16,11 +16,17 @@ define([],function(){
         }
         const add=button('新建幻灯片',()=>{if(allowed('#slot-addslide button'))ctl.onAddSlide();});
         add.className='md-slide-add';rail.prepend(add);bindings.push([add,'#slot-addslide button']);
+        const layoutNames={
+            'Title Slide':'标题幻灯片','Title and Content':'标题和内容','Section Header':'章节标题',
+            'Two Content':'两栏内容','Comparison':'比较','Title Only':'仅标题','Blank':'空白',
+            'Content with Caption':'内容与说明','Picture with Caption':'图片与说明',
+            'Title and Vertical Text':'标题与竖排文本','Vertical Title and Text':'竖排标题与文本'
+        };
         const addOpts=button('⌄',anchor=>{
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
-                layout.get('title'),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button')
+                layoutNames[layout.get('title')]||layout.get('title'),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button'),layout.get('imageUrl')
             ]);
-            pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]]);
+            pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]],'md-slide-layouts');
         });
         addOpts.className='md-slide-add-opts';addOpts.setAttribute('aria-label','幻灯片操作');
         addOpts.setAttribute('aria-haspopup','menu');add.after(addOpts);bindings.push([addOpts,'#slot-addslide button']);
@@ -36,7 +42,7 @@ define([],function(){
         ].map(([label,id])=>[label,()=>ctl.onInsertShape(id),allowed(shapes)])));
         action('表情','emoji',symbol,b=>pop(b,['😀','🙂','👍','👏','🎉','❤️'].map(face=>[
             face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)
-        ])));
+        ]),'md-slide-emoji'));
         if(view.btnInsAudio||view.btnInsVideo){
             action('媒体','media',null,b=>pop(b,[['音频','#slot-btn-insaudio button'],['视频','#slot-btn-insvideo button']]
                 .filter(([,selector])=>source(selector))
