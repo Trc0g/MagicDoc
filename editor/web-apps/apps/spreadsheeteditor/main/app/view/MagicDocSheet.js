@@ -45,6 +45,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             const holder=bar.querySelector(sel);if(holder)locks.observe(holder,{attributes:true,childList:true,subtree:true,attributeFilter:['disabled','class']});
         }
         sync();
+        for(const b of home.querySelectorAll('[data-sheet-menu]'))b.setAttribute('oo_editor_input','true');
         const more=home.querySelector('[data-sheet-menu="更多"]'),file=home.querySelector('[data-sheet-menu="文件"]');
         function panelFor(id){return [...bar.querySelectorAll('.box-panels>.panel[data-tab]')].find(p=>p.dataset.tab===id);}
         function dock(panel,anchor,width){
@@ -76,10 +77,10 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         view.openCommandPanel=id=>{if(id==='file'){open(file);return;}groupMenu(id);};
         function open(anchor){
             if(trigger===anchor){close(true);return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
-            menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu);
+            menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('oo_editor_input','true');menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu);
             let list=menu;
             function row(label,run,available=true,example='',selected=false){
-                const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',label);b.disabled=!available;b.setAttribute('role','menuitem');
+                const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('oo_editor_input','true');b.setAttribute('aria-label',label);b.disabled=!available;b.setAttribute('role','menuitem');
                 if(example){const sample=document.createElement('small');sample.textContent=example;b.append(sample);}
                 if(selected){b.classList.add('md-chosen');b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked','true');}
                 b.onmousedown=e=>e.preventDefault();
@@ -93,7 +94,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
                 function expand(focus){
                     if(branch!==b){
                         closeBranch();branch=b;b.setAttribute('aria-expanded','true');
-                        flyout=document.createElement('div');flyout.className='md-sheet-menu';flyout.setAttribute('role','menu');flyout.setAttribute('aria-label',label);
+                        flyout=document.createElement('div');flyout.className='md-sheet-menu';flyout.setAttribute('oo_editor_input','true');flyout.setAttribute('role','menu');flyout.setAttribute('aria-label',label);
                         list=flyout;fill();list=menu;document.body.append(flyout);
                         const r=b.getBoundingClientRect(),w=flyout.offsetWidth;
                         flyout.style.left=(r.right+w+6<innerWidth?r.right-2:Math.max(4,r.left-w+2))+'px';
@@ -174,6 +175,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             if(document.querySelector('.asc-window:not([style*="display: none"])')||group?.querySelector('.open'))return;
             e.preventDefault();e.stopImmediatePropagation();
             if(flyout){const previous=branch;closeBranch();previous?.focus()}else close(true);
+        }else if(menu&&['Enter',' '].includes(e.key)&&document.activeElement?.matches('.md-sheet-menu button:not(:disabled)')){
+            e.preventDefault();e.stopImmediatePropagation();document.activeElement.click();
         }else if(flyout&&e.key==='ArrowLeft'){
             const previous=branch;closeBranch();previous.focus();e.preventDefault();e.stopPropagation();
         }else if(menu&&e.key==='ArrowRight'&&document.activeElement?.matches('[aria-haspopup=menu]')){
