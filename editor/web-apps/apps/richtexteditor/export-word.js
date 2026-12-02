@@ -1,4 +1,7 @@
-import {Document, Packer, Paragraph, TextRun, ExternalHyperlink, ImageRun, Table, TableRow, TableCell, WidthType, LevelFormat} from 'docx';
+import {Document, Packer, Paragraph, TextRun, ExternalHyperlink, ImageRun, Table, TableRow, TableCell, WidthType, LevelFormat, PageBreak, CheckBox, TableOfContents, ImportedXmlComponent} from 'docx';
+
+import {mml2omml} from 'mathml2omml';
+import {formulaML,bulletStyles} from './blocks';
 
 function hex(value) {
   if (!value) return undefined;
@@ -11,6 +14,7 @@ function hex(value) {
 }
 
 async function inline(node) {
+  if (node.type === 'formula') return ImportedXmlComponent.fromXmlString(mml2omml(formulaML(node.attrs.latex))).root[0];
   if (node.type === 'hardBreak') return new TextRun({break: 1});
   if (node.type === 'image') {
     const {src, alt, width, height} = node.attrs;
@@ -38,11 +42,24 @@ async function inline(node) {
 
 export async function wordBlob(name, doc) {
   const numbering = [];
-  async function blocks(nodes, depth = 0) {
+  async function blocks(nodes, depth = 0, style) {
     const output = [];
     for (const node of nodes || []) {
       const attrs = node.attrs || {};
-      if (node.type === 'table') {
+      if (node.type === 'contents') {
+        output.push(new TableOfContents('目录',{hyperlink:true,headingStyleRange:'1-6'}));
+      } else if (node.type === 'pageDivider') {
+        output.push(new Paragraph({children:[new PageBreak()]}));
+      } else if (node.type === 'taskList') {
+        for (const item of node.content) {
+          const [first,...rest]=item.content;
+          output.push(new Paragraph({children:[new CheckBox({checked:!!item.attrs.checked}),new TextRun(' '),...await Promise.all((first.content||[]).map(inline))]}));
+          output.push(...await blocks(rest, depth+1));
+        }
+      } else if (node.type === 'codeBlock') {
+        const lines=(node.content||[]).map(n=>n.text||'').join('').split('\n');
+        output.push(new Paragraph({style:'MagicCode',children:lines.map((text,i)=>new TextRun({text,break:i?1:undefined,font:'Consolas'}))}));
+      } else if (node.type === 'table') {
         const rows = [];
         for (const row of node.content) {
           const cells = [];
@@ -57,8 +74,8 @@ export async function wordBlob(name, doc) {
         const reference = 'list' + numbering.length, ordered = node.type === 'orderedList';
         const level = Math.min(depth, 8);
         numbering.push({reference, levels: Array.from({length: level + 1}, (_, i) => ({
-          level: i, format: ordered ? LevelFormat.DECIMAL : LevelFormat.BULLET,
-          text: ordered ? '%' + (i + 1) + '.' : '•', start: attrs.start || 1,
+          level: i, format: ordered ? ({a:LevelFormat.LOWER_LETTER,A:LevelFormat.UPPER_LETTER,i:LevelFormat.LOWER_ROMAN,I:LevelFormat.UPPER_ROMAN}[attrs.type]||LevelFormat.DECIMAL) : LevelFormat.BULLET,
+          text: ordered ? '%' + (i + 1) + '.' : (bulletStyles.find(([key])=>key===attrs.marker)?.[2]||'•'), start: attrs.start || 1,
           style: {paragraph: {indent: {left: 720 * (i + 1), hanging: 360}}}
         }))});
         for (const item of node.content) {
@@ -66,12 +83,15 @@ export async function wordBlob(name, doc) {
           output.push(new Paragraph({numbering: {reference, level}, children: await Promise.all((first.content || []).map(inline))}));
           output.push(...await blocks(rest, depth + 1));
         }
-      } else if (node.type === 'blockquote') {
-        output.push(...await blocks(node.content, depth));
+      } else if (node.type === 'blockquote' || node.type === 'callout') {
+        output.push(...await blocks(node.content, depth, node.type==='callout'?'MagicCallout':'MagicQuote'));
       } else if (node.type === 'horizontalRule') {
         output.push(new Paragraph({thematicBreak: true}));
       } else {
-        output.push(new Paragraph({heading: node.type === 'heading' ? 'Heading' + attrs.level : undefined,
+        output.push(new Paragraph({style,
+          indent: attrs.indent?{left:Math.round(attrs.indent*440)}:undefined,
+          spacing: attrs.spacing?{line:Math.round(Number(attrs.spacing)*240),lineRule:'auto'}:undefined,
+          heading: node.type === 'heading' ? 'Heading' + attrs.level : undefined,
           alignment: attrs.textAlign === 'justify' ? 'both' : attrs.textAlign || undefined,
           children: await Promise.all((node.content || []).map(inline))}));
       }
@@ -79,6 +99,11 @@ export async function wordBlob(name, doc) {
     return output;
   }
   const children = await blocks(doc.content);
-  const file = new Document({title: name, numbering: {config: numbering}, sections: [{children}]});
+  const file = new Document({title: name, numbering: {config: numbering}, features:{updateFields:true},
+    styles:{paragraphStyles:[
+      {id:'MagicCode',name:'Code Block',basedOn:'Normal',run:{font:'Consolas'},paragraph:{shading:{fill:'F4F5F7'}}},
+      {id:'MagicQuote',name:'Block Quote',basedOn:'Normal',paragraph:{indent:{left:440},border:{left:{style:'single',size:15,color:'D3D8E1',space:8}}}},
+      {id:'MagicCallout',name:'Callout',basedOn:'Normal',paragraph:{shading:{fill:'FFF5D9'},indent:{left:220}}},
+    ]}, sections: [{children}]});
   return Packer.toBlob(file);
 }

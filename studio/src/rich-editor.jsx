@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Editor} from '@tiptap/core';
-import {UserRound, Clock3, Download, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search} from 'lucide-react';
+import {UserRound, Clock3, Download, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
 import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import {DocumentHeader} from './document-header';
@@ -26,6 +26,20 @@ function Document({id, initial, notify}) {
   const [name,setName] = useState(initial.name), [icon,setIcon] = useState(initial.icon);
   const [iconOpen,setIconOpen] = useState(false), [readOnly,setReadOnly] = useState(false), [insertOpen,setInsertOpen] = useState(false);
   const [status,setStatus] = useState('已保存'), [conflict,setConflict] = useState(false), [titleFocus,setTitleFocus] = useState(false);
+  const [templatesClosed,setTemplatesClosed]=useState(false),[templateQuery,setTemplateQuery]=useState(''),[loadingTemplate,setLoadingTemplate]=useState(false);
+  async function useTemplate(key,label){
+    if(loadingTemplate||!editor?.isEditable||!editor.isEmpty)return;
+    setLoadingTemplate(true);
+    try {
+      const {readWord}=await import('../../editor/web-apps/apps/richtexteditor/import-word');
+      const response=await fetch('/studio/templates/'+key+'.docx');
+      if(!response.ok)throw Error('无法读取模板');
+      const content=await readWord(new File([await response.blob()],label+'.docx'));
+      if(editor.isDestroyed||!editor.isEditable||!editor.isEmpty)return;
+      editor.chain().focus().setContent(content).run();
+      if(!draft.current.name)rename(label);
+    } catch(e){notify(e.message)}finally{setLoadingTemplate(false)}
+  }
   const [finding,setFinding] = useState(false), [query,setQuery] = useState('');
   const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
   const save = useRef({version:initial.version,dirty:false,busy:false,conflict:false,timer:0});
@@ -62,7 +76,7 @@ function Document({id, initial, notify}) {
     const s=save.current;
     const instance=new Editor({element:canvas.current,extensions,content:initial.content,
       editorProps:{attributes:{role:'textbox','aria-label':'文档正文','aria-multiline':'true'},
-        handleKeyDown(view,e){if(e.key==='/' && !view.state.selection.$from.parent.content.size && !e.isComposing){e.preventDefault();setInsertOpen(true);return true}return false}},
+        handleKeyDown(view,e){if(view.editable && e.key==='/' && !e.metaKey && !e.ctrlKey && !view.state.selection.$from.parent.type.spec.code && !view.state.selection.$from.parent.content.size && !e.isComposing){e.preventDefault();setInsertOpen('caret');return true}return false}},
       onTransaction:()=>render(n=>n+1), onUpdate:({editor})=>edit({content:editor.getJSON()})});
     setEditor(instance);
     update(fileKey,{opened:Date.now()});
@@ -116,6 +130,12 @@ function Document({id, initial, notify}) {
       <div className="rich-meta"><span><UserRound size={14}/>本机用户</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
       <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
     </article></div>
+    {editor?.isEmpty&&!readOnly&&!templatesClosed&&<section className="rich-templates" aria-label="文档模板">
+      <div><label><Search size={14}/><input aria-label="搜索模板" placeholder="输入关键词搜索模板" value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)}/></label>
+      <button aria-label="关闭模板" onClick={()=>setTemplatesClosed(true)}><X size={15}/></button></div>
+      <div className="rich-template-cards">{[['meeting','会议纪要'],['brief','项目简报']].filter(([,label])=>label.includes(templateQuery.trim())).map(([key,label])=><button key={key} disabled={loadingTemplate} onClick={()=>useTemplate(key,label)}><FileText size={16}/>{label}</button>)}
+      {!['会议纪要','项目简报'].some(label=>label.includes(templateQuery.trim()))&&<small>没有匹配的模板</small>}</div>
+    </section>}
     <input hidden ref={importInput} type="file" aria-label="导入 Word 为新文档" accept=".docx" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await importDocument(file);await flush();location.assign(fileURL(key))}catch(err){notify(err.message)}}}/>
   </main>;
 }

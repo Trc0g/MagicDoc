@@ -1,6 +1,9 @@
-import React, {useRef, useState} from 'react';
-import {Menu, CirclePlus, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify, Link, Highlighter, Baseline, ChevronDown, Check, Table2, ImagePlus, Minus, Download, FileInput} from 'lucide-react';
+import React, {useEffect, useRef, useState} from 'react';
+import {Menu, PaintRoller, Eraser, IndentIncrease, IndentDecrease, ListChecks, ListCollapse, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify, Link, Highlighter, Baseline, ChevronDown, Check, Download, FileInput} from 'lucide-react';
 import {Popup, Action, Tool} from '../../../../studio/src/ui';
+
+import {InsertMenu} from './insert-menu';
+import {bulletStyles,numberStyles} from './blocks';
 
 function Dropdown({label, caption, icon: Icon, children, disabled}) {
   return <Popup className="word-popover rich-dropdown" trigger={<button disabled={disabled} aria-label={label} title={label} onMouseDown={e=>e.preventDefault()}>
@@ -10,8 +13,10 @@ function Dropdown({label, caption, icon: Icon, children, disabled}) {
 function Choice({label, checked, select, style}) {
   return <Action onClick={select}><span style={style}>{label}</span>{checked && <Check size={14}/>}</Action>;
 }
+const formatMarks=['bold','italic','underline','strike','sup','sub','highlight','textStyle','code'];
 const palette = ['#17181c','#73777f','#d14a40','#d4851a','#31834a','#2771da','#8051be'];
-const backgrounds = ['#fff19d','#ffcfc8','#d9eacb','#c9e6ff','#ebdbfb'];
+palette.push('#ffffff','#eeeeee','#d8d8d8','#bdbdbd','#999999','#646464','#333333','#f6caca','#fbe0ba','#fff3b0','#cce7c7','#c9e8ef','#ccddfa','#dfd0f2','#a82025','#a34c0c','#8d7413','#21633c','#176581','#174a95','#633981');
+const backgrounds = ['#fff19d','#ffcfc8','#d9eacb','#c9e6ff','#ebdbfb','#ffffff','#dddddd','#ffe17d','#ffaaa2','#b1dc96','#91c4ed','#c7aff1','#f4d2e8','#f0f2f5'];
 const alignments = [['left','左对齐',AlignLeft],['center','居中',AlignCenter],['right','右对齐',AlignRight],['justify','两端对齐',AlignJustify]];
 
 export function RichToolbar({editor, enabled, onImport, onExport, insertOpen, setInsertOpen}) {
@@ -21,19 +26,65 @@ export function RichToolbar({editor, enabled, onImport, onExport, insertOpen, se
   const style = editor.getAttributes('textStyle');
   const currentAlign = alignments.find(([key])=>editor.isActive({textAlign:key})) || alignments[0];
   const disabled = !enabled;
+  const [brush,setBrush]=useState(null);
+  useEffect(()=>{
+    if(!brush||!enabled)return;
+    const dom=editor.view.dom;
+    function apply(){
+      const selection=dom.ownerDocument.getSelection();
+      if(!selection?.rangeCount||selection.isCollapsed||!dom.contains(selection.anchorNode)||!dom.contains(selection.focusNode))return;
+      const range=selection.getRangeAt(0);
+      const from=editor.view.posAtDOM(range.startContainer,range.startOffset);
+      const to=editor.view.posAtDOM(range.endContainer,range.endOffset);
+      if(from===brush.from&&to===brush.to)return;
+      const command=run().setTextSelection({from,to});
+      for(const mark of formatMarks)command.unsetMark(mark);
+      for(const mark of brush.marks)command.setMark(mark.type.name,mark.attrs);
+      command.run();setBrush(null);
+    }
+    function keyboard(e){if(e.key==='Escape')setBrush(null);else if(e.shiftKey)apply()}
+    dom.classList.add('format-brush');dom.addEventListener('mouseup',apply);dom.addEventListener('keyup',keyboard);
+    return ()=>{dom.classList.remove('format-brush');dom.removeEventListener('mouseup',apply);dom.removeEventListener('keyup',keyboard)};
+  },[editor,brush,enabled]);
+  function startBrush(){
+    const {selection,storedMarks}=editor.state;
+    const marks=selection.empty?(storedMarks??selection.$from.marks()):(selection.$from.nodeAfter?.marks??[]);
+    setBrush(brush?null:{from:selection.from,to:selection.to,marks:marks.filter(mark=>formatMarks.includes(mark.type.name))});
+  }
+  function applyParagraph(change){
+    run().command(({tr,state})=>{
+      const {from,to}=tr.selection;
+      state.doc.nodesBetween(from,to,(node,pos)=>{
+        if(node.type.name==='paragraph'||node.type.name==='heading')tr.setNodeMarkup(pos,null,{...node.attrs,...change(node.attrs)});
+      });
+      return true;
+    }).run();
+  }
+  const paragraph=editor.isActive('heading')?editor.getAttributes('heading'):editor.getAttributes('paragraph');
+  function indent(step){
+    const item=editor.isActive('taskItem')?'taskItem':'listItem';
+    if(editor.isActive(item))return run()[step>0?'sinkListItem':'liftListItem'](item).run();
+    applyParagraph(attrs=>({indent:Math.max(0,Math.min(12,(attrs.indent||0)+step))}));
+  }
+  function listChoices(ordered){
+    const type=ordered?'orderedList':'bulletList',attr=ordered?'type':'marker',styles=ordered?numberStyles:bulletStyles;
+    return <Dropdown label={ordered?'编号样式':'项目符号样式'} disabled={disabled}>{styles.map(([value,label,symbol])=><Choice key={value} label={symbol+'　'+label}
+      checked={editor.isActive(type)&&(editor.getAttributes(type)[attr]||styles[0][0])===value} select={()=>{
+        const cmd=run();if(!editor.isActive(type))cmd[ordered?'toggleOrderedList':'toggleBulletList']();
+        cmd.updateAttributes(type,{[attr]:value}).run();
+      }}/>)}</Dropdown>;
+  }
   function toggle(label, icon, mark, command) {
     return <Tool label={label} icon={icon} disabled={disabled} active={editor.isActive(mark)} aria-pressed={editor.isActive(mark)} onClick={()=>run()[command]().run()}/>;
   }
   return <div className="rich-toolbar" role="toolbar" aria-label="正文格式">
     <Dropdown label="文档菜单" caption="菜单" icon={Menu}><Action onClick={onImport}><FileInput/>导入 Word 为新文档</Action><Action onClick={onExport}><Download/>导出 Word (.docx)</Action></Dropdown>
-    <Popup open={insertOpen} onOpenChange={setInsertOpen} className="word-popover rich-dropdown" trigger={<button disabled={disabled} aria-label="插入" onMouseDown={e=>e.preventDefault()}><CirclePlus size={16}/>插入</button>}>
-      <Action onClick={()=>run().insertTable({rows:3,cols:3,withHeaderRow:true}).run()}><Table2/>表格</Action>
-      <Action onClick={()=>image.current.click()}><ImagePlus/>图片</Action>
-      <Action onClick={()=>run().setHorizontalRule().run()}><Minus/>分隔线</Action>
-      {editor.isActive('table') && <><Action onClick={()=>run().addRowAfter().run()}>在下方插入行</Action><Action onClick={()=>run().addColumnAfter().run()}>在右侧插入列</Action><Action onClick={()=>run().deleteTable().run()}>删除表格</Action></>}
-    </Popup>
+    <InsertMenu editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} pickImage={()=>image.current.click()}
+      openLink={()=>{setHref(editor.getAttributes('link').href||'');setError('');setLinkOpen(true)}}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>
-    <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/><i/>
+    <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>
+    <Tool label="格式刷" icon={PaintRoller} active={!!brush} disabled={disabled} onClick={startBrush}/>
+    <Tool label="清除格式" icon={Eraser} disabled={disabled} onClick={()=>run().unsetAllMarks().clearNodes().resetAttributes('paragraph',['indent','spacing','textAlign']).run()}/><i/>
     <Dropdown label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</Dropdown>
     <Dropdown label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</Dropdown>
     <Dropdown label="字号" caption={parseFloat(style.fontSize) || 11} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice key={n} label={n} checked={n===(parseFloat(style.fontSize)||11)} select={()=>run().setFontSize(n+'pt').run()}/>)}</Dropdown><i/>
@@ -42,8 +93,10 @@ export function RichToolbar({editor, enabled, onImport, onExport, insertOpen, se
       <div className="rich-colors">{colors.map(c=><Action key={c} onClick={()=>bg?run().unsetBackgroundColor().setHighlight({color:c}).run():run().setColor(c).run()}><span title={c} aria-label={c} style={{background:c}}/></Action>)}</div>
       <Action onClick={()=>bg?run().unsetBackgroundColor().unsetHighlight().run():run().unsetColor().run()}>恢复默认</Action>
     </Dropdown>)}<i/>
-    {toggle('项目符号',List,'bulletList','toggleBulletList')}{toggle('编号列表',ListOrdered,'orderedList','toggleOrderedList')}
+    {toggle('项目符号',List,'bulletList','toggleBulletList')}{listChoices(false)}{toggle('编号列表',ListOrdered,'orderedList','toggleOrderedList')}{listChoices(true)}{toggle('待办清单',ListChecks,'taskList','toggleTaskList')}
     <Dropdown label="段落对齐" icon={currentAlign[2]} disabled={disabled}>{alignments.map(([key,label])=><Choice key={key} label={label} checked={key===currentAlign[0]} select={()=>run().setTextAlign(key).run()}/>)}</Dropdown>
+    <Dropdown label="行距" icon={ListCollapse} disabled={disabled}>{[1,1.15,1.5,1.75,2,2.5,3].map(n=><Choice key={n} label={n+' 倍'} checked={Number(paragraph.spacing||1.75)===n} select={()=>applyParagraph(()=>({spacing:String(n)}))}/>)}</Dropdown>
+    <Tool label="减少缩进" icon={IndentDecrease} disabled={disabled} onClick={()=>indent(-1)}/><Tool label="增加缩进" icon={IndentIncrease} disabled={disabled} onClick={()=>indent(1)}/>
     <Popup open={linkOpen} onOpenChange={open=>{setLinkOpen(open);setHref(editor.getAttributes('link').href || '');setError('')}} className="word-popover rich-dropdown" trigger={<button disabled={disabled} aria-label="链接" onMouseDown={e=>e.preventDefault()}><Link size={16}/></button>}>
       <form className="rich-link" onSubmit={e=>{e.preventDefault();const url=href.trim();if(!/^(https?:\/\/|mailto:)/i.test(url)){setError('请输入 http、https 或邮件链接');return}const cmd=run().extendMarkRange('link');if(editor.state.selection.empty && !editor.isActive('link'))cmd.insertContent({type:'text',text:url,marks:[{type:'link',attrs:{href:url}}]});else cmd.setLink({href:url});cmd.run();setLinkOpen(false)}}>
         <input aria-label="链接地址" placeholder="https://" value={href} onChange={e=>setHref(e.target.value)}/><button>确定</button>{error && <small>{error}</small>}

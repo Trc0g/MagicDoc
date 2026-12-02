@@ -1,3 +1,5 @@
+import omml2mathml from 'omml2mathml';
+import {MathMLToLaTeX} from 'mathml-to-latex';
 import mammoth from 'mammoth/mammoth.browser.min.js';
 import {generateJSON} from '@tiptap/core';
 import {strFromU8, strToU8, unzipSync, zipSync} from 'fflate';
@@ -7,6 +9,62 @@ const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const val = node => node?.getAttributeNS(w, 'val');
 const child = (node, name) => Array.from(node?.children || []).find(el => el.namespaceURI === w && el.localName === name);
 
+// Preserve structural elements before Mammoth flattens them into ordinary text.
+function prepareElements(xml,parts) {
+  const math='http://schemas.openxmlformats.org/officeDocument/2006/math';
+  function marker(kind,style,text){
+    const node=xml.createElementNS(w,'w:'+kind),prop=xml.createElementNS(w,'w:'+kind+'Pr');
+    const name=xml.createElementNS(w,'w:'+kind+'Style');name.setAttributeNS(w,'w:val',style);
+    prop.append(name);node.append(prop);
+    const run=kind==='r'?node:xml.createElementNS(w,'w:r'),value=xml.createElementNS(w,'w:t');
+    value.textContent=text;run.append(value);if(run!==node)node.append(run);
+    return node;
+  }
+  for(const equation of Array.from(xml.getElementsByTagNameNS(math,'oMath'))){
+    try {
+      const mml=new XMLSerializer().serializeToString(omml2mathml(equation));
+      equation.replaceWith(marker('r','NativeEquation',MathMLToLaTeX.convert(mml)));
+    } catch {
+      // An unsupported equation should not prevent importing the surrounding document.
+      equation.replaceWith(marker('r','DefaultParagraphFont',equation.textContent));
+    }
+  }
+  for(const block of Array.from(xml.getElementsByTagNameNS(math,'oMathPara'))){
+    const runs=Array.from(block.children).filter(node=>node.namespaceURI===w);
+    if(block.parentNode.localName==='p')block.replaceWith(...runs);
+    else {const p=xml.createElementNS(w,'w:p');p.append(...runs);block.replaceWith(p)}
+  }
+  for(const control of Array.from(xml.getElementsByTagNameNS(w,'sdt'))){
+    const gallery=child(child(child(control,'sdtPr'),'docPartObj'),'docPartGallery');
+    if(val(gallery)==='Table of Contents')control.replaceWith(marker('p','NativeContents','目录'));
+  }
+  const numbering=parts['word/numbering.xml'];
+  if(numbering){
+    const document=new DOMParser().parseFromString(strFromU8(numbering),'application/xml');
+    const levels=new Map(),instances=new Map();
+    for(const list of document.getElementsByTagNameNS(w,'abstractNum')){
+      const id=list.getAttributeNS(w,'abstractNumId');
+      for(const level of list.getElementsByTagNameNS(w,'lvl')){
+        const fmt=val(child(level,'numFmt')),symbol=val(child(level,'lvlText'));
+        const ordered={upperLetter:'A',lowerLetter:'a',upperRoman:'I',lowerRoman:'i'}[fmt];
+        const bullet=fmt==='bullet'?({'▪':'square','○':'circle'})[symbol]:null;
+        if(ordered||bullet)levels.set(id+'/'+level.getAttributeNS(w,'ilvl'),ordered||bullet);
+      }
+    }
+    for(const num of document.getElementsByTagNameNS(w,'num'))instances.set(num.getAttributeNS(w,'numId'),val(child(num,'abstractNumId')));
+    for(const props of xml.getElementsByTagNameNS(w,'numPr')){
+      const key=instances.get(val(child(props,'numId')))+'/'+(val(child(props,'ilvl'))||'0');
+      if(levels.has(key))props.parentNode.parentNode.append(marker('r','NativeListMarker',levels.get(key)));
+    }
+  }
+  for(const br of Array.from(xml.getElementsByTagNameNS(w,'br'))){
+    if(br.getAttributeNS(w,'type')!=='page')continue;
+    const p=br.parentNode.parentNode;
+    if(p.localName==='p'&&p.getElementsByTagNameNS(w,'r').length===1&&br.parentNode.children.length===1)
+      p.replaceWith(marker('p','NativePageBreak','分页符'));
+  }
+}
+
 // Mammoth handles list nesting, table spans, relationships and embedded images.
 // Map direct Word formatting that its default semantic HTML would discard.
 function taggedStyles(parts) {
@@ -14,7 +72,8 @@ function taggedStyles(parts) {
   const path = 'word/document.xml';
   if (!parts[path]) throw Error('文件缺少 Word 正文');
   const xml = parser.parseFromString(strFromU8(parts[path]), 'application/xml');
-  const table = [], indices = new Map(), styleMap = ['u => u', 'highlight => mark', 'p.Title => h1:fresh'];
+  prepareElements(xml,parts);
+  const table = [], indices = new Map(), styleMap = ['r.NativeListMarker => span.native-list-marker:fresh','r.NativeEquation => span.native-equation:fresh','p.NativeContents => div.native-contents:fresh','p.NativePageBreak => div.native-break:fresh','u => u', 'highlight => mark', 'p.Title => h1:fresh','p.MagicCode => pre:fresh','p.MagicQuote => blockquote > p:fresh','p.MagicCallout => div.callout > p:fresh'];
   for (const kind of ['p', 'r']) {
     for (const node of xml.getElementsByTagNameNS(w, kind)) {
       const props = child(node, kind + 'Pr');
@@ -24,8 +83,12 @@ function taggedStyles(parts) {
       if (kind === 'p') {
         if (child(props, 'numPr')) continue;
         const align = val(child(props, 'jc'));
-        if (!['center','end','right','both','left','start'].includes(align)) continue;
-        css.textAlign = ({both:'justify',end:'right',start:'left'})[align] || align;
+        const indent=child(props,'ind')?.getAttributeNS(w,'left');
+        const spacing=child(props,'spacing');
+        if(indent>0)css.marginLeft=(Number(indent)/220)+'em';
+        if(spacing?.getAttributeNS(w,'lineRule')==='auto')css.lineHeight=String(Number(spacing.getAttributeNS(w,'line'))/240);
+        if(['center','end','right','both','left','start'].includes(align)) css.textAlign = ({both:'justify',end:'right',start:'left'})[align] || align;
+        if (!Object.keys(css).length || ['MagicCode','MagicQuote','MagicCallout'].includes(val(style))) continue;
         const heading = /^(?:Heading|标题)\s*([1-6])$/i.exec(val(style) || '');
         tag = heading ? 'h' + heading[1] : 'p';
       } else {
@@ -75,6 +138,23 @@ export async function readWord(file) {
     template.innerHTML = result.value;
     for (const el of template.content.querySelectorAll('[class^=fmt]')) {
       Object.assign(el.style, table[Number(el.className.slice(3))]);
+    }
+    for(const el of template.content.querySelectorAll('.native-list-marker')){
+      const list=el.closest('ol,ul');
+      if(list?.tagName==='OL')list.setAttribute('type',el.textContent);
+      if(list?.tagName==='UL')list.style.listStyleType=el.textContent;
+      el.remove();
+    }
+    for(const el of template.content.querySelectorAll('.native-equation'))el.dataset.latex=el.textContent;
+    for(const el of template.content.querySelectorAll('.native-contents'))el.setAttribute('data-contents','');
+    for(const el of template.content.querySelectorAll('.native-break'))el.setAttribute('data-page-break','');
+    for(const el of template.content.querySelectorAll('div.callout'))el.setAttribute('data-callout','');
+    for(const input of template.content.querySelectorAll('p > input[type=checkbox]:first-child')){
+      const paragraph=input.parentElement,item=document.createElement('li'),list=document.createElement('ul');
+      list.dataset.type='taskList';item.dataset.type='taskItem';item.dataset.checked=String(input.checked);
+      const previous=paragraph.previousElementSibling;
+      input.remove();paragraph.replaceWith(list);list.append(item);item.append(paragraph);
+      if(previous?.matches('ul[data-type=taskList]')){previous.append(item);list.remove()}
     }
     return generateJSON(template.innerHTML, extensions);
   } catch (error) {
