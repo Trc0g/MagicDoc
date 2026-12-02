@@ -2373,6 +2373,11 @@ define([
                 this.getApplication().getController('Viewport').getView('Common.Views.Header').setCanRename(false);
                 this.appOptions.canRename = false;
                 this._state.isDisconnected = true;
+                this.reportSheetStatus('offline');
+            },
+
+            reportSheetStatus: function(state) {
+                if(window.parent!==window.top)window.top.postMessage({type:'magicdoc:sheet-status',state:state},location.origin);
             },
 
             showTips: function(strings, options) {
@@ -2455,6 +2460,7 @@ define([
             },
 
             onDocumentModifiedChanged: function(change) {
+                this.reportSheetStatus(this._state.isDisconnected?'offline':change?'editing':'ready');
                 this.updateWindowTitle(change);
                 if (this._state.isDocModified !== change) {
                     this._isDocReady && Common.Gateway.setDocumentModified(change);

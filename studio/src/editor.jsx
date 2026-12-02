@@ -29,6 +29,7 @@ export function Editor({name,notify}){
  const host=useRef(null),editor=useRef(null),[sync,setSync]=useState(''),[entries,setEntries]=useState([]),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const read=e=>{
     if(e.origin!==location.origin||e.source?.parent!==host.current?.contentWindow)return;
+    if(sheet&&e.data?.type==='magicdoc:sheet-status'&&['ready','editing','offline'].includes(e.data.state)){setSync(e.data.state);return;}
     if(e.data?.type==='magicdoc:document-details'){
        setDetails(e.data);
        if(e.data.canRename && sessionStorage.getItem('magicdoc.new-title')===name){
@@ -73,7 +74,7 @@ export function Editor({name,notify}){
  const renderAction=(e,label)=>{if(!e)return null;const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>run(e.id)}>{Icon&&<Icon/>}{label||e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
  return <main className="edit-page">
-  <DocumentHeader name={name} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={chooseIcon} onRename={mode==='edit'&&details?.canRename?rename:undefined} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle={leftTitle} state={sync} notify={notify} standalone={editorURL}
+  <DocumentHeader sheet={sheet} name={name} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={chooseIcon} onRename={mode==='edit'&&details?.canRename?rename:undefined} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle={leftTitle} state={sync} notify={notify} standalone={editorURL}
     status={sync&&({ready:'已保存',editing:pendingMode?'正在保存':'有未保存修改',offline:'连接已断开'}[sync])}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={word?<><Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share doc-mode" aria-label="文档模式"><ModeIcon size={14}/><span>{activeMode[1]}</span><ChevronDown size={12}/></button>}>

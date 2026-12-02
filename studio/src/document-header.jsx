@@ -1,17 +1,17 @@
 import React,{useState} from 'react';
-import {ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Folder,Info,ExternalLink} from 'lucide-react';
+import {CloudCheck,ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Folder,Info,ExternalLink} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,update} from './files';
 import './editor-header.css';
 import './title-layout.css';
 
-export function DocumentHeader({name,fileKey=name,word=false,details,onRename,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,notify,extra,standalone,menuOpen,onMenuChange,children}){
+export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details,onRename,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,notify,extra,standalone,menuOpen,onMenuChange,children}){
  const [star,setStar]=useState(()=>!!meta()[fileKey]?.star);
  const share=async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制本机文档链接')}catch{notify('请复制地址栏中的文档链接')}};
  const [draft,setDraft]=useState(''),[editing,setEditing]=useState(false),[original,setOriginal]=useState('');
  const displayName=details?.title||name.replace(/\.[^.]+$/,'');
  const title=<h1 title={name}>{displayName}</h1>;
- return <header className={'doc-mast '+(word?'word-mast ':'')+(leftTitle?'sheet-title-row':'center-title-row')}>
+ return <header className={'doc-mast '+(word?'word-mast ':'')+(sheet?'workbook-mast ':'')+(leftTitle?'sheet-title-row':'center-title-row')}>
     <div className="doc-name title-start">
       <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
       {word?<><Popup open={editing} onOpenChange={open=>{setEditing(open);if(open){setOriginal(displayName);setDraft(displayName)}}} className="word-popover word-rename"
@@ -27,12 +27,15 @@ export function DocumentHeader({name,fileKey=name,word=false,details,onRename,on
         <strong>{displayName}</strong><Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>即应文档 / 我的云盘</Action>
         {status&&<small>{status}</small>}
       </Popup></>:leftTitle&&title}
-      <Tool label="星标" icon={Star} active={star} aria-pressed={star} onClick={()=>{update(fileKey,{star:!star});setStar(!star)}}/>
-      {!word&&status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
+      {sheet&&<Popup className="word-popover word-location" trigger={<button className="tool" aria-label="工作簿位置"><ChevronDown size={14}/></button>}>
+        <strong>{displayName}</strong><Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>即应文档 / 我的云盘</Action>
+      </Popup>}
+      <Tool label="星标"  icon={Star} active={star} aria-pressed={star} onClick={()=>{update(fileKey,{star:!star});setStar(!star)}}/>
+      {!word&&!sheet&&status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
     </div>
     {!leftTitle&&title}
     <div className="doc-actions title-end">
-      {word&&status&&<span className="doc-sync" data-state={state} role="status">{status}</span>}
+      {(word||sheet)&&status&&<span className="doc-sync" data-state={state} role="status">{sheet&&state==='ready'&&<CloudCheck size={15}/>} {status}</span>}
       <Popup align="end" trigger={<button className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup>
       {extra}
       <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>

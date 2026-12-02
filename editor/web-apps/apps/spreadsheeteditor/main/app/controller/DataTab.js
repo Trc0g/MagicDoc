@@ -434,7 +434,7 @@ define([
             }
         },
 
-        onDataValidation: function() {
+        onDataValidation: function(initialType) {
             var me = this;
             if (this.api) {
                 var res = this.api.asc_getDataValidationProps();
@@ -449,20 +449,23 @@ define([
                             if (btn == 'yes' || btn == 'no' || btn == 'ok') {
                                 setTimeout(function(){
                                     var props = me.api.asc_getDataValidationProps((btn=='ok') ? null : (btn == 'yes'));
-                                    me.showDataValidation(props);
+                                    me.showDataValidation(props,initialType);
                                 },1);
                             }
                         }
                     };
                     Common.UI.alert(config);
                 } else
-                    me.showDataValidation(res);
+                    me.showDataValidation(res,initialType);
             }
         },
 
-        showDataValidation: function(props) {
+        showDataValidation: function(props,initialType) {
             var me = this;
             if (props) {
+                if(initialType===Asc.c_oAscEDataValidationType.List){
+                    props.asc_setType(initialType);props.asc_setShowDropDown(false);
+                }
                 (new SSE.Views.DataValidationDialog({
                     title: this.txtDataValidation,
                     props: props,

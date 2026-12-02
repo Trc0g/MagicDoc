@@ -26,17 +26,29 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
         const target=b=>b.dataset.forward||b.dataset.sheetTarget;
         const formatButton=home.querySelector('[data-sheet-menu="数字格式"]');
         const wrapButton=home.querySelector('[data-sheet-menu="换行方式"]');
+        const listButton=home.querySelector('[data-validation-list]');
+        const indentButtons=[...home.querySelectorAll('[data-indent]')];
+        let indent=0;
+        function syncIndent(){
+            const unlocked=enabled(native('#slot-btn-align-left'));
+            for(const b of indentButtons)b.disabled=!unlocked||(b.dataset.indent==='1'?indent>=250:indent<=0);
+        }
         function sync(){
+            syncIndent();
+            listButton.disabled=!enabled(native('#slot-btn-data-validation'));
             for(const b of tools)b.disabled=!enabled(native(target(b)));
             formatButton.disabled=!view.cmbNumberFormat||view.cmbNumberFormat.isDisabled();
             wrapButton.disabled=!enabled(native('#slot-btn-wrap'));
             home.querySelector('[data-sheet-menu="冻结"]').disabled=!enabled(native('#slot-btn-freeze'));
         }
         function selection(xfs){
+            indent=xfs?.asc_getIndent()||0;syncIndent();
+            const font=xfs?.asc_getFontName(),slot=home.querySelector('#slot-field-fontname');
+            slot.classList.toggle('md-default-font',!!font&&font===view.api?.getDefaultFontFamily?.());
             const code=xfs?.asc_getNumFormat();
             if(!code)return;
             formatButton.firstElementChild.textContent=formats.find(f=>f&&f[1]===code)?.[0]||'自定义';
-            wrapButton.firstElementChild.textContent=xfs.asc_getWrapText()?'自动换行':'溢出';
+            wrapButton.querySelector('span').textContent=xfs.asc_getWrapText()?'自动换行':'溢出';
         }
         Common.NotificationCenter.on('fonts:change',selection);
         const locks=new MutationObserver(sync);
@@ -67,7 +79,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             caption.append(back);p.prepend(caption);p.dataset.mdSheetPanel='commands';dock(p,anchor,332);back.focus();
         }
         function invoke(sel,anchor){
-            const b=native(sel);if(!enabled(b))return;close();
+            const first=native(sel);if(!enabled(first))return;close();
+            const b=(anchor.hasAttribute('data-sheet-disclosure')&&bar.querySelector(sel+' button.dropdown-toggle'))||first;
             const p=b.closest('.panel[data-tab]');if(p&&p.dataset.tab!=='home'){
                 group=p;source=b.closest('.btn-slot');if(!source){close();return;}
                 trigger=anchor;p.dataset.mdSheetPanel='origin';source.dataset.mdNativeAnchor='';dock(p,anchor,240);
@@ -145,13 +158,14 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             }else if(key==='插入'){
                 slot('透视表','.slot-add-pivot');divider();slot('浮动图片','#slot-btn-insimage');divider();
                 slot('图表','#slot-btn-inschart');slot('公式','#slot-btn-additional-formula');divider();
-                slot('评论','.slot-comment');slot('链接','#slot-btn-inshyperlink');divider();slot('复选框','#slot-btn-inscheckbox');
+                slot('评论','.slot-comment');slot('链接','#slot-btn-inshyperlink');divider();slot('复选框','#slot-btn-inscheckbox');row('下拉列表',()=>listButton.click(),!listButton.disabled);
                 divider();row('更多插入选项',()=>groupMenu('ins',anchor));
             }else if(key==='数字格式'){numberMenu();
             }else if(key==='冻结'){freezeMenu();
             }else if(key==='排序'){sortMenu();
             }else if(key==='换行方式'){wrapMenu();
             }else{
+                slot('表格样式','#slot-btn-table-tpl');
                 const root=document.documentElement;
                 row(root.classList.contains('md-sheet-sidebars')?'收起侧栏':'显示侧栏',()=>{root.classList.toggle('md-sheet-sidebars');view.api?.asc_Resize();});
                 row('设置选中列宽（16 字符）',()=>view.api.asc_setColumnWidth(16),enabled(native('#slot-btn-cell-format')));
@@ -166,7 +180,14 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface'],function(Surface
             menu.style.left=Math.max(5,Math.min(innerWidth-menu.offsetWidth-5,r.left))+'px';menu.style.top=Math.max(5,Math.min(r.bottom+4,innerHeight-menu.offsetHeight-5))+'px';
             menu.tabIndex=-1;menu.focus({preventScroll:true});
         }
-        home.addEventListener('mousedown',e=>{if(e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target]'))e.preventDefault();});
+        listButton.onclick=()=>{if(!listButton.disabled){close();SSE.getController('DataTab').onDataValidation(Asc.c_oAscEDataValidationType.List);}};
+        for(const b of indentButtons)b.onclick=()=>{
+            if(b.disabled)return;
+            const current=view.api.asc_getCellInfo().asc_getXfs().asc_getIndent()||0;
+            view.api.asc_setCellIndent(Math.max(0,Math.min(250,current+Number(b.dataset.indent))));
+            Common.NotificationCenter.trigger('edit:complete',view);
+        };
+        home.addEventListener('mousedown',e=>{if(e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target],[data-indent],[data-validation-list]'))e.preventDefault();});
         home.addEventListener('click',e=>{const a=e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target]');if(!a)return;
             e.stopPropagation();
             if(a.dataset.sheetMenu)open(a);else invoke(target(a),a);});

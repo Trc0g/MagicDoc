@@ -104,3 +104,64 @@
 .md-sheet-menu button.md-chosen small{display:none}
 .md-sheet-menu button[aria-haspopup=menu]:after{content:'›';margin-inline-start:auto;font-size:17px;color:#757a82}
 .md-sheet-menu:focus{outline:0}
+
+// Keep both rows on the same column tracks, including when the ribbon scrolls.
+.md-sheet-editor #toolbar .md-sheet {
+    gap:0;
+    .md-group {box-sizing:border-box;flex:none;position:relative;border:0;padding-inline:8px}
+    .md-group:not(:last-child):after {content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);height:42px;width:1px;background:#d9dce2;pointer-events:none}
+    .md-group>div {height:24px;align-items:center}
+    .md-entry {width:88px;padding-inline:0 8px}
+    .md-entry>div,.md-commands>div {height:54px;gap:0}
+    .md-entry button,.md-commands>div>button,.md-command-anchor>button {display:flex;flex-direction:column;align-items:center;justify-content:center;height:54px;gap:8px;background:none;border:0;border-radius:4px;font:inherit;color:#202124;white-space:nowrap}
+    .md-entry button {width:40px}
+    .md-entry svg,.md-commands svg {width:18px;height:18px;stroke-width:1.6;flex:none}
+    .md-history {width:75px}
+    .md-history>div,.md-align>div {gap:8px}
+    .md-history #slot-btn-paste {display:none!important}
+    .md-type {width:224px}
+    .md-type>div {gap:6px}
+    .md-type>div:first-child {gap:8px}
+    #slot-field-fontname {width:106px}
+    #slot-field-fontsize {width:48px}
+    #slot-field-fontname,#slot-field-fontsize {position:relative}
+    #slot-field-fontname .combobox,#slot-field-fontsize .combobox {width:100%!important;height:22px;border:0;border-radius:4px;background:#edeef2;box-shadow:none}
+    .combobox input,.combobox .dropdown-toggle {height:22px!important;border:0!important;background:transparent;box-shadow:none;color:#22242a}
+    .combobox .dropdown-toggle {width:18px}
+    .combobox .caret {color:#9b9eaa}
+    #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)):after {content:'默认';position:absolute;inset:2px 20px 2px 5px;line-height:20px;background:#edeef2;pointer-events:none}
+    .md-align {width:139px}
+    .md-align button[data-indent] {display:grid;place-items:center;padding:0;width:24px;height:24px;border:0;border-radius:4px;box-shadow:none;background:none;color:#25272c}
+    .md-align button[data-indent]:hover:not(:disabled) {background:#e9ebf1}
+    .md-align button[data-indent] svg,.md-wrap button svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+    .md-wrap {width:123px}
+    .md-wrap>div {position:relative;width:100%;gap:0}
+    .md-wrap [data-sheet-menu] {width:100%;padding:0 5px;gap:4px}
+    .md-wrap [data-sheet-menu] span {flex:1;text-align:start}
+    .md-wrap #slot-btn-merge .dropdown-toggle {display:none}
+    .md-wrap [data-sheet-disclosure] {flex:1;text-align:start;white-space:nowrap;padding:2px;display:flex;align-items:center;justify-content:space-between}
+    .md-wrap [data-sheet-disclosure]:after {content:'';border:4px solid transparent;border-top-color:#9da1aa;border-bottom:0}
+    .md-number {width:141px}
+    .md-number>div {gap:6px}
+    .md-num-trigger {width:120px}
+    .md-commands {padding-left:10px}
+    .md-commands>div {gap:2px}
+    .md-commands>div>button,.md-command-anchor>button {min-width:38px;padding:0 6px}
+    .md-command-anchor {position:relative;display:inline-flex;align-items:center}
+    .md-command-anchor>span,.md-style-anchor {position:absolute;bottom:0;left:0;width:1px;height:1px}
+    .md-command-anchor>span button,.md-style-anchor button {opacity:0;pointer-events:none}
+    .md-command-anchor>button:is(:hover,:focus-visible),.md-commands [data-validation-list]:hover {background:#e9ecf3}
+    .md-commands [data-sheet-target=".slot-add-pivot"],.md-commands [data-sheet-target="#slot-btn-protect-sheet"] {margin-left:6px;border-left:1px solid #d9dce2;border-radius:0;padding-left:10px}
+    .md-commands .md-style-anchor {left:auto;right:0}
+    .md-commands [data-sheet-menu="更多"] {margin-left:4px}
+}
+.md-sheet-editor #toolbar .md-align {
+    #slot-btn-top,#slot-btn-middle,#slot-btn-bottom {
+        button {position:relative}
+        button>svg {visibility:hidden}
+        button:after {content:'';position:absolute;inset:0;background-position:center;background-repeat:no-repeat;background-size:16px 16px;pointer-events:none}
+    }
+    #slot-btn-top button:after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke-width='1.5'%3E%3Cpath d='M2 3h16' stroke='%2325272c'/%3E%3Cpath d='M10 17V6m-4 4 4-4 4 4' stroke='%234a76d2'/%3E%3C/svg%3E")}
+    #slot-btn-middle button:after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke-width='1.5'%3E%3Cpath d='M1 10h18' stroke='%2325272c'/%3E%3Cpath d='M10 1v6m-3-3 3 3 3-3m-3 15v-6m-3 3 3-3 3 3' stroke='%234a76d2'/%3E%3C/svg%3E")}
+    #slot-btn-bottom button:after {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke-width='1.5'%3E%3Cpath d='M2 17h16' stroke='%2325272c'/%3E%3Cpath d='M10 3v11m-4-4 4 4 4-4' stroke='%234a76d2'/%3E%3C/svg%3E")}
+}

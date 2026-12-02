@@ -4,7 +4,7 @@ export const formats = {
   rich: ['在线文档','#508cff'], docx: ['Word 文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'], md:['Markdown','#32756b'],
 };
 export const tiles = [
-  ['文档','rich','blank','无标题文档'],['表格','xlsx','blank','空白表格'],['幻灯片','pptx','blank','空白演示'],
+  ['文档','rich','blank','无标题文档'],['表格','xlsx','blank','无标题表格'],['幻灯片','pptx','blank','空白演示'],
   ['Markdown','md','blank','空白 Markdown'],['会议纪要','rich','meeting','会议纪要'],['项目简报','rich','brief','项目简报'],['任务清单','xlsx','tasks','任务清单'],['预算表','xlsx','budget','预算表'],
 ];
 export function meta() {try{return JSON.parse(localStorage.getItem('yunpage.files.v1'))||{}}catch{return {}}}
