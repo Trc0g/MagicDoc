@@ -233,10 +233,10 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             }
             if(!fileMenu.rendered)fileMenu.render();
             const fileCommands=[];
-            for(const [key,label] of [['info','文档信息'],['history','历史记录'],['save-copy','添加副本'],['settings','偏好设置']]){
-                if(allowed(key))fileCommands.push(cmd(label,null,null,()=>fileMenu.show(key)));
+            for(const [key,label] of [['info','文档信息'],['history','历史记录'],['save-copy','添加副本'],['opts','偏好设置']]){
+                if(allowed(key))fileCommands.push(cmd(label,null,null,()=>key==='history'?left.clickMenuFileItem(null,key,false):fileMenu.show(key)));
             }
-            const all=[...fileCommands,...toolItems(),...layoutItems(),...tabItems(),...(view.mode.canDownload?formats('saveas',fileAnchor(),true):[])];
+            const all=[...fileCommands,...widthItems(),...toolItems(),...layoutItems(),...tabItems(),...(view.mode.canDownload?formats('saveas',fileAnchor(),true):[])];
             const entries=all.map(({label,selector,ext,layout,checked})=>({id:ext?'download:'+ext:layout?'layout:'+layout:label,label,ext,layout,checked,disabled:!!selector&&!enabled(selector)}));
             if(event.data.request==='list')event.source.postMessage({type:'magicdoc:title-items',entries},event.origin);
             else if(event.data.request==='run'){const i=entries.findIndex(e=>e.id===event.data.id&&!e.disabled);if(i>=0){close();window.focus();all[i].action();}}

@@ -32,6 +32,7 @@
  */
 
 define([
+    'documenteditor/main/app/view/MagicDocHeading',
     'core',
     'irregularstack',
     'common/main/lib/component/Window',
@@ -50,7 +51,7 @@ define([
     'common/main/lib/view/OpenDialog',
     'common/main/lib/view/UserNameDialog',
     'common/main/lib/component/RadioBox',
-], function () {
+], function (MagicDocHeading) {
     'use strict';
 
     DE.Controllers.Main = Backbone.Controller.extend(_.extend((function() {
@@ -1287,6 +1288,10 @@ define([
                     value;
 
                 me._isDocReady = true;
+                if (!me.appOptions.isEdit && window.top!==window.parent) {
+                    window.top.postMessage({type:'magicdoc:document-details',title:MagicDocHeading.readTitle(me),
+                        icon:MagicDocHeading.titleIcon(me.api),canRename:false},location.origin);
+                }
                 Common.NotificationCenter.trigger('app:ready', this.appOptions);
 
                 me.api.SetDrawingFreeze(false);

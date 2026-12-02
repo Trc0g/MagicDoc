@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([], function () {
+define(['documenteditor/main/app/view/MagicDocHeading'], function (Heading) {
     'use strict';
     const templates = [
         ['会议纪要', ['会议主题', '讨论记录', '决议与待办']],
@@ -13,9 +13,7 @@ define([], function () {
     // Only the two-paragraph starter shipped by Studio gets the template shelf.
     function isStarter(doc) {
         if (!doc || doc.Content.length !== 2) return false;
-        const [title, body] = doc.Content;
-        return body.IsEmpty?.() && title.GetText?.().trim() === '无标题文档' &&
-            doc.GetStyles().GetName(title.GetParagraphStyle?.()) === 'Title';
+        return !!Heading.titleParagraph(doc) && doc.Content[1].IsEmpty?.();
     }
     function attach(api) {
         const shelf = document.createElement('section');

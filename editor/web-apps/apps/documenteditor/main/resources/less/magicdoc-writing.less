@@ -23,7 +23,7 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     .md-group .btn-toolbar { border-radius:5px;min-height:26px; }
     .md-group .btn-toolbar:hover:not(:disabled) { background:#f0f3f7!important; }
     .md-group .btn-toolbar.active,.md-group .btn-toolbar[aria-pressed=true]{background:#e8effc!important;color:#2058b1;}
-    #toolbar .md-paragraph :is(#slot-btn-align-left,#slot-btn-align-center,#slot-btn-align-right,#slot-btn-decoffset,#slot-btn-incoffset){display:none!important}
+    #toolbar .md-paragraph :is(#slot-btn-align-left,#slot-btn-align-center,#slot-btn-align-right){display:none!important}
     #toolbar .md-type-tools #slot-btn-incfont {margin-inline-start:4px;}
     .md-word .md-type-tools>div {gap:3px;}
     #toolbar .md-type-tools .combobox {box-sizing:border-box;height:28px;border:1px solid #e0e5eb!important;border-radius:5px;background:#fbfcfe;overflow:visible;}
@@ -362,3 +362,11 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 .md-document-details button{position:absolute;left:0;pointer-events:auto;background:white;border:0;padding:0;color:inherit;font:13px/20px -apple-system,"PingFang SC",sans-serif}
 .md-document-details button:hover{text-decoration:underline}
 .md-title-focus #toolbar .md-word{opacity:.32}
+
+.md-title-actions{display:flex;gap:4px;position:absolute;bottom:100%;left:0;padding-bottom:2px;pointer-events:auto;opacity:0}
+.md-document-heading:hover .md-title-actions,.md-title-actions:focus-within,.md-document-heading.has-title-icon .md-title-actions{opacity:1}
+.md-title-actions button{padding:2px 5px;background:#fff;border:0;border-radius:4px;color:#888b92;font:12px/18px -apple-system,"PingFang SC",sans-serif}
+.md-title-actions button:hover{background:#f2f2f4;color:#17181c}
+.md-document-heading.has-title-icon:not(:hover) .md-heading-info{visibility:hidden}
+.md-writing.md-workspace-frame #toolbar .md-word .dropdown-menu{background:#fff;color:#17181c;border:0;border-radius:12px;padding:4px;box-shadow:0 0 0 .5px #565b7647,0 2px 4px #00000014,0 16px 24px -4px #00000029}
+.md-writing.md-workspace-frame #toolbar .md-word .dropdown-menu>li>a{border-radius:6px;min-height:32px;color:#17181c}
