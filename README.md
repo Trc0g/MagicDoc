@@ -19,7 +19,8 @@ editor/                        编辑器源码与镜像
 ├── build-editor-entry.py      将加载界面嵌入桌面编辑器入口
 └── Dockerfile                 将工作台和编辑器装入 DocumentServer 镜像
 scripts/                       镜像构建、工具栏依赖检查和浏览器回归脚本
-compose.yaml                   本机服务、端口、持久化卷和健康检查
+compose.yaml                   本机开发服务
+compose.deploy.yaml            服务器部署、重启策略、持久化卷和健康检查
 ```
 
 ### 从哪里开始改
@@ -47,6 +48,35 @@ docker compose up -d --wait
 启动后打开 [即应文档工作台](http://localhost:8084/studio/)。[`scripts/build-image.sh`](scripts/build-image.sh) 从**已提交的 `HEAD`** 编译工作台和五种桌面前端，生成 `magicdoc/editor:local` 镜像。修改源码后，要让改动进入本机服务，先提交，再重新运行构建和启动命令。
 
 本机服务仅监听 `127.0.0.1:8084`。上传和新建的文件保存在 Compose 的 `examples` 卷；星标、最近打开和回收站状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。当前分享功能复制本机编辑链接，尚未接入账号、跨设备邀请或文件权限管理。
+
+## 用 Docker Compose 部署到服务器
+
+服务器需要 Docker Engine 和 Compose v2。部署文件是 [compose.deploy.yaml](compose.deploy.yaml)。默认使用 `magicdoc/editor:local`，可直接复用上一步构建的镜像。若在另一台机器构建，选用与服务器 CPU 架构一致的构建环境，打包镜像后将压缩包和部署文件复制到服务器的同一目录。
+
+```sh
+# 构建机，在仓库根目录运行
+sh scripts/build-image.sh
+docker image save magicdoc/editor:local | gzip > magicdoc-image.tar.gz
+```
+
+```sh
+# 服务器，进入存放 compose.deploy.yaml 的目录
+docker image load -i magicdoc-image.tar.gz  # 本机已有镜像时可跳过
+docker compose -f compose.deploy.yaml up -d --wait
+docker compose -f compose.deploy.yaml ps
+```
+
+工作台默认监听 [127.0.0.1:8084/studio/](http://127.0.0.1:8084/studio/)。需要改配置时，在部署文件同目录的 `.env` 中设置相应变量，再执行上面的 `up` 命令。
+
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `MAGICDOC_IMAGE` | `magicdoc/editor:local` | 可指定已加载的提交标签，或服务器有权拉取的镜像仓库地址和版本 |
+| `MAGICDOC_BIND` | `127.0.0.1` | 通过服务器上的反向代理提供访问；需要内网直连时填服务器内网 IP |
+| `MAGICDOC_PORT` | `8084` | 宿主机端口；同机已运行开发服务时可改为 `18084` |
+
+工作台当前缺少用户登录和文件权限管理。对外提供服务时，将鉴权放在反向代理，并转发整个站点及 WebSocket 连接，包含工作台、编辑器和文件接口。
+
+部署使用独立的 `magicdoc` Compose 项目。上传的 Office 文件、工作台文档数据库、编辑器状态、自动生成的 JWT 密钥和内置服务数据保存在命名卷中。更新镜像后再次执行 `up -d --wait` 即可复用这些卷。`docker compose -f compose.deploy.yaml down` 可移除容器并保留卷，`down -v` 会删除部署数据。
 
 ## 维护与许可
 

@@ -1,0 +1,36 @@
+name: magicdoc
+
+services:
+  editor:
+    image: ${MAGICDOC_IMAGE:-magicdoc/editor:local}
+    # RabbitMQ stores its node state under the hostname.
+    hostname: magicdoc-editor
+    restart: unless-stopped
+    stop_grace_period: 1m
+    ports:
+      - "${MAGICDOC_BIND:-127.0.0.1}:${MAGICDOC_PORT:-8084}:80"
+    environment:
+      EXAMPLE_ENABLED: "true"
+      JWT_ENABLED: "true"
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+    volumes:
+      - data:/var/www/euro-office/Data
+      - state:/var/lib/euro-office/documentserver
+      - documents:/var/lib/euro-office/documentserver-example/files
+      - postgres:/var/lib/postgresql
+      - rabbitmq:/var/lib/rabbitmq
+      - redis:/var/lib/redis
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true && curl -fsS -o /dev/null http://localhost/studio/"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+volumes:
+  data:
+  state:
+  documents:
+  postgres:
+  rabbitmq:
+  redis:
