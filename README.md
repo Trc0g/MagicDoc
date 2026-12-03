@@ -51,7 +51,7 @@ docker compose up -d --wait
 
 ## 用 Docker Compose 部署到服务器
 
-服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。部署启动四个常驻服务：`editor` 运行工作台、Nginx、编辑和转换服务；`postgres`、`rabbitmq`、`redis` 分别使用 Docker 官方镜像并独立持久化。仅工作台端口映射到宿主机，编辑器通过 Compose 网络连接这三个服务。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
+服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。部署启动四个常驻服务：`editor` 运行工作台、Nginx、编辑和转换服务；`postgres`、`rabbitmq`、`redis` 分别使用 Docker 官方镜像并独立持久化。仅工作台端口映射到宿主机。PostgreSQL 保存转换任务和编辑记录，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
 
 **使用完整部署包**：将部署包解压到服务器，在包含 `compose.deploy.yaml` 的目录运行：
 
