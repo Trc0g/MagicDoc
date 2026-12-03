@@ -11,5 +11,5 @@ if [ "$(readlink magicdoc-assets/current || true)" != "$revision" ] || [ ! -s "m
 fi
 tmp=$(mktemp "$archive.XXXXXXXX")
 trap 'rm -f "$tmp"' EXIT
-COPYFILE_DISABLE=1 tar -czf "$tmp" compose.deploy.yaml deploy/start.sh README.md magicdoc-assets/current "magicdoc-assets/$revision"
+COPYFILE_DISABLE=1 tar -czf "$tmp" compose.deploy.yaml deploy/start.sh deploy/init-env.sh README.md magicdoc-assets/current "magicdoc-assets/$revision"
 mv "$tmp" "$archive"

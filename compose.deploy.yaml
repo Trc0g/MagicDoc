@@ -4,13 +4,29 @@ services:
   editor:
     image: ghcr.io/euro-office/documentserver@sha256:0f19cb676d48f85b826e199ac9e773ea12130f7d32bfc9a45e86aea320441b8a
     entrypoint: ["/bin/sh", "/opt/magicdoc-start.sh"]
-    # RabbitMQ stores its node state under the hostname.
-    hostname: magicdoc-editor
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     stop_grace_period: 1m
     ports:
       - "${MAGICDOC_BIND:-127.0.0.1}:${MAGICDOC_PORT:-8084}:80"
     environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: magicdoc
+      DB_USER: magicdoc
+      DB_PWD: ${MAGICDOC_DB_PASSWORD:?Run sh deploy/init-env.sh first}
+      AMQP_HOST: rabbitmq
+      AMQP_USER: magicdoc
+      AMQP_PWD: ${MAGICDOC_AMQP_PASSWORD:?Run sh deploy/init-env.sh first}
+      AMQP_VHOST: magicdoc
+      REDIS_SERVER_HOST: redis
+      REDIS_SERVER_PASS: ${MAGICDOC_REDIS_PASSWORD:?Run sh deploy/init-env.sh first}
       EXAMPLE_ENABLED: "true"
       JWT_ENABLED: "true"
       ALLOW_PRIVATE_IP_ADDRESS: "true"
@@ -20,9 +36,6 @@ services:
       - data:/var/www/euro-office/Data
       - state:/var/lib/euro-office/documentserver
       - documents:/var/lib/euro-office/documentserver-example/files
-      - postgres:/var/lib/postgresql
-      - rabbitmq:/var/lib/rabbitmq
-      - redis:/var/lib/redis
     healthcheck:
       test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true && curl -fsS -o /dev/null http://localhost/studio/"]
       interval: 10s
@@ -30,10 +43,55 @@ services:
       start_period: 60s
       retries: 12
 
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: magicdoc
+      POSTGRES_USER: magicdoc
+      POSTGRES_PASSWORD: ${MAGICDOC_DB_PASSWORD:?Run sh deploy/init-env.sh first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "magicdoc", "-d", "magicdoc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: magicdoc
+      RABBITMQ_DEFAULT_PASS: ${MAGICDOC_AMQP_PASSWORD:?Run sh deploy/init-env.sh first}
+      RABBITMQ_DEFAULT_VHOST: magicdoc
+    volumes:
+      - amqpdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${MAGICDOC_REDIS_PASSWORD:?Run sh deploy/init-env.sh first}
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${MAGICDOC_REDIS_PASSWORD:?Run sh deploy/init-env.sh first}"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   data:
   state:
   documents:
-  postgres:
-  rabbitmq:
-  redis:
+  pgdata:
+  amqpdata:
+  redisdata:

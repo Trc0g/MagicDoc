@@ -51,23 +51,27 @@ docker compose up -d --wait
 
 ## 用 Docker Compose 部署到服务器
 
-服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。该容器运行 Nginx、编辑和转换服务以及内置的 PostgreSQL、Redis、RabbitMQ。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
+服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。部署启动四个常驻服务：`editor` 运行工作台、Nginx、编辑和转换服务；`postgres`、`rabbitmq`、`redis` 分别使用 Docker 官方镜像并独立持久化。仅工作台端口映射到宿主机，编辑器通过 Compose 网络连接这三个服务。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
 
 **使用完整部署包**：将部署包解压到服务器，在包含 `compose.deploy.yaml` 的目录运行：
 
 ```sh
+sh deploy/init-env.sh
 docker compose -f compose.deploy.yaml up -d --wait
 ```
 
-包内已包含 `deploy/` 和预编译的 `magicdoc-assets/`。此命令只启动官方 DocumentServer 容器，服务器可直接使用 Docker 部署。
+包内已包含 `deploy/` 和预编译的 `magicdoc-assets/`。初始化脚本在本机 `.env` 中生成三个随机密码，重复执行会保留已有值。保存该文件以供重建及恢复使用。就绪后 `docker compose -f compose.deploy.yaml ps` 应显示四个健康服务。
 
 **从项目源码部署**：在完整 Git 克隆的根目录运行：
 
 ```sh
+sh deploy/init-env.sh
 docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --wait
 ```
 
 首次启动时，`prepare` 使用 Docker 官方 `node:24-bookworm` 镜像从当前已提交的 HEAD 编译资源，完成后退出。服务器需要能下载 Docker 镜像和构建依赖。再次运行会复用相同提交的编译结果。更新代码后，运行 `docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --force-recreate --wait` 以启用新版本。编译完成后可运行 `sh scripts/package-deploy.sh /tmp/magicdoc-deploy.tar.gz` 生成可上传到服务器的完整包。编译产物保存在部署目录的 `magicdoc-assets/`，更新基础镜像时需同步核对 `editor/upstream.env` 和 Compose 中的摘要。
+
+若从旧版单容器部署迁移，保留原卷并先备份数据。三个外部服务使用新的数据卷；需要保留原有后台状态时，应先将 PostgreSQL 的数据库导出、恢复到新实例，并处理未完成的队列任务。
 
 **访问服务**：默认入口是 [服务器本机的工作台](http://127.0.0.1:8084/studio/)。要让内网用户访问，可在部署目录的 `.env` 写入服务器实际的内网 IP 和端口，再执行启动命令：
 
