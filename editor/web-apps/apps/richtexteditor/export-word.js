@@ -73,11 +73,16 @@ export async function wordBlob(name, doc) {
           const cells = [];
           for (const cell of row.content) {
             cells.push(new TableCell({children: await blocks(cell.content), columnSpan: cell.attrs?.colspan, rowSpan: cell.attrs?.rowspan,
-              shading: cell.type === 'tableHeader' ? {fill: 'F2F3F5'} : undefined}));
+              shading: cell.type === 'tableHeader' ? {fill: 'F5F6F7'} : undefined}));
           }
-          rows.push(new TableRow({children: cells}));
+          rows.push(new TableRow({children: cells, tableHeader: !rows.length && row.content.every(cell => cell.type === 'tableHeader')}));
         }
-        output.push(new Table({rows, width: {size: 100, type: WidthType.PERCENTAGE}}));
+        const border = {style:'single',size:4,color:'E0E1E3'};
+        const columns = node.content[0].content.flatMap(cell => cell.attrs?.colwidth || Array(cell.attrs?.colspan || 1).fill(0));
+        const fixed = columns.every(width => width > 0);
+        output.push(new Table({rows, columnWidths:fixed ? columns.map(width => width * 15) : undefined,
+          width:fixed ? {size:columns.reduce((a,b)=>a+b,0)*15,type:WidthType.DXA} : {size:100,type:WidthType.PERCENTAGE},
+          borders:{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border}}));
       } else if (['orderedList','bulletList'].includes(node.type)) {
         const reference = 'list' + numbering.length, ordered = node.type === 'orderedList';
         const level = Math.min(depth, 8);

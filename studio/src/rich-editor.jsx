@@ -3,6 +3,7 @@ import {Editor} from '@tiptap/core';
 import {UserRound, Clock3, Download, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
 import {backgrounds,marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
+import {TableTools} from '../../editor/web-apps/apps/richtexteditor/table-tools';
 import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import {DocumentHeader} from './document-header';
 import {Action, Popup, PRODUCT_NAME} from './ui';
@@ -152,7 +153,8 @@ function Document({id, initial, notify}) {
     <div className="rich-scroll"><article className="rich-paper">
       <input hidden={!view.title} ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
       <div hidden={!view.title} className="rich-meta"><span><UserRound size={14}/>本机用户</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
-      <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
+      <div className="rich-body"><div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
+      {editor && !readOnly && <TableTools editor={editor} canvas={canvas}/>}</div>
     </article></div>
     {editor?.isEmpty&&!readOnly&&!templatesClosed&&<section className="rich-templates" aria-label="文档模板">
       <div><label><Search size={14}/><input aria-label="搜索模板" placeholder="输入关键词搜索模板" value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)}/></label>

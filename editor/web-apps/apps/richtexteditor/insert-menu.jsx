@@ -69,7 +69,7 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
     if(name==='公式')setLatex(editor.getAttributes('formula').latex||'');
     if(name==='日期')setDate(new Date().toLocaleDateString('sv-SE'));
   }
-  function insertTable(rows=3,cols=3){finish('表格',()=>run().insertTable({rows,cols,withHeaderRow:false}).run())}
+  function insertTable(rows=3,cols=3){finish('表格',()=>run().insertTable({rows,cols,withHeaderRow:true}).run())}
   function insertColumns(count){
     const content=Array.from({length:count},()=>({type:'layoutColumn',content:[{type:'paragraph'}]}));
     finish('分栏',()=>run().insertContent({type:'layoutColumns',content}).run());
