@@ -15,7 +15,7 @@
     :is(.sidefoot,.breadcrumb,.file-kind,.file-time,.doc-mast .doc-sync,.colhead,.empty,.empty strong,.rich-meta,.saved,.popover h4,.rich-template-cards small){color:var(--muted)}
     :is(.uploadbtn,.count,.list-tools select,.ribbon select,.doc-share,.doc-slideshow,.width-choices .action,.rich-templates label,.insert-recent button,.table-float button[aria-pressed=true],.mdx-identity button){background:var(--panel);color:var(--ink);border-color:var(--line)}
     :is(.popover,.rich-page,.mdx-heading) :is(input:not([type=color]),select){background:var(--panel);color:var(--ink);border-color:var(--line)}
-    .rich-page .rich-title{background:transparent}
+    .rich-page input.rich-title:not([type=color]){background:transparent}
     .workspace nav button{color:var(--ink)}
     :is(.rows .file-row:hover,.tiles button:hover,.list-tools button:hover,.action:hover,.tool:hover,.rich-toolbar button:hover,.rich-toolbar button[data-state=open],.doc-share:hover,.rich-template-cards button:hover,.word-name:hover,.insert-side-row[data-open=true],.insert-basic button:hover,.table-float button:hover,.table-grip:hover,.table-add:hover,.document-menu-row[data-highlighted],.document-menu-row[data-state=open],.mdx-bar button:not(:disabled):hover,.workspace nav button:hover,.workspace nav button.current){background:var(--hover);color:var(--ink)}
     :is(.file-row,.doc-title-menu section,.rich-find input,.rich-template-cards button,.rich-templates,.mdx-identity,.rich-insert .insert-items section,.table-picker button){border-color:var(--line)}

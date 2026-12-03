@@ -9,7 +9,7 @@ LABEL org.opencontainers.image.title="MagicDoc" \
 COPY slide-transitions/ /tmp/magicdoc-slide-transitions/
 RUN python3 /tmp/magicdoc-slide-transitions/install.py /var/www/euro-office/documentserver/sdkjs/slide && rm -r /tmp/magicdoc-slide-transitions
 COPY web-apps/ /var/www/euro-office/documentserver/web-apps/
-COPY build-editor-entry.py magicdoc-first-paint.css magicdoc-opening.css magicdoc-loading.html /tmp/magicdoc-entry/
+COPY build-editor-entry.py magicdoc-first-paint.css magicdoc-appearance.css magicdoc-opening.css magicdoc-loading.html /tmp/magicdoc-entry/
 RUN python3 /tmp/magicdoc-entry/build-editor-entry.py \
     /var/www/euro-office/documentserver/web-apps/apps /tmp/magicdoc-entry && rm -r /tmp/magicdoc-entry
 COPY studio/ /srv/studio/

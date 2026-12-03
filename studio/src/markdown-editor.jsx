@@ -4,7 +4,7 @@ import {Popup,Action,PRODUCT_NAME} from './ui';
 import {update} from './files';
 import {DocumentHeader} from './document-header';
 import {markdownAPI} from './markdown-api';
-import {mountCanvas} from '../../editor/web-apps/apps/markdowneditor/canvas';
+import {mountCanvas,newClientID} from '../../editor/web-apps/apps/markdowneditor/canvas';
 import './markdown.css';
 
 const groups=[
@@ -16,7 +16,7 @@ const groups=[
 const modes=[['source','源码',Pencil],['split','分栏',Columns2],['preview','预览',Eye]];
 function initialNickname(){
  try{const saved=localStorage.getItem('magicdoc.collab.nickname');if(saved)return saved;}catch{}
- return '访客·'+crypto.randomUUID().slice(0,4);
+ return '访客·'+newClientID().slice(0,4);
 }
 export default function MarkdownEditor({id,notify}){
  const key='md:'+id,source=useRef(null),preview=useRef(null),canvas=useRef(null);
