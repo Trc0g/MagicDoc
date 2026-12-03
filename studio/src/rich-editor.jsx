@@ -135,7 +135,7 @@ function Document({id, initial, notify}) {
   if(view.outline)editor?.state.doc.descendants((node,pos)=>{if(node.type.name==='heading'&&node.textContent)headings.push({pos,level:node.attrs.level,text:node.textContent})});
   const textSize=[9,10,11,12,14,16,18].includes(layout.baseFontSize)?layout.baseFontSize:11;
   const gap=[0,4,6,12].includes(layout.paragraphGap)?layout.paragraphGap+'pt':'.55em';
-  return <main className="rich-page" style={{'--reading-width':width,'--margin-adjust':Math.round((25.4-margin)*5)+'px','--reading-bg':background,'--base-text':textSize+'pt','--paragraph-gap':gap}}>
+  return <main className="rich-page" data-paper={background} style={{'--reading-width':width,'--margin-adjust':Math.round((25.4-margin)*5)+'px','--reading-bg':background,'--base-text':textSize+'pt','--paragraph-gap':gap}}>
     <style media="print">{'@page {size:A4 '+(landscape?'landscape':'portrait')+';margin:'+margin+'mm}'}</style>
     <DocumentHeader word leftTitle fileKey={fileKey} name={title} details={{title,icon}} iconOpen={iconOpen} setIconOpen={setIconOpen}
       onRename={readOnly?undefined:rename} onIcon={value=>{setIcon(value);edit({icon:value})}} status={status} state={status==='已保存'?'ready':'editing'} extra={modeMenu} notify={notify} onFind={()=>setFinding(value=>!value)}>

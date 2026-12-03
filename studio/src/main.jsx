@@ -1,3 +1,4 @@
+import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Search,Clock3,Cloud,Trash2,Star,Upload,FolderOpen,ChevronDown,Ellipsis,Files,PanelLeftClose,PanelLeftOpen,LayoutGrid,List,Check,ArrowUpRight,Plus,HardDrive,Info,RotateCcw,X,Folder,ArrowRight,FilePlus2} from 'lucide-react';
@@ -5,6 +6,7 @@ import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,PRODUCT_NAME} from './ui';
 import {convertOfficeDocument,create,extOf,fileURL,formats,listFiles,meta,tiles,update,upload} from './files';
 import './studio.css';
+import './appearance.css';
 import {importDocument} from './rich-api';
 const RichEditor=React.lazy(()=>import('./rich-editor'));
 const MarkdownEditor=React.lazy(()=>import('./markdown-editor'));
@@ -28,7 +30,7 @@ function Workspace({notify}){
  <button className="uploadbtn" disabled={busy} onClick={()=>pick.current.click()}>上传</button>
  <nav>{views.map(([v,I])=><button key={v} className={view===v?'current':''} onClick={()=>go(v)}><I size={17}/>{v}{v==='星标'&&rows.filter(x=>md[x.key]?.star&&!md[x.key]?.trashed).length>0&&<em>{rows.filter(x=>md[x.key]?.star&&!md[x.key]?.trashed).length}</em>}</button>)}</nav>
  <div className="sidefoot"><div className="server-dot"/><span>本机工作区</span><a href="/studio/about.html" title="关于与源码"><Info size={15}/></a></div></aside>
- <section className="maincol"><header className="workhead"><button className="mobmenu tool" aria-label="展开导航" onClick={()=>M(true)}><PanelLeftOpen size={20}/></button><label className="search"><Search size={16}/><input ref={input} value={q} onChange={e=>Q(e.target.value)} placeholder="搜索文档、表格、幻灯片" aria-label="搜索文件"/>{q?<button aria-label="清除搜索" onClick={()=>Q('')}><X size={14}/></button>:<kbd>⌘ F</kbd>}</label><span className="grow"/><span className="avatar">即</span></header>
+ <section className="maincol"><header className="workhead"><button className="mobmenu tool" aria-label="展开导航" onClick={()=>M(true)}><PanelLeftOpen size={20}/></button><label className="search"><Search size={16}/><input ref={input} value={q} onChange={e=>Q(e.target.value)} placeholder="搜索文档、表格、幻灯片" aria-label="搜索文件"/>{q?<button aria-label="清除搜索" onClick={()=>Q('')}><X size={14}/></button>:<kbd>⌘ F</kbd>}</label><span className="grow"/><AppearancePicker/><span className="avatar">即</span></header>
  <main className="workbody"><div className="breadcrumb">工作台 <span>/</span> {view}</div><div className="viewtitle center-title-row"><h1>{q?'搜索结果':view==='最近'?'最近使用':view==='云盘'?'我的云盘':view}</h1><span className="count">{shown.length}</span></div>
  <div className="list-tools"><select aria-label="文件类型" value={filter} onChange={e=>H(e.target.value)}><option>全部类型</option>{Object.entries(formats).map(([k,[v]])=><option key={k} value={k}>{v}</option>)}</select><span className="grow"/><button onClick={()=>O(!order)}>{order?'按名称':'最近打开'}<ChevronDown size={13}/></button><i className="sep"/><button title={grid?'列表视图':'网格视图'} aria-label={grid?'列表视图':'网格视图'} onClick={()=>G(!grid)}>{grid?<List size={17}/>:<LayoutGrid size={16}/>}</button></div>
  {!grid&&<div className="colhead"><span>名称</span><span>文件类型</span><span>最近打开</span><span/></div>}

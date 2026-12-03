@@ -4,6 +4,7 @@ Keep the base image's embedded SDK bootstrap, SVG sprites and CSP untouched.
 Fail explicitly if an upstream upgrade changes the entry structure.
 """
 from pathlib import Path
+import re
 import sys
 
 directory, assets = map(Path, sys.argv[1:])
@@ -20,7 +21,6 @@ for entry in (directory / app / "main" / filename
     if entry.parent.parent.name == "visioeditor":
         # This release's Visio entry has paths but no shim. Its SDK calls
         # require("xregexp") synchronously during initialization.
-        import re
         html, count = re.subn(rb'(var require\s*=\s*\{)', rb'\1 shim:{sdk:{deps:["jquery","allfonts","xregexp","socketio"]}},', html, count=1)
         if not count:
             raise ValueError(f"Unexpected Visio RequireJS configuration: {entry}")
@@ -30,6 +30,10 @@ for entry in (directory / app / "main" / filename
     if html.count(anchor) != 1:
         raise ValueError(f"Unexpected desktop editor viewport: {entry}")
     surface = b'<link rel="stylesheet" href="/studio/writing-surface.css">' if word else b''
+    html, count = re.subn(rb"(<head(?:\s[^>]*)?>)", rb'\1<script data-office src="/studio/appearance.js"></script>', html, count=1, flags=re.I)
+    if count != 1:
+        raise ValueError(f"Missing editor head: {entry}")
+    style += (assets / "magicdoc-appearance.css").read_bytes()
     entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", surface + b'<style id="magicdoc-first-paint">\n'
                                    + style + b"\n</style>\n</head>"))
     # Never serve a precompressed copy of an older entry.

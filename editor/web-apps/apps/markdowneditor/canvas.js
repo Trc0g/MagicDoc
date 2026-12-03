@@ -43,9 +43,9 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
  const unload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};
  view=new EditorView({parent,state:EditorState.create({doc:initial.text,extensions:[
     markdown(),syntaxHighlighting(HighlightStyle.define([
-        {tag:tags.heading,color:'#26364d',fontWeight:'bold'},{tag:tags.strong,fontWeight:'bold'},
+        {tag:tags.heading,color:'var(--md-heading,#26364d)',fontWeight:'bold'},{tag:tags.strong,fontWeight:'bold'},
         {tag:tags.emphasis,fontStyle:'italic'},{tag:tags.strikethrough,textDecoration:'line-through'},
-        {tag:[tags.link,tags.url],color:'#365989'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'#647184'}
+        {tag:[tags.link,tags.url],color:'var(--md-link,#365989)'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'var(--md-meta,#647184)'}
     ])),painter.source,history(),EditorView.lineWrapping,lineNumbers(),highlightActiveLine(),highlightActiveLineGutter(),
     presenceField,collab({startVersion:initial.version,clientID}),
     keymap.of([{key:'Mod-s',run:()=>{schedule(0);return true;}},...historyKeymap,...defaultKeymap]),
