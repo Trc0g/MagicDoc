@@ -80,3 +80,5 @@
 .slide-play-controls{display:inline-flex;align-items:center}
 .slide-play-controls>.doc-slideshow{display:flex;align-items:center;gap:6px;border-radius:6px 0 0 6px;border-right:0}
 .slide-play-controls .slide-play-options{display:grid;place-items:center;width:23px;padding:0;border-radius:0 6px 6px 0}
+
+.doc-share-link{display:block;width:min(260px,70vw);margin:3px 5px 6px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:transparent;color:inherit;font:inherit}

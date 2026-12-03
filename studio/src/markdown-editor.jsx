@@ -4,7 +4,8 @@ import {Popup,Action,PRODUCT_NAME} from './ui';
 import {update} from './files';
 import {DocumentHeader} from './document-header';
 import {markdownAPI} from './markdown-api';
-import {mountCanvas,newClientID} from '../../editor/web-apps/apps/markdowneditor/canvas';
+import {newClientID} from './client-id';
+import {mountCanvas} from '../../editor/web-apps/apps/markdowneditor/canvas';
 import './markdown.css';
 
 const groups=[

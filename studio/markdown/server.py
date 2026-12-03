@@ -149,6 +149,7 @@ if __name__ == "__main__":
     DB.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(DB)) as db:
         db.execute(rich_documents.SCHEMA)
+        db.execute(rich_documents.rich_sync.SCHEMA)
         db.executescript("""PRAGMA journal_mode=WAL;
         CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY,name TEXT UNIQUE,text TEXT NOT NULL,version INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS edits(id TEXT,version INTEGER,data TEXT NOT NULL,PRIMARY KEY(id,version));""")

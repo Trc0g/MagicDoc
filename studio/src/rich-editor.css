@@ -119,3 +119,7 @@
 .rich-canvas .tiptap:focus .table-caret-hint>p:only-child::before{content:'输入文字或“/”插入';float:left;height:0;color:#a5a7aa;font-weight:400;pointer-events:none}
 @media(max-width:850px){.table-add,.table-grip{right:calc(100% + 2px);width:21px}.table-grip svg:last-child{display:none}}
 @media print{.rich-table-tools,.column-resize-handle,.table-caret-hint>p::before{display:none!important}}
+
+.rich-peer-caret{position:relative;display:inline;border-left:2px solid var(--peer);margin-left:-2px;pointer-events:none;user-select:none}
+.rich-peer-caret>span{position:absolute;bottom:100%;left:-2px;z-index:1;padding:1px 4px;border-radius:3px 3px 3px 0;background:var(--peer);color:white;font:11px/14px system-ui;white-space:nowrap}
+@media print{.rich-peer-caret{display:none}}

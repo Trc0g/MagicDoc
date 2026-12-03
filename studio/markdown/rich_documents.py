@@ -2,6 +2,7 @@
 import json
 import re
 import uuid
+import rich_sync
 from datetime import datetime, timezone
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -26,11 +27,15 @@ def handle(request, db, path):
         return request.reply(200, dict(name=name, icon=icon, content=json.loads(content), created=created, version=version))
 
     size = int(request.headers.get("Content-Length", 0))
-    if size > MAX_BYTES:
+    if size > MAX_BYTES * 3:
         return request.reply(413, {"error": "文档超过 16 MiB"})
     if size <= 0 or request.headers.get_content_type() != "application/json":
         raise ValueError()
     body = json.loads(request.rfile.read(size))
+    if not collection and body.get("sync") is True:
+        return rich_sync.sync(request, db, doc_id, body, MAX_BYTES)
+    if size > MAX_BYTES:
+        return request.reply(413, {"error": "文档超过 16 MiB"})
     name, icon, content = body["name"], body.get("icon", ""), body["content"]
     if not isinstance(name, str) or len(name) > 160 or not isinstance(icon, str) or len(icon) > 16:
         raise ValueError()

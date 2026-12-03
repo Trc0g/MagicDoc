@@ -1,5 +1,5 @@
 import {AppearancePicker} from './appearance';
-import React,{useState} from 'react';
+import React,{useRef,useState} from 'react';
 import {ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Folder,Info,ExternalLink} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,update} from './files';
@@ -8,7 +8,14 @@ import './title-layout.css';
 
 export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details,onRename,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,notify,extra,standalone,menuOpen,onMenuChange,children}){
  const [star,setStar]=useState(()=>!!meta()[fileKey]?.star);
- const share=async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制本机文档链接')}catch{notify('请复制地址栏中的文档链接')}};
+ const linkInput=useRef(null);
+ const share=async()=>{
+   try{await navigator.clipboard.writeText(location.href);notify('已复制文档链接')}
+   catch{
+     linkInput.current?.focus();linkInput.current?.select();
+     notify(document.execCommand('copy')?'已复制文档链接':'请复制选中的链接');
+   }
+ };
  const [draft,setDraft]=useState(''),[editing,setEditing]=useState(false),[original,setOriginal]=useState('');
  const displayName=details?.title||name.replace(/\.[^.]+$/,'');
  const title=<h1 title={name}>{displayName}</h1>;
@@ -37,7 +44,7 @@ export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details
     {!leftTitle&&title}
     <div className="doc-actions title-end">
       {(word||sheet)&&status&&<span className="doc-sync" data-state={state} role="status">{sheet&&state==='ready'&&<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M7 18a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8z"/><path d="m9 12 2 2 4-4"/></svg>} {status}</span>}
-      <Popup align="end" trigger={<button className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}><h4>分享文档</h4><Action onClick={share}><LinkIcon/>复制本机编辑链接</Action></Popup>
+      <Popup align="end" trigger={<button className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}><h4>分享文档</h4><input className="doc-share-link" ref={linkInput} aria-label="文档链接" value={location.href} readOnly onFocus={e=>e.target.select()}/><button className="action" onClick={share}><LinkIcon/>复制文档链接</button></Popup>
       <AppearancePicker/>{extra}
       <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
         {children}

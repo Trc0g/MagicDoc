@@ -1,5 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Editor} from '@tiptap/core';
+import {Editor, Extension} from '@tiptap/core';
+import {collab} from 'prosemirror-collab';
+import {peerCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
+import {newClientID} from './client-id';
+import {connectDocument} from './rich-sync';
 import {UserRound, Clock3, Download, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
 import {backgrounds,marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
@@ -44,7 +48,8 @@ function Document({id, initial, notify}) {
   }
   const [finding,setFinding] = useState(false), [query,setQuery] = useState('');
   const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
-  const save = useRef({version:initial.version,dirty:false,busy:false,conflict:false,timer:0});
+  const sync = useRef(null), leaving = useRef(false);
+  const [online,setOnline] = useState(1);
   const fileKey = 'rich:'+id;
   const [view,setView]=useState(()=>({width:'standard',background:'#ffffff',title:true,outline:false,...meta()[fileKey]?.readingView}));
   const [stats,setStats]=useState(null);
@@ -57,49 +62,34 @@ function Document({id, initial, notify}) {
     const words=Array.from(new Intl.Segmenter('zh',{granularity:'word'}).segment(text)).filter(s=>s.isWordLike).length;
     setStats({chars,words});
   }
-  async function flush() {
-    const s = save.current;
-    if (!s.dirty || s.busy || s.conflict) return;
-    s.busy = true;
-    try {
-      while (s.dirty) {
-        s.dirty = false;
-        const result = await documentAPI(id, {...draft.current,version:s.version});
-        s.version = result.version;
-      }
-      setStatus('已保存');
-    } catch(e) {
-      s.dirty = true;
-      s.conflict = e.status===409;
-      setConflict(s.conflict);
-      setStatus(s.conflict?'版本冲突':e.status===413?'文档过大，未保存':'未保存');
-      notify(e.message);
-    } finally {s.busy=false}
-  }
+  function flush() { return sync.current?.flush(); }
   function edit(changes) {
     Object.assign(draft.current, changes);
-    const s=save.current;
-    s.dirty=true;
-    if(!s.conflict)setStatus('正在保存…');
-    clearTimeout(s.timer);
-    s.timer=setTimeout(flush,300);
+    sync.current?.changed(changes);
   }
   function rename(value) {setName(value);edit({name:value})}
   useEffect(()=>{
-    const s=save.current;
-    const instance=new Editor({element:canvas.current,extensions,content:initial.content,
+    const client=newClientID();
+    const collaboration=Extension.create({name:"documentCollaboration",addProseMirrorPlugins:()=>[collab({clientID:client}),peerCursors]});
+    const instance=new Editor({element:canvas.current,extensions:[...extensions,collaboration],content:initial.content,
       editorProps:{attributes:{role:'textbox','aria-label':'文档正文','aria-multiline':'true'},
         handleKeyDown(view,e){if(view.editable && e.key==='/' && !e.metaKey && !e.ctrlKey && !view.state.selection.$from.parent.type.spec.code && !view.state.selection.$from.parent.content.size && !e.isComposing){e.preventDefault();setInsertOpen('caret');return true}return false}},
-      onTransaction:()=>render(n=>n+1), onUpdate:({editor})=>edit({content:editor.getJSON()})});
+      onTransaction:()=>render(n=>n+1), onUpdate:({editor,transaction})=>{
+        draft.current.content=editor.getJSON();
+        if(!transaction.getMeta('remoteSync'))sync.current?.changed();
+      }});
+    sync.current=connectDocument({editor:instance,id,client,version:initial.version,
+      onMeta:({name,icon})=>{Object.assign(draft.current,{name,icon});setName(name);setIcon(icon)},
+      onStatus:setStatus,onOnline:setOnline,onConflict:()=>{setConflict(true);setStatus('版本冲突')}});
     setEditor(instance);
     update(fileKey,{opened:Date.now()});
     if(sessionStorage.getItem('magicdoc.new-title')===fileKey){sessionStorage.removeItem('magicdoc.new-title');titleInput.current.focus()}
-    function beforeUnload(e){if(s.dirty||s.busy){e.preventDefault();e.returnValue='';flush()}}
+    function beforeUnload(e){if(!leaving.current && sync.current?.dirty()){e.preventDefault();e.returnValue='';flush()}}
     function hidden(){if(document.visibilityState==='hidden')flush()}
     window.addEventListener('beforeunload',beforeUnload);
     window.addEventListener('online',flush);
     document.addEventListener('visibilitychange',hidden);
-    return ()=>{clearTimeout(s.timer);instance.destroy();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',flush);document.removeEventListener('visibilitychange',hidden)};
+    return ()=>{sync.current?.destroy();instance.destroy();window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('online',flush);document.removeEventListener('visibilitychange',hidden)};
   },[id]);
   useEffect(()=>{document.title=(name||'无标题文档')+' · '+PRODUCT_NAME},[name]);
   async function exportWord() {
@@ -112,7 +102,7 @@ function Document({id, initial, notify}) {
   async function copy() {
     try {
       const d=draft.current,key=await newDocument((d.name||'无标题文档').slice(0,155)+' 副本',d.content,d.icon);
-      save.current.dirty=false;location.assign(fileURL(key));
+      leaving.current=true;location.assign(fileURL(key));
     } catch(e){notify(e.message)}
   }
   function findNext(){
@@ -138,7 +128,7 @@ function Document({id, initial, notify}) {
   return <main className="rich-page" data-paper={background} style={{'--reading-width':width,'--margin-adjust':Math.round((25.4-margin)*5)+'px','--reading-bg':background,'--base-text':textSize+'pt','--paragraph-gap':gap}}>
     <style media="print">{'@page {size:A4 '+(landscape?'landscape':'portrait')+';margin:'+margin+'mm}'}</style>
     <DocumentHeader word leftTitle fileKey={fileKey} name={title} details={{title,icon}} iconOpen={iconOpen} setIconOpen={setIconOpen}
-      onRename={readOnly?undefined:rename} onIcon={value=>{setIcon(value);edit({icon:value})}} status={status} state={status==='已保存'?'ready':'editing'} extra={modeMenu} notify={notify} onFind={()=>setFinding(value=>!value)}>
+      onRename={readOnly?undefined:rename} onIcon={value=>{setIcon(value);edit({icon:value})}} status={online>1?online+' 人在线 · '+status:status} state={status==='已保存'?'ready':'editing'} extra={modeMenu} notify={notify} onFind={()=>setFinding(value=>!value)}>
       <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
       <Action onClick={exportWord}><Download/>导出 Word (.docx)</Action>
       <Action onClick={copy}><Copy/>保存为副本</Action>
@@ -162,6 +152,6 @@ function Document({id, initial, notify}) {
       <div className="rich-template-cards">{[['meeting','会议纪要'],['brief','项目简报']].filter(([,label])=>label.includes(templateQuery.trim())).map(([key,label])=><button key={key} disabled={loadingTemplate} onClick={()=>useTemplate(key,label)}><FileText size={16}/>{label}</button>)}
       {!['会议纪要','项目简报'].some(label=>label.includes(templateQuery.trim()))&&<small>没有匹配的模板</small>}</div>
     </section>}
-    <input hidden ref={importInput} type="file" aria-label="导入 Word 为新文档" accept=".docx" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await importDocument(file);await flush();location.assign(fileURL(key))}catch(err){notify(err.message)}}}/>
+    <input hidden ref={importInput} type="file" aria-label="导入 Word 为新文档" accept=".docx" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(await flush()){const key=await importDocument(file);location.assign(fileURL(key))}}catch(err){notify(err.message)}}}/>
   </main>;
 }
