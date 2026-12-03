@@ -51,32 +51,39 @@ docker compose up -d --wait
 
 ## 用 Docker Compose 部署到服务器
 
-服务器需要 Docker Engine 和 Compose v2。部署文件是 [compose.deploy.yaml](compose.deploy.yaml)。默认使用 `magicdoc/editor:local`，可直接复用上一步构建的镜像。若在另一台机器构建，选用与服务器 CPU 架构一致的构建环境，打包镜像后将压缩包和部署文件复制到服务器的同一目录。
+服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。该容器运行 Nginx、编辑和转换服务以及内置的 PostgreSQL、Redis、RabbitMQ。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
+
+**使用完整部署包**：将部署包解压到服务器，在包含 `compose.deploy.yaml` 的目录运行：
 
 ```sh
-# 构建机，在仓库根目录运行
-sh scripts/build-image.sh
-docker image save magicdoc/editor:local | gzip > magicdoc-image.tar.gz
+docker compose -f compose.deploy.yaml up --no-deps -d --wait editor
 ```
 
+包内已包含 `deploy/` 和预编译的 `magicdoc-assets/`。此命令只启动官方 DocumentServer 容器，服务器可直接使用 Docker 部署。
+
+**从项目源码部署**：在完整 Git 克隆的根目录运行：
+
 ```sh
-# 服务器，进入存放 compose.deploy.yaml 的目录
-docker image load -i magicdoc-image.tar.gz  # 本机已有镜像时可跳过
 docker compose -f compose.deploy.yaml up -d --wait
-docker compose -f compose.deploy.yaml ps
 ```
 
-工作台默认监听 [127.0.0.1:8084/studio/](http://127.0.0.1:8084/studio/)。需要改配置时，在部署文件同目录的 `.env` 中设置相应变量，再执行上面的 `up` 命令。
+首次启动时，`prepare` 使用 Docker 官方 `node:24-bookworm` 镜像从当前已提交的 HEAD 编译资源，完成后退出。服务器需要能下载 Docker 镜像和构建依赖。再次运行会复用相同提交的编译结果。更新代码后，运行 `docker compose -f compose.deploy.yaml up -d --force-recreate --wait` 以启用新版本。编译产物保存在部署目录的 `magicdoc-assets/`，更新基础镜像时需同步核对 `editor/upstream.env` 和 Compose 中的摘要。
 
-| 变量 | 默认值 | 用途 |
-| --- | --- | --- |
-| `MAGICDOC_IMAGE` | `magicdoc/editor:local` | 可指定已加载的提交标签，或服务器有权拉取的镜像仓库地址和版本 |
-| `MAGICDOC_BIND` | `127.0.0.1` | 通过服务器上的反向代理提供访问；需要内网直连时填服务器内网 IP |
-| `MAGICDOC_PORT` | `8084` | 宿主机端口；同机已运行开发服务时可改为 `18084` |
+**访问服务**：默认入口是 [服务器本机的工作台](http://127.0.0.1:8084/studio/)。要让内网用户访问，可在部署目录的 `.env` 写入服务器实际的内网 IP 和端口，再执行启动命令：
 
-工作台当前缺少用户登录和文件权限管理。对外提供服务时，将鉴权放在反向代理，并转发整个站点及 WebSocket 连接，包含工作台、编辑器和文件接口。
+```dotenv
+MAGICDOC_BIND=192.168.1.20
+MAGICDOC_PORT=8084
+```
 
-部署使用独立的 `magicdoc` Compose 项目。上传的 Office 文件、工作台文档数据库、编辑器状态、自动生成的 JWT 密钥和内置服务数据保存在命名卷中。更新镜像后再次执行 `up -d --wait` 即可复用这些卷。`docker compose -f compose.deploy.yaml down` 可移除容器并保留卷，`down -v` 会删除部署数据。
+上述示例对应 `http://192.168.1.20:8084/studio/`。使用同机反向代理时可保留回环监听。工作台没有用户登录和文件权限管理，公网部署需在反向代理上配置 HTTPS 和访问控制，并转发整个站点及 WebSocket 连接。
+
+```sh
+docker compose -f compose.deploy.yaml ps -a
+curl -fsS http://127.0.0.1:8084/healthcheck  # 使用默认绑定时返回 true
+```
+
+部署项目名为 `magicdoc`。Office 文件、工作台数据库、编辑器状态、JWT 密钥和后台服务数据均使用命名卷，普通 `down` 会保留数据，`down -v` 会删除这些卷。升级已打包的部署时，沿用项目名和数据卷，解压新包后执行 `docker compose -f compose.deploy.yaml up --no-deps --force-recreate -d --wait editor`。
 
 ## 维护与许可
 

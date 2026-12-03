@@ -1,8 +1,20 @@
 name: magicdoc
 
 services:
+  prepare:
+    image: node:24-bookworm
+    restart: "no"
+    entrypoint: ["/bin/sh", "/source/deploy/prepare.sh"]
+    volumes:
+      - .:/source:ro
+      - ./magicdoc-assets:/assets
+
   editor:
-    image: ${MAGICDOC_IMAGE:-magicdoc/editor:local}
+    image: ghcr.io/euro-office/documentserver@sha256:0f19cb676d48f85b826e199ac9e773ea12130f7d32bfc9a45e86aea320441b8a
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "/opt/magicdoc-start.sh"]
     # RabbitMQ stores its node state under the hostname.
     hostname: magicdoc-editor
     restart: unless-stopped
@@ -14,6 +26,8 @@ services:
       JWT_ENABLED: "true"
       ALLOW_PRIVATE_IP_ADDRESS: "true"
     volumes:
+      - ./deploy/start.sh:/opt/magicdoc-start.sh:ro
+      - ./magicdoc-assets:/opt/magicdoc-assets:ro
       - data:/var/www/euro-office/Data
       - state:/var/lib/euro-office/documentserver
       - documents:/var/lib/euro-office/documentserver-example/files
