@@ -1,0 +1,13 @@
+services:
+  prepare:
+    image: node:24-bookworm
+    restart: "no"
+    entrypoint: ["/bin/sh", "/source/deploy/prepare.sh"]
+    volumes:
+      - .:/source:ro
+      - ./magicdoc-assets:/assets
+
+  editor:
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
