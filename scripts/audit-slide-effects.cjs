@@ -31,7 +31,11 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 
     // Exercise each direction independently. The converter also writes a fade
     // fallback, so checking for the presence of just any transition is insufficient.
-    const labels = ['向左翻转立方体', '向右翻转立方体', '向上翻转立方体', '向下翻转立方体'];
+    const labels = [
+        '向左翻转立方体', '向右翻转立方体', '向上翻转立方体', '向下翻转立方体',
+        '从右侧滑入+淡出', '从底部滑入+淡出', '从左侧滑入+淡出', '从上部滑入+淡出',
+        '向右翻转', '向左翻转', '向上翻转', '向下翻转', '平面旋转'
+    ];
     const tools = f.locator('.md-slide-tools');
     const editor = f.locator('body');
     const count = await editor.evaluate(() => PE.getController('Main').api.getCountPages());
@@ -43,18 +47,26 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         await effects.selectOption({label});
     }
     await f.locator('.md-reader-rail').getByRole('button', {name: '菜单', exact: true}).click();
-    const [cubeDownload] = await Promise.all([
+    const [effectDownload] = await Promise.all([
         p.waitForEvent('download'), f.getByRole('menuitem', {name: '下载 PPTX'}).click()
     ]);
-    const cubePath = path.join(out, 'cube-directions.pptx');
-    await cubeDownload.saveAs(cubePath);
+    const effectPath = path.join(out, 'directional-effects.pptx');
+    await effectDownload.saveAs(effectPath);
     execFileSync('python3', ['-c', `import sys, zipfile, xml.etree.ElementTree as E
-prism = '{http://schemas.microsoft.com/office/powerpoint/2010/main}prism'
+office = '{http://schemas.microsoft.com/office/powerpoint/2010/main}'
+pml = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
+vertical = '{urn:magicdoc:slide-transitions:1}verticalFlip'
+cases = [(office+'prism', d, None) for d in 'lrud']
+cases += [(office+'pan', d, None) for d in 'lurd']
+cases += [(office+'flip', d, axis) for d,axis in [('r',None),('l',None),('l','u'),('r','d')]]
+cases += [(pml+'newsflash', None, None)]
 with zipfile.ZipFile(sys.argv[1]) as z:
-    for index, direction in enumerate('lrud', 1):
+    for index, (tag, direction, axis) in enumerate(cases, 1):
         root = E.fromstring(z.read(f'ppt/slides/slide{index}.xml'))
-        effect = root.find('.//{*}transition/' + prism)
-        assert effect is not None and effect.get('dir') == direction, (index, direction)
-        assert effect.get('isContent') in ('0', 'false') and effect.get('isInverted') in ('0', 'false')`, cubePath]);
-    console.log('PPTX: native cube transitions exported in all four directions');
+        effect = root.find('.//{*}transition/' + tag)
+        assert effect is not None and effect.get('dir') == direction, (index, tag, direction)
+        assert effect.get(vertical) == axis, (index, axis)
+        if tag == office+'prism':
+            assert effect.get('isContent') in ('0', 'false') and effect.get('isInverted') in ('0', 'false')`, effectPath]);
+    console.log('PPTX: cube, slide fade, flip and planar rotation written with all requested directions');
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
