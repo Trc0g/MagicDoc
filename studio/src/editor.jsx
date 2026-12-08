@@ -1,3 +1,4 @@
+import {DocumentOpening} from './document-opening';
 import React,{useEffect,useRef,useState} from 'react';
 import {Search,Save,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,Download,ChevronRight,SlidersHorizontal,PanelsTopLeft,FolderPlus,FileText,ExternalLink,Link as LinkIcon} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
@@ -12,8 +13,8 @@ function Submenu({label,icon:Icon,children}){
 export function Editor({id,notify}){
  const [file,setFile]=useState(null),[error,setError]=useState('');
  useEffect(()=>{let active=true;getOfficeFile(id).then(f=>{if(active)setFile(f)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[id]);
- if(error)return <p role="alert">{error} <a href="/studio/">返回工作台</a></p>;
- return file?<OfficeEditor file={file} notify={notify}/>:<p role="status">正在打开 Office 文件…</p>;
+ if(error)return <DocumentOpening error={error}/>;
+ return file?<OfficeEditor file={file} notify={notify}/>:<DocumentOpening/>;
 }
 function OfficeEditor({file:{id,name,storageName},notify}){
  const fileKey='office:'+id;

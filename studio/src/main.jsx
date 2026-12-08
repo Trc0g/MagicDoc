@@ -1,3 +1,4 @@
+import {DocumentOpening} from './document-opening';
 import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -144,9 +145,9 @@ function DocumentRoute({id,notify}){
    resolveDocument(id,controller.signal).then(setKind).catch(e=>{if(!controller.signal.aborted)setError(e.message)});
    return()=>controller.abort();
  },[id]);
- if(error)return <p role="alert">{error} <a href="/studio/">返回工作台</a></p>;
+ if(error)return <DocumentOpening error={error}/>;
  const View={rich:RichEditor,md:MarkdownEditor,office:Editor}[kind];
- const loading=<p role="status">正在打开文档…</p>;
+ const loading=<DocumentOpening/>;
  return View?<React.Suspense fallback={loading}><View id={id} notify={notify}/></React.Suspense>:loading;
 }
 function App(){const [msg,S]=useState(''),tm=useRef(null);const notify=t=>{S(t);clearTimeout(tm.current);tm.current=setTimeout(()=>S(''),3200)};return <>{documentId?<DocumentRoute id={documentId} notify={notify}/>:qs.has('doc')||qs.has('md')||qs.has('file')?<p role="alert">此链接已停用，请从 <a href="/studio/">工作台</a> 重新打开文档。</p>:<Workspace notify={notify}/ >}{msg&&<div className="toast" role="status">{msg}</div>}</>}

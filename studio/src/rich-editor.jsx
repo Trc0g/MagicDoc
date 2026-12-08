@@ -1,3 +1,4 @@
+import {DocumentOpening} from './document-opening';
 import React, {useEffect, useRef, useState} from 'react';
 import {Editor, Extension} from '@tiptap/core';
 import {collab} from 'prosemirror-collab';
@@ -22,7 +23,7 @@ export default function RichEditor({id, notify}) {
     documentAPI(id, undefined, ctrl.signal).then(setInitial).catch(e=>{if(!ctrl.signal.aborted)setError(e.message)});
     return ()=>ctrl.abort();
   },[id]);
-  if (!initial) return <main className="rich-loading" role="status">{error || '正在打开在线文档…'} {error && <a href="/studio/">返回工作台</a>}</main>;
+  if (!initial) return <DocumentOpening error={error}/>;
   return <Document id={id} initial={initial} notify={notify}/>;
 }
 

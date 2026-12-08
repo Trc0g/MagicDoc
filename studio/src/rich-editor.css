@@ -25,7 +25,7 @@
 .rich-canvas table{border-collapse:collapse;width:100%;table-layout:fixed}
 .rich-canvas td,.rich-canvas th{height:39px;border:1px solid #e0e1e3;padding:6px 9px;vertical-align:top;text-align:start;position:relative}.rich-canvas th{background:#f5f6f7;font-weight:500}.rich-canvas td p,.rich-canvas th p,.rich-canvas li p{margin:0}
 .rich-canvas :is(td,th).selectedCell{background:#e5efff}.rich-canvas blockquote{margin:12px 0;padding-left:14px;color:#606773;border-left:3px solid #d3d8e1}
-.rich-canvas ul,.rich-canvas ol{padding-left:1.8em}.rich-canvas hr{border:0;border-top:1px solid #d7d9df}.rich-canvas pre{padding:12px;background:#f4f5f7;overflow-x:auto}.rich-loading{padding:30px;text-align:center}
+.rich-canvas ul,.rich-canvas ol{padding-left:1.8em}.rich-canvas hr{border:0;border-top:1px solid #d7d9df}.rich-canvas pre{padding:12px;background:#f4f5f7;overflow-x:auto}
 @media(max-width:640px){.rich-paper{padding-top:36px;width:calc(100% - 36px)}.rich-title{font-size:28px}.rich-toolbar{justify-content:flex-start}}
 .rich-insert{width:246px;max-width:calc(100vw - 20px)}
 .insert-search,.insert-back{display:flex;align-items:center;gap:8px;padding:8px 10px;color:#78808b}

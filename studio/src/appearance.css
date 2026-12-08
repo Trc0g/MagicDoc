@@ -12,7 +12,7 @@ html[data-theme=dark]{--studio-accent-soft:#023a1c;--studio-focus:rgba(255,255,2
     --writing-ink:var(--ink); --writing-line:var(--line); --writing-hover:var(--hover);
     background:var(--wash); color:var(--ink);
 
-    :is(.workspace aside,.workhead,.edit-page,.rich-page,.markdown-page,.rich-loading){background:var(--wash);color:var(--ink)}
+    :is(.workspace aside,.workhead,.edit-page,.rich-page,.markdown-page){background:var(--wash);color:var(--ink)}
     :is(.maincol,.search,.doc-mast,.rich-toolbar,.rich-templates,.mdx-bar,.ribbon,.rich-find,.rich-statistics,.rich-outline,.popover,.document-command-menu,.rich-insert,.rich-dropdown){background:var(--surface);color:var(--ink);border-color:var(--line)}
     :is(.brand,.word-name,.doc-mast .tool,.tool,.list-tools button,.document-menu-row,.rich-toolbar button,.insert-back,.rich-dropdown .action,.word-popover .action,.rich-templates strong,.rich-title,.mdx-heading select,.mdx-bar button,.rich-contents strong){color:var(--ink)}
     :is(.sidefoot,.breadcrumb,.file-kind,.file-time,.doc-mast .doc-sync,.colhead,.empty,.empty strong,.rich-meta,.saved,.popover h4,.rich-template-cards small){color:var(--muted)}
