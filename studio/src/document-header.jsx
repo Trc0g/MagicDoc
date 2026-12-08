@@ -1,6 +1,6 @@
 import {AppearancePicker} from './appearance';
 import React,{useRef,useState} from 'react';
-import {ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Folder,Info,ExternalLink} from 'lucide-react';
+import {ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Info,ExternalLink} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,update} from './files';
 import './editor-header.css';
@@ -32,13 +32,10 @@ export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details
         <h4>文档图标</h4><div>{['📄','📝','📌','📚','💡','🎯','📊','🗓️','✅','⭐','📁','📋'].map(icon=><Action key={icon} onClick={()=>onIcon?.(icon)}>{icon}</Action>)}</div>
         {details?.icon&&<Action onClick={()=>onIcon?.('')}>移除图标</Action>}
       </Popup><Popup className="word-popover word-location" trigger={<button className="tool" aria-label="文档信息" title="文档位置"><ChevronDown size={13}/></button>}>
-        <strong>{displayName}</strong><Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>即应文档 / 我的云盘</Action>
+        <strong>{displayName}</strong>
         {status&&<small>{status}</small>}
       </Popup></>:leftTitle&&title}
-      {sheet&&<Popup className="word-popover word-location" trigger={<button className="tool" aria-label="工作簿位置"><ChevronDown size={14}/></button>}>
-        <strong>{displayName}</strong><Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>即应文档 / 我的云盘</Action>
-      </Popup>}
-      <Tool label="星标"  icon={Star} active={star} aria-pressed={star} onClick={()=>{update(fileKey,{star:!star});setStar(!star)}}/>
+      <Tool label={star?'取消收藏':'收藏'} icon={Star} active={star} aria-pressed={star} onClick={()=>{update(fileKey,{star:!star});setStar(!star)}}/>
       {!word&&!sheet&&status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
     </div>
     {!leftTitle&&title}
@@ -49,7 +46,6 @@ export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details
       <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
         {children}
         {!word&&<><Action onClick={()=>location.assign('/studio/')}><Home/>返回工作台</Action>
-        <Action onClick={()=>location.assign('/studio/?view=云盘')}><Folder/>打开云盘</Action>
         {standalone&&<Action onClick={()=>window.open(standalone,'_blank','noopener')}><ExternalLink/>单独打开编辑器</Action>}
         <Action onClick={()=>window.open('/studio/about.html','_blank','noopener')}><Info/>关于与源码</Action></>}
       </Popup>

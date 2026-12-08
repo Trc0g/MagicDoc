@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
 try{
  const root=process.env.STUDIO_ORIGIN||'http://localhost:8084',p=await b.newPage({viewport:{width:1280,height:760}});
  const r=await p.request.post(root+'/studio/api/markdown/',{data:{name:'工具栏验收.md',text:'示例'}});assert.equal(r.status(),201);
- await p.goto(root+'/studio/?md='+(await r.json()).id);
+ await p.goto(root+'/studio/docs/'+(await r.json()).id);
  const edit=p.getByRole('textbox',{name:'Markdown 源码'}),button=name=>p.getByRole('button',{name,exact:true}),view=p.locator('.markdown-preview');
  await edit.waitFor();await edit.click();await edit.press(process.platform==='darwin'?'Meta+a':'Control+a');
  await button('粗体').click();await view.getByText('示例',{exact:true}).locator('xpath=self::strong').waitFor();

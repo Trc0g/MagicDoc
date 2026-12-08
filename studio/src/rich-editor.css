@@ -2,7 +2,7 @@
 .rich-toolbar{display:flex;align-items:center;justify-content:safe center;gap:3px;padding:0 14px;min-height:44px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid #f0f1f4}
 .rich-toolbar button{flex:none;border-radius:5px;height:30px;min-width:27px;gap:5px;padding:0 6px;color:#353944;white-space:nowrap}
 .rich-toolbar button:hover,.rich-toolbar button[data-state=open]{background:#f1f2f5}
-.rich-toolbar button.active{background:#eaf1ff;color:#2468df}
+.rich-toolbar button.active{background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
 .rich-toolbar i,.rich-meta i{height:14px;border-left:1px solid #dcdfe6;margin:0 4px}
 .rich-dropdown{min-width:146px;max-height:min(65vh,var(--radix-popover-content-available-height));overflow:auto}
 .rich-dropdown .action{width:100%;justify-content:flex-start}
@@ -35,12 +35,12 @@
 .insert-items small,.insert-options small{display:block;font-size:12px;color:#898c94;padding:3px 10px}
 .rich-insert .action{width:100%;justify-content:flex-start;gap:10px}.insert-arrow{margin-left:auto;color:#92959d}
 .insert-back{font-weight:600;color:#25282e}.insert-options{display:grid;gap:8px;padding:6px 10px 10px}.insert-options input{padding:6px;border:1px solid #d5d8de;border-radius:5px;width:100%}.insert-confirm{justify-self:end;background:#edf3ff;color:#2665d5;border-radius:5px;padding:4px 10px}
-.table-picker{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.table-picker button{aspect-ratio:1;border:1px solid #d7dbe2;border-radius:3px}.table-picker button[data-on=true]{background:#e6efff;border-color:#83abf4}
+.table-picker{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.table-picker button{aspect-ratio:1;border:1px solid #d7dbe2;border-radius:3px}.table-picker button[data-on=true]{background:var(--studio-accent-soft);border-color:var(--studio-accent)}
 .symbol-picker{display:grid;grid-template-columns:repeat(6,1fr);padding:6px}.symbol-picker button{height:30px;border-radius:4px}.symbol-picker button:hover{background:#edf1f7}
 .rich-canvas .format-brush{cursor:crosshair}.rich-canvas .rich-callout{margin:.7em 0;background:#fff5d9;padding:10px 14px;border-radius:5px}.rich-callout p:last-child{margin-bottom:0}
 .rich-contents{display:grid;justify-items:start;gap:3px;padding:12px 14px;border:1px solid #e4e6eb;border-radius:6px;color:#83868d;font-size:13px}.rich-contents strong{color:#282a30}.rich-contents button{color:#3972c6;text-align:left}.rich-page-break{text-align:center;font-size:12px;color:#979ba3;margin:12px 0;border-bottom:1px dashed #cfd4dd}
 .rich-canvas ul[data-type=taskList]{list-style:none;padding-left:0}.rich-canvas li[data-type=taskItem],.rich-canvas ul[data-type=taskList]>li{display:flex;align-items:flex-start;gap:8px}.rich-canvas ul[data-type=taskList]>li>div{flex:1}.rich-canvas li[data-checked=true]>div>p{text-decoration:line-through;color:#81858a}
-.rich-equation{display:inline-block;padding:0 .15em}.ProseMirror-selectednode{outline:2px solid #89acf3}.rich-title::placeholder{color:#cecfcf}.rich-meta{color:#acadae}
+.rich-equation{display:inline-block;padding:0 .15em}.ProseMirror-selectednode{outline:2px solid var(--studio-accent)}.rich-title::placeholder{color:#cecfcf}.rich-meta{color:#acadae}
 
 .rich-templates{width:min(860px,calc(100% - 36px));margin:0 auto;padding:8px 0 12px;background:#fff}
 .rich-templates>div:first-child{display:flex;align-items:center;justify-content:space-between}
@@ -54,7 +54,7 @@
 .rich-insert.word-popover{width:264px;padding:6px 0;border-radius:12px}
 .rich-insert .insert-search{padding:5px 12px 3px;display:block}
 .rich-insert .insert-search input{display:block;width:100%;height:32px;padding:4px 8px;border:1px solid #d6d8dd;border-radius:5px;outline:none;font-size:13px}
-.rich-insert .insert-search input:focus{border-color:#4383eb;box-shadow:0 0 0 2px #4383eb16}
+.rich-insert .insert-search input:focus{border-color:var(--studio-focus);outline:2px solid var(--studio-focus);outline-offset:1px}
 .rich-insert .insert-items{border:0;max-height:min(804px,calc(var(--radix-popover-content-available-height) - 54px));scrollbar-width:thin}
 .rich-insert .insert-items section{padding:4px 5px;border-bottom:0}
 .rich-insert .insert-items section:has(.insert-basic),.rich-insert .insert-items .insert-recent{padding-bottom:10px;border-bottom:1px solid #efeff2}
@@ -78,9 +78,9 @@
 .document-command-menu{z-index:1200;width:200px;max-height:var(--radix-dropdown-menu-content-available-height);overflow:auto;outline:0}
 .document-menu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;padding:5px 9px;border-radius:5px;font:14px/1.4 -apple-system,"PingFang SC",sans-serif;cursor:pointer;user-select:none;outline:0}
 .document-menu-row[data-highlighted],.document-menu-row[data-state=open]{background:#f1f2f4}.document-menu-row[data-disabled]{opacity:.4;cursor:default}
-.document-menu-row>svg{color:#666a72}.document-menu-row>.command-check{color:#3975e8}
+.document-menu-row>svg{color:#666a72}.document-menu-row>.command-check{color:var(--studio-accent-ink)}
 .document-command-menu [role=separator]{height:1px;background:#ebecef;margin:4px}
-.rich-dropdown.word-popover .action{border-radius:5px}.rich-dropdown .action:focus-visible{outline:none;background:#ebeef3;box-shadow:inset 2px 0 #7989a2}
+.rich-dropdown.word-popover .action{border-radius:5px}.rich-dropdown .action:focus-visible{outline:none;box-shadow:inset 2px 0 var(--studio-focus)}
 @media(forced-colors:active){.document-menu-row[data-highlighted],.rich-dropdown .action:focus-visible{outline:1px solid Highlight;outline-offset:-2px}}
 .rich-page .rich-scroll{background:var(--reading-bg)}.rich-page .rich-paper{width:min(calc(var(--reading-width) + var(--margin-adjust)),calc(100% - 48px))}
 .rich-canvas .tiptap{font-size:var(--base-text,11pt)}.rich-canvas p{margin-bottom:var(--paragraph-gap,.55em)}
@@ -100,7 +100,7 @@
 
 .rich-table-tools{position:absolute;z-index:2;pointer-events:none;color:#292b30;font:13px/1.4 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 .rich-table-tools button{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0;color:inherit;font:inherit;white-space:nowrap}
-.rich-table-tools button:focus-visible{outline:2px solid #578aeb}
+.rich-table-tools button:focus-visible{outline:2px solid var(--studio-focus)}
 .rich-table-tools svg{flex:none;width:14px;height:14px;stroke-width:1.6}
 .table-grip,.table-add,.table-float,.table-header-menu{pointer-events:auto;background:white;border:1px solid #e1e2e5;border-radius:7px;box-shadow:0 2px 5px #1a22300d}
 .table-grip,.table-add{position:absolute;right:calc(100% + 15px);height:24px}

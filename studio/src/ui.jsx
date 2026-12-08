@@ -1,11 +1,47 @@
-import React from 'react';
+import React,{useEffect,useId,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
 import { FileText,Table2,Presentation,FileType2,ListChecks,ClipboardList,ChartColumn,NotebookPen,Files,FileCode2 } from 'lucide-react';
+import {Check,ChevronDown} from 'lucide-react';
+import './dropdown.css';
 const glyphs={rich:FileText,md:FileCode2,docx:FileText,xlsx:Table2,pptx:Presentation,pdf:FileType2,meeting:NotebookPen,brief:ClipboardList,tasks:ListChecks,budget:ChartColumn};
 const colors={rich:'#508cff',docx:'#3287ff',xlsx:'#09b87c',pptx:'#ff7843',pdf:'#fa5365',meeting:'#efa818',brief:'#7564eb',tasks:'#00b6ae',budget:'#3b9ae7'};
 export function Glyph({kind,small=false}){let G=glyphs[kind]||Files;return <span className={'glyph '+(small?'sm':'')} style={{'--tone':colors[kind]||'#5778b7'}}><G size={small?15:20} strokeWidth={2.1}/></span>}
 export const PRODUCT_NAME='即应文档';
-export function Brand(){return <span className="brand"><svg viewBox="0 0 34 34" width="32" height="32" fill="none" aria-hidden="true"><path fill="#2465ee" d="M8 3h14l7 7-3 20H4z"/><path fill="#85b7ff" d="M22 3l7 7h-8z"/><path stroke="white" strokeWidth="2.4" d="M11.5 14.5H22m-11.5 5.2h9"/></svg>{PRODUCT_NAME}</span>}
+export function Brand(){return <span className="brand"><img src="/studio/jiying-logo.webp" width="28" height="28" alt=""/>{PRODUCT_NAME}</span>}
 export function Popup({trigger,children,side='bottom',align='start',className='',open,onOpenChange,anchorRef,onOpenAutoFocus,onEscapeKeyDown,onCloseAutoFocus,onKeyDown,sideOffset=8}){return <Pop.Root open={open} onOpenChange={onOpenChange}>{anchorRef&&<Pop.Anchor virtualRef={anchorRef}/>}<Pop.Trigger asChild>{trigger}</Pop.Trigger><Pop.Portal><Pop.Content onKeyDown={onKeyDown} onEscapeKeyDown={onEscapeKeyDown} onOpenAutoFocus={onOpenAutoFocus} className={'popover '+className} side={side} align={align} sideOffset={sideOffset} collisionPadding={10} onCloseAutoFocus={onCloseAutoFocus??(e=>e.preventDefault())}>{children}</Pop.Content></Pop.Portal></Pop.Root>}
 export function Action({children,onClick,disabled,selected}){return <Pop.Close asChild><button className="action" data-selected={selected} aria-pressed={selected} disabled={disabled} onClick={onClick}>{children}</button></Pop.Close>}
+export function Dropdown({label,options,value,onChange,disabled=false,id,name,container,menuClassName='',icon:Icon,align='start'}){
+ const listId=useId(),list=useRef(null);
+ const [open,setOpen]=useState(false),[active,setActive]=useState(0);
+ const selected=options.findIndex(([key])=>key===value);
+ const expanded=open&&!disabled;
+ useEffect(()=>{if(disabled)setOpen(false)},[disabled]);
+ useEffect(()=>{if(expanded)list.current?.children[active]?.scrollIntoView({block:'nearest'})},[expanded,active]);
+ function toggle(next){if(next)setActive(Math.max(0,selected));setOpen(next)}
+ function choose(index){const option=options[index];setOpen(false);if(option&&option[0]!==value)onChange(option[0])}
+ function keyDown(e){
+    const key=e.key;
+    if(key==='Tab'){setOpen(false);return}
+    if(expanded&&(key==='Enter'||key===' ')){e.preventDefault();choose(active);return}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(key))return;
+    e.preventDefault();
+    setActive(key==='Home'?0:key==='End'?options.length-1:!expanded?Math.max(0,selected):Math.max(0,Math.min(options.length-1,active+(key==='ArrowDown'?1:-1))));
+    setOpen(true);
+ }
+ return <Pop.Root open={expanded} onOpenChange={toggle}>
+   <Pop.Trigger asChild><button id={id} type="button" role="combobox" aria-label={label} title={Icon?label:undefined} aria-haspopup="listbox" aria-controls={expanded?listId:undefined} aria-activedescendant={expanded&&options[active]?listId+'-'+active:undefined} className={'dropdown-trigger'+(Icon?' dropdown-icon':'')} data-filtered={Icon?selected>0:undefined} disabled={disabled} onKeyDown={keyDown}>
+     {Icon?<Icon size={16} aria-hidden="true"/>:<><span>{options[selected]?.[1]}</span><ChevronDown size={14} aria-hidden="true"/></>}
+   </button></Pop.Trigger>
+   {name&&<input type="hidden" name={name} value={value} disabled={disabled}/>}
+   <Pop.Portal container={container?.current}>
+     <Pop.Content asChild align={align} sideOffset={5} collisionPadding={10} onOpenAutoFocus={e=>e.preventDefault()} onCloseAutoFocus={e=>e.preventDefault()}>
+       <div ref={list} id={listId} role="listbox" aria-label={label} className={'popover dropdown-list '+menuClassName}>
+         {options.map(([key,text],index)=><div key={key} id={listId+'-'+index} role="option" aria-selected={index===selected} data-active={index===active} className="dropdown-option" onMouseMove={()=>setActive(index)} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(index)}>
+           <span>{text}</span>{index===selected&&<Check size={14} aria-hidden="true"/>}
+         </div>)}
+       </div>
+     </Pop.Content>
+   </Pop.Portal>
+ </Pop.Root>;
+}
 export function Tool({icon:I,label,onClick,active,disabled,children,...props}){return <button type="button" className={'tool '+(active?'active':'')} title={label} aria-label={label} disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={onClick} {...props}>{I&&<I size={16} strokeWidth={1.65}/ >}{children}</button>}

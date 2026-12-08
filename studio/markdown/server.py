@@ -4,7 +4,10 @@ import re
 import sqlite3
 import uuid
 import rich_documents
+import knowledge
+import office_files
 import slide_media
+import user_files
 from threading import Lock
 from time import monotonic
 from contextlib import closing
@@ -74,11 +77,39 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def resolve_document(self, db, file_id):
+        if self.command != 'GET':
+            return self.reply(405, {'error': '不支持此请求方式'})
+        if not re.fullmatch(r'[a-f0-9]{32}', file_id):
+            return self.reply(404, {'error': '找不到文档'})
+        matches = db.execute('''
+            SELECT 'rich', NULL FROM rich_documents WHERE id=?
+            UNION ALL SELECT 'md', NULL FROM docs WHERE id=?
+            UNION ALL SELECT 'office', storage_name FROM office_files WHERE id=?
+        ''', (file_id, file_id, file_id)).fetchall()
+        if not matches:
+            return self.reply(404, {'error': '找不到文档'})
+        if len(matches) != 1:
+            return self.reply(409, {'error': '文档 ID 冲突'})
+        kind, storage_name = matches[0]
+        if knowledge.is_trashed(db, kind + ':' + file_id):
+            return self.reply(404, {'error': '找不到文档'})
+        if storage_name and not (office_files.client_bucket(self) / storage_name).is_file():
+            return self.reply(404, {'error': '找不到文档'})
+        return self.reply(200, {'kind': kind})
+
     def handle_request(self):
         u = urlsplit(self.path)
         if u.path.startswith("/slide-media/"):
             return slide_media.handle(self, u.path)
         with closing(sqlite3.connect(DB, timeout=10)) as db, db:
+            if u.path.startswith('/resolve-document/'):
+                return self.resolve_document(db, u.path.removeprefix('/resolve-document/'))
+            if u.path.startswith('/office/'):
+                return office_files.handle(self, db, u.path)
+            if u.path.startswith('/knowledge/'):
+                return knowledge.handle(self, db, u.path,
+                                        lambda name: office_files.storage_available(self, name))
             if u.path.startswith("/rich/"):
                 return rich_documents.handle(self, db, u.path)
             if self.command == "POST":
@@ -89,7 +120,12 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("BEGIN" if u.path!="/" and body.get("updates")==[] else "BEGIN IMMEDIATE")
             if u.path == "/":
                 if self.command == "GET":
-                    return self.reply(200, [{"id": i, "name": n} for i,n in db.execute("SELECT id,name FROM docs ORDER BY rowid DESC")])
+                    creators = user_files.creator_names(db, 'md')
+                    return self.reply(200, [{"id": i, "name": n, "creator": creators.get('md:' + i)}
+                                            for i,n in db.execute("SELECT id,name FROM docs WHERE NOT EXISTS (SELECT 1 FROM document_trash WHERE file_key='md:' || docs.id) ORDER BY rowid DESC")])
+                node = body.get('node', knowledge.DEFAULT_NODE)
+                if not knowledge.target_exists(db, node):
+                    return self.reply(404, {'error': '目标目录不存在'})
                 text, name = body["text"], body["name"].strip()
                 if not name.lower().endswith(".md") or not 3 < len(name) <= 180 or re.search(r"[/\\\x00-\x1f]", name) or len(text.encode()) > LIMIT:
                     raise ValueError("文件名或文件大小不符合要求")
@@ -99,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
                     idx += 1
                     name = f"{orig} ({idx}).md"
                 db.execute("INSERT INTO docs VALUES(?,?,?,0)", (i,name,text.replace("\r\n","\n").replace("\r","\n")))
+                knowledge.assign(db, 'md:' + i, node)
+                user_files.record_creator(db, 'md:' + i, user_files.current_user_id(self))
                 db.commit()
                 return self.reply(201, {"id": i, "name": name})
             if not re.fullmatch(r"/[a-f0-9]{32}", u.path):
@@ -107,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == "GET":
                 db.execute("BEGIN")
             row = db.execute("SELECT name,text,version FROM docs WHERE id=?", (i,)).fetchone()
-            if not row:
+            if not row or knowledge.is_trashed(db, 'md:' + i):
                 return self.reply(404, {"error":"找不到文档"})
             name, text, version = row
             if self.command == "GET" and not u.query:
@@ -150,7 +188,12 @@ if __name__ == "__main__":
     with closing(sqlite3.connect(DB)) as db:
         db.execute(rich_documents.SCHEMA)
         db.execute(rich_documents.rich_sync.SCHEMA)
+        db.executescript(knowledge.SCHEMA)
+        db.executescript(user_files.SCHEMA)
+        db.execute(office_files.SCHEMA)
         db.executescript("""PRAGMA journal_mode=WAL;
         CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY,name TEXT UNIQUE,text TEXT NOT NULL,version INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS edits(id TEXT,version INTEGER,data TEXT NOT NULL,PRIMARY KEY(id,version));""")
+        knowledge.initialize(db)
+        db.commit()
     ThreadingHTTPServer(("127.0.0.1", 3017), Handler).serve_forever()

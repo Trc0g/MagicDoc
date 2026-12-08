@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Search,Save,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,Trash2,Download,ChevronRight,SlidersHorizontal,PanelsTopLeft,FolderPlus,FileText,ExternalLink,Link as LinkIcon} from 'lucide-react';
+import {Search,Save,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,Download,ChevronRight,SlidersHorizontal,PanelsTopLeft,FolderPlus,FileText,ExternalLink,Link as LinkIcon} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
-import {extOf,nativeURL,update} from './files';
+import {extOf,getOfficeFile,nativeURL,officeBlob,update} from './files';
 import {DocumentHeader} from './document-header';
 
 // The workspace owns navigation and file identity. All editor commands,
@@ -9,13 +9,20 @@ import {DocumentHeader} from './document-header';
 function Submenu({label,icon:Icon,children}){
  return <Popup side="left" className="word-popover word-more-menu word-submenu" trigger={<button className="action"><Icon/>{label}<ChevronRight/></button>}>{children}</Popup>;
 }
-export function Editor({name,notify}){
+export function Editor({id,notify}){
+ const [file,setFile]=useState(null),[error,setError]=useState('');
+ useEffect(()=>{let active=true;getOfficeFile(id).then(f=>{if(active)setFile(f)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[id]);
+ if(error)return <p role="alert">{error} <a href="/studio/">返回工作台</a></p>;
+ return file?<OfficeEditor file={file} notify={notify}/>:<p role="status">正在打开 Office 文件…</p>;
+}
+function OfficeEditor({file:{id,name,storageName},notify}){
+ const fileKey='office:'+id;
  const word=['docx','doc','docm','dotx','dotm','odt','ott','rtf','txt'].includes(extOf(name));
  const sheet=['xlsx','xls','xlsm','xlsb','xltx','xltm','ods','ots','csv'].includes(extOf(name));
  const slides=['pptx','ppt','pptm','pps','ppsx','odp'].includes(extOf(name)),leftTitle=word||sheet||slides;
  const queryMode=new URLSearchParams(location.search).get('mode');
  const mode=word&&['view','review'].includes(queryMode)?queryMode:'edit';
- const editorURL=nativeURL(name,mode);
+ const editorURL=nativeURL(storageName,mode);
  const [details,setDetails]=useState(null),[iconOpen,setIconOpen]=useState(false);
  const [presenting,setPresenting]=useState(false);
  useEffect(()=>{const sync=()=>setPresenting(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
@@ -32,7 +39,7 @@ export function Editor({name,notify}){
     if(sheet&&e.data?.type==='magicdoc:sheet-status'&&['ready','editing','offline'].includes(e.data.state)){setSync(e.data.state);return;}
     if(e.data?.type==='magicdoc:document-details'){
        setDetails(e.data);
-       if(e.data.canRename && sessionStorage.getItem('magicdoc.new-title')===name){
+       if(e.data.canRename && sessionStorage.getItem('magicdoc.new-title')===fileKey){
           sessionStorage.removeItem('magicdoc.new-title');
           e.source.postMessage({type:'magicdoc:focus-title'},location.origin);
        }
@@ -46,7 +53,7 @@ export function Editor({name,notify}){
     editor.current=e.source;
     if(['ready','editing','offline'].includes(e.data.state))setSync(e.data.state);
  };window.addEventListener('message',read);return ()=>window.removeEventListener('message',read)},[]);
- useEffect(()=>{document.title=name+' · '+PRODUCT_NAME;update(name,{opened:Date.now()})},[name]);
+ useEffect(()=>{document.title=name+' · '+PRODUCT_NAME;update(fileKey,{opened:Date.now()})},[name,fileKey]);
  const modes=[['edit','编辑','可编辑文档',Pencil],['view','阅读','仅查看文档',Eye],['review','修订','提出修改建议',FilePenLine]];
  const activeMode=modes.find(row=>row[0]===mode);
  const ModeIcon=activeMode[3];
@@ -71,10 +78,17 @@ export function Editor({name,notify}){
  const rename=(value,expected)=>editor.current?.postMessage({type:'magicdoc:rename-title',value,expected},location.origin);
  const chooseIcon=value=>editor.current?.postMessage({type:'magicdoc:set-title-icon',value},location.origin);
  const run=id=>{setMenuOpen(false);request('run',id)};
+ async function downloadOriginal(){
+    try{
+       const url=URL.createObjectURL(await officeBlob(storageName));
+       const link=document.createElement('a');link.href=url;link.download=name;link.click();
+       setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }catch(e){notify(e.message)}
+ }
  const renderAction=(e,label)=>{if(!e)return null;const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>run(e.id)}>{Icon&&<Icon/>}{label||e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
  return <main className="edit-page">
-  <DocumentHeader sheet={sheet} name={name} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={chooseIcon} onRename={mode==='edit'&&details?.canRename?rename:undefined} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle={leftTitle} state={sync} notify={notify} standalone={editorURL}
+  <DocumentHeader sheet={sheet} name={name} fileKey={fileKey} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={chooseIcon} onRename={mode==='edit'&&details?.canRename?rename:undefined} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle={leftTitle} state={sync} notify={notify} standalone={editorURL}
     status={sync&&({ready:'已保存',editing:pendingMode?'正在保存':'有未保存修改',offline:'连接已断开'}[sync])}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={word?<><Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share doc-mode" aria-label="文档模式"><ModeIcon size={14}/><span>{activeMode[1]}</span><ChevronDown size={12}/></button>}>
@@ -91,7 +105,7 @@ export function Editor({name,notify}){
       <section>{action('查找','查找替换')}
         <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制文档链接')}catch{notify('请复制地址栏中的文档链接')}}}><LinkIcon/>复制链接</Action>
         {entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}{action('添加副本')}</section>
-      <section>{downloads.length>0&&<Submenu label="下载到本地" icon={Download}>{downloads.map(e=>renderAction(e))}</Submenu>}
+      <section><Submenu label="下载到本地" icon={Download}><Action onClick={downloadOriginal}>下载原文件</Action>{downloads.map(e=>renderAction(e))}</Submenu>
         {action('打印')}</section>
       <section>{action('文档信息')}{action('历史记录')}{action('偏好设置')}</section>
       <section><Submenu label="更多操作" icon={Settings2}>
@@ -101,7 +115,6 @@ export function Editor({name,notify}){
         <Action onClick={()=>{setMenuOpen(false);window.open(editorURL,'_blank','noopener')}}><ExternalLink/>单独打开编辑器</Action>
         <Action onClick={()=>{setMenuOpen(false);window.open('/studio/about.html','_blank','noopener')}}><Info/>关于与源码</Action>
       </Submenu></section>
-      <Action disabled={sync==='editing'||sync==='offline'} onClick={()=>{update(name,{trashed:true});location.assign('/studio/?view=回收站')}}><Trash2/>移至回收站</Action>
     </div>}
   </DocumentHeader>
   <div className="editor-host"><iframe ref={host} title="Office 编辑器" src={editorURL}/></div>
