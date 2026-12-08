@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Download,Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,Pencil,Columns2,Eye,SlidersHorizontal,ChevronDown} from 'lucide-react';
-import {Popup,Action,PRODUCT_NAME} from './ui';
+import {Download,Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,Pencil,Columns2,Eye,SlidersHorizontal} from 'lucide-react';
+import {Popup,Action,Dropdown,PRODUCT_NAME} from './ui';
 import {update} from './files';
 import {DocumentHeader} from './document-header';
 import {markdownAPI} from './markdown-api';
@@ -15,6 +15,7 @@ const groups=[
  [['link','链接',LinkIcon],['quote','引用',Quote],['code','代码块',CodeXml],['rule','分隔线',Minus],['table','表格',Table2],['image','图片',ImageIcon]]
 ];
 const modes=[['source','源码',Pencil],['split','分栏',Columns2],['preview','预览',Eye]];
+const levels=[[0,'正文'],...[1,2,3,4,5,6].map(n=>[n,'标题 '+n])];
 function initialNickname(){
  try{const saved=localStorage.getItem('magicdoc.collab.nickname');if(saved)return saved;}catch{}
  return '访客·'+newClientID().slice(0,4);
@@ -51,14 +52,12 @@ export default function MarkdownEditor({id,notify}){
  function download(){if(!canvas.current)return;const url=URL.createObjectURL(new Blob([canvas.current.text()],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  function commandGroup(group){return <div className="mdx-group" key={group[0][0]}>{group.map(([id,label,Icon])=><button key={id} type="button" aria-label={label} title={label} disabled={!editable||(['undo','redo'].includes(id)&&!tools[id])} onMouseDown={e=>e.preventDefault()} onClick={()=>canvas.current?.command(id)}><Icon/></button>)}</div>;}
  return <main className="edit-page markdown-page" data-line-numbers={numbers}>
-   <DocumentHeader name={name} fileKey={key} notify={notify} status={status} state={/^(未保存|连接中断|打开失败)/.test(status)?'offline':status==='已同步'?'ready':'editing'}>
+   <DocumentHeader name={name} fileKey={key} notify={notify} status={status} state={/^(未保存|连接中断|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
       <Action disabled={!canvas.current} onClick={download}><Download/>下载 Markdown</Action>
    </DocumentHeader>
    <nav className="mdx-bar" aria-label="Markdown 工具栏"><div className="mdx-edit-tools">
      {commandGroup(groups[0])}
-     <label className="mdx-heading"><select aria-label="段落级别" disabled={!editable} value={tools.level} onChange={e=>canvas.current?.command('heading',Number(e.target.value))}>
-       <option value={0}>正文</option>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>标题 {n}</option>)}
-     </select><ChevronDown size={12}/></label>
+     <div className="mdx-heading"><Dropdown label="段落级别" disabled={!editable} value={tools.level} options={levels} onChange={level=>canvas.current?.command('heading',level)}/></div>
      {groups.slice(1).map(commandGroup)}
    </div><div className="mdx-view-tools"><div className="mdx-group">{modes.map(([id,label,Icon])=><button key={id} title={label} aria-label={label} aria-pressed={mode===id} onClick={()=>setMode(id)}><Icon/></button>)}</div>
      <Popup align="end" className="mdx-settings" trigger={<button title="文档与显示设置" aria-label="文档与显示设置"><SlidersHorizontal/></button>}>

@@ -1,3 +1,6 @@
+/* 即应 Web：brand-3 用于强调，brand-1 用于选中背景，fg-2 用于焦点。 */
+:root{--studio-accent:#07c160;--studio-accent-soft:#b4ecce;--studio-focus:rgba(0,0,0,.3);--studio-accent-ink:color-mix(in srgb,var(--studio-accent) 57%,black)}
+html[data-theme=dark]{--studio-accent-soft:#023a1c;--studio-focus:rgba(255,255,255,.3);--studio-accent-ink:var(--studio-accent)}
 .appearance-check{margin-inline-start:auto}
 .appearance-picker .action[aria-pressed=true]{font-weight:600}
 
@@ -21,7 +24,7 @@
     :is(.file-row,.doc-title-menu section,.rich-find input,.rich-template-cards button,.rich-templates,.mdx-identity,.rich-insert .insert-items section,.table-picker button){border-color:var(--line)}
     .list-tools button{background:transparent}
     .workbook-mast .title-start>a.tool svg{fill:currentColor;stroke:currentColor}
-    :is(.rich-toolbar button.active,.mdx-bar button[aria-pressed=true],.table-picker button[data-on=true]){background:#304563;color:#c5ddff}
+    :is(.rich-toolbar button.active,.mdx-bar button[aria-pressed=true],.table-picker button[data-on=true]){background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
     .rich-page .rich-scroll{background:var(--surface)}
     .rich-page[data-paper="#f9f6ef"] .rich-scroll{background:#2a2722}
     .rich-page[data-paper="#eff5ef"] .rich-scroll{background:#212b26}

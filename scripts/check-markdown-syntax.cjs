@@ -18,7 +18,7 @@ assert.equal(cm.length,652);assert.equal(gfm.length,672);fs.mkdirSync(out,{recur
  const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.route('**/*',r=>{const u=new URL(r.request().url());return u.origin===origin&&r.request().resourceType()!=='image'?r.continue():r.abort();});
  const file=await p.request.post(origin+'/studio/api/markdown/',{data:{name:'语法全量验收.md',text:''}});
- assert.equal(file.status(),201);await p.goto(origin+'/studio/?md='+(await file.json()).id);
+ assert.equal(file.status(),201);await p.goto(origin+'/studio/docs/'+(await file.json()).id);
  const edit=p.getByRole('textbox',{name:'Markdown 源码'});await edit.waitFor();await edit.click();
  const cache=new Map(),cases=[];
  // Expected markup is compared in an inert template on a separate blank page.

@@ -8,7 +8,7 @@ try{
  const errors=[];for(const a of [p,q])a.on('pageerror',e=>errors.push(e.message));
  await p.goto(origin+'/studio/?new=1');await p.getByRole('button',{name:'Markdown',exact:true}).click();
  const edit=a=>a.getByRole('textbox',{name:'Markdown 源码'});
- await edit(p).fill('# 同步测试\n\n**正文**');await p.getByText('已同步',{exact:true}).waitFor();
+ await edit(p).fill('# 同步测试\n\n**正文**');await p.getByText('已保存',{exact:true}).waitFor();
  assert.equal(await p.getByRole('article').locator('h1').textContent(),'同步测试');
  await q.goto(p.url());await edit(q).waitFor();assert.match(await edit(q).innerText(),/同步测试/);
  // Hold both outbound edits until both clients have changed the same version.

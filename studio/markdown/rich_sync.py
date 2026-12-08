@@ -1,6 +1,7 @@
 """Ordered ProseMirror transactions and short-lived presence for native documents."""
 import json
 import re
+import knowledge
 from threading import Lock
 from time import monotonic
 
@@ -40,7 +41,7 @@ def sync(request, db, doc, body, limit):
         raise ValueError()
     db.execute("BEGIN IMMEDIATE" if steps or meta else "BEGIN")
     row = db.execute("SELECT version,name,icon FROM rich_documents WHERE id=?", (doc,)).fetchone()
-    if not row:
+    if not row or knowledge.is_trashed(db, 'rich:' + doc):
         return request.reply(404, {"error": "找不到文档"})
     version, name, icon = row
     accepted = base == version

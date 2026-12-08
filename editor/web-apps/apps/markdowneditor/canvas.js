@@ -37,7 +37,7 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
             const peers=data.peers||[],key=JSON.stringify([data.version,peers]);
             if(peerKey!==key){showPeers(view,peers);peerKey=key;}
         }
-        status(dirty?'正在保存':'已同步');
+        status(dirty?'正在保存':'已保存');
         if(dirty||data.version>getSyncedVersion(view.state))delay=0;
     }catch(e){if(!stopped){showPeers(view,[]);peerKey='';status(dirty?'未保存 · '+e.message:'连接中断 · 正在重连');}delay=2000;}
     finally{inflight=false;schedule(delay);}
@@ -54,6 +54,6 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
     placeholder('用 Markdown 开始写作…'),EditorView.contentAttributes.of({'aria-label':'Markdown 源码',spellcheck:'false'}),
     EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));if(u.selectionSet)schedule(100);if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
  ]})});
- render();status('已同步');schedule(0);window.addEventListener('beforeunload',unload);
+ render();status('已保存');schedule(0);window.addEventListener('beforeunload',unload);
  return {text:()=>view.state.doc.toString(),focus:()=>view.focus(),cursorVisible:v=>{visible=v;schedule(0);},command:(id,value)=>format(view,id,value),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
 }
