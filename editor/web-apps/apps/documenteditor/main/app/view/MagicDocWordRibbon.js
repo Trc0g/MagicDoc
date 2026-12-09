@@ -200,16 +200,16 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
         function formats(key,anchor=fileAnchor(),flat=false){
             const panel=fileMenu.panels[key];
-            const labels={DOCX:'Word 文档',PDF:'PDF 文档',ODT:'开放文本文档',MD:'Markdown',TXT:'纯文本',
-                DOTX:'Word 模板',RTF:'富文本文档',PDFA:'归档 PDF',OTT:'开放文档模板',DOCM:'启用宏的 Word 文档',
-                FB2:'电子书 · FB2',EPUB:'电子书 · EPUB','HTML (Zipped)':'HTML 网页',JPG:'JPEG 图片',PNG:'PNG 图片'};
+            const labels={DOCX:'Word 文档',PDF:'PDF 文档',MD:'Markdown',DOCM:'启用宏的 Word 文档',
+                'HTML (Zipped)':'HTML 网页',JPG:'JPEG 图片',PNG:'PNG 图片'};
             if(!panel||!allowed(key))return [];
-            const entries=panel.formats.flat().filter(f=>f.name!=='DOCM'||panel.fileType==='docm').map(f=>({
+            const allowedFormats=new Set(['DOCX','PDF','MD','HTML','JPG','PNG',...(panel.fileType==='docm'?['DOCM']:[])]);
+            const entries=panel.formats.flat().map(f=>({
                 label:labels[f.name]||f.name,ext:f.name==='HTML (Zipped)'?'HTML':f.name,
                 action:()=>{if(allowed(key))left.clickSaveAsFormat({hide:complete},f.type,key==='save-copy'?f.ext:undefined);}
-            }));
+            })).filter(entry=>allowedFormats.has(entry.ext));
             if(flat)return entries;
-            const primary=entries.filter(f=>['DOCX','PDF','ODT'].includes(f.ext)),rest=entries.filter(f=>!primary.includes(f));
+            const primary=entries.filter(f=>['DOCX','PDF','MD'].includes(f.ext)),rest=entries.filter(f=>!primary.includes(f));
             if(rest.length)primary.push({label:'更多格式…',divide:true,action:()=>show(anchor,rest,true)});
             return primary;
         }

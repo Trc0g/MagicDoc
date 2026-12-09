@@ -2,6 +2,7 @@ import {sendableSteps, receiveTransaction} from 'prosemirror-collab';
 import {Step} from '@tiptap/pm/transform';
 import {paintCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {documentAPI} from './rich-api';
+import {loadCurrentUser} from './im-bridge';
 
 // The server orders batches. ProseMirror maps unsent local steps and the selection
 // over each remote batch, including changes that arrive while a request is in flight.
@@ -10,6 +11,11 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
   const controller = new AbortController();
   let nickname = '访客·'+client.slice(0,4), lastPeers = '';
   try { nickname = localStorage.getItem('magicdoc.collab.nickname')?.trim().slice(0,24) || nickname; } catch {}
+  loadCurrentUser(controller.signal).then(user => {
+    if (controller.signal.aborted || !user?.authenticated) return;
+    const value = user.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+    if (value) nickname = value;
+  }).catch(() => {});
   let timer, running, retry, halted = false;
   function dirty() {
     return !!sendableSteps(editor.state) || Object.keys(pendingMeta).length > 0;

@@ -1,8 +1,9 @@
 import {markdownAPI} from './markdown-api';
 import {documentAPI,importDocument,newDocument,renameDocument} from './rich-api';
+import {knowledgeAPI} from './knowledge-api';
 import {newClientID} from './client-id';
 export const formats = {
-  rich: ['在线文档','#7655d1'], docx: ['Word 文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'], vsdx:['Visio','#2473c4'], md:['Markdown','#525b66'],
+  rich: ['在线文档','#7655d1'], docx: ['Word 文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'], md:['Markdown','#525b66'],
 };
 // Keep template galleries and insert commands hidden until the template workflow is revisited.
 export const showTemplates = false;
@@ -83,6 +84,16 @@ export async function officeBlob(storageName) {
  if(!response.ok)throw Error('暂时无法读取 Office 原文件');
  return response.blob();
 }
+export async function fileNode(key) {
+ try{return (await knowledgeAPI()).files?.[key]}catch{return undefined}
+}
+export async function copyOfficeFile({name,storageName},node) {
+ const dot=name.lastIndexOf('.');
+ const ext=dot>0?name.slice(dot):'';
+ const base=dot>0?name.slice(0,dot):name;
+ const copyName=base.slice(0,Math.max(1,255-ext.length-3))+' 副本'+ext;
+ return upload(await officeBlob(storageName),copyName,node);
+}
 export async function convertOfficeDocument(key,node) {
  const {name,storageName}=await officeAPI(key.slice(7));
  return importDocument(new File([await officeBlob(storageName)],name),node);
@@ -90,7 +101,7 @@ export async function convertOfficeDocument(key,node) {
 export async function upload(blob,name,node){
  const ext=extOf(name);
  if(ext==='md'){if(blob.size>2*1024*1024)throw Error('Markdown 文件超过 2 MiB');return 'md:'+(await markdownAPI('',{name,text:await blob.text(),node})).id;}
- if(!['docx','xlsx','pptx','pdf','vsdx'].includes(ext))throw Error('不支持此 Office 格式');
+ if(!['docx','xlsx','pptx','pdf'].includes(ext))throw Error('不支持此 Office 格式');
  const storageName=newClientID().replaceAll('-','')+'.'+ext;
  const data=new FormData();data.append('uploadedFile',blob,storageName);
  const r=await fetch('/example/upload',{method:'POST',body:data});

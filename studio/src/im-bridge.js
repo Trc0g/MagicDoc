@@ -102,10 +102,12 @@ export async function sendDocumentCard(targets, doc) {
 export async function loadCurrentUser(signal) {
   if (typeof window.magicdocIM?.getCurrentUser === 'function') {
     const user = await window.magicdocIM.getCurrentUser({signal});
-    if (user?.name || user?.nickname) {
+    const name = String(user?.nickname || user?.name || '').trim();
+    if (name) {
       return {
-        name: String(user.nickname || user.name).trim(),
+        name,
         avatar: typeof user.avatar === 'string' ? user.avatar : '',
+        authenticated: true,
       };
     }
   }
@@ -115,18 +117,20 @@ export async function loadCurrentUser(signal) {
       method: 'GET',
       signal,
     });
-    if (!response.ok) return {name: '本机用户', avatar: ''};
+    if (!response.ok) return {name: '本机用户', avatar: '', authenticated: false};
     const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) return {name: '本机用户', avatar: ''};
+    if (!contentType.includes('application/json')) return {name: '本机用户', avatar: '', authenticated: false};
     const payload = await response.json();
     const user = payload?.data?.user;
-    if (!user) return {name: '本机用户', avatar: ''};
+    const name = String(user?.nickname || user?.name || '').trim();
+    if (!name) return {name: '本机用户', avatar: '', authenticated: false};
     return {
-      name: String(user.nickname || user.name || '本机用户').trim(),
+      name,
       avatar: typeof user.avatar === 'string' ? user.avatar : '',
+      authenticated: true,
     };
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
-    return {name: '本机用户', avatar: ''};
+    return {name: '本机用户', avatar: '', authenticated: false};
   }
 }

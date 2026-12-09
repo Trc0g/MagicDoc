@@ -151,7 +151,7 @@ function Workspace({notify}){
  {pendingDelete&&<dialog ref={confirmDelete} className="knowledge-dialog workspace-menu" aria-labelledby="delete-file-title" onCancel={e=>{e.preventDefault();if(!busy)F(null)}}><form onSubmit={e=>{e.preventDefault();changeTrash(pendingDelete.key)}}><h2 id="delete-file-title">删除文件</h2><p>将「{pendingDelete.name}」移入回收站？之后可以恢复。</p><div className="dialog-footer"><button type="button" className="dialog-cancel" autoFocus disabled={busy} onClick={()=>F(null)}>取消</button><button className="knowledge-delete" disabled={busy}>{busy?'处理中…':'删除'}</button></div></form></dialog>}
  {dialog&&<KnowledgeDialog dialog={dialog} nodes={nodes} locations={locations} trail={trail} busy={busy} onClose={()=>J(null)} onSubmit={saveKnowledge} extension={renameExtension}/>}
  <input type="file" hidden ref={wordImport} aria-label="导入 Word 为在线文档" accept=".docx" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)act(node=>importDocument(file,node))}}/>
- <input type="file" hidden ref={pick} accept=".docx,.xlsx,.pptx,.pdf,.vsdx,.md" onChange={e=>{let f=e.target.files?.[0];e.target.value='';if(f)act(node=>upload(f,f.name,node))}}/>
+ <input type="file" hidden ref={pick} accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={e=>{let f=e.target.files?.[0];e.target.value='';if(f)act(node=>upload(f,f.name,node))}}/>
  </div>
 }
 function KnowledgeDialog({dialog,nodes,locations,trail,busy,onClose,onSubmit,extension}){

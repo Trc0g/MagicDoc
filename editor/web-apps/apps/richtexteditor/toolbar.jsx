@@ -52,7 +52,7 @@ palette.push('#ffffff','#eeeeee','#d8d8d8','#bdbdbd','#999999','#646464','#33333
 const backgrounds = ['#fff19d','#ffcfc8','#d9eacb','#c9e6ff','#ebdbfb','#ffffff','#dddddd','#ffe17d','#ffaaa2','#b1dc96','#91c4ed','#c7aff1','#f4d2e8','#f0f2f5'];
 const alignments = [['left','左对齐',AlignLeft],['center','居中',AlignCenter],['right','右对齐',AlignRight],['justify','两端对齐',AlignJustify]];
 
-export function RichToolbar({editor, notify, enabled, actions, onImport, onExport, insertOpen, setInsertOpen}) {
+export function RichToolbar({editor, notify, enabled, actions, insertOpen, setInsertOpen}) {
   const image = useRef(null), [linkOpen,setLinkOpen] = useState(false),[href,setHref] = useState(''),[error,setError] = useState('');
   const lastColor=useRef({'文字颜色':'#17181c','高亮颜色':'#fff19d'});
   const run = () => editor.chain().focus();
@@ -113,7 +113,7 @@ export function RichToolbar({editor, notify, enabled, actions, onImport, onExpor
     return <Tool label={label} icon={icon} disabled={disabled} active={editor.isActive(mark)} aria-pressed={editor.isActive(mark)} onClick={()=>run()[command]().run()}/>;
   }
   return <div className="rich-toolbar" role="toolbar" aria-label="正文格式">
-    <DocumentMenu editor={editor} enabled={enabled} actions={actions} applyParagraph={applyParagraph} indent={indent} onImport={onImport} onExport={onExport}/>
+    <DocumentMenu editor={editor} enabled={enabled} actions={actions} applyParagraph={applyParagraph} indent={indent}/>
     <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} pickImage={()=>image.current.click()}
       openLink={()=>{setHref(editor.getAttributes('link').href||'');setError('');setLinkOpen(true)}}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>

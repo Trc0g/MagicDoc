@@ -3,10 +3,10 @@ define([], function () {
     'use strict';
     const editors = {
         documenteditor: ['DE', []],
-        spreadsheeteditor: ['SSE', ['XLSX', 'PDF', 'ODS', 'CSV', 'XLTX', 'OTS', 'XLSB', 'PDFA', 'JPG', 'PNG']],
-        presentationeditor: ['PE', ['PPTX', 'PDF', 'ODP', 'PPSX', 'POTX', 'PDFA', 'OTP', 'JPG', 'PNG']],
+        spreadsheeteditor: ['SSE', ['XLSX', 'PDF', 'CSV', 'PNG']],
+        presentationeditor: ['PE', ['PPTX', 'PDF', 'PNG']],
         pdfeditor: ['PDFE', ['PDF']],
-        visioeditor: ['VE', ['VSDX', 'PDF', 'PDFA', 'JPG', 'PNG']]
+        visioeditor: ['VE', ['VSDX', 'PDF', 'PNG']]
     };
 
     function mount(view) {

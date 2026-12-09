@@ -1,8 +1,8 @@
 import {DocumentOpening} from './document-opening';
 import React,{useEffect,useRef,useState} from 'react';
-import {Search,Save,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,ChevronRight,SlidersHorizontal,PanelsTopLeft,FolderPlus,FileText,ExternalLink,Link as LinkIcon} from 'lucide-react';
+import {Search,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,ChevronRight,PanelsTopLeft,FileText,Copy} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
-import {extOf,getOfficeFile,nativeURL,officeBlob,renameFile,showTemplates,update} from './files';
+import {copyOfficeFile,extOf,fileNode,fileURL,getOfficeFile,nativeURL,officeBlob,renameFile,showTemplates,update} from './files';
 import {DocumentHeader} from './document-header';
 
 // The workspace owns navigation and file identity. All editor commands,
@@ -27,9 +27,9 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  const [hosted,setHosted]=useState(null);
  const hostedEditor=useRef(null), originalDownload=useRef(null);
  const [details,setDetails]=useState(null),[iconOpen,setIconOpen]=useState(false);
- const [presenting,setPresenting]=useState(false);
- useEffect(()=>{const sync=()=>setPresenting(!!document.fullscreenElement);document.addEventListener('fullscreenchange',sync);return()=>document.removeEventListener('fullscreenchange',sync)},[]);
  const [pendingMode,setPendingMode]=useState(null);
+ const [copying,setCopying]=useState(false),[pendingCopy,setPendingCopy]=useState(false);
+ const canCopy=['docx','xlsx','pptx','pdf'].includes(extOf(name));
  function navigateMode(next){
     const url=new URL(location.href);
     if(next==='edit')url.searchParams.delete('mode');else url.searchParams.set('mode',next);
@@ -103,9 +103,35 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     const timer=setTimeout(()=>{setPendingMode(null);notify('文档仍有未保存的修改，已保留当前编辑页面')},25000);
     return ()=>clearTimeout(timer);
  },[pendingMode,state]);
- const icons={'查找':Search,'保存':Save,'打印':Printer,'页面设置':Settings2,'文档信息':Info,'历史记录':History,'添加副本':FolderPlus,'偏好设置':SlidersHorizontal};
+ async function performCopy(){
+    setCopying(true);
+    try{
+       const key=await copyOfficeFile({name,storageName},await fileNode(fileKey));
+       location.assign(fileURL(key));
+    }catch(e){notify(e.message);setCopying(false)}
+ }
+ function copyFile(){
+    if(copying||pendingCopy||!canCopy)return;
+    setMenuOpen(false);
+    if(['offline','unsaved'].includes(state)){notify('文档当前有未同步修改，请稍后再试');return;}
+    if(state==='editing'&&hosted?.canSwitchMode){
+       setPendingCopy(true);
+       hostedCommand('save');
+       return;
+    }
+    performCopy();
+ }
+ useEffect(()=>{
+    if(!pendingCopy)return;
+    if(state==='ready'){setPendingCopy(false);performCopy();return;}
+    if(['offline','unsaved'].includes(state)){setPendingCopy(false);notify('文档仍有未保存的修改，暂无法创建副本');return;}
+    const timer=setTimeout(()=>{setPendingCopy(false);notify('文档仍在保存中，请稍后重试')},15000);
+    return ()=>clearTimeout(timer);
+ },[pendingCopy,state]);
+ const icons={'查找':Search,'打印':Printer,'页面设置':Settings2,'文档信息':Info,'历史记录':History};
+ const hiddenItems=new Set(['保存','添加副本','偏好设置']);
  const widths=['实际大小','适合宽度','适合整页'];
- const downloads=entries.filter(e=>e.ext),tabs=entries.filter(e=>!e.ext&&!e.layout&&!icons[e.id]&&!widths.includes(e.id));
+ const downloads=entries.filter(e=>e.ext),tabs=entries.filter(e=>!e.ext&&!e.layout&&!icons[e.id]&&!hiddenItems.has(e.id)&&!widths.includes(e.id));
  async function rename(value){
     const title=value.trim();
     if(!title){notify('请输入文档名称');return false;}
@@ -128,38 +154,39 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  const renderAction=(e,label)=>{if(!e)return null;const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>run(e.id)}>{Icon&&<Icon/>}{label||e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
  const status={ready:'已保存',editing:'正在保存',unsaved:'未保存',offline:'正在重连',readonly:'只读'}[state];
+ const wordExportExts=new Set(['DOCX','PDF','MD','HTML','JPG','PNG','DOCM']);
+ const showOriginal=!word&&hosted?.canDownloadOriginal&&!(hosted?.exports??[]).includes(extOf(name).toUpperCase());
  const downloadItems=[
-   ...(hosted?.canDownloadOriginal?[{label:'下载原文件',run:()=>hostedCommand('original')}]:[]),
-   ...downloads.filter(item=>!item.disabled).map(item=>({id:item.id,label:item.label,run:()=>run(item.id)})),
+   ...(showOriginal?[{label:'下载原文件',run:()=>hostedCommand('original')}]:[]),
+   ...downloads.filter(item=>!item.disabled&&wordExportExts.has(item.ext)).map(item=>({id:item.id,label:item.label,run:()=>run(item.id)})),
    ...(hosted?.exports??[]).map(format=>({label:'下载 '+format,run:()=>hostedCommand('export',format)})),
  ];
  return <main className="edit-page">
-  <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify} standalone={editorURL}
+  <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
     updatedAt={updatedAt} status={status} downloads={downloadItems}
     onPrint={hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={<>{hosted?.canSwitchMode&&<Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share doc-mode" aria-label="文档模式"><ModeIcon size={14}/><span>{activeMode[1]}</span><ChevronDown size={12}/></button>}>
       {modes.map(([key,label,description,Icon])=><Action key={key} disabled={activeMode[0]!==key&&!!pendingMode} onClick={()=>changeMode(key)}><Icon/><span>{label}<small>{description}</small></span>{activeMode[0]===key&&<Check className="mode-check"/>}</Action>)}
-    </Popup>}{word&&document.fullscreenEnabled&&<button className="tool" title="全屏展示" aria-label="全屏展示" aria-pressed={presenting} onClick={()=>{const op=presenting?document.exitFullscreen():document.documentElement.requestFullscreen();op.catch(()=>notify('当前窗口无法进入全屏'))}}><MonitorPlay size={16}/></button>}{slides&&slideFrame&&<div className="slide-play-controls">
+    </Popup>}{slides&&slideFrame&&<div className="slide-play-controls">
       <button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}><MonitorPlay size={15}/>开始演示</button>
       <Popup align="end" trigger={<button className="doc-slideshow slide-play-options" aria-label="演示选项"><ChevronDown size={13}/></button>}>
         <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>从头开始</Action>
         <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides',fromCurrent:true},location.origin)}>从当前页开始</Action>
       </Popup>
     </div>}</>}>
-    {word&&<div className="word-more-menu">
+    {word?<div className="word-more-menu">
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
       <section>{action('查找','查找替换')}
-        <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制链接')}catch{notify('请复制地址栏中的链接')}}}><LinkIcon/>复制链接</Action>
-        {showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}{action('添加副本')}</section>
-      <section>{action('文档信息')}{action('历史记录')}{action('偏好设置')}</section>
+        {showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}
+        {canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'保存为副本'}</Action>}</section>
+      <section>{action('文档信息')}{action('历史记录')}</section>
       <section><Submenu label="更多操作" icon={Settings2}>
-        {action('保存')}{action('页面设置')}
+        {action('页面设置')}
         {entries.some(e=>e.layout)&&<Submenu label="工具栏布局" icon={PanelsTopLeft}>{entries.filter(e=>e.layout).map(e=><Action key={e.id} onClick={()=>run(e.id)}>{e.label}{e.checked&&<Check/>}</Action>)}</Submenu>}
         {tabs.length>0&&<Submenu label="专业选项卡" icon={PanelsTopLeft}>{tabs.map(e=>renderAction(e))}</Submenu>}
-        <Action onClick={()=>{setMenuOpen(false);window.open(editorURL,'_blank','noopener')}}><ExternalLink/>单独打开编辑器</Action>
       </Submenu></section>
-    </div>}
+    </div>:canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'保存为副本'}</Action>}
   </DocumentHeader>
   <div className="editor-host"><iframe ref={host} title="Office 编辑器" src={editorURL}/></div>
  </main>

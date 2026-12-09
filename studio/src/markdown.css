@@ -29,7 +29,8 @@
 .mdx-identity {padding:7px 8px}
 .mdx-identity label {display:block;margin-bottom:6px;font-size:12px;color:var(--muted)}
 .mdx-identity>div {display:flex;gap:6px}
-.mdx-identity input {min-width:0;width:100%;border:1px solid var(--line);border-radius:var(--studio-radius-sm,6px);padding:4px 8px;font:inherit}
+.mdx-identity input {min-width:0;width:100%;background:var(--studio-surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:var(--studio-radius-sm,6px);padding:4px 8px;font:inherit}
+.mdx-identity input:focus-visible {outline:none;border-color:var(--studio-line-strong,#c8c8c8);box-shadow:0 0 0 2px var(--studio-ring)}
 .mdx-identity button {flex:none;color:var(--studio-primary-ink,#fff);padding:4px 9px;background:var(--studio-primary,#1a1a1a);border-radius:var(--studio-radius-sm,6px);font-weight:500}
 .mdx-identity button:disabled {opacity:.45}
 .md-peer-caret {position:relative;display:inline;border-left:2px solid var(--peer);margin-left:-1px;margin-right:-1px;pointer-events:none}

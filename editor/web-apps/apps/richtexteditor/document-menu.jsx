@@ -17,7 +17,7 @@ export const marginMm={narrow:13,normal:25.4,wide:32};
 export const paperWidths=[['standard','标准'],['wide','宽版'],['full','适应窗口']];
 export const backgrounds=[['#ffffff','白色'],['#f9f6ef','米白'],['#eff5ef','浅绿']];
 
-export function DocumentMenu({editor,enabled,indent,applyParagraph,onImport,onExport,actions}){
+export function DocumentMenu({editor,enabled,indent,applyParagraph,actions}){
   const trigger=useRef(null),escape=useRef(false);
   const run=()=>editor.chain().focus();
   const doc=editor.state.doc.attrs, para=editor.getAttributes(editor.isActive('heading')?'heading':'paragraph');
@@ -53,9 +53,6 @@ export function DocumentMenu({editor,enabled,indent,applyParagraph,onImport,onEx
         <Item action={actions.find}>查找正文</Item><Item action={actions.count}>字数统计</Item>
         <Menu.Separator/><Item action={()=>run().undo().run()} disabled={!enabled||!editor.can().undo()}>撤销</Item><Item action={()=>run().redo().run()} disabled={!enabled||!editor.can().redo()}>重做</Item>
       </Branch>
-      <Menu.Separator/>
-      <Branch label="文件"><Item action={onImport}>导入 Word 为新文档</Item><Item action={onExport}>导出 Word (.docx)</Item>
-        <Item action={actions.copy}>保存为副本</Item><Item action={()=>window.print()}>打印</Item></Branch>
     </Menu.Content></Menu.Portal></Menu.Root>;
 }
 const alignments=[['left','左对齐'],['center','居中'],['right','右对齐'],['justify','两端对齐']];

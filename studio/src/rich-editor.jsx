@@ -13,7 +13,7 @@ import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import {DocumentHeader} from './document-header';
 import {Action, Popup, PRODUCT_NAME} from './ui';
 import {documentAPI, importDocument, newDocument} from './rich-api';
-import {fileURL, meta, showTemplates, update} from './files';
+import {fileNode, fileURL, meta, showTemplates, update} from './files';
 import './rich-editor.css';
 
 export default function RichEditor({id, notify}) {
@@ -103,7 +103,7 @@ function Document({id, initial, notify}) {
   }
   async function copy() {
     try {
-      const d=draft.current,key=await newDocument((d.name||'无标题文档').slice(0,155)+' 副本',d.content,d.icon);
+      const d=draft.current,key=await newDocument((d.name||'无标题文档').slice(0,155)+' 副本',d.content,d.icon,await fileNode(fileKey));
       leaving.current=true;location.assign(fileURL(key));
     } catch(e){notify(e.message)}
   }
@@ -139,7 +139,7 @@ function Document({id, initial, notify}) {
       <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
       <Action onClick={copy}><Copy/>保存为副本</Action>
     </DocumentHeader>
-    {editor && <RichToolbar actions={{view,changeView,changeMode,find:()=>setFinding(true),count,copy}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen} onImport={()=>importInput.current.click()} onExport={exportWord}/>}
+    {editor && <RichToolbar actions={{view,changeView,changeMode,find:()=>setFinding(true),count}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
     {finding && <form className="rich-find" onSubmit={e=>{e.preventDefault();findNext()}}><Search size={15}/><input autoFocus aria-label="查找正文" value={query} onChange={e=>setQuery(e.target.value)}/><button>查找下一个</button><button type="button" onClick={()=>setFinding(false)}>关闭</button></form>}
     {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>将当前编辑保存为副本</button></div>}
     {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
