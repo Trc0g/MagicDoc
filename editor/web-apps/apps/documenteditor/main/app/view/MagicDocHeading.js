@@ -22,8 +22,8 @@ define([],function () {
         const wrapper=document.createElement('div');
         wrapper.className='md-document-heading';
         wrapper.hidden=true;
-        wrapper.innerHTML='<div class="md-title-actions"><button type="button" class="md-heading-icon">添加图标</button><button type="button" class="md-heading-info">设置文档信息</button></div><input type="text" class="form-control" aria-label="文档标题" placeholder="无标题文档" maxlength="160"><div class="md-document-details"><button type="button" title="设置文档信息"></button></div>';
-        const input=wrapper.querySelector('input'),details=wrapper.querySelector('.md-document-details button'),iconButton=wrapper.querySelector('.md-heading-icon');
+        wrapper.innerHTML='<div class="md-title-actions"><button type="button" class="md-heading-icon">添加图标</button><button type="button" class="md-heading-info">设置文档信息</button></div><input type="text" class="form-control" aria-label="文档标题" placeholder="无标题文档" maxlength="160"><div class="md-document-details"><span></span></div>';
+        const input=wrapper.querySelector('input'),details=wrapper.querySelector('.md-document-details span'),iconButton=wrapper.querySelector('.md-heading-icon');
         document.body.append(wrapper);
         let modelTitle='',original='',editing=false,lastState='';
         const clean=s=>String(s||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,160);
@@ -81,8 +81,7 @@ define([],function () {
             }
             document.getElementById('area_id')?.focus();
         };
-        details.onclick=()=>DE.getController('LeftMenu').leftMenu.getMenu('file').show('info');
-        wrapper.querySelector('.md-heading-info').onclick=details.onclick;
+        wrapper.querySelector('.md-heading-info').onclick=()=>DE.getController('LeftMenu').leftMenu.getMenu('file').show('info');
         iconButton.onclick=()=>window.top.postMessage({type:'magicdoc:open-title-icon'},location.origin);
         function refresh(){
             if(!main._isDocReady || !doc())return;

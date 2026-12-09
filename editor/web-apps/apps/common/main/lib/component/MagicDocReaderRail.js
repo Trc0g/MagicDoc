@@ -14,7 +14,11 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         const main=()=>application.getController('Main'),apiFor=()=>view.api||main().api;
         const [label,format]=profiles[app],rail=document.createElement('nav');
         rail.className='md-reader-rail';rail.setAttribute('aria-label',label+'工具栏');
+        const isSlideDesk=app==='presentationeditor'&&mode.isEdit&&!mode.isRestrictedEdit;
+        const isHostedPreview=parent!==top&&!isSlideDesk&&
+            (main().editorConfig?.mode==='view'||!mode.isEdit||(app==='pdfeditor'&&!mode.isPDFEdit&&!mode.isPDFAnnotate));
         root.classList.add('md-reader');root.classList.toggle('md-reader-hosted',parent!==top);
+        root.classList.toggle('md-reader-preview',isHostedPreview);
         const button=(text,fn,parent=rail)=>{
             const b=document.createElement('button');b.type='button';b.textContent=text;b.onmousedown=e=>e.preventDefault();
             b.onclick=e=>{e.stopPropagation();fn(b);};parent.append(b);return b;
@@ -40,12 +44,22 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         const access=document.createElement('span');access.className='md-reader-access';
         access.textContent=mode.isRestrictedEdit?'受限编辑':main().editorConfig?.mode==='view'||!mode.isEdit?'只读':'编辑';rail.append(access);
         host.prepend(rail);
+        function openLeftPanel(name,focus){
+            close();
+            application?.getController?.('LeftMenu')?.leftMenu?.showMenu?.(name,undefined,focus);
+        }
         function buttons(){
+            if(isHostedPreview)return;
             const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.dataset.tab!=='plugins'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
             const key=live.map(a=>a.dataset.tab+':'+a.dataset.title).join('|');if(categories.dataset.key===key)return;
             categories.dataset.key=key;categories.replaceChildren();
             for(const a of live){const b=button(a.dataset.title||a.textContent,el=>open(a.dataset.tab,el),categories);
                 b.dataset.commandGroup=a.dataset.tab;b.setAttribute('aria-haspopup','dialog');}
+        }
+        if(isHostedPreview){
+            if(app==='documenteditor'||app==='pdfeditor')button('大纲',()=>openLeftPanel('navigation'),categories);
+            if(['documenteditor','pdfeditor','spreadsheeteditor','presentationeditor'].includes(app))
+                button('查找',()=>openLeftPanel('advancedsearch',app!=='spreadsheeteditor'),categories);
         }
         function open(key,b){
             if(!key){close();return;}
@@ -110,9 +124,22 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         const tabs=host.querySelector('.box-tabs .tabs');if(tabs)observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
         buttons();document.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',keys);window.addEventListener('resize',resize);
         const releaseMedia=app==='presentationeditor'?Media.playback(view):null;
-        const releaseDesk=app==='presentationeditor'&&mode.isEdit&&!mode.isRestrictedEdit?SlideDesk.mount({view,rail,button,open,close,pop,groups:categories,file}):null;
-        view.releaseReaderRail=()=>{releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
-            window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted');};
+        const releaseDesk=isSlideDesk?SlideDesk.mount({view,rail,button,open,close,pop,groups:categories,file}):null;
+        let releaseSlidePreview=null;
+        if(app==='presentationeditor'&&isHostedPreview){
+            const startSlide=(fromCurrent=false)=>{
+                const api=apiFor();if(!api||api.getCountPages?.()<=0)return;
+                window.focus();PE.getController('Statusbar')?.onPreview?.(fromCurrent?api.getCurrentPage():0,false,fromCurrent);
+            };
+            const onSlideMessage=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')startSlide(e.data.fromCurrent===true);};
+            const announceSlides=()=>top.postMessage({type:'magicdoc:slides-ready'},location.origin);
+            Common.NotificationCenter.on('app:ready',announceSlides);
+            if(main()._isDocReady)announceSlides();
+            window.addEventListener('message',onSlideMessage);
+            releaseSlidePreview=()=>{Common.NotificationCenter.off('app:ready',announceSlides);window.removeEventListener('message',onSlideMessage);};
+        }
+        view.releaseReaderRail=()=>{releaseSlidePreview?.();releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
+            window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted','md-reader-preview');};
     }
     return {mount};
 });

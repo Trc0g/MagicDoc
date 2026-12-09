@@ -1,6 +1,8 @@
 import {DocumentOpening} from './document-opening';
 import React, {useEffect, useRef, useState} from 'react';
 import {Editor, Extension} from '@tiptap/core';
+import {Plugin, PluginKey} from '@tiptap/pm/state';
+import {Decoration, DecorationSet} from '@tiptap/pm/view';
 import {collab} from 'prosemirror-collab';
 import {peerCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {newClientID} from './client-id';
@@ -16,6 +18,16 @@ import {documentAPI, importDocument, newDocument} from './rich-api';
 import {fileNode, fileURL, meta, showTemplates, update} from './files';
 import {loadCurrentUser} from './im-bridge';
 import './rich-editor.css';
+
+const findKey = new PluginKey('richFindHighlight');
+const findHighlight = new Plugin({
+  key: findKey,
+  state:{
+    init:()=>DecorationSet.empty,
+    apply:(tr, previous)=>tr.getMeta(findKey) ?? previous.map(tr.mapping, tr.doc),
+  },
+  props:{decorations:state=>findKey.getState(state)},
+});
 
 export default function RichEditor({id, notify}) {
   const [initial,setInitial] = useState(null), [error,setError] = useState('');
@@ -50,7 +62,7 @@ function Document({id, initial, notify}) {
       if(!draft.current.name)rename(label);
     } catch(e){notify(e.message)}finally{setLoadingTemplate(false)}
   }
-  const [finding,setFinding] = useState(false), [query,setQuery] = useState('');
+  const [finding,setFinding] = useState(false), [query,setQuery] = useState(''), [hitIndex,setHitIndex] = useState(-1);
   const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
   const sync = useRef(null), leaving = useRef(false);
   const [online,setOnline] = useState(1);
@@ -75,7 +87,7 @@ function Document({id, initial, notify}) {
   function rename(value) {setName(value);edit({name:value})}
   useEffect(()=>{
     const client=newClientID();
-    const collaboration=Extension.create({name:"documentCollaboration",addProseMirrorPlugins:()=>[collab({clientID:client}),peerCursors]});
+    const collaboration=Extension.create({name:"documentCollaboration",addProseMirrorPlugins:()=>[collab({clientID:client}),peerCursors,findHighlight]});
     const instance=new Editor({element:canvas.current,extensions:[...extensions,collaboration],content:initial.content,
       editorProps:{attributes:{role:'textbox','aria-label':'文档正文','aria-multiline':'true'},
         handleKeyDown(view,e){if(view.editable && e.key==='/' && !e.metaKey && !e.ctrlKey && !view.state.selection.$from.parent.type.spec.code && !view.state.selection.$from.parent.content.size && !e.isComposing){e.preventDefault();setInsertOpen('caret');return true}return false}},
@@ -120,15 +132,23 @@ function Document({id, initial, notify}) {
       while(at>=0){findHits.push(pos+at);at=text.indexOf(needle,at+needle.length)}
     });
   }
-  const activeHit=editor&&findHits.length?findHits.findIndex(pos=>pos===editor.state.selection.from&&pos+query.length===editor.state.selection.to):-1;
+  const activeHit=findHits.length&&hitIndex>=0&&hitIndex<findHits.length?hitIndex:-1;
+  useEffect(()=>{
+    if(!editor||editor.isDestroyed)return;
+    const marks=finding&&query&&findHits.length
+      ? findHits.map((pos,i)=>Decoration.inline(pos,pos+query.length,{class:i===activeHit?'rich-find-match rich-find-current':'rich-find-match'}))
+      : [];
+    editor.view.dispatch(editor.state.tr.setMeta(findKey,DecorationSet.create(editor.state.doc,marks)).setMeta('addToHistory',false));
+  },[editor,finding,query,activeHit,findHits.length]);
+  useEffect(()=>{setHitIndex(finding&&query&&findHits.length?0:-1)},[finding,query]);
+  function closeFind(){setFinding(false);editor?.commands.focus()}
   function findMatch(step=1){
     if (!editor||!query) return;
     if(!findHits.length){notify('未找到匹配文字');return}
-    let idx=activeHit>=0?(activeHit+step+findHits.length)%findHits.length:
-      step>0?(findHits.findIndex(pos=>pos>=editor.state.selection.to)):findHits.findLastIndex(pos=>pos<editor.state.selection.from);
-    if(idx<0)idx=step>0?0:findHits.length-1;
+    const idx=activeHit<0?(step>0?0:findHits.length-1):(activeHit+step+findHits.length)%findHits.length;
+    setHitIndex(idx);
     const from=findHits[idx];
-    editor.chain().focus().setTextSelection({from,to:from+query.length}).scrollIntoView().run();
+    editor.chain().setTextSelection({from,to:from+query.length}).scrollIntoView().run();
   }
   const title=name||'无标题文档';
   const time=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(initial.created));
@@ -157,13 +177,13 @@ function Document({id, initial, notify}) {
     {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
     {stats&&<div className="rich-statistics" role="status"><strong>字数统计</strong><span>{stats.words} 个词</span><span>{stats.chars} 个字符（不含空格）</span><button aria-label="关闭字数统计" onClick={()=>setStats(null)}><X size={14}/></button></div>}
     <div className="rich-stage">
-      {finding && <form className="rich-find" role="search" aria-label="查找正文" onSubmit={e=>{e.preventDefault();findMatch(1)}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setFinding(false)}}}>
+      {finding && <form className="rich-find" role="search" aria-label="查找正文" onSubmit={e=>{e.preventDefault();findMatch(1)}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closeFind()}}}>
         <Search size={14} className="rich-find-icon" aria-hidden="true"/>
         <input autoFocus aria-label="查找正文" placeholder="查找正文…" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&e.shiftKey){e.preventDefault();findMatch(-1)}}}/>
         {query&&<span className="rich-find-count" aria-live="polite">{findHits.length?`${activeHit>=0?activeHit+1:0}/${findHits.length}`:'0/0'}</span>}
         <button type="button" className="rich-find-btn" aria-label="上一个" title="上一个 (Shift+Enter)" disabled={!findHits.length} onClick={()=>findMatch(-1)}><ChevronUp size={15}/></button>
         <button type="submit" className="rich-find-btn" aria-label="下一个" title="下一个 (Enter)" disabled={!findHits.length}><ChevronDown size={15}/></button>
-        <button type="button" className="rich-find-btn" aria-label="关闭查找" title="关闭 (Esc)" onClick={()=>setFinding(false)}><X size={14}/></button>
+        <button type="button" className="rich-find-btn" aria-label="关闭查找" title="关闭 (Esc)" onClick={closeFind}><X size={14}/></button>
       </form>}
       {view.outline&&<section className="rich-outline" aria-label="文档大纲"><header>大纲<button aria-label="关闭大纲" onClick={()=>changeView({outline:false})}><X size={14}/></button></header>
         {headings.length?headings.map(h=><button key={h.pos} style={{paddingInlineStart:8+(h.level-1)*10}} onClick={()=>{editor.chain().focus().setTextSelection(h.pos+1).scrollIntoView().run();if(innerWidth<900)changeView({outline:false})}}>{h.text}</button>):<small>输入的标题将展示在此</small>}</section>}

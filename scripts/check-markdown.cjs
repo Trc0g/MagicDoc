@@ -30,7 +30,7 @@ try{
  assert.equal((await r.json()).filename, storageName);
  const fileResponse=await p.request.post(origin+'/studio/api/office/',{headers:{Origin:origin},data:{storageName,name:'Markdown 语法.docx'}});
  assert.equal(fileResponse.status(),201);
- await p.goto(origin+'/studio/docs/'+(await fileResponse.json()).id);
+ await p.goto(origin+'/studio/docs/'+(await fileResponse.json()).id+'?mode=edit');
  const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');await f.locator('.md-word').waitFor();
  const fr=p.frames().find(x=>x.url().includes('editor/main/'));await fr.waitForFunction(()=>DE.getController('Main')._isDocReady&&Common.Controllers.LaunchController.isScriptLoaded());
  await f.locator('#area_id').focus();

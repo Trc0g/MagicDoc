@@ -21,6 +21,8 @@
 .rich-find-btn{flex:none;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:var(--studio-radius-sm,6px);color:var(--studio-muted,#666)}
 .rich-find-btn:not(:disabled):hover{background:var(--studio-hover,#f2f2f2);color:var(--studio-ink,#1a1a1a)}
 .rich-find-btn:disabled{opacity:.35;cursor:default}
+.rich-find-match{background:rgba(250,204,21,.35);border-radius:2px}
+.rich-find-current{background:rgba(245,158,11,.55)}
 .rich-scroll{flex:1;overflow:auto;background:var(--studio-surface,#fff)}
 .rich-paper{width:min(728px,calc(100% - 48px));margin:0 auto;padding:60px 0 25vh}
 .rich-title{display:block;border:0;outline:none!important;padding:0;width:100%;color:var(--studio-ink,#1a1a1a);background:transparent;font-family:inherit;font-size:32px;line-height:1.45;font-weight:600}.rich-title::placeholder{color:#b3b3b3}

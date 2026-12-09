@@ -8,6 +8,15 @@
     #viewport-vbox-layout>.middle{top:73px!important;bottom:var(--statusbar-height,28px)!important;height:auto!important}
     &.md-reader-hosted #app-title{display:none!important}
     &.md-reader-hosted :is(.md-reader-file-btn,.md-reader-kind,.md-reader-access){display:none!important}
+    &.md-reader-preview #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):not(:has(>#right-menu[style*="width: 2"])):not(:has(>#right-menu[style*="width: 3"])){
+        >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
+        >.layout-item:has(#editor_sdk){left:0!important;width:100%!important}
+    }
+    #toolbar .panel[data-tab="view"]{
+        #slot-btn-interface-theme,#slot-btn-dark-document,.separator-theme,
+        #slot-chk-toolbar,#slot-chk-statusbar,#slot-chk-leftmenu,#slot-chk-rightmenu,
+        .macro{display:none!important}
+    }
     &.md-reader-hosted #toolbar{top:0!important}
     &.md-reader-hosted #viewport{top:0!important;height:100%!important}
     &.md-reader-hosted #viewport-vbox-layout>.middle{top:45px!important}
