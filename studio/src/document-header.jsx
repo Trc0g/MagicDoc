@@ -1,4 +1,4 @@
-import {ShareDialog} from './share-dialog';
+import {SharePopover} from './share-dialog';
 import React,{useState,useSyncExternalStore} from 'react';
 import {Search,Home,Share,MoreVertical,Star,ExternalLink,Download,Printer,ChevronRight,Pencil} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
@@ -13,7 +13,6 @@ function formatModified(date){
 }
 
 export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,extra,standalone,menuOpen,onMenuChange,children}){
- const [shareOpen,setShareOpen]=useState(false);
  const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
  function toggleFavorite(){
    const star=!meta()[fileKey]?.star;
@@ -61,8 +60,7 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
     </div>
     {!leftTitle&&title}
     <div className="doc-actions title-end">
-      <button type="button" className="doc-share" aria-label="分享" onClick={()=>setShareOpen(true)}><Share size={14}/>分享</button>
-      <ShareDialog open={shareOpen} onOpenChange={setShareOpen} title={displayName} notify={notify}/>
+      <SharePopover title={displayName} notify={notify} trigger={<button type="button" className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}/>
       {extra}
       <Popup align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
         {(downloads?.length>0||onPrint)&&<section>

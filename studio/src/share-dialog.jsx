@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Check,Link as LinkIcon,Loader2,Search,Send,Users,X} from 'lucide-react';
+import {Popup} from './ui';
 import {loadShareTargets,sendDocumentCard} from './im-bridge';
 import './share-dialog.css';
 
@@ -32,19 +33,13 @@ async function copyText(text){
   }catch{return false}
 }
 
-export function ShareDialog({open,onOpenChange,title,notify}){
-  const dialogRef=useRef(null),fallbackInput=useRef(null),copiedTimer=useRef(null);
+export function SharePopover({trigger,title,notify}){
+  const fallbackInput=useRef(null),copiedTimer=useRef(null);
+  const [open,setOpen]=useState(false);
   const [targets,setTargets]=useState([]),[mode,setMode]=useState('loading'),[notice,setNotice]=useState('');
   const [query,setQuery]=useState(''),[tab,setTab]=useState('all');
   const [selectedIds,setSelectedIds]=useState([]);
   const [sending,setSending]=useState(false),[copied,setCopied]=useState(false),[showFallback,setShowFallback]=useState(false);
-
-  useEffect(()=>{
-    const el=dialogRef.current;
-    if(!el)return;
-    if(open){if(!el.open)el.showModal()}
-    else if(el.open)el.close();
-  },[open]);
 
   useEffect(()=>{
     if(!open)return;
@@ -58,9 +53,9 @@ export function ShareDialog({open,onOpenChange,title,notify}){
 
   useEffect(()=>()=>clearTimeout(copiedTimer.current),[]);
 
-  function close(){
-    if(sending)return;
-    onOpenChange(false);
+  function handleOpenChange(next){
+    if(!next&&sending)return;
+    setOpen(next);
   }
 
   function toggleTarget(id){
@@ -103,7 +98,7 @@ export function ShareDialog({open,onOpenChange,title,notify}){
       const ok=await copyText(location.href);
       const names=selectedTargets.map(t=>t.name).join('、');
       notify(ok?`当前未连接即应 IM，已复制链接（目标：${names}）`:`当前未连接即应 IM，请点击「复制链接」分享给 ${names}`,'info');
-      onOpenChange(false);
+      setOpen(false);
       return;
     }
     setSending(true);
@@ -120,7 +115,7 @@ export function ShareDialog({open,onOpenChange,title,notify}){
       }else{
         notify(`已发送到 ${sent} 个会话`,'success');
       }
-      onOpenChange(false);
+      setOpen(false);
     }catch(err){
       notify(err?.message||'发送失败','error');
     }finally{
@@ -128,17 +123,8 @@ export function ShareDialog({open,onOpenChange,title,notify}){
     }
   }
 
-  if(!open)return null;
-  return <dialog ref={dialogRef} className="knowledge-dialog share-dialog" aria-labelledby="share-dialog-title"
-    onCancel={e=>{e.preventDefault();close()}}
-    onClick={e=>{if(e.target===dialogRef.current)close()}}>
-    <button type="button" className="dialog-close" aria-label="关闭" disabled={sending} onClick={close}><X size={16}/></button>
-    <form onSubmit={handleSubmit}>
-      <header className="share-dialog-head">
-        <h2 id="share-dialog-title">分享文档</h2>
-        {title&&<p className="share-doc-name" title={title}>{title}</p>}
-      </header>
-
+  return <Popup open={open} onOpenChange={handleOpenChange} align="end" sideOffset={8} className="share-popover" trigger={trigger}>
+    <form className="share-panel" onSubmit={handleSubmit}>
       <div className="share-controls">
         <div className="share-search">
           <Search size={15} aria-hidden="true"/>
@@ -167,7 +153,7 @@ export function ShareDialog({open,onOpenChange,title,notify}){
               const checked=selectedIds.includes(item.id);
               return <button key={item.id} type="button" role="option" aria-selected={checked} className="share-row" disabled={sending} onClick={()=>toggleTarget(item.id)}>
                 <span className={'share-avatar'+(item.type==='group'?' is-group':'')} aria-hidden="true">
-                  {item.avatar?<img src={item.avatar} alt=""/>:item.type==='group'?<Users size={15}/>:initialOf(item.name)}
+                  {item.avatar?<img src={item.avatar} alt=""/>:item.type==='group'?<Users size={14}/>:initialOf(item.name)}
                 </span>
                 <span className="share-row-info">
                   <span className="share-row-name">{item.name}</span>
@@ -186,17 +172,14 @@ export function ShareDialog({open,onOpenChange,title,notify}){
 
       <div className="share-footer">
         <button type="button" className={'share-copy-btn'+(copied?' copied':'')} onClick={handleCopyLink}>
-          {copied?<Check size={15}/>:<LinkIcon size={15}/>}
+          {copied?<Check size={14}/>:<LinkIcon size={14}/>}
           {copied?'已复制':'复制链接'}
         </button>
-        <div className="share-footer-right">
-          <button type="button" className="dialog-cancel" disabled={sending} onClick={close}>取消</button>
-          <button type="submit" className="newbtn share-send-btn" disabled={!selectedTargets.length||sending}>
-            {sending?<Loader2 size={15} className="share-spin"/>:<Send size={14}/>}
-            {selectedTargets.length>1?`发送 (${selectedTargets.length})`:'发送'}
-          </button>
-        </div>
+        <button type="submit" className="share-send-btn" disabled={!selectedTargets.length||sending}>
+          {sending?<Loader2 size={14} className="share-spin"/>:<Send size={14}/>}
+          {selectedTargets.length>1?`发送 (${selectedTargets.length})`:'发送'}
+        </button>
       </div>
     </form>
-  </dialog>;
+  </Popup>;
 }

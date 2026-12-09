@@ -8,11 +8,11 @@ function subscribe(callback) {
   return () => window.removeEventListener('magicdoc:appearance', callback);
 }
 
-export function AppearancePicker({menuClassName = ''} = {}) {
+export function AppearancePicker({menuClassName = '', side = 'bottom', align = 'end'} = {}) {
   const mode = useSyncExternalStore(subscribe, window.magicdocAppearance.get);
   const current = options.find(([key]) => key === mode) || options[0];
   const CurrentIcon = current[2];
-  return <Popup align="end" className={'appearance-picker ' + menuClassName} trigger={
+  return <Popup side={side} align={align} className={'appearance-picker ' + menuClassName} trigger={
     <button type="button" className="tool appearance-trigger" aria-label={'外观：' + current[1]} title={'外观：' + current[1]}>
       <CurrentIcon size={16} strokeWidth={1.75} aria-hidden="true"/>
     </button>
