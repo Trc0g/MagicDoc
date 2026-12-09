@@ -1,15 +1,29 @@
 import React,{useEffect,useId,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
-import { FileText,FilePenLine,Table2,Presentation,FileType2,ListChecks,ClipboardList,ChartColumn,NotebookPen,Files,FileCode2 } from 'lucide-react';
+import { FileText,FilePenLine,Table2,Presentation,FileType2,ListChecks,ClipboardList,ChartColumn,NotebookPen,Files,FileCode2,Workflow,CircleCheck,OctagonX,TriangleAlert,Info } from 'lucide-react';
 import {Check,ChevronDown} from 'lucide-react';
 import './dropdown.css';
-const glyphs={rich:FilePenLine,md:FileCode2,docx:FileText,xlsx:Table2,pptx:Presentation,pdf:FileType2,meeting:NotebookPen,brief:ClipboardList,tasks:ListChecks,budget:ChartColumn};
-const colors={rich:'#7655d1',docx:'#3287ff',xlsx:'#09b87c',pptx:'#ff7843',pdf:'#fa5365',meeting:'#efa818',brief:'#7564eb',tasks:'#00b6ae',budget:'#3b9ae7'};
-export function Glyph({kind,small=false}){let G=glyphs[kind]||Files;return <span className={'glyph '+(small?'sm':'')} style={{'--tone':colors[kind]||'#5778b7'}}><G size={small?15:20} strokeWidth={2.1}/></span>}
+const glyphs={rich:FilePenLine,md:FileCode2,docx:FileText,xlsx:Table2,pptx:Presentation,pdf:FileType2,vsdx:Workflow,meeting:NotebookPen,brief:ClipboardList,tasks:ListChecks,budget:ChartColumn};
+const colors={rich:'#7655d1',md:'#06ae56',docx:'#3287ff',xlsx:'#09b87c',pptx:'#ff7843',pdf:'#fa5365',vsdx:'#2473c4',meeting:'#efa818',brief:'#7564eb',tasks:'#00b6ae',budget:'#3b9ae7'};
+export function Glyph({kind,small=false}){let G=glyphs[kind]||Files;return <span className={'glyph '+(small?'sm':'')} style={{'--tone':colors[kind]||'#576b95'}}><G size={small?14:18} strokeWidth={1.9}/></span>}
 export const PRODUCT_NAME='即应文档';
 export function Brand(){return <span className="brand"><img src="/studio/jiying-logo.webp" width="28" height="28" alt=""/>{PRODUCT_NAME}</span>}
 export function Popup({trigger,children,side='bottom',align='start',className='',open,onOpenChange,anchorRef,onOpenAutoFocus,onEscapeKeyDown,onCloseAutoFocus,onKeyDown,sideOffset=8}){return <Pop.Root open={open} onOpenChange={onOpenChange}>{anchorRef&&<Pop.Anchor virtualRef={anchorRef}/>}<Pop.Trigger asChild>{trigger}</Pop.Trigger><Pop.Portal><Pop.Content onKeyDown={onKeyDown} onEscapeKeyDown={onEscapeKeyDown} onOpenAutoFocus={onOpenAutoFocus} className={'popover '+className} side={side} align={align} sideOffset={sideOffset} collisionPadding={10} onCloseAutoFocus={onCloseAutoFocus??(e=>e.preventDefault())}>{children}</Pop.Content></Pop.Portal></Pop.Root>}
-export function Action({children,onClick,disabled,selected}){return <Pop.Close asChild><button className="action" data-selected={selected} aria-pressed={selected} disabled={disabled} onClick={onClick}>{children}</button></Pop.Close>}
+export function Action({children,onClick,disabled,selected,danger=false}){return <Pop.Close asChild><button className={'action'+(danger?' action-destructive':'')} data-selected={selected} data-variant={danger?'destructive':undefined} aria-pressed={selected} disabled={disabled} onClick={onClick}>{children}</button></Pop.Close>}
+export function MenuSeparator(){return <hr className="menu-separator"/>}
+const toastIcons={success:CircleCheck,error:OctagonX,warning:TriangleAlert,info:Info};
+export function inferToastTone(message){
+ if(typeof message!=='string')return 'success';
+ if(/无法|失败|错误|无效|不支持|超过|找不到|不存在|已有同名|不能|冲突/.test(message))return 'error';
+ if(/请输入|未找到|仍有未保存|请复制/.test(message))return 'warning';
+ if(/已添加|已取消|已复制|已恢复|已移入|已重命名|已删除|已更新|已创建/.test(message))return 'success';
+ return 'info';
+}
+export function Toast({message,tone}){
+ const resolved=tone||inferToastTone(message);
+ const Icon=toastIcons[resolved]||Info;
+ return <div className="toast" data-tone={resolved} role={resolved==='error'?'alert':'status'}><Icon size={16} aria-hidden="true"/><span>{message}</span></div>;
+}
 export function Dropdown({label,options,value,onChange,disabled=false,id,name,container,menuClassName='',icon:Icon,align='start'}){
  const listId=useId(),list=useRef(null);
  const [open,setOpen]=useState(false),[active,setActive]=useState(0);

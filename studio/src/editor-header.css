@@ -31,7 +31,7 @@
 .doc-share {gap:5px;height:28px;padding:0 10px;border-radius:var(--studio-radius-md,8px);background:var(--studio-panel,#f7f7f7);color:var(--studio-ink,#1a1a1a);font-size:13px}
 .doc-share:hover,.doc-share[data-state=open] {background:var(--studio-hover,#f2f2f2)}
 .doc-slideshow{height:28px;padding:0 10px;border-radius:var(--studio-radius-md,8px);border:1px solid var(--studio-line,#e5e5e5);background:var(--studio-surface,#fff);color:var(--studio-ink,#1a1a1a);white-space:nowrap;font:500 13px var(--studio-font-sans)}.doc-slideshow:hover{background:var(--studio-hover,#f2f2f2)}
-.doc-mast :is(a,button):focus-visible {outline:2px solid var(--studio-focus);outline-offset:2px}
+.doc-mast :is(a,button):focus-visible {outline:2px solid transparent;box-shadow:0 0 0 3px var(--studio-ring)}
 .doc-title-menu {width:216px;max-height:min(78vh,var(--radix-popover-content-available-height));overflow:auto}
 .doc-title-menu section,.doc-title-menu>details {border-bottom:1px solid var(--studio-line,#e5e5e5);padding-bottom:4px;margin-bottom:4px}
 .doc-title-menu .action small {margin-inline-start:auto;color:var(--studio-muted,#666);font:10px var(--studio-font-sans)}
@@ -65,7 +65,7 @@
 .word-mode-list .mode-check{margin-left:auto;color:var(--studio-accent-ink)}
 .word-rename form{display:flex;gap:6px;padding:8px}
 .word-rename input{min-width:0;width:185px;font:inherit;border:1px solid var(--studio-line,#e5e5e5);border-radius:var(--studio-radius-sm,6px);padding:4px 8px;background:var(--studio-surface,#fff);color:var(--studio-ink,#1a1a1a)}
-.word-rename input:focus{border-color:var(--studio-focus);outline:2px solid var(--studio-focus);outline-offset:1px}
+.word-rename input:focus{border-color:var(--studio-focus);outline:2px solid transparent;box-shadow:0 0 0 3px var(--studio-ring)}
 .word-rename button[type=submit]{color:var(--studio-primary-ink,#fff);background:var(--studio-primary,#1a1a1a);border:0;border-radius:var(--studio-radius-sm,6px);padding:4px 10px;font-weight:500}
 .word-rename button[type=submit]:not(:disabled):hover{opacity:.85}
 .word-more-menu{width:230px}

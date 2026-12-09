@@ -17,6 +17,7 @@
   --studio-link:#576b95;
   --studio-destructive:#fa5151;
   --studio-focus:rgba(0,0,0,.3);
+  --studio-ring:rgba(0,0,0,.15);
   --studio-radius-sm:6px;
   --studio-radius-md:8px;
   --studio-radius-lg:10px;
@@ -46,6 +47,7 @@ html[data-theme=dark]{
   --studio-accent-ink:#20c770;
   --studio-link:#7d90a9;
   --studio-focus:rgba(255,255,255,.3);
+  --studio-ring:rgba(255,255,255,.18);
   --studio-shadow-xs:0 1px 2px rgba(0,0,0,.24);
   --studio-shadow-popover:0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.45);
 }
@@ -68,7 +70,9 @@ html[data-theme=dark]{
     :is(.popover,.rich-page,.mdx-heading) :is(input:not([type=color]),select){background:var(--panel);color:var(--ink);border-color:var(--line)}
     .rich-page input.rich-title:not([type=color]){background:transparent}
     .workspace nav button{color:var(--ink)}
-    :is(.rows .file-row:hover,.tiles button:hover,.list-tools button:hover,.action:hover,.tool:hover,.rich-toolbar button:hover,.rich-toolbar button[data-state=open],.doc-share:hover,.doc-share[data-state=open],.doc-slideshow:hover,.rich-template-cards button:hover,.word-name:not(:disabled):hover,.insert-side-row[data-open=true],.insert-basic button:hover,.table-float button:hover,.table-grip:hover,.table-add:hover,.document-menu-row[data-highlighted],.document-menu-row[data-state=open],.mdx-bar button:not(:disabled,[aria-pressed=true]):hover,.workspace nav button:hover,.workspace nav button.current){background:var(--hover);color:var(--ink)}
+    :is(.rows .file-row:hover,.tiles button:hover,.list-tools button:hover,.action:not(.action-destructive):hover,.tool:hover,.rich-toolbar button:hover,.rich-toolbar button[data-state=open],.doc-share:hover,.doc-share[data-state=open],.doc-slideshow:hover,.rich-template-cards button:hover,.word-name:not(:disabled):hover,.insert-side-row[data-open=true],.insert-basic button:hover,.table-float button:hover,.table-grip:hover,.table-add:hover,.document-menu-row[data-highlighted],.document-menu-row[data-state=open],.mdx-bar button:not(:disabled,[aria-pressed=true]):hover,.workspace nav button:hover,.workspace nav button.current){background:var(--hover);color:var(--ink)}
+    .action-destructive:not(:disabled):is(:hover,:focus-visible){background:color-mix(in oklch,var(--studio-destructive) 20%,transparent);color:var(--studio-destructive)}
+    .glyph{background:color-mix(in srgb,var(--tone) 22%,transparent);color:color-mix(in srgb,var(--tone) 72%,white)}
     :is(.file-row,.doc-title-menu section,.rich-find input,.rich-template-cards button,.rich-templates,.mdx-identity,.rich-insert .insert-items section,.table-picker button,.rich-toolbar i,.rich-meta i,.mdx-group::after,.mdx-heading::after){border-color:var(--line)}
     :is(.mdx-group::after,.mdx-heading::after,.document-command-menu [role=separator]){background:var(--line)}
     .list-tools button{background:transparent}
