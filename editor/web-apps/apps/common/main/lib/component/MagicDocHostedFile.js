@@ -2,7 +2,7 @@
 define([], function () {
     'use strict';
     const editors = {
-        documenteditor: ['DE', []],
+        documenteditor: ['DE', ['DOCX', 'PDF', 'MD', 'HTML', 'JPG', 'PNG']],
         spreadsheeteditor: ['SSE', ['XLSX', 'PDF', 'CSV', 'PNG']],
         presentationeditor: ['PE', ['PPTX', 'PDF', 'PNG']],
         pdfeditor: ['PDFE', ['PDF']],

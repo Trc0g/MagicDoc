@@ -13,7 +13,7 @@
     #toolbar .box-controls{box-sizing:border-box;padding:5px 12px!important;background:#f8f9fc;border:0;border-bottom:1px solid #d9dce6}
     #toolbar .box-panels,#toolbar .panel.active{padding:0!important;width:100%;min-width:0}
     #toolbar .panel.active{background:transparent;height:60px!important}
-    .md-sheet{height:60px;align-items:center;overflow-x:auto;scrollbar-width:thin;color:#252833;font:12px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
+    .md-sheet{height:60px;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;color:#252833;font:12px/1.4 "PingFang SC","Microsoft YaHei",sans-serif}
     .md-sheet #slot-btn-undo,.md-sheet #slot-btn-redo {display:inline-flex!important}
     .md-sheet:has(.open){overflow:visible}
     .md-sheet .md-group{border-color:#d8dce5;padding-inline:clamp(5px,.65vw,12px)}
@@ -149,7 +149,7 @@
     .md-commands>div>button,.md-command-anchor>button {min-width:38px;padding:0 6px}
     .md-command-anchor {position:relative;display:inline-flex;align-items:center}
     .md-command-anchor>span,.md-style-anchor {position:absolute;bottom:0;left:0;width:1px;height:1px}
-    .md-command-anchor>span button,.md-style-anchor button {opacity:0;pointer-events:none}
+    .md-command-anchor>span button,.md-style-anchor button {opacity:0;pointer-events:none;height:1px!important;min-height:0!important;padding:0!important;overflow:hidden}
     .md-command-anchor>button:is(:hover,:focus-visible),.md-commands [data-validation-list]:hover {background:#e9ecf3}
     .md-commands [data-sheet-target=".slot-add-pivot"],.md-commands [data-sheet-target="#slot-btn-protect-sheet"] {margin-left:6px;border-left:1px solid #d9dce2;border-radius:0;padding-left:10px}
     .md-commands .md-style-anchor {left:auto;right:0}

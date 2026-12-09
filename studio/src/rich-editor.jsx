@@ -5,7 +5,7 @@ import {collab} from 'prosemirror-collab';
 import {peerCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {newClientID} from './client-id';
 import {connectDocument} from './rich-sync';
-import {UserRound, Clock3, FileInput, Copy, Pencil, Eye, Check, ChevronDown, Search, X, FileText} from 'lucide-react';
+import {UserRound, Clock3, FileInput, Copy, ChevronDown, ChevronUp, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
 import {backgrounds,marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import {TableTools} from '../../editor/web-apps/apps/richtexteditor/table-tools';
@@ -33,7 +33,8 @@ function Document({id, initial, notify}) {
   const [editor,setEditor] = useState(null), [,render] = useState(0);
   const [updatedAt,setUpdatedAt] = useState(initial.updatedAt);
   const [name,setName] = useState(initial.name), [icon,setIcon] = useState(initial.icon);
-  const [iconOpen,setIconOpen] = useState(false), [readOnly,setReadOnly] = useState(false), [insertOpen,setInsertOpen] = useState(false);
+  const [iconOpen,setIconOpen] = useState(false), [insertOpen,setInsertOpen] = useState(false);
+  const readOnly = false;
   const [status,setStatus] = useState('已保存'), [conflict,setConflict] = useState(false), [titleFocus,setTitleFocus] = useState(false);
   const [templatesClosed,setTemplatesClosed]=useState(false),[templateQuery,setTemplateQuery]=useState(''),[loadingTemplate,setLoadingTemplate]=useState(false);
   async function useTemplate(key,label){
@@ -61,7 +62,6 @@ function Document({id, initial, notify}) {
   function changeView(patch){
     const next={...view,...patch};setView(next);update(fileKey,{readingView:next});
   }
-  function changeMode(read){setReadOnly(read);editor?.setEditable(!read)}
   function count(){
     const text=editor.getText({blockSeparator:'\n'}),chars=Array.from(text.replace(/\s/gu,'')).length;
     const words=Array.from(new Intl.Segmenter('zh',{granularity:'word'}).segment(text)).filter(s=>s.isWordLike).length;
@@ -110,18 +110,28 @@ function Document({id, initial, notify}) {
       leaving.current=true;location.assign(fileURL(key));
     } catch(e){notify(e.message)}
   }
-  function findNext(){
+  const findHits=[];
+  if(finding && editor && query){
+    const needle=query.toLowerCase();
+    editor.state.doc.descendants((node,pos)=>{
+      if(!node.isText)return;
+      const text=node.text.toLowerCase();
+      let at=text.indexOf(needle);
+      while(at>=0){findHits.push(pos+at);at=text.indexOf(needle,at+needle.length)}
+    });
+  }
+  const activeHit=editor&&findHits.length?findHits.findIndex(pos=>pos===editor.state.selection.from&&pos+query.length===editor.state.selection.to):-1;
+  function findMatch(step=1){
     if (!editor||!query) return;
-    const hits=[];
-    editor.state.doc.descendants((node,pos)=>{if(node.isText){let at=node.text.indexOf(query);while(at>=0){hits.push(pos+at);at=node.text.indexOf(query,at+query.length)}}});
-    if(!hits.length){notify('未找到匹配文字');return}
-    const from=hits.find(pos=>pos>=editor.state.selection.to)??hits[0];
+    if(!findHits.length){notify('未找到匹配文字');return}
+    let idx=activeHit>=0?(activeHit+step+findHits.length)%findHits.length:
+      step>0?(findHits.findIndex(pos=>pos>=editor.state.selection.to)):findHits.findLastIndex(pos=>pos<editor.state.selection.from);
+    if(idx<0)idx=step>0?0:findHits.length-1;
+    const from=findHits[idx];
     editor.chain().focus().setTextSelection({from,to:from+query.length}).scrollIntoView().run();
   }
   const title=name||'无标题文档';
   const time=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(initial.created));
-  const modeMenu=<Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share" aria-label="文档模式">{readOnly?<Eye size={14}/>:<Pencil size={14}/>} {readOnly?'阅读':'编辑'}<ChevronDown size={12}/></button>}>
-    {[[false,'编辑',Pencil],[true,'阅读',Eye]].map(([read,label,Icon])=><Action key={label} onClick={()=>changeMode(read)}><Icon/>{label}{readOnly===read&&<Check className="mode-check"/>}</Action>)}</Popup>;
   const layout=editor?.state.doc.attrs||{}, landscape=layout.orientation==='landscape';
   const margin=marginMm[layout.paperMargin]||25.4;
   const width=view.width==='full'?'100%':(view.width==='wide'?960:728)+(landscape?232:0)+'px';
@@ -138,23 +148,32 @@ function Document({id, initial, notify}) {
         if(!trimmed){notify('请输入文档名称');return false;}
         rename(trimmed);
         return flush();
-      }} onIcon={value=>{setIcon(value);edit({icon:value})}} updatedAt={updatedAt} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} extra={<>{online>1&&<span className="doc-presence">{online} 人在线</span>}{modeMenu}</>} notify={notify} onFind={()=>setFinding(value=>!value)}>
+      }} onIcon={value=>{setIcon(value);edit({icon:value})}} updatedAt={updatedAt} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} presence={online>1&&<span className="doc-presence">{online} 人在线</span>} notify={notify} findActive={finding} onFind={()=>setFinding(value=>!value)}>
       <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
       <Action onClick={copy}><Copy/>创建副本</Action>
     </DocumentHeader>
     {editor && <RichToolbar actions={{view,changeView,count}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
-    {finding && <form className="rich-find" onSubmit={e=>{e.preventDefault();findNext()}}><Search size={15}/><input autoFocus aria-label="查找正文" value={query} onChange={e=>setQuery(e.target.value)}/><button>查找下一个</button><button type="button" onClick={()=>setFinding(false)}>关闭</button></form>}
     {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>为当前编辑创建副本</button></div>}
     {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
-        {stats&&<div className="rich-statistics" role="status"><strong>字数统计</strong><span>{stats.words} 个词</span><span>{stats.chars} 个字符（不含空格）</span><button aria-label="关闭字数统计" onClick={()=>setStats(null)}><X size={14}/></button></div>}
-    {view.outline&&<section className="rich-outline" aria-label="文档大纲"><header>大纲<button aria-label="关闭大纲" onClick={()=>changeView({outline:false})}><X size={14}/></button></header>
-      {headings.length?headings.map(h=><button key={h.pos} style={{paddingInlineStart:8+(h.level-1)*10}} onClick={()=>{editor.chain().focus().setTextSelection(h.pos+1).scrollIntoView().run();if(innerWidth<900)changeView({outline:false})}}>{h.text}</button>):<small>输入的标题将展示在此</small>}</section>}
-    <div className="rich-scroll"><article className="rich-paper">
-      <input hidden={!view.title} ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
-      <div hidden={!view.title} className="rich-meta"><span><UserRound size={14}/>{author}</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
-      <div className="rich-body"><div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
-      {editor && !readOnly && <TableTools editor={editor} canvas={canvas}/>}</div>
-    </article></div>
+    {stats&&<div className="rich-statistics" role="status"><strong>字数统计</strong><span>{stats.words} 个词</span><span>{stats.chars} 个字符（不含空格）</span><button aria-label="关闭字数统计" onClick={()=>setStats(null)}><X size={14}/></button></div>}
+    <div className="rich-stage">
+      {finding && <form className="rich-find" role="search" aria-label="查找正文" onSubmit={e=>{e.preventDefault();findMatch(1)}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setFinding(false)}}}>
+        <Search size={14} className="rich-find-icon" aria-hidden="true"/>
+        <input autoFocus aria-label="查找正文" placeholder="查找正文…" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&e.shiftKey){e.preventDefault();findMatch(-1)}}}/>
+        {query&&<span className="rich-find-count" aria-live="polite">{findHits.length?`${activeHit>=0?activeHit+1:0}/${findHits.length}`:'0/0'}</span>}
+        <button type="button" className="rich-find-btn" aria-label="上一个" title="上一个 (Shift+Enter)" disabled={!findHits.length} onClick={()=>findMatch(-1)}><ChevronUp size={15}/></button>
+        <button type="submit" className="rich-find-btn" aria-label="下一个" title="下一个 (Enter)" disabled={!findHits.length}><ChevronDown size={15}/></button>
+        <button type="button" className="rich-find-btn" aria-label="关闭查找" title="关闭 (Esc)" onClick={()=>setFinding(false)}><X size={14}/></button>
+      </form>}
+      {view.outline&&<section className="rich-outline" aria-label="文档大纲"><header>大纲<button aria-label="关闭大纲" onClick={()=>changeView({outline:false})}><X size={14}/></button></header>
+        {headings.length?headings.map(h=><button key={h.pos} style={{paddingInlineStart:8+(h.level-1)*10}} onClick={()=>{editor.chain().focus().setTextSelection(h.pos+1).scrollIntoView().run();if(innerWidth<900)changeView({outline:false})}}>{h.text}</button>):<small>输入的标题将展示在此</small>}</section>}
+      <div className="rich-scroll"><article className="rich-paper">
+        <input hidden={!view.title} ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
+        <div hidden={!view.title} className="rich-meta"><span><UserRound size={14}/>{author}</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
+        <div className="rich-body"><div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
+        {editor && !readOnly && <TableTools editor={editor} canvas={canvas}/>}</div>
+      </article></div>
+    </div>
     {showTemplates&&editor?.isEmpty&&!readOnly&&!templatesClosed&&<section className="rich-templates" aria-label="文档模板">
       <div><label><Search size={14}/><input aria-label="搜索模板" placeholder="输入关键词搜索模板" value={templateQuery} onChange={e=>setTemplateQuery(e.target.value)}/></label>
       <button aria-label="关闭模板" onClick={()=>setTemplatesClosed(true)}><X size={15}/></button></div>

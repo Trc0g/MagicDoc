@@ -1,6 +1,6 @@
 import {DocumentOpening} from './document-opening';
 import React,{useEffect,useRef,useState} from 'react';
-import {Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,ChevronRight,PanelsTopLeft,FileText,Copy} from 'lucide-react';
+import {Printer,Settings2,Pencil,Eye,ChevronDown,Check,Info,History,MonitorPlay,ChevronRight,PanelsTopLeft,FileText,Copy} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
 import {copyOfficeFile,extOf,fileNode,fileURL,getOfficeFile,nativeURL,officeBlob,renameFile,showTemplates,update} from './files';
 import {DocumentHeader} from './document-header';
@@ -22,7 +22,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  const sheet=['xlsx','xls','xlsm','xlsb','xltx','xltm','ods','ots','csv'].includes(extOf(name));
  const slides=['pptx','ppt','pptm','pps','ppsx','odp'].includes(extOf(name));
  const queryMode=new URLSearchParams(location.search).get('mode');
- const mode=queryMode==='view'?'view':word&&queryMode==='review'?'review':'edit';
+ const mode=queryMode==='edit'?'edit':word&&queryMode==='review'?'review':'view';
  const editorURL=nativeURL(storageName,mode);
  const [hosted,setHosted]=useState(null);
  const hostedEditor=useRef(null), originalDownload=useRef(null);
@@ -32,7 +32,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  const canCopy=['docx','xlsx','pptx','pdf'].includes(extOf(name));
  function navigateMode(next){
     const url=new URL(location.href);
-    if(next==='edit')url.searchParams.delete('mode');else url.searchParams.set('mode',next);
+    if(next==='view')url.searchParams.delete('mode');else url.searchParams.set('mode',next);
     location.assign(url);
  }
  const [slideFrame,setSlideFrame]=useState(null);
@@ -80,9 +80,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     const timer=setInterval(refresh,2500);
     return()=>{controller.abort();clearInterval(timer)};
  },[id,setFile]);
- const modes=[['edit','编辑','可编辑文档',Pencil],['view','阅读','仅查看文档',Eye],...(word?[['review','修订','提出修改建议',FilePenLine]]:[])];
- const activeMode=modes.find(row=>row[0]===(hosted?.inPlaceMode&&hosted.state==='readonly'?'view':mode));
- const ModeIcon=activeMode[3];
+ const isPreview=hosted?.inPlaceMode?hosted.state==='readonly':mode==='view';
  const request=(request,id)=>editor.current?.postMessage({type:'magicdoc:title-menu',request,id},location.origin);
  useEffect(()=>{if(sync)request('list')},[menuOpen,sync]);
  const state=mode==='view'?'readonly':hosted?.state??sync;
@@ -90,8 +88,8 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     hostedEditor.current?.postMessage({type:'magicdoc:hosted-file-command',command,format,mode:nextMode},location.origin);
  }
  function changeMode(next){
-    if(next===activeMode[0]||pendingMode||['offline','unsaved'].includes(state))return;
-    if(hosted.inPlaceMode){hostedCommand('mode',undefined,next);return;}
+    if((next==='view')===isPreview||pendingMode||['offline','unsaved'].includes(state))return;
+    if(hosted?.inPlaceMode){hostedCommand('mode',undefined,next);return;}
     if(state!=='editing'){navigateMode(next);return;}
     setPendingMode(next);
     hostedCommand('save');
@@ -107,7 +105,9 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     setCopying(true);
     try{
        const key=await copyOfficeFile({name,storageName},await fileNode(fileKey));
-       location.assign(fileURL(key));
+       const target=new URL(fileURL(key),location.href);
+       if(extOf(name)!=='pdf')target.searchParams.set('mode','edit');
+       location.assign(target);
     }catch(e){notify(e.message);setCopying(false)}
  }
  function copyFile(){
@@ -153,31 +153,34 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  },[name,storageName,notify]);
  const renderAction=(e,label)=>{if(!e)return null;const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>run(e.id)}>{Icon&&<Icon/>}{label||e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
- const status={ready:'已保存',editing:'正在保存',unsaved:'未保存',offline:'正在重连',readonly:'只读'}[state];
+ const status={ready:'已保存',editing:'正在保存',unsaved:'未保存',offline:'正在重连',readonly:hosted?.canSwitchMode?'预览':'只读'}[state];
  const wordExportExts=new Set(['DOCX','PDF','MD','HTML','JPG','PNG','DOCM']);
- const exportLabels={XLSX:'Excel 表格 (.xlsx)',PDF:'PDF 文档 (.pdf)',CSV:'CSV 数据 (.csv)',PPTX:'PowerPoint (.pptx)',PNG:'PNG 图片 (.png)',JPG:'JPEG 图片 (.jpg)'};
- const showOriginal=!word&&hosted?.canDownloadOriginal&&!(hosted?.exports??[]).includes(extOf(name).toUpperCase());
- const singlePdf=!word&&!showOriginal&&hosted?.exports?.length===1&&hosted.exports[0]==='PDF';
+ const exportLabels={DOCX:'Word 文档 (.docx)',MD:'Markdown (.md)',HTML:'HTML 网页 (.html)',XLSX:'Excel 表格 (.xlsx)',PDF:'PDF 文档 (.pdf)',CSV:'CSV 数据 (.csv)',PPTX:'PowerPoint (.pptx)',PNG:'PNG 图片 (.png)',JPG:'JPEG 图片 (.jpg)'};
+ const ribbonDownloads=word&&!isPreview?downloads.filter(item=>!item.disabled&&wordExportExts.has(item.ext)).map(item=>({id:item.id,label:item.label,run:()=>run(item.id)})):[];
+ const hostedExports=ribbonDownloads.length?[]:(hosted?.exports??[]);
+ const showOriginal=!word&&hosted?.canDownloadOriginal&&!hostedExports.includes(extOf(name).toUpperCase());
+ const singlePdf=!word&&!showOriginal&&hostedExports.length===1&&hostedExports[0]==='PDF';
  const downloadItems=[
    ...(showOriginal?[{label:'下载原文件',run:()=>hostedCommand('original')}]:[]),
-   ...downloads.filter(item=>!item.disabled&&wordExportExts.has(item.ext)).map(item=>({id:item.id,label:item.label,run:()=>run(item.id)})),
-   ...(hosted?.exports??[]).map(format=>({label:singlePdf?'下载 PDF':(exportLabels[format]||('下载 '+format)),run:()=>hostedCommand('export',format)})),
+   ...ribbonDownloads,
+   ...hostedExports.map(format=>({label:singlePdf?'下载 PDF':(exportLabels[format]||('下载 '+format)),run:()=>hostedCommand('export',format)})),
  ];
  return <main className="edit-page">
-  <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
+  <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&!isPreview&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
     updatedAt={updatedAt} status={status} downloads={downloadItems}
     onPrint={hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
-    extra={<>{hosted?.canSwitchMode&&<Popup align="end" className="word-popover word-mode-list" trigger={<button className="doc-share doc-mode" aria-label="文档模式"><ModeIcon size={14}/><span>{activeMode[1]}</span><ChevronDown size={12}/></button>}>
-      {modes.map(([key,label,description,Icon])=><Action key={key} disabled={activeMode[0]!==key&&!!pendingMode} onClick={()=>changeMode(key)}><Icon/><span>{label}<small>{description}</small></span>{activeMode[0]===key&&<Check className="mode-check"/>}</Action>)}
-    </Popup>}{slides&&slideFrame&&<div className="slide-play-controls">
+    extra={<>{hosted?.canSwitchMode&&(isPreview
+      ?<button type="button" className="doc-edit-btn" disabled={!!pendingMode} onClick={()=>changeMode('edit')}><Pencil size={14}/><span>编辑</span></button>
+      :<button type="button" className="doc-share" disabled={!!pendingMode} onClick={()=>changeMode('view')}><Eye size={14}/><span>{pendingMode==='view'?'正在保存…':'退出编辑'}</span></button>
+    )}{slides&&slideFrame&&<div className="slide-play-controls">
       <button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}><MonitorPlay size={15}/>开始演示</button>
       <Popup align="end" trigger={<button className="doc-slideshow slide-play-options" aria-label="演示选项"><ChevronDown size={13}/></button>}>
         <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>从头开始</Action>
         <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides',fromCurrent:true},location.origin)}>从当前页开始</Action>
       </Popup>
     </div>}</>}>
-    {word?<div className="word-more-menu">
+    {word&&!isPreview?<div className="word-more-menu">
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
       <section>{showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}
         {canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'创建副本'}</Action>}</section>

@@ -1,6 +1,6 @@
 import {SharePopover} from './share-dialog';
 import React,{useState,useSyncExternalStore} from 'react';
-import {Search,Home,Share,MoreVertical,Star,Download,Printer,ChevronRight,Pencil} from 'lucide-react';
+import {Search,Home,Share,MoreVertical,Star,Download,Printer,ChevronRight} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,subscribeFileMeta,update} from './files';
 import './editor-header.css';
@@ -12,7 +12,7 @@ function formatModified(date){
  return date.getFullYear()===new Date().getFullYear()?md:`${date.getFullYear()}-${md}`;
 }
 
-export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,extra,menuOpen,onMenuChange,children}){
+export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onIcon,iconOpen,setIconOpen,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
  const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
  function toggleFavorite(){
    const star=!meta()[fileKey]?.star;
@@ -39,7 +39,7 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
  const title=<h1 title={name}>{displayName}</h1>;
  const editableTitle=<Popup open={editing} onOpenChange={changeEditing} className="word-popover word-rename"
    trigger={<button type="button" className="word-name" aria-label="编辑文档标题" title={onRename?'点击修改标题':name}
-     disabled={!onRename}><span>{details?.icon} {displayName}</span>{onRename&&<Pencil className="word-rename-cue" size={13} aria-hidden="true"/>}</button>}>
+     disabled={!onRename}><span>{details?.icon} {displayName}</span></button>}>
    <form onSubmit={submitRename}>
      {onIcon&&<button className="rename-icon" type="button" aria-label="选择标题图标" onClick={()=>{setEditing(false);setIconOpen(true)}}>{details?.icon||'☺'}</button>}
      <input aria-label="新标题" value={draft} maxLength={renameLimit} autoFocus readOnly={renaming} onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)}/>
@@ -59,6 +59,7 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
     </div>
     {!leftTitle&&title}
     <div className="doc-actions title-end">
+      {presence}
       <SharePopover title={displayName} notify={notify} trigger={<button type="button" className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}/>
       {extra}
       <Popup align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
@@ -72,7 +73,7 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
         {children}
         <Action onClick={toggleFavorite}><Star/>{starred?'取消收藏':'添加收藏'}</Action>
       </Popup>
-      {word&&<Tool label="查找" icon={Search} disabled={!onFind} onClick={onFind}/>}
+      {word&&onFind&&<Tool label="查找" icon={Search} active={findActive} aria-pressed={findActive||undefined} onClick={onFind}/>}
     </div>
  </header>;
 }

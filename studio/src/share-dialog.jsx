@@ -16,6 +16,12 @@ function typeLabel(type){
   return '用户';
 }
 
+function canonicalShareURL(){
+  const url=new URL(location.href);
+  url.searchParams.delete('mode');
+  return url.href;
+}
+
 async function copyText(text){
   if(navigator.clipboard?.writeText){
     try{await navigator.clipboard.writeText(text);return true}catch{}
@@ -78,7 +84,8 @@ export function SharePopover({trigger,title,notify}){
   );
 
   async function handleCopyLink(){
-    const ok=await copyText(location.href);
+    const shareURL=canonicalShareURL();
+    const ok=await copyText(shareURL);
     if(ok){
       setCopied(true);setShowFallback(false);
       clearTimeout(copiedTimer.current);
@@ -94,8 +101,9 @@ export function SharePopover({trigger,title,notify}){
   async function handleSubmit(e){
     e.preventDefault();
     if(!selectedTargets.length||sending)return;
+    const shareURL=canonicalShareURL();
     if(mode==='preview'){
-      const ok=await copyText(location.href);
+      const ok=await copyText(shareURL);
       const names=selectedTargets.map(t=>t.name).join('、');
       notify(ok?`当前未连接即应 IM，已复制链接（目标：${names}）`:`当前未连接即应 IM，请点击「复制链接」分享给 ${names}`,'info');
       setOpen(false);
@@ -106,7 +114,7 @@ export function SharePopover({trigger,title,notify}){
       const {sent,failed}=await sendDocumentCard(selectedTargets,{
         title:title||'无标题文档',
         description:'来自即应文档',
-        url:location.href,
+        url:shareURL,
       });
       if(failed>0){
         notify(`已发送到 ${sent} 个会话，${failed} 个发送失败`,'warning');
@@ -167,7 +175,7 @@ export function SharePopover({trigger,title,notify}){
       </div>
 
       {showFallback&&<div className="share-fallback">
-        <input ref={fallbackInput} aria-label="文档链接" value={location.href} readOnly onFocus={e=>e.target.select()}/>
+        <input ref={fallbackInput} aria-label="文档链接" value={canonicalShareURL()} readOnly onFocus={e=>e.target.select()}/>
       </div>}
 
       <div className="share-footer">

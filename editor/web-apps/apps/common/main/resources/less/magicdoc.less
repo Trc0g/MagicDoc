@@ -15,7 +15,7 @@
 #toolbar:has(.md-ribbon) .box-controls::before { pointer-events: none; }
 #toolbar:has(.md-ribbon) .panel.active:has(.md-ribbon) { display: block; }
 #toolbar:has(.md-ribbon) .ribtab.active > a { box-shadow: inset 0 -2px #07c160; }
-@media(max-width:1200px) { .md-ribbon { overflow-x:auto; scrollbar-width:thin; } .md-ribbon:has(.open) { overflow:visible; } }
+@media(max-width:1200px) { .md-ribbon { overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; } .md-ribbon:has(.open) { overflow:visible; } }
 
 /* Native tab containers remain command owners. They are never ribbon pages
    in either custom desktop editor, even if upstream marks one active. */

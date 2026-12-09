@@ -62,7 +62,7 @@ function Workspace({notify}){
  const recordOpen=key=>{update(key,{opened:Date.now()})};
  const open=key=>{recordOpen(key);window.open(fileURL(key),'_blank','noopener')};
  const place=(key,target)=>knowledgeAPI({action:'move',key,node:target});
- const act=async (f,focusTitle=false)=>{
+ const act=async (f,focusTitle=false,openEdit=false)=>{
    if(busy||node&&!current)return;
    // Reserve the tab during the click, before the server returns the file ID.
    const tab=window.open('about:blank','_blank');
@@ -70,10 +70,12 @@ function Workspace({notify}){
    B(true);N(false);
    try{
      const key=await f(current?.id);
+     const target=new URL(fileURL(key),location.href);
+     if(openEdit&&key.startsWith('office:'))target.searchParams.set('mode','edit');
      if(tab&&!tab.closed){
        if(focusTitle)tab.sessionStorage.setItem('magicdoc.new-title',key);
-       recordOpen(key);tab.location.replace(new URL(fileURL(key),location.href).href);
-     }else notify(<>文件已创建。<a href={fileURL(key)} target="_blank" rel="noopener" onClick={()=>recordOpen(key)}>在新标签页打开</a></>);
+       recordOpen(key);tab.location.replace(target.href);
+     }else notify(<>文件已创建。<a href={target.href} target="_blank" rel="noopener" onClick={()=>recordOpen(key)}>在新标签页打开</a></>);
      refresh();
    }catch(e){tab?.close();notify(e.message)}finally{B(false)}
  };
@@ -92,7 +94,7 @@ function Workspace({notify}){
  const shortcutHint=/Mac|iPhone|iPad/i.test(navigator.platform||'')?'⌘F':'Ctrl F';
  const sortHeader=(key,label)=>{const active=order===key,Icon=active?(key==='name'?ArrowUp:ArrowDown):ArrowUpDown;return <button type="button" className="list-sort" aria-label={'按'+label+'排序'} aria-pressed={active} onClick={()=>O(key)}>{label}<Icon size={12} aria-hidden="true"/></button>};
  const [templates,T]=useState(false);
- const createAction=tile=><Action key={tile[0]} disabled={busy} onClick={()=>act(node=>create(tile,node),tile[1]==='rich'&&tile[2]==='blank')}><Glyph kind={tile[1]} small/>{tile[0]}</Action>;
+ const createAction=tile=><Action key={tile[0]} disabled={busy} onClick={()=>act(node=>create(tile,node),tile[1]==='rich'&&tile[2]==='blank',tile[1]!=='rich'&&tile[1]!=='md')}><Glyph kind={tile[1]} small/>{tile[0]}</Action>;
  const newActions=<><div className="new-group" role="group" aria-label="空白文件">{tiles.filter(t=>t[2]==='blank').map(createAction)}</div>{current&&<div className="new-group" role="group" aria-label="文件夹"><Action onClick={()=>J({parent:current.id})}><Folder/>新建文件夹</Action></div>}<div className="new-group" role="group" aria-label="导入文件"><Action onClick={()=>pick.current.click()}><Upload/>上传文件</Action><Action onClick={()=>wordImport.current.click()}><FilePlus2/>导入为在线文档</Action></div></>;
  return <div className={'workspace '+(mobile?'nav-open':'')}>
  {mobile&&<button className="scrim" aria-label="收起导航" onClick={()=>M(false)}/>}
