@@ -14,6 +14,7 @@ import {DocumentHeader} from './document-header';
 import {Action, Popup, PRODUCT_NAME} from './ui';
 import {documentAPI, importDocument, newDocument} from './rich-api';
 import {fileNode, fileURL, meta, showTemplates, update} from './files';
+import {loadCurrentUser} from './im-bridge';
 import './rich-editor.css';
 
 export default function RichEditor({id, notify}) {
@@ -52,6 +53,8 @@ function Document({id, initial, notify}) {
   const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
   const sync = useRef(null), leaving = useRef(false);
   const [online,setOnline] = useState(1);
+  const [author,setAuthor] = useState('本机用户');
+  useEffect(()=>{const ctrl=new AbortController();loadCurrentUser(ctrl.signal).then(u=>{if(!ctrl.signal.aborted&&u?.name)setAuthor(u.name)}).catch(()=>{});return ()=>ctrl.abort()},[]);
   const fileKey = 'rich:'+id;
   const [view,setView]=useState(()=>({width:'standard',background:'#ffffff',title:true,outline:false,...meta()[fileKey]?.readingView}));
   const [stats,setStats]=useState(null);
@@ -137,18 +140,18 @@ function Document({id, initial, notify}) {
         return flush();
       }} onIcon={value=>{setIcon(value);edit({icon:value})}} updatedAt={updatedAt} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} extra={<>{online>1&&<span className="doc-presence">{online} 人在线</span>}{modeMenu}</>} notify={notify} onFind={()=>setFinding(value=>!value)}>
       <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
-      <Action onClick={copy}><Copy/>保存为副本</Action>
+      <Action onClick={copy}><Copy/>创建副本</Action>
     </DocumentHeader>
-    {editor && <RichToolbar actions={{view,changeView,changeMode,find:()=>setFinding(true),count}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
+    {editor && <RichToolbar actions={{view,changeView,count}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
     {finding && <form className="rich-find" onSubmit={e=>{e.preventDefault();findNext()}}><Search size={15}/><input autoFocus aria-label="查找正文" value={query} onChange={e=>setQuery(e.target.value)}/><button>查找下一个</button><button type="button" onClick={()=>setFinding(false)}>关闭</button></form>}
-    {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>将当前编辑保存为副本</button></div>}
+    {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>为当前编辑创建副本</button></div>}
     {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
         {stats&&<div className="rich-statistics" role="status"><strong>字数统计</strong><span>{stats.words} 个词</span><span>{stats.chars} 个字符（不含空格）</span><button aria-label="关闭字数统计" onClick={()=>setStats(null)}><X size={14}/></button></div>}
     {view.outline&&<section className="rich-outline" aria-label="文档大纲"><header>大纲<button aria-label="关闭大纲" onClick={()=>changeView({outline:false})}><X size={14}/></button></header>
       {headings.length?headings.map(h=><button key={h.pos} style={{paddingInlineStart:8+(h.level-1)*10}} onClick={()=>{editor.chain().focus().setTextSelection(h.pos+1).scrollIntoView().run();if(innerWidth<900)changeView({outline:false})}}>{h.text}</button>):<small>输入的标题将展示在此</small>}</section>}
     <div className="rich-scroll"><article className="rich-paper">
       <input hidden={!view.title} ref={titleInput} className="rich-title" aria-label="文档标题" placeholder="无标题文档" maxLength={160} readOnly={readOnly} value={name} onFocus={()=>setTitleFocus(true)} onBlur={()=>setTitleFocus(false)} onChange={e=>rename(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();if(editor){editor.commands.setTextSelection(1);editor.view.focus()}}}}/>
-      <div hidden={!view.title} className="rich-meta"><span><UserRound size={14}/>本机用户</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
+      <div hidden={!view.title} className="rich-meta"><span><UserRound size={14}/>{author}</span><i/><span><Clock3 size={14}/>{time} 创建</span></div>
       <div className="rich-body"><div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly}/>
       {editor && !readOnly && <TableTools editor={editor} canvas={canvas}/>}</div>
     </article></div>

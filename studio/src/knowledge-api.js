@@ -3,6 +3,6 @@ export async function knowledgeAPI(body) {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
   } : {cache: 'no-store'});
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw Error(data.error || '知识库服务暂不可用');
+  if (!response.ok) throw Error(data.error || '文档服务暂不可用');
   return data;
 }

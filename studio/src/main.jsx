@@ -2,10 +2,10 @@ import {DocumentOpening} from './document-opening';
 import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound} from 'lucide-react';
+import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound,Copy} from 'lucide-react';
 import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,MenuSeparator,Dropdown,Toast} from './ui';
-import {convertOfficeDocument,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
+import {convertOfficeDocument,copyFile,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
 import {loadCurrentUser} from './im-bridge';
 import './studio.css';
 import './appearance.css';
@@ -33,6 +33,14 @@ function Workspace({notify}){
      await knowledgeAPI({action:restore?'restore-file':'trash-file',key});
      if(!restore)R(old=>old.filter(file=>file.key!==key));
      F(null);refresh();notify(restore?'文件已恢复':'文件已移入回收站');
+   }catch(e){notify(e.message)}finally{B(false)}
+ };
+ const duplicateFile=async (key,name)=>{
+   if(busy)return;
+   B(true);
+   try{
+     await copyFile(key,name,locations[key]);
+     refresh();notify('已创建副本');
    }catch(e){notify(e.message)}finally{B(false)}
  };
  const nodes=catalog?.nodes||[], locations=catalog?.files||{}, current=nodes.find(n=>n.id===node);
@@ -142,7 +150,7 @@ function Workspace({notify}){
  <div className={grid?undefined:home?'file-list file-list-home':'file-list'}>
  {!grid&&<div className="colhead">{sortHeader('name','名称')}{home&&<span className="file-kind">所在知识库</span>}<span className="file-creator">创建人</span>{sortHeader('recent','最近打开')}<span/></div>}
  {current&&<div className="knowledge-folders">{nodes.filter(n=>n.parent===current.id&&matchesQuery([n.name])).map(n=><button key={n.id} onClick={()=>choose(n.id)}><Folder size={18}/><span>{n.name}</span></button>)}</div>}
- <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{name}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}<Action onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名</Action>{catalog&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><MenuSeparator/><Action danger disabled={busy||!catalog} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
+ <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{name}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}<Action onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名</Action>{(!key.startsWith('office:')||['docx','xlsx','pptx','pdf'].includes(ext))&&<Action disabled={busy} onClick={()=>duplicateFile(key,name)}><Copy aria-hidden="true"/>创建副本</Action>}{catalog&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><MenuSeparator/><Action danger disabled={busy||!catalog} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
  {!shown.length&&!nodes.some(n=>current&&n.parent===current.id&&matchesQuery([n.name]))&&(loading
    ?<div className="empty empty-loading" role="status"><Loader2 size={18} className="empty-spin" aria-hidden="true"/><span>正在加载文件…</span></div>
    :<div className="empty"><span className="empty-icon" aria-hidden="true">{q||filter!=='全部类型'?<Search size={22}/>:home&&view==='收藏'?<Star size={22}/>:<Files size={22}/>}</span><strong>{q||filter!=='全部类型'?'没有匹配的文件':home&&view==='收藏'?'还没有收藏的文件':'暂无文件'}</strong><p>{q||filter!=='全部类型'?'尝试更换关键词或切换类型筛选':home&&view==='收藏'?'在文件菜单中点击「添加收藏」即可快速访问':'点击右上角「新建」创建文档或上传文件'}</p></div>)}

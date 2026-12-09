@@ -47,12 +47,9 @@ export function DocumentMenu({editor,enabled,indent,applyParagraph,actions}){
         <Item selected={v.title} action={()=>actions.changeView({title:!v.title})}>标题</Item>
         <Item selected={v.outline} action={()=>actions.changeView({outline:!v.outline})}>大纲</Item>
         <Menu.Separator/><Choices label="文档背景" choices={backgrounds} value={v.background} change={background=>actions.changeView({background})}/>
-        <Item selected={!editor.isEditable} action={()=>actions.changeMode(editor.isEditable)}>阅读模式</Item>
       </Branch>
-      <Branch label="工具">
-        <Item action={actions.find}>查找正文</Item><Item action={actions.count}>字数统计</Item>
-        <Menu.Separator/><Item action={()=>run().undo().run()} disabled={!enabled||!editor.can().undo()}>撤销</Item><Item action={()=>run().redo().run()} disabled={!enabled||!editor.can().redo()}>重做</Item>
-      </Branch>
+      <Menu.Separator/>
+      <Item action={actions.count}>字数统计</Item>
     </Menu.Content></Menu.Portal></Menu.Root>;
 }
 const alignments=[['left','左对齐'],['center','居中'],['right','右对齐'],['justify','两端对齐']];

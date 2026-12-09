@@ -104,7 +104,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
         view.openCommandPanel=id=>{if(id==='file'){open(file);return;}groupMenu(id);};
         function open(anchor){
             if(trigger===anchor){close(true);return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
-            menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('oo_editor_input','true');menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu);
+            menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('oo_editor_input','true');menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu==='文件'?'菜单':anchor.dataset.sheetMenu);
             let list=menu;
             function row(label,run,available=true,example='',selected=false){
                 const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('oo_editor_input','true');b.setAttribute('aria-label',label);b.disabled=!available;b.setAttribute('role','menuitem');
@@ -261,18 +261,20 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             }
             const key=anchor.dataset.sheetMenu;
             if(key==='文件'){
-                const left=SSE.getController('LeftMenu');
-                section('表格',()=>{
-                    section('下载为',()=>{download('下载 Excel 工作簿','XLSX');download('下载 PDF','PDF');});
-                    slot('打印','#slot-btn-print',command+' P');
-                    if(Common.UI.LayoutManager.isElementVisible('toolbar-file-info'))
-                        row('文档信息',()=>left.leftMenu.showMenu('file:info'));
-                    if(left.mode?.canUseHistory&&!left.mode.isDisconnected)
-                        row('历史记录',()=>left.clickMenuFileItem(left.leftMenu.menuFile,'history'));
-
-                    divider();
-                    slot('保存','#slot-btn-save');
-                });
+                const left=SSE.getController('LeftMenu'), hosted=window.parent!==window.top;
+                const showInfo=Common.UI.LayoutManager.isElementVisible('toolbar-file-info');
+                const showHistory=!!(left.mode?.canUseHistory&&!left.mode.isDisconnected);
+                if(!hosted||showInfo||showHistory){
+                    section('表格',()=>{
+                        if(!hosted){
+                            section('下载为',()=>{download('Excel 表格 (.xlsx)','XLSX');download('PDF 文档 (.pdf)','PDF');download('CSV 数据 (.csv)','CSV');download('PNG 图片 (.png)','PNG');});
+                            slot('打印','#slot-btn-print',command+' P');
+                            if(showInfo||showHistory)divider();
+                        }
+                        if(showInfo)row('文档信息',()=>left.leftMenu.showMenu('file:info'));
+                        if(showHistory)row('历史记录',()=>left.clickMenuFileItem(left.leftMenu.menuFile,'history'));
+                    });
+                }
                 section('插入',insertMenu);
                 section('格式',formatMenu);
                 section('数据',()=>{
@@ -299,10 +301,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                         }
                     });
                 });
-                section('帮助',()=>{
-                    if(left.mode?.canHelp)row('使用手册',()=>left.onShortcut('help'),!left.isEditFormula);
-                    row('快捷键',()=>new Common.Views.ShortcutsDialog({api:view.api}).show());
-                });
+                divider();
+                row('快捷键',()=>new Common.Views.ShortcutsDialog({api:view.api}).show());
             }else if(key==='插入'){
                 insertMenu();
             }else if(key==='数字格式'){numberMenu();
@@ -316,11 +316,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                 slot('表格样式','#slot-btn-table-tpl');
                 const root=document.documentElement;
                 row(root.classList.contains('md-sheet-sidebars')?'收起侧栏':'显示侧栏',()=>{root.classList.toggle('md-sheet-sidebars');view.api?.asc_Resize();});
-                row('设置选中列宽（16 字符）',()=>view.api.asc_setColumnWidth(16),enabled(native('#slot-btn-cell-format')));
-                row('设置选中行高（21 磅）',()=>view.api.asc_setRowHeight(21),enabled(native('#slot-btn-cell-format')));
-                slot('数据验证','#slot-btn-data-validation');slot('自定义排序','#slot-btn-custom-sort');
                 for(const tab of bar.querySelectorAll('.ribtab>a[data-tab]')){
-                    const id=tab.dataset.tab;if(['home','file','ins'].includes(id)||tab.parentElement.style.display==='none'||!panelFor(id))continue;
+                    const id=tab.dataset.tab;if(['home','file','ins','plugins'].includes(id)||tab.parentElement.style.display==='none'||!panelFor(id))continue;
                     row(tab.dataset.title||tab.textContent,()=>groupMenu(id,anchor));
                 }
             }

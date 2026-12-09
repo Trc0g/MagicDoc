@@ -102,7 +102,7 @@ export default function MarkdownEditor({id,notify}){
       updatedAt={updatedAt} downloads={canvas.current?[{label:'下载原文件',run:download}]:[]}
       onPrint={canvas.current?()=>window.print():undefined}
       status={status} state={/^(未保存|正在重连|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
-      {canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'保存为副本'}</Action>}
+      {canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
    </DocumentHeader>
    <nav className="mdx-bar" aria-label="Markdown 工具栏"><div className="mdx-edit-tools">
      {commandGroup(groups[0])}

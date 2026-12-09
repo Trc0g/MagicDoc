@@ -26,7 +26,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             if(focus)anchor?.focus();panel=heading=menu=anchor=null;
         }
         function position(el,b,w){const r=b.getBoundingClientRect();el.style.setProperty('--md-left',Math.max(5,Math.min(innerWidth-w-5,r.left))+'px');el.style.setProperty('--md-top',Math.max(4,r.bottom+4)+'px');}
-        const file=button('菜单',b=>open('file',b));file.setAttribute('aria-haspopup','menu');
+        const file=button('菜单',b=>open('file',b));file.className='md-reader-file-btn';file.setAttribute('aria-haspopup','menu');
         const categories=document.createElement('div');categories.className='md-reader-groups';rail.append(categories);
         const zoom=document.createElement('div');zoom.className='md-reader-zoom';rail.append(zoom);
         function scale(dir){
@@ -41,7 +41,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         access.textContent=mode.isRestrictedEdit?'受限编辑':main().editorConfig?.mode==='view'||!mode.isEdit?'只读':'编辑';rail.append(access);
         host.prepend(rail);
         function buttons(){
-            const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
+            const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.dataset.tab!=='plugins'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
             const key=live.map(a=>a.dataset.tab+':'+a.dataset.title).join('|');if(categories.dataset.key===key)return;
             categories.dataset.key=key;categories.replaceChildren();
             for(const a of live){const b=button(a.dataset.title||a.textContent,el=>open(a.dataset.tab,el),categories);

@@ -58,7 +58,6 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('主题','theme',null,b=>panels.open('主题',b));
         action('更多','more',null,b=>pop(b,[
             ['表格',()=>{open('ins',b);source('#slot-btn-inserttable button')?.click();},allowed('#slot-btn-inserttable button')],
-            ['网络图片',()=>ctl.onInsertImageClick('url'),allowed(imageButton)],
             ...[...groups.querySelectorAll('button')].map(t=>[t.textContent,()=>open(t.dataset.commandGroup,b)])
         ]));
         const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});

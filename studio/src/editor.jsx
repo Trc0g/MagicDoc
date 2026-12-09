@@ -1,6 +1,6 @@
 import {DocumentOpening} from './document-opening';
 import React,{useEffect,useRef,useState} from 'react';
-import {Search,Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,ChevronRight,PanelsTopLeft,FileText,Copy} from 'lucide-react';
+import {Printer,Settings2,Pencil,Eye,ChevronDown,FilePenLine,Check,Info,History,MonitorPlay,ChevronRight,PanelsTopLeft,FileText,Copy} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
 import {copyOfficeFile,extOf,fileNode,fileURL,getOfficeFile,nativeURL,officeBlob,renameFile,showTemplates,update} from './files';
 import {DocumentHeader} from './document-header';
@@ -128,8 +128,8 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     const timer=setTimeout(()=>{setPendingCopy(false);notify('文档仍在保存中，请稍后重试')},15000);
     return ()=>clearTimeout(timer);
  },[pendingCopy,state]);
- const icons={'查找':Search,'打印':Printer,'页面设置':Settings2,'文档信息':Info,'历史记录':History};
- const hiddenItems=new Set(['保存','添加副本','偏好设置']);
+ const icons={'打印':Printer,'页面设置':Settings2,'文档信息':Info,'历史记录':History};
+ const hiddenItems=new Set(['查找','保存','添加副本','偏好设置']);
  const widths=['实际大小','适合宽度','适合整页'];
  const downloads=entries.filter(e=>e.ext),tabs=entries.filter(e=>!e.ext&&!e.layout&&!icons[e.id]&&!hiddenItems.has(e.id)&&!widths.includes(e.id));
  async function rename(value){
@@ -155,11 +155,13 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
  const status={ready:'已保存',editing:'正在保存',unsaved:'未保存',offline:'正在重连',readonly:'只读'}[state];
  const wordExportExts=new Set(['DOCX','PDF','MD','HTML','JPG','PNG','DOCM']);
+ const exportLabels={XLSX:'Excel 表格 (.xlsx)',PDF:'PDF 文档 (.pdf)',CSV:'CSV 数据 (.csv)',PPTX:'PowerPoint (.pptx)',PNG:'PNG 图片 (.png)',JPG:'JPEG 图片 (.jpg)'};
  const showOriginal=!word&&hosted?.canDownloadOriginal&&!(hosted?.exports??[]).includes(extOf(name).toUpperCase());
+ const singlePdf=!word&&!showOriginal&&hosted?.exports?.length===1&&hosted.exports[0]==='PDF';
  const downloadItems=[
    ...(showOriginal?[{label:'下载原文件',run:()=>hostedCommand('original')}]:[]),
    ...downloads.filter(item=>!item.disabled&&wordExportExts.has(item.ext)).map(item=>({id:item.id,label:item.label,run:()=>run(item.id)})),
-   ...(hosted?.exports??[]).map(format=>({label:'下载 '+format,run:()=>hostedCommand('export',format)})),
+   ...(hosted?.exports??[]).map(format=>({label:singlePdf?'下载 PDF':(exportLabels[format]||('下载 '+format)),run:()=>hostedCommand('export',format)})),
  ];
  return <main className="edit-page">
   <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
@@ -177,16 +179,15 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     </div>}</>}>
     {word?<div className="word-more-menu">
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
-      <section>{action('查找','查找替换')}
-        {showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}
-        {canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'保存为副本'}</Action>}</section>
+      <section>{showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}
+        {canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'创建副本'}</Action>}</section>
       <section>{action('文档信息')}{action('历史记录')}</section>
       <section><Submenu label="更多操作" icon={Settings2}>
         {action('页面设置')}
         {entries.some(e=>e.layout)&&<Submenu label="工具栏布局" icon={PanelsTopLeft}>{entries.filter(e=>e.layout).map(e=><Action key={e.id} onClick={()=>run(e.id)}>{e.label}{e.checked&&<Check/>}</Action>)}</Submenu>}
         {tabs.length>0&&<Submenu label="专业选项卡" icon={PanelsTopLeft}>{tabs.map(e=>renderAction(e))}</Submenu>}
       </Submenu></section>
-    </div>:canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'保存为副本'}</Action>}
+    </div>:canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'创建副本'}</Action>}
   </DocumentHeader>
   <div className="editor-host"><iframe ref={host} title="Office 编辑器" src={editorURL}/></div>
  </main>

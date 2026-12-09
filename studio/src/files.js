@@ -51,7 +51,7 @@ const officeName=link=>new URL(link.getAttribute('href'),location.origin+'/examp
 async function officeAPI(id='',body,signal){
  const r=await fetch('/studio/api/office/'+id,{signal,cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
  const data=await r.json();
- if(!r.ok)throw Error(data.error||'Office 文件服务暂不可用');
+ if(!r.ok)throw Error(data.error||'文档服务暂不可用');
  return data;
 }
 export async function getOfficeFile(id,{signal,checkStorage=true}={}){
@@ -93,6 +93,19 @@ export async function copyOfficeFile({name,storageName},node) {
  const base=dot>0?name.slice(0,dot):name;
  const copyName=base.slice(0,Math.max(1,255-ext.length-3))+' 副本'+ext;
  return upload(await officeBlob(storageName),copyName,node);
+}
+export async function copyFile(key,name,node) {
+ const [kind,id]=key.split(':');
+ if(kind==='rich'){
+  const doc=await documentAPI(id);
+  return newDocument((doc.name||'无标题文档').slice(0,155)+' 副本',doc.content,doc.icon,node);
+ }
+ if(kind==='md'){
+  const doc=await markdownAPI(id);
+  const copyName=(doc.name||name).replace(/\.md$/i,'').slice(0,174)+' 副本.md';
+  return upload(new Blob([doc.text||''],{type:'text/markdown;charset=utf-8'}),copyName,node);
+ }
+ return copyOfficeFile(await officeAPI(id),node);
 }
 export async function convertOfficeDocument(key,node) {
  const {name,storageName}=await officeAPI(key.slice(7));

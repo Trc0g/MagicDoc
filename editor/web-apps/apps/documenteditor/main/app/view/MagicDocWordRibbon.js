@@ -200,8 +200,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             return !!item&&item.$el.css('display')!=='none'&&!item.isDisabled();}
         function formats(key,anchor=fileAnchor(),flat=false){
             const panel=fileMenu.panels[key];
-            const labels={DOCX:'Word 文档',PDF:'PDF 文档',MD:'Markdown',DOCM:'启用宏的 Word 文档',
-                'HTML (Zipped)':'HTML 网页',JPG:'JPEG 图片',PNG:'PNG 图片'};
+            const labels={DOCX:'Word 文档 (.docx)',PDF:'PDF 文档 (.pdf)',MD:'Markdown (.md)',DOCM:'启用宏的 Word 文档 (.docm)',
+                'HTML (Zipped)':'HTML 网页 (.html)',JPG:'JPEG 图片 (.jpg)',PNG:'PNG 图片 (.png)'};
             if(!panel||!allowed(key))return [];
             const allowedFormats=new Set(['DOCX','PDF','MD','HTML','JPG','PNG',...(panel.fileType==='docm'?['DOCM']:[])]);
             const entries=panel.formats.flat().map(f=>({
@@ -286,7 +286,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
                 moreOptions('页面宽度',widthItems)
             ]),
             group('视图',[cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),moreOptions('工具栏布局',layoutItems)]),
-            group('工具',[...toolItems(),cmd('审阅',null,null,()=>tab('review'))])
+            group('工具',[cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),cmd('审阅',null,null,()=>tab('review'))])
         ];
         fileMenu.showRibbonMenu=key=>{
             if(key&&!['saveas','save-copy'].includes(key))return false;
