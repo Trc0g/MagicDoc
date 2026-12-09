@@ -2,7 +2,7 @@
 .rich-toolbar{display:flex;align-items:center;justify-content:safe center;gap:3px;padding:0 14px;min-height:44px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--studio-line,#e5e5e5)}
 .rich-toolbar button{flex:none;border-radius:var(--studio-radius-sm,6px);height:30px;min-width:27px;gap:5px;padding:0 6px;color:var(--studio-ink,#1a1a1a);white-space:nowrap}
 .rich-toolbar button:hover,.rich-toolbar button[data-state=open]{background:var(--studio-hover,#f2f2f2)}
-.rich-toolbar button.active{background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
+.rich-toolbar button.active{background:#efefef;color:var(--studio-ink,#1a1a1a)}
 .rich-toolbar i,.rich-meta i{height:14px;border-left:1px solid var(--studio-line,#e5e5e5);margin:0 4px}
 .rich-dropdown{min-width:146px;max-height:min(65vh,var(--radix-popover-content-available-height));overflow:auto}
 .rich-dropdown .action{width:100%;justify-content:flex-start}

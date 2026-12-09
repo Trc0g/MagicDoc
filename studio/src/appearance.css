@@ -79,7 +79,8 @@ html[data-theme=dark]{
     .list-tools button{background:transparent}
     .doc-modified{border-color:var(--line)}
     .workbook-mast .title-start>a.tool svg{fill:currentColor;stroke:currentColor}
-    :is(.rich-toolbar button.active,.mdx-bar button[aria-pressed=true],.table-picker button[data-on=true]){background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
+    :is(.rich-toolbar button.active,.mdx-bar button[aria-pressed=true],.tool.active){background:#353535;color:var(--ink)}
+    .table-picker button[data-on=true]{background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
     .rich-page .rich-scroll{background-color:var(--wash)}
     .rich-page .rich-paper{background:var(--surface);border-color:var(--line)}
     .rich-page[data-paper="#f9f6ef"] .rich-paper{background:#23201b}

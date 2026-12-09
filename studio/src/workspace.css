@@ -45,13 +45,15 @@ html:root:is([data-theme],:not([data-theme])) {
 .workspace .workhead-title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .workspace aside nav{display:flex;flex:1;flex-direction:column;min-height:0;padding-bottom:8px}
 .workspace .workspace-nav-items{display:grid;gap:3px;overflow:auto;min-height:0}
-.workspace .workspace-sidebar-footer{flex:none;display:flex;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--ws-line)}
-.workspace .workspace-trash-link{flex:1;min-width:0;height:36px;justify-content:flex-start;padding:0 10px;gap:10px;border-radius:var(--ws-radius);color:var(--ws-text)}
-.workspace .workspace-trash-link:hover{background:var(--ws-hover);color:var(--ws-text)}
-.workspace .workspace-trash-link[aria-current=page]{background:var(--studio-accent-soft);color:var(--ws-text);font-weight:600}
-.workspace .workspace-trash-link em{font-style:normal;color:var(--ws-muted);margin-inline-start:auto;font-size:12px;font-variant-numeric:tabular-nums}
-.workspace .workspace-sidebar-footer .appearance-trigger{flex:none;width:36px;height:36px;padding:0;border-radius:var(--ws-radius);color:var(--ws-muted)}
-.workspace .workspace-sidebar-footer .appearance-trigger:is(:hover,[data-state=open]){background:var(--ws-hover);color:var(--ws-text)}
+.workspace .workspace-sidebar-footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px;border-top:1px solid var(--ws-line)}
+.workspace .workspace-user{display:flex;align-items:center;gap:9px;min-width:0;flex:1;padding-inline-start:4px}
+.workspace .workspace-user-avatar{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:var(--studio-radius-sm,6px);background:var(--ws-soft);border:1px solid var(--ws-line);color:var(--ws-muted);font-size:12px;font-weight:600;overflow:hidden}
+.workspace .workspace-user-avatar img{width:100%;height:100%;object-fit:cover}
+.workspace .workspace-user-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:500;color:var(--ws-text)}
+.workspace .workspace-footer-actions{flex:none;display:flex;align-items:center;gap:2px}
+.workspace .workspace-trash-link,.workspace .workspace-sidebar-footer .appearance-trigger{flex:none;width:32px;height:32px;padding:0;border-radius:var(--ws-radius);color:var(--ws-muted)}
+.workspace .workspace-trash-link:hover,.workspace .workspace-sidebar-footer .appearance-trigger:is(:hover,[data-state=open]){background:var(--ws-hover);color:var(--ws-text)}
+.workspace .workspace-trash-link[aria-current=page]{background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
 .workspace .knowledge-nav-heading{display:flex;align-items:center;gap:2px}
 .workspace .knowledge-nav-label{flex:1;display:flex;align-items:center;gap:10px;height:38px;padding-inline:10px}
 .workspace .knowledge-nav-heading .knowledge-add{flex:none}

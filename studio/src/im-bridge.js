@@ -98,3 +98,35 @@ export async function sendDocumentCard(targets, doc) {
   }
   return {sent, failed};
 }
+
+export async function loadCurrentUser(signal) {
+  if (typeof window.magicdocIM?.getCurrentUser === 'function') {
+    const user = await window.magicdocIM.getCurrentUser({signal});
+    if (user?.name || user?.nickname) {
+      return {
+        name: String(user.nickname || user.name).trim(),
+        avatar: typeof user.avatar === 'string' ? user.avatar : '',
+      };
+    }
+  }
+  try {
+    const response = await fetch('/api/client/me', {
+      credentials: 'include',
+      method: 'GET',
+      signal,
+    });
+    if (!response.ok) return {name: '本机用户', avatar: ''};
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return {name: '本机用户', avatar: ''};
+    const payload = await response.json();
+    const user = payload?.data?.user;
+    if (!user) return {name: '本机用户', avatar: ''};
+    return {
+      name: String(user.nickname || user.name || '本机用户').trim(),
+      avatar: typeof user.avatar === 'string' ? user.avatar : '',
+    };
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    return {name: '本机用户', avatar: ''};
+  }
+}

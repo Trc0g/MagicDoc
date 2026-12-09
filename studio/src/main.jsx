@@ -2,10 +2,11 @@ import {DocumentOpening} from './document-opening';
 import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2} from 'lucide-react';
+import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound} from 'lucide-react';
 import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,MenuSeparator,Dropdown,Toast} from './ui';
 import {convertOfficeDocument,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
+import {loadCurrentUser} from './im-bridge';
 import './studio.css';
 import './appearance.css';
 import './workspace.css';
@@ -21,6 +22,8 @@ function Workspace({notify}){
  const wordImport=useRef(null),pick=useRef(null),input=useRef(null),navToggle=useRef(null),focusSearch=useRef(false);
  const [catalog,C]=useState(null),[node,D]=useState(qs.get('knowledge')),[dialog,J]=useState(null);
  const [trashView,showTrash]=useState(qs.get('view')==='trash'&&!qs.get('knowledge')),[pendingDelete,F]=useState(null);
+ const [currentUser,setCurrentUser]=useState({name:'本机用户',avatar:''});
+ useEffect(()=>{const ctrl=new AbortController();loadCurrentUser(ctrl.signal).then(u=>{if(!ctrl.signal.aborted)setCurrentUser(u)}).catch(()=>{});return ()=>ctrl.abort()},[]);
  const confirmDelete=useRef(null);
  useEffect(()=>{if(pendingDelete)confirmDelete.current.showModal()},[pendingDelete]);
  const changeTrash=async (key,restore=false)=>{
@@ -88,7 +91,16 @@ function Workspace({notify}){
  <aside><div className="brandline"><Brand/><a className="tool workspace-about" href="/studio/about.html" title="关于与源码" aria-label="关于与源码"><Info size={15}/></a></div>
  <form className="search sidebar-search" role="search" aria-label="文件搜索" onSubmit={e=>{e.preventDefault();if(mobile){M(false);navToggle.current?.focus()}}}><Search size={16}/><input ref={input} value={q} onChange={e=>Q(e.target.value)} placeholder="搜索文件" aria-label="搜索文件"/>{q?<button type="button" aria-label="清除搜索" onClick={()=>{Q('');input.current?.focus()}}><X size={14}/></button>:<kbd className="search-kbd">{shortcutHint}</kbd>}</form>
  <nav aria-label="工作台导航"><div className="workspace-nav-items"><button aria-current={home?'page':undefined} onClick={()=>go('最近')}><House size={17}/>首页</button><button aria-current={node==='default'||trail(node)[0]?.id==='default'?'page':undefined} onClick={()=>choose('default')}><Files size={17}/>我的文档</button><div className="knowledge-nav-heading"><span className="knowledge-nav-label"><BookOpen size={17}/>知识库</span><button className="knowledge-add" aria-label="新建知识库" title="新建知识库" disabled={!catalog} onClick={()=>{M(false);J({parent:null})}}><Plus size={16}/></button></div><div className="knowledge-roots">{otherRoots.map(knowledgeLink)}{catalog&&!nodes.length&&<span className="knowledge-hint">暂无知识库</span>}</div></div></nav>
- <div className="workspace-sidebar-footer"><button className="workspace-trash-link" aria-current={trashView?'page':undefined} onClick={()=>choose(null,true)}><Trash2 size={17}/><span>回收站</span>{(catalog?.trash?.length||0)>0&&<em>{catalog.trash.length}</em>}</button><AppearancePicker side="top" align="end" menuClassName="workspace-menu"/></div>
+ <div className="workspace-sidebar-footer">
+   <div className="workspace-user" title={currentUser.name}>
+     <span className="workspace-user-avatar" aria-hidden="true">{currentUser.avatar?<img src={currentUser.avatar} alt=""/>:currentUser.name&&currentUser.name!=='本机用户'?Array.from(currentUser.name)[0].toUpperCase():<UserRound size={15}/>}</span>
+     <span className="workspace-user-name">{currentUser.name}</span>
+   </div>
+   <div className="workspace-footer-actions">
+     <button type="button" className="workspace-trash-link" aria-label="回收站" title={(catalog?.trash?.length||0)>0?`回收站（${catalog.trash.length}）`:'回收站'} aria-current={trashView?'page':undefined} onClick={()=>choose(null,true)}><Trash2 size={16} strokeWidth={1.75}/></button>
+     <AppearancePicker side="top" align="end" menuClassName="workspace-menu"/>
+   </div>
+ </div>
  </aside>
  <section className="maincol"><header className="workhead"><button ref={navToggle} className="mobmenu tool" aria-label="展开导航" aria-expanded={mobile} onClick={()=>M(true)}><PanelLeftOpen size={20}/></button><h1 className="workhead-title" title={current?.name}>{trashView?'回收站':node?(current?.name||(catalog?'目录不存在':'正在加载知识库…')):'首页'}</h1></header>
  <main className="workbody">{trashView?(
