@@ -2,7 +2,7 @@ import {DocumentOpening} from './document-opening';
 import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter} from 'lucide-react';
+import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2} from 'lucide-react';
 import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,MenuSeparator,Dropdown,Toast} from './ui';
 import {convertOfficeDocument,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
@@ -73,9 +73,12 @@ function Workspace({notify}){
  const saveKnowledge=async e=>{e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);B(true);try{if(dialog.manage){const {id}=dialog.knowledge;if(dialog.manage==='rename'){const n=await knowledgeAPI({action:'rename',node:id,name:form.get('name')});C(old=>({...old,nodes:old.nodes.map(item=>item.id===id?n:item)}));notify('知识库已重命名')}else{await knowledgeAPI({action:'delete',node:id});C(old=>({...old,nodes:old.nodes.filter(item=>item.id!==id)}));if(node===id)choose(null);notify('知识库已删除')}}else if(dialog.rename){const file=await renameFile(dialog.key,form.get('name').trim()+renameExtension);R(old=>old.map(row=>row.key===dialog.key?{...row,name:file.name}:row));notify('文件已重命名')}else if(dialog.key){const target=form.get('target');await place(dialog.key,target);C(old=>({...old,files:{...old.files,[dialog.key]:target}}));notify('文件归属已更新')}else{const n=await knowledgeAPI({action:'create',name:form.get('name'),parent:dialog.parent});C(old=>({files:{},...old,nodes:[...(old?.nodes||[]),n]}));choose(n.id)}J(null)}catch(err){notify(err.message)}finally{B(false)}};
  const mark=(n,b)=>{update(n,b)};
  const home=!node&&!trashView;
- const trashed=(catalog?.trash||[]).filter(file=>file.name.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.deletedAt-a.deletedAt);
- const md=meta(),shown=rows.filter(({name,key,kind})=>{let m=md[key]||{};return (node?locations[key]===node:(view!=='收藏'||m.star))&&name.toLowerCase().includes(q.toLowerCase())&&(filter==='全部类型'||(kind||extOf(name))===filter)}).sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'zh'):(md[b.key]?.opened||0)-(md[a.key]?.opened||0));
- const when=t=>!t?'—':new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(t);
+ const terms=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const matchesQuery=fields=>{if(!terms.length)return true;const text=fields.filter(Boolean).join(' ').toLowerCase();return terms.every(term=>text.includes(term))};
+ const trashed=(catalog?.trash||[]).filter(file=>matchesQuery([file.name])).sort((a,b)=>b.deletedAt-a.deletedAt);
+ const md=meta(),shown=rows.filter(({name,key,kind,creator})=>{let m=md[key]||{};return (node?locations[key]===node:(view!=='收藏'||m.star))&&matchesQuery([name,creator,trail(locations[key])[0]?.name])&&(filter==='全部类型'||(kind||extOf(name))===filter)}).sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'zh'):(md[b.key]?.opened||0)-(md[a.key]?.opened||0));
+ const when=t=>{if(!t)return '—';const d=new Date(t),pad=n=>String(n).padStart(2,'0'),md=`${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;return d.getFullYear()===new Date().getFullYear()?md:`${d.getFullYear()}-${md}`};
+ const shortcutHint=/Mac|iPhone|iPad/i.test(navigator.platform||'')?'⌘F':'Ctrl F';
  const sortHeader=(key,label)=>{const active=order===key,Icon=active?(key==='name'?ArrowUp:ArrowDown):ArrowUpDown;return <button type="button" className="list-sort" aria-label={'按'+label+'排序'} aria-pressed={active} onClick={()=>O(key)}>{label}<Icon size={12} aria-hidden="true"/></button>};
  const [templates,T]=useState(false);
  const createAction=tile=><Action key={tile[0]} disabled={busy} onClick={()=>act(node=>create(tile,node),tile[1]==='rich'&&tile[2]==='blank')}><Glyph kind={tile[1]} small/>{tile[0]}</Action>;
@@ -83,7 +86,7 @@ function Workspace({notify}){
  return <div className={'workspace '+(mobile?'nav-open':'')}>
  {mobile&&<button className="scrim" aria-label="收起导航" onClick={()=>M(false)}/>}
  <aside><div className="brandline"><Brand/><a className="tool workspace-about" href="/studio/about.html" title="关于与源码" aria-label="关于与源码"><Info size={15}/></a></div>
- <form className="search sidebar-search" role="search" aria-label="文件搜索" onSubmit={e=>{e.preventDefault();if(mobile){M(false);navToggle.current?.focus()}}}><Search size={16}/><input ref={input} value={q} onChange={e=>Q(e.target.value)} placeholder="搜索文件" aria-label="搜索文件"/>{q&&<button type="button" aria-label="清除搜索" onClick={()=>{Q('');input.current?.focus()}}><X size={14}/></button>}</form>
+ <form className="search sidebar-search" role="search" aria-label="文件搜索" onSubmit={e=>{e.preventDefault();if(mobile){M(false);navToggle.current?.focus()}}}><Search size={16}/><input ref={input} value={q} onChange={e=>Q(e.target.value)} placeholder="搜索文件" aria-label="搜索文件"/>{q?<button type="button" aria-label="清除搜索" onClick={()=>{Q('');input.current?.focus()}}><X size={14}/></button>:<kbd className="search-kbd">{shortcutHint}</kbd>}</form>
  <nav aria-label="工作台导航"><div className="workspace-nav-items"><button aria-current={home?'page':undefined} onClick={()=>go('最近')}><House size={17}/>首页</button><button aria-current={node==='default'||trail(node)[0]?.id==='default'?'page':undefined} onClick={()=>choose('default')}><Files size={17}/>我的文档</button><div className="knowledge-nav-heading"><span className="knowledge-nav-label"><BookOpen size={17}/>知识库</span><button className="knowledge-add" aria-label="新建知识库" title="新建知识库" disabled={!catalog} onClick={()=>{M(false);J({parent:null})}}><Plus size={16}/></button></div><div className="knowledge-roots">{otherRoots.map(knowledgeLink)}{catalog&&!nodes.length&&<span className="knowledge-hint">暂无知识库</span>}</div></div><button className="workspace-trash-link" aria-current={trashView?'page':undefined} onClick={()=>choose(null,true)}><Trash2 size={17}/>回收站</button></nav>
  </aside>
  <section className="maincol"><header className="workhead"><button ref={navToggle} className="mobmenu tool" aria-label="展开导航" aria-expanded={mobile} onClick={()=>M(true)}><PanelLeftOpen size={20}/></button><h1 className="workhead-title" title={current?.name}>{trashView?'回收站':node?(current?.name||(catalog?'目录不存在':'正在加载知识库…')):'首页'}</h1><span className="grow"/><AppearancePicker menuClassName="workspace-menu"/></header>
@@ -111,7 +114,9 @@ function Workspace({notify}){
          })}
        </div>
      </div>
-     {!trashed.length&&<div className="empty"><strong>{loading?'正在读取文件…':q?'没有匹配的文件':'回收站为空'}</strong></div>}
+     {!trashed.length&&(loading
+       ?<div className="empty empty-loading" role="status"><Loader2 size={18} className="empty-spin" aria-hidden="true"/><span>正在加载文件…</span></div>
+       :<div className="empty"><span className="empty-icon" aria-hidden="true">{q?<Search size={22}/>:<Trash2 size={22}/>}</span><strong>{q?'没有匹配的文件':'回收站为空'}</strong><p>{q?'尝试更换其他关键词进行搜索':'删除的文件会保留在这里，随时可以恢复'}</p></div>)}
    </div>
  ):<>{current?.parent&&<div className="knowledge-back"><button onClick={()=>choose(current.parent)}><ChevronLeft size={16}/>返回上级</button></div>}
  <div className="list-tools">
@@ -123,9 +128,11 @@ function Workspace({notify}){
  </div>
  <div className={grid?undefined:home?'file-list file-list-home':'file-list'}>
  {!grid&&<div className="colhead">{sortHeader('name','名称')}{home&&<span className="file-kind">所在知识库</span>}<span className="file-creator">创建人</span>{sortHeader('recent','最近打开')}<span/></div>}
- {current&&<div className="knowledge-folders">{nodes.filter(n=>n.parent===current.id&&n.name.toLowerCase().includes(q.toLowerCase())).map(n=><button key={n.id} onClick={()=>choose(n.id)}><Folder size={18}/><span>{n.name}</span></button>)}</div>}
+ {current&&<div className="knowledge-folders">{nodes.filter(n=>n.parent===current.id&&matchesQuery([n.name])).map(n=><button key={n.id} onClick={()=>choose(n.id)}><Folder size={18}/><span>{n.name}</span></button>)}</div>}
  <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{name}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}<Action onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名</Action>{catalog&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><MenuSeparator/><Action danger disabled={busy||!catalog} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
- {!shown.length&&!nodes.some(n=>current&&n.parent===current.id&&n.name.toLowerCase().includes(q.toLowerCase()))&&<div className="empty"><Files size={34} strokeWidth={1}/><strong>{loading?'正在读取文件…':q?'没有匹配的文件':'暂无文件'}</strong></div>}
+ {!shown.length&&!nodes.some(n=>current&&n.parent===current.id&&matchesQuery([n.name]))&&(loading
+   ?<div className="empty empty-loading" role="status"><Loader2 size={18} className="empty-spin" aria-hidden="true"/><span>正在加载文件…</span></div>
+   :<div className="empty"><span className="empty-icon" aria-hidden="true">{q||filter!=='全部类型'?<Search size={22}/>:home&&view==='收藏'?<Star size={22}/>:<Files size={22}/>}</span><strong>{q||filter!=='全部类型'?'没有匹配的文件':home&&view==='收藏'?'还没有收藏的文件':'暂无文件'}</strong><p>{q||filter!=='全部类型'?'尝试更换关键词或切换类型筛选':home&&view==='收藏'?'在文件菜单中点击「添加收藏」即可快速访问':'点击右上角「新建」创建文档或上传文件'}</p></div>)}
  </div>
  </>}</main></section>
  {pendingDelete&&<dialog ref={confirmDelete} className="knowledge-dialog workspace-menu" aria-labelledby="delete-file-title" onCancel={e=>{e.preventDefault();if(!busy)F(null)}}><form onSubmit={e=>{e.preventDefault();changeTrash(pendingDelete.key)}}><h2 id="delete-file-title">删除文件</h2><p>将「{pendingDelete.name}」移入回收站？之后可以恢复。</p><div className="dialog-footer"><button type="button" className="dialog-cancel" autoFocus disabled={busy} onClick={()=>F(null)}>取消</button><button className="knowledge-delete" disabled={busy}>{busy?'处理中…':'删除'}</button></div></form></dialog>}

@@ -51,6 +51,7 @@ html[data-theme=dark]{
   --studio-shadow-xs:0 1px 2px rgba(0,0,0,.24);
   --studio-shadow-popover:0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.45);
 }
+.appearance-picker{min-width:144px}
 .appearance-check{margin-inline-start:auto;color:var(--studio-accent-ink)}
 .appearance-picker .action[aria-pressed=true]{font-weight:600}
 
@@ -72,17 +73,17 @@ html[data-theme=dark]{
     .workspace nav button{color:var(--ink)}
     :is(.rows .file-row:hover,.tiles button:hover,.list-tools button:hover,.action:not(.action-destructive):hover,.tool:hover,.rich-toolbar button:hover,.rich-toolbar button[data-state=open],.doc-share:hover,.doc-share[data-state=open],.doc-slideshow:hover,.rich-template-cards button:hover,.word-name:not(:disabled):hover,.insert-side-row[data-open=true],.insert-basic button:hover,.table-float button:hover,.table-grip:hover,.table-add:hover,.document-menu-row[data-highlighted],.document-menu-row[data-state=open],.mdx-bar button:not(:disabled,[aria-pressed=true]):hover,.workspace nav button:hover,.workspace nav button.current){background:var(--hover);color:var(--ink)}
     .action-destructive:not(:disabled):is(:hover,:focus-visible){background:color-mix(in oklch,var(--studio-destructive) 20%,transparent);color:var(--studio-destructive)}
-    .glyph{background:color-mix(in srgb,var(--tone) 22%,transparent);color:color-mix(in srgb,var(--tone) 72%,white)}
+    .glyph{background:color-mix(in srgb,var(--tone) 22%,transparent);color:color-mix(in srgb,var(--tone) 64%,white)}
     :is(.file-row,.doc-title-menu section,.rich-find input,.rich-template-cards button,.rich-templates,.mdx-identity,.rich-insert .insert-items section,.table-picker button,.rich-toolbar i,.rich-meta i,.mdx-group::after,.mdx-heading::after){border-color:var(--line)}
     :is(.mdx-group::after,.mdx-heading::after,.document-command-menu [role=separator]){background:var(--line)}
     .list-tools button{background:transparent}
     .doc-modified{border-color:var(--line)}
     .workbook-mast .title-start>a.tool svg{fill:currentColor;stroke:currentColor}
-    :is(.rich-toolbar button.active,.table-picker button[data-on=true]){background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
-    .mdx-bar button[aria-pressed=true]{background:var(--hover)}
-    .rich-page .rich-scroll{background:var(--surface)}
-    .rich-page[data-paper="#f9f6ef"] .rich-scroll{background:#23201b}
-    .rich-page[data-paper="#eff5ef"] .rich-scroll{background:#1b231e}
+    :is(.rich-toolbar button.active,.mdx-bar button[aria-pressed=true],.table-picker button[data-on=true]){background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
+    .rich-page .rich-scroll{background-color:var(--wash)}
+    .rich-page .rich-paper{background:var(--surface);border-color:var(--line)}
+    .rich-page[data-paper="#f9f6ef"] .rich-paper{background:#23201b}
+    .rich-page[data-paper="#eff5ef"] .rich-paper{background:#1b231e}
     .rich-canvas .tiptap{color:var(--ink);caret-color:var(--ink)}
     .rich-canvas :is(td,th){border-color:#353535}
     .rich-canvas th{background:var(--panel)}
@@ -98,9 +99,11 @@ html[data-theme=dark]{
     .rich-notice button{color:inherit}
     .rich-canvas a,.markdown-preview a{color:var(--studio-link)}
     .markdown-page{--ink:var(--studio-ink);--panel:var(--studio-panel);--line:var(--studio-line);--muted:var(--studio-muted);--md-heading:#e5e5e5;--md-link:var(--studio-link);--md-meta:var(--studio-muted)}
-    :is(.markdown-source,.markdown-preview,.cm-editor,.cm-gutters){background:var(--surface);color:var(--ink)}
+    :is(.markdown-source,.cm-editor,.cm-gutters){background:var(--surface);color:var(--ink)}
+    .markdown-preview{background:var(--panel);color:var(--ink)}
     .markdown-source .cm-gutters{color:var(--muted);border-color:var(--line)}
-    .markdown-source :is(.cm-activeLine,.cm-activeLineGutter),.markdown-preview code{background:var(--panel)}
+    .markdown-source :is(.cm-activeLine,.cm-activeLineGutter){background:color-mix(in srgb,var(--ink) 6%,transparent)}
+    .markdown-preview code,.markdown-preview pre{background:var(--surface);border-color:var(--line)}
     .markdown-source .cm-content{caret-color:var(--ink)}
     .markdown-source .cm-cursor{border-left-color:var(--ink)}
     .markdown-page .syntax-keyword{color:#d2affe}.markdown-page .syntax-string{color:#a3d5b4}

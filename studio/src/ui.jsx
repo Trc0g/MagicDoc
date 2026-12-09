@@ -4,7 +4,7 @@ import { FileText,FilePenLine,Table2,Presentation,FileType2,ListChecks,Clipboard
 import {Check,ChevronDown} from 'lucide-react';
 import './dropdown.css';
 const glyphs={rich:FilePenLine,md:FileCode2,docx:FileText,xlsx:Table2,pptx:Presentation,pdf:FileType2,vsdx:Workflow,meeting:NotebookPen,brief:ClipboardList,tasks:ListChecks,budget:ChartColumn};
-const colors={rich:'#7655d1',md:'#06ae56',docx:'#3287ff',xlsx:'#09b87c',pptx:'#ff7843',pdf:'#fa5365',vsdx:'#2473c4',meeting:'#efa818',brief:'#7564eb',tasks:'#00b6ae',budget:'#3b9ae7'};
+const colors={rich:'#7655d1',md:'#525b66',docx:'#3287ff',xlsx:'#09b87c',pptx:'#ff7843',pdf:'#fa5365',vsdx:'#2473c4',meeting:'#efa818',brief:'#7564eb',tasks:'#00b6ae',budget:'#3b9ae7'};
 export function Glyph({kind,small=false}){let G=glyphs[kind]||Files;return <span className={'glyph '+(small?'sm':'')} style={{'--tone':colors[kind]||'#576b95'}}><G size={small?14:18} strokeWidth={1.9}/></span>}
 export const PRODUCT_NAME='即应文档';
 export function Brand(){return <span className="brand"><img src="/studio/jiying-logo.webp" width="28" height="28" alt=""/>{PRODUCT_NAME}</span>}

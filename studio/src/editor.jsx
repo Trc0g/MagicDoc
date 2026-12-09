@@ -150,7 +150,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     {word&&<div className="word-more-menu">
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
       <section>{action('查找','查找替换')}
-        <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制文档链接')}catch{notify('请复制地址栏中的文档链接')}}}><LinkIcon/>复制链接</Action>
+        <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.href);notify('已复制链接')}catch{notify('请复制地址栏中的链接')}}}><LinkIcon/>复制链接</Action>
         {showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}{action('添加副本')}</section>
       <section>{action('文档信息')}{action('历史记录')}{action('偏好设置')}</section>
       <section><Submenu label="更多操作" icon={Settings2}>

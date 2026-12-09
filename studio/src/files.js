@@ -2,7 +2,7 @@ import {markdownAPI} from './markdown-api';
 import {documentAPI,importDocument,newDocument,renameDocument} from './rich-api';
 import {newClientID} from './client-id';
 export const formats = {
-  rich: ['在线文档','#7655d1'], docx: ['Word 文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'], vsdx:['Visio','#2473c4'], md:['Markdown','#32756b'],
+  rich: ['在线文档','#7655d1'], docx: ['Word 文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'], vsdx:['Visio','#2473c4'], md:['Markdown','#525b66'],
 };
 // Keep template galleries and insert commands hidden until the template workflow is revisited.
 export const showTemplates = false;

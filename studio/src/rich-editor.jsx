@@ -135,7 +135,7 @@ function Document({id, initial, notify}) {
         if(!trimmed){notify('请输入文档名称');return false;}
         rename(trimmed);
         return flush();
-      }} onIcon={value=>{setIcon(value);edit({icon:value})}} updatedAt={updatedAt} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} extra={<>{online>1&&<span className="doc-sync">{online} 人在线</span>}{modeMenu}</>} notify={notify} onFind={()=>setFinding(value=>!value)}>
+      }} onIcon={value=>{setIcon(value);edit({icon:value})}} updatedAt={updatedAt} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} extra={<>{online>1&&<span className="doc-presence">{online} 人在线</span>}{modeMenu}</>} notify={notify} onFind={()=>setFinding(value=>!value)}>
       <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
       <Action onClick={copy}><Copy/>保存为副本</Action>
     </DocumentHeader>

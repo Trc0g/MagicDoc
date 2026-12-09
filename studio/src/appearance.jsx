@@ -17,7 +17,6 @@ export function AppearancePicker({menuClassName = ''} = {}) {
       <CurrentIcon size={16} strokeWidth={1.75} aria-hidden="true"/>
     </button>
   }>
-    <h4>外观</h4>
     {options.map(([key,name,Glyph]) => <Action key={key} selected={key === mode} onClick={()=>window.magicdocAppearance.set(key)}>
       <Glyph/>{name}{key === mode && <Check className="appearance-check"/>}
     </Action>)}
