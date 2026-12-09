@@ -7,6 +7,7 @@ import user_files
 from ipaddress import ip_address
 from pathlib import Path
 from uuid import uuid4
+from time import time_ns
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS office_files (
@@ -17,17 +18,17 @@ CREATE TABLE IF NOT EXISTS office_files (
 """
 
 OFFICE_ID = re.compile(r"[a-f0-9]{32}")
-STORAGE_NAME = re.compile(r"[a-f0-9]{32}\.(docx|xlsx|pptx|pdf)")
+STORAGE_NAME = re.compile(r"[a-f0-9]{32}\.(docx|xlsx|pptx|pdf|vsdx)")
 STORAGE_ROOT = Path('/var/lib/euro-office/documentserver-example/files')
 
 
 def record(row):
-    return {"id": row[0], "storageName": row[1], "name": row[2]}
+    return {"id": row[0], "storageName": row[1], "name": row[2], "updatedAt": row[3]}
 
 
 def list_files(db):
     return [record(row) for row in db.execute(
-        "SELECT id, storage_name, name FROM office_files ORDER BY rowid DESC"
+        "SELECT id, storage_name, name, updated_at FROM office_files ORDER BY rowid DESC"
     )]
 
 
@@ -35,7 +36,7 @@ def get_file(db, file_id):
     if not OFFICE_ID.fullmatch(file_id):
         return None
     row = db.execute(
-        "SELECT id, storage_name, name FROM office_files WHERE id = ?", (file_id,)
+        "SELECT id, storage_name, name, updated_at FROM office_files WHERE id = ?", (file_id,)
     ).fetchone()
     return record(row) if row else None
 
@@ -43,7 +44,7 @@ def get_file(db, file_id):
 def validate_name(name, storage_name):
     if (not isinstance(name, str) or not name.strip() or len(name) > 255
             or re.search(r'[/\\\x00-\x1f\x7f]', name)
-            or '.' not in name
+            or '.' not in name or not name.rsplit(".", 1)[0].strip()
             or name.rsplit(".", 1)[-1].lower() != storage_name.rsplit(".", 1)[-1]):
         raise ValueError("Invalid Office display name")
 
@@ -61,7 +62,7 @@ def register_file(db, data, user_id=None):
     if inserted.rowcount:
         user_files.record_creator(db, 'office:' + file_id, user_id)
     return record(db.execute(
-        "SELECT id, storage_name, name FROM office_files WHERE storage_name = ?", (storage_name,)
+        "SELECT id, storage_name, name, updated_at FROM office_files WHERE storage_name = ?", (storage_name,)
     ).fetchone())
 
 
@@ -85,7 +86,13 @@ def handle(request, db, path):
             return request.reply(200, [dict(file, creator=creators.get('office:' + file['id']))
                                        for file in list_files(db) if available(file)])
         file = get_file(db, file_id)
-        return request.reply(200, file) if available(file) else request.reply(404, {'error': '找不到 Office 文件'})
+        if not available(file):
+            return request.reply(404, {'error': '找不到 Office 文件'})
+        try:
+            modified = (bucket / file['storageName']).stat().st_mtime_ns // 1_000_000
+        except FileNotFoundError:
+            return request.reply(404, {'error': '找不到 Office 文件'})
+        return request.reply(200, dict(file, updatedAt=max(modified, file['updatedAt'] or 0)))
     size = int(request.headers.get('Content-Length', 0))
     if not 0 < size <= 8192 or request.headers.get_content_type() != 'application/json':
         raise ValueError()
@@ -109,7 +116,15 @@ def handle(request, db, path):
     if not available(file):
         return request.reply(404, {'error': '找不到 Office 文件'})
     name = data.get('name')
+    if isinstance(name, str):
+        name = name.strip()
+        extension = '.' + file['storageName'].rsplit('.', 1)[1]
+        if name and not name.lower().endswith(extension):
+            name += extension
     validate_name(name, file['storageName'])
-    db.execute('UPDATE office_files SET name=? WHERE id=?', (name, file_id))
+    if name != file['name']:
+        updated_at = max(time_ns() // 1_000_000, (file['updatedAt'] or 0) + 1)
+        db.execute('UPDATE office_files SET name=?,updated_at=? WHERE id=?', (name, updated_at, file_id))
+        file = dict(file, name=name, updatedAt=updated_at)
     db.commit()
-    return request.reply(200, dict(file, name=name))
+    return request.reply(200, file)

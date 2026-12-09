@@ -1,11 +1,11 @@
 /* Shared by the Studio host and the Word editor frame. */
 :root {
-  --writing-ui:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --writing-ui:"MiSans","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --writing-rail-height:40px;
   --writing-rail-padding:6px;
   --writing-control-height:28px;
-  --writing-control-radius:4px;
-  --writing-ink:#273242;
-  --writing-line:#dce1e8;
-  --writing-hover:#f0f2f5;
+  --writing-control-radius:6px;
+  --writing-ink:#1a1a1a;
+  --writing-line:#e5e5e5;
+  --writing-hover:#f2f2f2;
 }

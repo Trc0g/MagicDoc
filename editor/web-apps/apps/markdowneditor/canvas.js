@@ -39,7 +39,7 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
         }
         status(dirty?'正在保存':'已保存');
         if(dirty||data.version>getSyncedVersion(view.state))delay=0;
-    }catch(e){if(!stopped){showPeers(view,[]);peerKey='';status(dirty?'未保存 · '+e.message:'连接中断 · 正在重连');}delay=2000;}
+    }catch(e){if(!stopped){showPeers(view,[]);peerKey='';status(dirty?'未保存':'正在重连');}delay=2000;}
     finally{inflight=false;schedule(delay);}
  }
  const unload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};

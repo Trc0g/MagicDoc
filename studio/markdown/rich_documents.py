@@ -6,6 +6,7 @@ import rich_sync
 import knowledge
 import user_files
 from datetime import datetime, timezone
+from time import time_ns
 
 MAX_BYTES = 16 * 1024 * 1024
 SCHEMA = """CREATE TABLE IF NOT EXISTS rich_documents(
@@ -24,11 +25,11 @@ def handle(request, db, path):
             creators = user_files.creator_names(db, 'rich')
             return request.reply(200, [{"id": i, "name": n or "无标题文档", "creator": creators.get('rich:' + i)}
                                        for i, n in rows])
-        row = db.execute("SELECT name,icon,content,created,version FROM rich_documents WHERE id=? AND NOT EXISTS (SELECT 1 FROM document_trash WHERE file_key='rich:' || rich_documents.id)", (doc_id,)).fetchone()
+        row = db.execute("SELECT name,icon,content,created,version,updated_at FROM rich_documents WHERE id=? AND NOT EXISTS (SELECT 1 FROM document_trash WHERE file_key='rich:' || rich_documents.id)", (doc_id,)).fetchone()
         if not row:
             return request.reply(404, {"error": "找不到文档"})
-        name, icon, content, created, version = row
-        return request.reply(200, dict(name=name, icon=icon, content=json.loads(content), created=created, version=version))
+        name, icon, content, created, version, updated_at = row
+        return request.reply(200, dict(name=name, icon=icon, content=json.loads(content), created=created, version=version, updatedAt=updated_at))
 
     size = int(request.headers.get("Content-Length", 0))
     if size > MAX_BYTES * 3:
@@ -53,7 +54,7 @@ def handle(request, db, path):
             return request.reply(404, {'error': '目标目录不存在'})
         doc_id = uuid.uuid4().hex
         created = datetime.now(timezone.utc).isoformat()
-        db.execute("INSERT INTO rich_documents VALUES (?,?,?,?,?,0)", (doc_id, name, icon, data, created))
+        db.execute("INSERT INTO rich_documents(id,name,icon,content,created,version,updated_at) VALUES (?,?,?,?,?,0,?)", (doc_id, name, icon, data, created, time_ns() // 1_000_000))
         knowledge.assign(db, 'rich:' + doc_id, node)
         user_files.record_creator(db, 'rich:' + doc_id, user_files.current_user_id(request))
         db.commit()
@@ -63,8 +64,8 @@ def handle(request, db, path):
     version = body["version"]
     if type(version) is not int or version < 0:
         raise ValueError()
-    row = db.execute("UPDATE rich_documents SET name=?,icon=?,content=?,version=version+1 WHERE id=? AND version=?",
-                     (name, icon, data, doc_id, version))
+    row = db.execute("UPDATE rich_documents SET name=?,icon=?,content=?,version=version+1,updated_at=MAX(?,COALESCE(updated_at,0)+1) WHERE id=? AND version=?",
+                     (name, icon, data, time_ns() // 1_000_000, doc_id, version))
     if not row.rowcount:
         current = db.execute("SELECT name,icon,content,version FROM rich_documents WHERE id=?", (doc_id,)).fetchone()
         if not current:

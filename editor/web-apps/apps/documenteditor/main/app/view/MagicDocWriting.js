@@ -52,7 +52,7 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
             if (!hint.hidden) {
                 var pr=api.get_TextProps().get_TextPr(), zoom=api.WordControl.m_nZoomValue/100;
                 var style=doc.GetStyles().GetName(doc.GetCurrentParagraph().GetParagraphStyle());
-                hint.textContent=starter?'输入“/”快速插入，或从下方快速创建':/^(Title|Heading\b|标题)/i.test(style||'')?'请输入标题':'请输入正文';
+                hint.textContent=starter?'输入“/”快速插入':/^(Title|Heading\b|标题)/i.test(style||'')?'请输入标题':'请输入正文';
                 hint.style.fontFamily='"'+(pr.get_FontFamily()?.get_Name()||'').replace(/["\\]/g,'')+'","PingFang SC","Microsoft YaHei",sans-serif';
                 hint.style.fontSize=Math.min(r.height,(pr.get_FontSize()||11)*96/72*zoom)+'px';
                 hint.style.fontWeight=pr.get_Bold()?'700':'400';

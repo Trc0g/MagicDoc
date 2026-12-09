@@ -12,7 +12,6 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'studio' / 'markdown'))
 import knowledge
 import office_files
-import rich_documents
 import server
 import user_files
 
@@ -48,10 +47,7 @@ class UserFilesTest(unittest.TestCase):
         (bucket / self.storage).write_bytes(b'test')
         self.db = sqlite3.connect(self.path)
         self.addCleanup(self.db.close)
-        self.db.executescript('CREATE TABLE docs(id TEXT PRIMARY KEY,name TEXT UNIQUE,text TEXT,version INTEGER);')
-        for schema in (knowledge.SCHEMA, office_files.SCHEMA, rich_documents.SCHEMA, user_files.SCHEMA):
-            self.db.executescript(schema)
-        knowledge.initialize(self.db)
+        server.initialize(self.db)
         self.alice = user_files.create_user(self.db, '甲')
         self.bob = user_files.create_user(self.db, '乙')
         self.db.commit()

@@ -3,7 +3,7 @@ import json
 import re
 import knowledge
 from threading import Lock
-from time import monotonic
+from time import monotonic, time_ns
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS rich_changes (
     doc TEXT NOT NULL, version INTEGER NOT NULL, client TEXT NOT NULL, steps TEXT NOT NULL,
@@ -40,10 +40,10 @@ def sync(request, db, doc, body, limit):
                                             and len(v) <= (160 if k == "name" else 16) for k, v in meta.items()):
         raise ValueError()
     db.execute("BEGIN IMMEDIATE" if steps or meta else "BEGIN")
-    row = db.execute("SELECT version,name,icon FROM rich_documents WHERE id=?", (doc,)).fetchone()
+    row = db.execute("SELECT version,name,icon,updated_at FROM rich_documents WHERE id=?", (doc,)).fetchone()
     if not row or knowledge.is_trashed(db, 'rich:' + doc):
         return request.reply(404, {"error": "找不到文档"})
-    version, name, icon = row
+    version, name, icon, updated_at = row
     accepted = base == version
     if accepted and (steps or meta):
         if steps:
@@ -56,7 +56,8 @@ def sync(request, db, doc, body, limit):
             db.execute("UPDATE rich_documents SET content=? WHERE id=?", (data, doc))
         version += 1
         name, icon = meta.get("name", name), meta.get("icon", icon)
-        db.execute("UPDATE rich_documents SET name=?,icon=?,version=? WHERE id=?", (name, icon, version, doc))
+        updated_at = max(time_ns() // 1_000_000, (updated_at or 0) + 1)
+        db.execute("UPDATE rich_documents SET name=?,icon=?,version=?,updated_at=? WHERE id=?", (name, icon, version, updated_at, doc))
         db.execute("INSERT INTO rich_changes VALUES(?,?,?,?)",
                    (doc, version, client, json.dumps(steps, ensure_ascii=False, separators=(",", ":"))))
     # A legacy full-document save has no steps to rebase across.
@@ -66,5 +67,5 @@ def sync(request, db, doc, body, limit):
             v != base + i for i, (v, _, _) in enumerate(changes, 1)):
         return request.reply(409, {"error": "文档已被旧版编辑器更新，请重新打开或保存当前副本"})
     db.commit()
-    request.reply(200, {"version": version, "name": name, "icon": icon, **presence(doc, client, version, caret, accepted),
+    request.reply(200, {"version": version, "name": name, "icon": icon, "updatedAt": updated_at, **presence(doc, client, version, caret, accepted),
                         "changes": [{"client": c, "steps": json.loads(s)} for _, c, s in changes]})

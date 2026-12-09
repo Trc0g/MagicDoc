@@ -1,32 +1,37 @@
 @import '@fontsource/noto-sans-sc/400.css';
 @import '@fontsource/noto-sans-sc/700.css';
 .markdown-page {
-    --ink:#242a34; --muted:#596474; --line:#dce1e8; --panel:#f5f6f9;
-    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans SC",monospace;
-    color:var(--ink); background:#fff;
+    --ink:var(--studio-ink,#1a1a1a); --muted:var(--studio-muted,#666); --line:var(--studio-line,#e5e5e5); --panel:var(--studio-panel,#f7f7f7);
+    --mono:var(--studio-font-mono);
+    color:var(--ink); background:var(--studio-surface,#fff);
 }
-.mdx-bar {display:flex;align-items:center;justify-content:space-between;flex:none;margin:0;height:var(--writing-rail-height);padding-inline:var(--writing-rail-padding);background:#fff;border-bottom:1px solid var(--writing-line);font:13px/1.4 var(--writing-ui)}
+.mdx-bar {display:flex;align-items:center;justify-content:space-between;flex:none;margin:0;height:var(--writing-rail-height);padding-inline:var(--writing-rail-padding);background:var(--studio-surface,#fff);border-bottom:1px solid var(--writing-line);font:13px/1.4 var(--studio-font-sans)}
 .mdx-edit-tools,.mdx-view-tools,.mdx-group,.mdx-heading {display:flex;align-items:center}
 .mdx-edit-tools {min-width:0;overflow-x:auto;scrollbar-width:none}
 .mdx-edit-tools::-webkit-scrollbar {display:none}
-.mdx-view-tools {flex:none;padding-left:4px}
+.mdx-view-tools {flex:none;gap:6px;padding-inline-start:4px}
 .mdx-group,.mdx-heading {position:relative;flex:none;gap:2px;padding-inline:6px}
-.mdx-group:not(:last-child)::after,.mdx-heading::after {content:"";position:absolute;right:0;height:16px;width:1px;background:#d3d8e0}
-.mdx-bar button {flex:none;width:28px;height:var(--writing-control-height);display:grid;place-items:center;background:transparent;color:var(--writing-ink);border:1px solid transparent;border-radius:var(--writing-control-radius);padding:0}
+.mdx-group:not(:last-child)::after,.mdx-heading::after {content:"";position:absolute;right:0;height:16px;width:1px;background:var(--line)}
+.mdx-bar button {
+    flex:none;width:28px;height:var(--writing-control-height);display:flex;
+    align-items:center;justify-content:center;gap:0;padding:0;
+    background:transparent;color:var(--writing-ink);
+    border:1px solid transparent;border-radius:var(--writing-control-radius);
+}
 .mdx-bar button svg {width:15px;height:15px;stroke-width:1.65}
-.mdx-bar button:not(:disabled):hover {background:#f0f2f5}
+.mdx-bar button:not(:disabled,[aria-pressed=true]):hover {background:var(--writing-hover)}
 .mdx-bar button:disabled {color:#a3aab4}
-.mdx-bar button[aria-pressed=true] {border-color:var(--studio-accent);background:var(--studio-accent-soft);color:var(--studio-accent-ink)}
+.mdx-bar button[aria-pressed=true] {background:#f7f7f7}
 .mdx-bar button:focus-visible {outline:2px solid var(--studio-focus);outline-offset:-2px}
-.mdx-heading .dropdown-trigger {display:flex;width:auto;min-width:77px;padding-inline:8px;font-size:12px}
+.mdx-heading .dropdown-trigger {width:auto;min-width:77px;justify-content:space-between;gap:8px;padding-inline:8px;font-size:12px}
 .mdx-heading .dropdown-trigger svg {width:12px;height:12px}
 .mdx-settings {width:214px}
-.mdx-identity {padding:7px 8px 12px;margin-bottom:4px;border-bottom:1px solid #e5e8ee}
-.mdx-identity label {display:block;margin-bottom:6px;font-size:12px;color:#586576}
+.mdx-identity {padding:7px 8px}
+.mdx-identity label {display:block;margin-bottom:6px;font-size:12px;color:var(--muted)}
 .mdx-identity>div {display:flex;gap:6px}
-.mdx-identity input {min-width:0;width:100%;border:1px solid #c8cfda;border-radius:4px;padding:4px 6px;font:inherit}
-.mdx-identity button {flex:none;color:#334d71;padding:4px 7px;background:#edf1f7;border-radius:4px}
-.mdx-identity button:disabled {color:#858f9d}
+.mdx-identity input {min-width:0;width:100%;border:1px solid var(--line);border-radius:var(--studio-radius-sm,6px);padding:4px 8px;font:inherit}
+.mdx-identity button {flex:none;color:var(--studio-primary-ink,#fff);padding:4px 9px;background:var(--studio-primary,#1a1a1a);border-radius:var(--studio-radius-sm,6px);font-weight:500}
+.mdx-identity button:disabled {opacity:.45}
 .md-peer-caret {position:relative;display:inline;border-left:2px solid var(--peer);margin-left:-1px;margin-right:-1px;pointer-events:none}
 .md-peer-name {position:absolute;z-index:2;bottom:100%;left:-2px;white-space:nowrap;max-width:11em;overflow:hidden;text-overflow:ellipsis;border-radius:3px 3px 3px 0;padding:1px 5px;background:var(--peer);color:white;font:600 10px/13px system-ui,sans-serif}
 .md-peer-selection {background:color-mix(in srgb,var(--peer) 17%,transparent)}
@@ -34,23 +39,22 @@
 .markdown-panes:not([data-mode=split]) {grid-template-columns:minmax(0,1fr)}
 .markdown-panes[data-mode=source]>.markdown-preview,.markdown-panes[data-mode=preview]>.markdown-source {display:none}
 .markdown-source,.markdown-preview {min-width:0;overflow:auto}
-.markdown-source {background:#fafbfd}
+.markdown-source {background:#fafafa}
 .markdown-source .cm-editor {height:100%;font-size:15px}
 .markdown-source .cm-scroller {font-family:var(--mono);line-height:1.65;overflow:auto}
 .markdown-source .cm-content {padding:18px 8px 12px}
-.markdown-source .cm-gutters {background:#fafbfd;border-right:1px solid var(--line);color:#828b98;padding-top:0}
+.markdown-source .cm-gutters {background:#fafafa;border-right:1px solid var(--line);color:var(--muted);padding-top:0}
 .markdown-source .cm-lineNumbers .cm-gutterElement {min-width:32px;padding-inline:6px}
-.markdown-source :is(.cm-activeLine,.cm-activeLineGutter) {background:#edeff3}
-.markdown-page[data-line-numbers=false] .cm-gutters {display:none}
+.markdown-source :is(.cm-activeLine,.cm-activeLineGutter) {background:#f0f0f0}
 .markdown-source .cm-focused {outline:none}
-.markdown-preview {padding:clamp(16px,4vw,56px);font:400 16px/1.65 "Noto Sans SC",sans-serif;overflow-wrap:anywhere;border-inline-start:1px solid var(--line)}
+.markdown-preview {padding:clamp(16px,4vw,56px);font:400 16px/1.65 var(--studio-font-sans);overflow-wrap:anywhere;border-inline-start:1px solid var(--line)}
 .markdown-preview :is(em,i) {font-synthesis:style}
 .markdown-preview :is(h1,h2,h3,h4,h5,h6,strong) {font-weight:700}
 .markdown-preview h1,.markdown-preview h2 {line-height:1.35;margin:1em 0 .45em;letter-spacing:-.025em}
 .markdown-preview>:first-child {margin-top:0}
-.markdown-preview blockquote {margin-inline:0;border-inline-start:3px solid #b6bfcd;padding-inline:1em;color:var(--muted)}
-.markdown-preview code {background:#eef0f4;border-radius:4px;padding:.08em .28em;font: .92em var(--mono)}
-.markdown-preview pre {margin:.7em 0 1.2em;padding:14px 18px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;tab-size:4}
+.markdown-preview blockquote {margin-inline:0;border-inline-start:3px solid var(--line);padding-inline:1em;color:var(--muted)}
+.markdown-preview code {background:var(--panel);border-radius:4px;padding:.08em .28em;font: .92em var(--mono)}
+.markdown-preview pre {margin:.7em 0 1.2em;padding:14px 18px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--studio-radius-md,8px);tab-size:4}
 .markdown-preview pre>code {background:transparent;padding:0;font:14px/1.65 var(--mono);color:var(--ink)}
 .markdown-page .syntax-keyword {color:#674297}
 .markdown-page .syntax-string {color:#265987}
@@ -60,8 +64,16 @@
 .markdown-page .syntax-comment {color:#616e80;font-style:italic}
 .markdown-page .syntax-operator {color:#526073}
 .markdown-preview img {max-width:100%}
-.markdown-preview a {color:#365989;text-decoration:underline;text-underline-offset:.16em}
+.markdown-preview a {color:var(--studio-link,#576b95);text-decoration:underline;text-underline-offset:.16em}
 .markdown-preview table {border-collapse:collapse}
 .markdown-preview :is(td,th) {border:1px solid var(--line);padding:4px 9px}
 .markdown-preview ul,.markdown-preview ol {padding-inline-start:1.8em}
 .markdown-page [role=alert] {padding:1em;color:#8b4335}
+
+@media print {
+    html, body, #root, .markdown-page, .markdown-panes {height:auto!important;overflow:visible!important}
+    .markdown-page .doc-mast, .markdown-page .mdx-bar, .markdown-page .markdown-source {display:none!important}
+    .markdown-page .markdown-panes, .markdown-page .markdown-preview {
+        display:block!important;height:auto!important;overflow:visible!important;background:white;color:#202124;
+    }
+}

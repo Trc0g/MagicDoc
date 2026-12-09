@@ -1,20 +1,20 @@
 :is(.workspace,.workspace-menu) {
-  --ws-canvas:#f4f5f4; --ws-surface:#fff; --ws-soft:#f7f7f7;
-  --ws-text:#1a1a1a; --ws-muted:#606060; --ws-line:#dedede;
-  --ws-hover:#f1f3f2; --ws-primary:#1a1a1a;
-  --ws-primary-text:#fff; --ws-radius:10px;
+  --ws-canvas:var(--studio-canvas,#f4f5f4); --ws-surface:var(--studio-surface,#fff); --ws-soft:var(--studio-panel,#f7f7f7);
+  --ws-text:var(--studio-ink,#1a1a1a); --ws-muted:var(--studio-muted,#666); --ws-line:var(--studio-line,#e5e5e5);
+  --ws-hover:var(--studio-hover,#f2f2f2); --ws-primary:var(--studio-primary,#1a1a1a);
+  --ws-primary-text:var(--studio-primary-ink,#fff); --ws-radius:var(--studio-radius-md,8px);
 }
 html[data-theme=dark] :is(.workspace,.workspace-menu) {
-  --ws-canvas:#111; --ws-surface:#191919; --ws-soft:#202020;
-  --ws-text:#e5e5e5; --ws-muted:#aaa; --ws-line:#353535;
-  --ws-hover:#292929; --ws-primary:#e5e5e5;
-  --ws-primary-text:#191919;
+  --ws-canvas:var(--studio-canvas,#111); --ws-surface:var(--studio-surface,#191919); --ws-soft:var(--studio-panel,#202020);
+  --ws-text:var(--studio-ink,#e5e5e5); --ws-muted:var(--studio-muted,#999); --ws-line:var(--studio-line,#2e2e2e);
+  --ws-hover:var(--studio-hover,#2c2c2c); --ws-primary:var(--studio-primary,#e5e5e5);
+  --ws-primary-text:var(--studio-primary-ink,#111);
 }
 
 /* Workbench surfaces take precedence over the shared editor dark theme. */
 html:root:is([data-theme],:not([data-theme])) {
-.workspace{--ws-inset:8px;--ws-gap:12px;--ws-card-radius:14px;--ws-header-height:55px;padding:var(--ws-inset);gap:var(--ws-gap);background:var(--ws-canvas);color:var(--ws-text)}
-.workspace :is(aside,.maincol){background:var(--ws-surface);color:var(--ws-text);border:1px solid var(--ws-line);border-radius:var(--ws-card-radius);box-shadow:0 1px 2px #0000000a}
+.workspace{--ws-inset:8px;--ws-gap:12px;--ws-card-radius:var(--studio-radius-xl,14px);--ws-header-height:55px;padding:var(--ws-inset);gap:var(--ws-gap);background:var(--ws-canvas);color:var(--ws-text)}
+.workspace :is(aside,.maincol){background:var(--ws-surface);color:var(--ws-text);border:1px solid var(--ws-line);border-radius:var(--ws-card-radius);box-shadow:var(--studio-shadow-xs)}
 .workspace aside{width:clamp(208px,26vw,288px);padding:0 8px;top:var(--ws-inset);height:calc(100dvh - 2 * var(--ws-inset))}
 .workspace :is(.brandline,.workhead){height:var(--ws-header-height);flex:none;border-bottom:1px solid transparent}
 .workspace .brandline{padding-inline-start:8px}
@@ -74,6 +74,9 @@ html:root:is([data-theme],:not([data-theme])) {
 .knowledge-dialog p{overflow-wrap:anywhere}
 .knowledge-dialog label{display:grid;gap:6px}
 .knowledge-dialog :is(input:not([type=hidden]),.dropdown-trigger){width:100%;padding:8px;border:1px solid var(--ws-line);background:var(--ws-soft);border-radius:7px}
+.rename-filename{display:flex;align-items:center;gap:8px}
+.rename-filename input{min-width:0}
+.rename-filename > span{flex:none;color:var(--ws-muted);font-size:13px}
 .knowledge-target{display:grid;gap:6px}
 .knowledge-dialog form>div{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
 .knowledge-dialog .newbtn{margin:0;height:34px;padding-inline:12px;background:var(--ws-primary);color:var(--ws-primary-text)}
@@ -106,10 +109,10 @@ html:root:is([data-theme],:not([data-theme])) {
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--delete-color) var(--delete-focus-fill), transparent);
 }
 .knowledge-dialog .knowledge-delete:disabled {opacity: .5}
-.popover.workspace-menu{background:var(--ws-surface);border-color:var(--ws-line);color:var(--ws-text);border-radius:var(--ws-radius);box-shadow:0 4px 12px #0002}
+.popover.workspace-menu{background:var(--ws-surface);border:0;color:var(--ws-text);border-radius:var(--studio-radius-md,8px);box-shadow:var(--studio-shadow-popover)}
 .workspace-menu :is(h4,small){color:var(--ws-muted)}
-.workspace-menu .action{border-radius:6px}
-.workspace-menu.new-panel{width:320px;max-width:calc(100vw - 20px);padding:14px 12px 8px;border-radius:var(--ws-radius);background:var(--ws-surface);border-color:var(--ws-line);color:var(--ws-text)}
+.workspace-menu .action{border-radius:var(--studio-radius-sm,6px)}
+.workspace-menu.new-panel{width:320px;max-width:calc(100vw - 20px);padding:14px 12px 8px;border-radius:var(--studio-radius-md,8px);background:var(--ws-surface);color:var(--ws-text)}
 .workspace-menu h3{font-size:15px;margin:0 8px 12px}
 .workspace-menu small{margin-left:8px;color:var(--ws-muted)}
 .workspace-menu section+section{margin-top:12px}

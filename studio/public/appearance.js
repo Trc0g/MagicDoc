@@ -12,7 +12,7 @@
     const root = document.documentElement;
     root.dataset.appearance = mode;
     root.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#181b20' : '#f3f4f6');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111111' : '#f4f5f4');
     if (office) {
       const id = dark ? 'theme-night' : 'theme-white';
       const themes = window.Common?.UI?.Themes;

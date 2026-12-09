@@ -9,7 +9,7 @@ import office_files
 import slide_media
 import user_files
 from threading import Lock
-from time import monotonic
+from time import monotonic, time_ns
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.headers.get_content_type() != "application/json" or not 0 < size <= LIMIT*3:
                     return self.reply(400, {"error": "无效的文档请求"})
                 body = json.loads(self.rfile.read(size))
-                db.execute("BEGIN" if u.path!="/" and body.get("updates")==[] else "BEGIN IMMEDIATE")
+                db.execute("BEGIN" if u.path!="/" and body.get("updates")==[] and "rename" not in body else "BEGIN IMMEDIATE")
             if u.path == "/":
                 if self.command == "GET":
                     creators = user_files.creator_names(db, 'md')
@@ -134,7 +134,10 @@ class Handler(BaseHTTPRequestHandler):
                 while db.execute("SELECT 1 FROM docs WHERE name=?", (name,)).fetchone():
                     idx += 1
                     name = f"{orig} ({idx}).md"
-                db.execute("INSERT INTO docs VALUES(?,?,?,0)", (i,name,text.replace("\r\n","\n").replace("\r","\n")))
+                db.execute(
+                    "INSERT INTO docs (id,name,text,version,updated_at) VALUES(?,?,?,0,?)",
+                    (i,name,text.replace("\r\n","\n").replace("\r","\n"),time_ns() // 1_000_000),
+                )
                 knowledge.assign(db, 'md:' + i, node)
                 user_files.record_creator(db, 'md:' + i, user_files.current_user_id(self))
                 db.commit()
@@ -144,12 +147,29 @@ class Handler(BaseHTTPRequestHandler):
             i = u.path[1:]
             if self.command == "GET":
                 db.execute("BEGIN")
-            row = db.execute("SELECT name,text,version FROM docs WHERE id=?", (i,)).fetchone()
+            row = db.execute("SELECT name,text,version,updated_at FROM docs WHERE id=?", (i,)).fetchone()
             if not row or knowledge.is_trashed(db, 'md:' + i):
                 return self.reply(404, {"error":"找不到文档"})
-            name, text, version = row
+            name, text, version, updated_at = row
             if self.command == "GET" and not u.query:
-                return self.reply(200, {"name":name,"text":text,"version":version})
+                return self.reply(200, {"name":name,"text":text,"version":version,"updatedAt":updated_at})
+            if self.command == "POST" and "rename" in body:
+                title = body["rename"]
+                if not isinstance(title, str):
+                    return self.reply(400, {"error": "无效的 Markdown 标题"})
+                title = title.strip()
+                if title.lower().endswith(".md"):
+                    title = title[:-3].rstrip()
+                if not 1 <= len(title) <= 177 or re.search(r"[/\\\x00-\x1f]", title):
+                    return self.reply(400, {"error": "请输入有效的 Markdown 标题"})
+                new_name = title + ".md"
+                if new_name != name:
+                    if db.execute("SELECT 1 FROM docs WHERE name=?", (new_name,)).fetchone():
+                        return self.reply(409, {"error": "已有同名 Markdown 文档"})
+                    updated_at = max(time_ns() // 1_000_000, (updated_at or 0) + 1)
+                    db.execute("UPDATE docs SET name=?,updated_at=? WHERE id=?", (new_name,updated_at,i))
+                db.commit()
+                return self.reply(200, {"name":new_name,"updatedAt":updated_at})
             base = body["version"] if self.command == "POST" else int(parse_qs(u.query)["since"][0])
             if type(base) is not int or not 0 <= base <= version:
                 raise ValueError()
@@ -165,12 +185,13 @@ class Handler(BaseHTTPRequestHandler):
                     version += 1
                     db.execute("INSERT INTO edits VALUES(?,?,?)", (i,version,json.dumps(update,separators=(",",":"))))
                 if changes:
-                    db.execute("UPDATE docs SET text=?,version=? WHERE id=?", (text,version,i))
+                    updated_at = max(time_ns() // 1_000_000, (updated_at or 0) + 1)
+                    db.execute("UPDATE docs SET text=?,version=?,updated_at=? WHERE id=?", (text,version,updated_at,i))
             updates = [json.loads(raw) for raw, in db.execute("SELECT data FROM edits WHERE id=? AND version>? ORDER BY version LIMIT 100",(i,base))]
             peers = (cursor_snapshot(i,body["cursor"],version,accepted,text)
                      if self.command == "POST" and "cursor" in body else [])
             db.commit()
-            self.reply(200, {"updates":updates,"version":version,"peers":peers})
+            self.reply(200, {"updates":updates,"version":version,"peers":peers,"name":name,"updatedAt":updated_at})
 
     def dispatch(self):
         try:
@@ -183,17 +204,25 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = do_POST = dispatch
 
 
+def initialize(db):
+    db.execute(rich_documents.SCHEMA)
+    db.execute(rich_documents.rich_sync.SCHEMA)
+    db.executescript(knowledge.SCHEMA)
+    db.executescript(user_files.SCHEMA)
+    db.execute(office_files.SCHEMA)
+    db.executescript("""PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY,name TEXT UNIQUE,text TEXT NOT NULL,version INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS edits(id TEXT,version INTEGER,data TEXT NOT NULL,PRIMARY KEY(id,version));""")
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        for table in ("docs", "rich_documents", "office_files"):
+            if not any(column[1] == "updated_at" for column in db.execute(f"PRAGMA table_info({table})")):
+                db.execute(f"ALTER TABLE {table} ADD COLUMN updated_at INTEGER")
+        knowledge.initialize(db)
+
+
 if __name__ == "__main__":
     DB.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(DB)) as db:
-        db.execute(rich_documents.SCHEMA)
-        db.execute(rich_documents.rich_sync.SCHEMA)
-        db.executescript(knowledge.SCHEMA)
-        db.executescript(user_files.SCHEMA)
-        db.execute(office_files.SCHEMA)
-        db.executescript("""PRAGMA journal_mode=WAL;
-        CREATE TABLE IF NOT EXISTS docs(id TEXT PRIMARY KEY,name TEXT UNIQUE,text TEXT NOT NULL,version INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS edits(id TEXT,version INTEGER,data TEXT NOT NULL,PRIMARY KEY(id,version));""")
-        knowledge.initialize(db)
-        db.commit()
+        initialize(db)
     ThreadingHTTPServer(("127.0.0.1", 3017), Handler).serve_forever()

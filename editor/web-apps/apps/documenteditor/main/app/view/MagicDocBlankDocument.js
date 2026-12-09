@@ -10,12 +10,13 @@ define(['documenteditor/main/app/view/MagicDocHeading'], function (Heading) {
         ['工作周报', ['本周完成', '问题与反馈', '下周计划']]
     ];
 
-    // Only the two-paragraph starter shipped by Studio gets the template shelf.
+    // Recognize the two-paragraph starter shipped by Studio.
     function isStarter(doc) {
         if (!doc || doc.Content.length !== 2) return false;
         return !!Heading.titleParagraph(doc) && doc.Content[1].IsEmpty?.();
     }
-    function attach(api) {
+    function attach(api, {showTemplates = false} = {}) {
+        if (!showTemplates) return {isStarter, refresh() {}};
         const shelf = document.createElement('section');
         shelf.className = 'md-template-shelf';
         shelf.hidden = true;

@@ -13,7 +13,7 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
     assert.equal(response.status(),201);
     const {id} = await response.json();
     console.log('Fixture',id,name);
-    const url = base + '?doc=' + id;
+    const url = base + 'docs/' + id;
     const api = base + 'api/documents/' + id;
     await Promise.all([left.goto(url), right.goto(url)]);
     const body = page => page.getByRole('textbox',{name:'文档正文'});
@@ -34,7 +34,7 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
       return body?.textContent.includes(text);
     },text);
     await Promise.all([hasText(left,'Original'),hasText(right,'Original')]);
-    await left.getByText('2 人在线 · 已保存',{exact:true}).first().waitFor();
+    await left.getByText('2 人在线',{exact:true}).first().waitFor();
     await atEdge(left,true);
     await right.locator('.rich-peer-caret').waitFor();
     await right.context().setOffline(true);
@@ -60,7 +60,7 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
     await atEdge(left,false);
     await left.keyboard.type('!');
     await hasText(right,expected+'!');
-    await left.getByText('2 人在线 · 已保存',{exact:true}).first().waitFor();
+    await left.getByText('2 人在线',{exact:true}).first().waitFor();
     assert(dropped);
     await left.unroute(api);
     await right.getByRole('textbox',{name:'文档标题'}).fill(name+'-renamed');

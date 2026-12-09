@@ -1,14 +1,24 @@
 import {AppearancePicker} from './appearance';
-import React,{useRef,useState} from 'react';
-import {ChevronDown,Search,Home,Star,Share,Link as LinkIcon,Plus,MoreVertical,Info,ExternalLink} from 'lucide-react';
+import React,{useRef,useState,useSyncExternalStore} from 'react';
+import {Search,Home,Share,Link as LinkIcon,MoreVertical,Star,ExternalLink,Download,Printer,ChevronRight} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
-import {meta,update} from './files';
+import {meta,subscribeFileMeta,update} from './files';
 import './editor-header.css';
 import './title-layout.css';
 
-export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details,onRename,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,notify,extra,standalone,menuOpen,onMenuChange,children}){
- const [star,setStar]=useState(()=>!!meta()[fileKey]?.star);
+const modifiedTime = new Intl.DateTimeFormat('zh-CN', {
+ month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false,
+});
+
+export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onIcon,iconOpen,setIconOpen,onFind,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,extra,standalone,menuOpen,onMenuChange,children}){
  const linkInput=useRef(null);
+ const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
+ function toggleFavorite(){
+   const star=!meta()[fileKey]?.star;
+   try{update(fileKey,{star});notify(star?'已添加收藏':'已取消收藏')}
+   catch {notify('无法保存收藏状态')}
+ }
+
  const share=async()=>{
    try{await navigator.clipboard.writeText(location.href);notify('已复制文档链接')}
    catch{
@@ -17,40 +27,61 @@ export function DocumentHeader({name,fileKey=name,word=false,sheet=false,details
    }
  };
  const [draft,setDraft]=useState(''),[editing,setEditing]=useState(false),[original,setOriginal]=useState('');
- const displayName=details?.title||name.replace(/\.[^.]+$/,'');
+ const [renaming,setRenaming]=useState(false);
+ const [localMenuOpen,setLocalMenuOpen]=useState(false);
+ const changeMenu=onMenuChange??setLocalMenuOpen;
+ function changeEditing(open){
+   if(renaming)return;
+   setEditing(open);
+   if(open){setOriginal(displayName);setDraft(displayName)}
+ }
+ async function submitRename(e){
+   e.preventDefault();
+   if(!onRename||renaming)return;
+   setRenaming(true);
+   try{if(await onRename(draft,original)!==false)setEditing(false)}
+   finally{setRenaming(false)}
+ }
+ const modified=updatedAt==null?null:new Date(updatedAt);
  const title=<h1 title={name}>{displayName}</h1>;
+ const editableTitle=<Popup open={editing} onOpenChange={changeEditing} className="word-popover word-rename"
+   trigger={<button type="button" className="word-name" aria-label="编辑文档标题" title={onRename?'双击修改标题':name}
+     disabled={!onRename} onClick={e=>{if(e.detail>0&&e.nativeEvent.pointerType!=='touch')e.preventDefault()}}
+     onDoubleClick={()=>changeEditing(true)}><span>{details?.icon} {displayName}</span></button>}>
+   <form onSubmit={submitRename}>
+     {onIcon&&<button className="rename-icon" type="button" aria-label="选择标题图标" onClick={()=>{setEditing(false);setIconOpen(true)}}>{details?.icon||'☺'}</button>}
+     <input aria-label="新标题" value={draft} maxLength={renameLimit} autoFocus readOnly={renaming} onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)}/>
+     <button type="submit" disabled={renaming}>确定</button>
+   </form>
+ </Popup>;
  return <header className={'doc-mast '+(word?'word-mast ':'')+(sheet?'workbook-mast ':'')+(leftTitle?'sheet-title-row':'center-title-row')}>
     <div className="doc-name title-start">
       <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
-      {word?<><Popup open={editing} onOpenChange={open=>{setEditing(open);if(open){setOriginal(displayName);setDraft(displayName)}}} className="word-popover word-rename"
-        trigger={<button className="word-name" aria-label="编辑文档标题" disabled={!onRename}><span>{details?.icon} {displayName}</span></button>}>
-        <form onSubmit={e=>{e.preventDefault();if(onRename){onRename(draft,original);setEditing(false)}}}>
-          <button className="rename-icon" type="button" aria-label="选择标题图标" onClick={()=>{setEditing(false);setIconOpen(true)}}>{details?.icon||'☺'}</button>
-          <input aria-label="新标题" value={draft} maxLength={160} autoFocus onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)}/><button type="submit">确定</button>
-        </form>
-      </Popup><Popup open={iconOpen} onOpenChange={setIconOpen} className="word-popover word-icons" trigger={<span className="icon-anchor"/>}>
-        <h4>文档图标</h4><div>{['📄','📝','📌','📚','💡','🎯','📊','🗓️','✅','⭐','📁','📋'].map(icon=><Action key={icon} onClick={()=>onIcon?.(icon)}>{icon}</Action>)}</div>
-        {details?.icon&&<Action onClick={()=>onIcon?.('')}>移除图标</Action>}
-      </Popup><Popup className="word-popover word-location" trigger={<button className="tool" aria-label="文档信息" title="文档位置"><ChevronDown size={13}/></button>}>
-        <strong>{displayName}</strong>
-        {status&&<small>{status}</small>}
-      </Popup></>:leftTitle&&title}
-      <Tool label={star?'取消收藏':'收藏'} icon={Star} active={star} aria-pressed={star} onClick={()=>{update(fileKey,{star:!star});setStar(!star)}}/>
-      {!word&&!sheet&&status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
+      {leftTitle&&(onRename||word?editableTitle:title)}
+      {onIcon&&<Popup open={iconOpen} onOpenChange={setIconOpen} className="word-popover word-icons" trigger={<span className="icon-anchor"/>}>
+        <h4>文档图标</h4><div>{['📄','📝','📌','📚','💡','🎯','📊','🗓️','✅','⭐','📁','📋'].map(icon=><Action key={icon} onClick={()=>onIcon(icon)}>{icon}</Action>)}</div>
+        {details?.icon&&<Action onClick={()=>onIcon('')}>移除图标</Action>}
+      </Popup>}
+      {modified&&<time className="doc-modified" dateTime={modified.toISOString()} title={'最近修改于 '+modified.toLocaleString('zh-CN')}><span>修改于 </span>{modifiedTime.format(modified)}</time>}
+      {status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
     </div>
     {!leftTitle&&title}
     <div className="doc-actions title-end">
-      {(word||sheet)&&status&&<span className="doc-sync" data-state={state} role="status">{sheet&&state==='ready'&&<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M7 18a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1-1 8z"/><path d="m9 12 2 2 4-4"/></svg>} {status}</span>}
       <Popup align="end" trigger={<button className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}><h4>分享文档</h4><input className="doc-share-link" ref={linkInput} aria-label="文档链接" value={location.href} readOnly onFocus={e=>e.target.select()}/><button className="action" onClick={share}><LinkIcon/>复制文档链接</button></Popup>
       <AppearancePicker/>{extra}
-      <Popup align="end" open={menuOpen} onOpenChange={onMenuChange} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
+      <Popup align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
+        {(downloads?.length>0||onPrint)&&<section>
+          {downloads?.length===1&&<Action onClick={downloads[0].run}><Download/>{downloads[0].label}</Action>}
+          {downloads?.length>1&&<Popup side="left" className="doc-download-menu" trigger={<button type="button" className="action"><Download/>下载到本地<ChevronRight/></button>}>
+            {downloads.map(({id,label,run})=><Action key={id??label} onClick={()=>{changeMenu(false);run()}}>{label}</Action>)}
+          </Popup>}
+          {onPrint&&<Action onClick={onPrint}><Printer/>打印</Action>}
+        </section>}
         {children}
-        {!word&&<><Action onClick={()=>location.assign('/studio/')}><Home/>返回工作台</Action>
-        {standalone&&<Action onClick={()=>window.open(standalone,'_blank','noopener')}><ExternalLink/>单独打开编辑器</Action>}
-        <Action onClick={()=>window.open('/studio/about.html','_blank','noopener')}><Info/>关于与源码</Action></>}
+        {!word&&standalone&&<Action onClick={()=>window.open(standalone,'_blank','noopener')}><ExternalLink/>单独打开编辑器</Action>}
+        <Action onClick={toggleFavorite}><Star/>{starred?'取消收藏':'添加收藏'}</Action>
       </Popup>
       {word&&<Tool label="查找" icon={Search} disabled={!onFind} onClick={onFind}/>}
-      <a className="tool doc-create" aria-label="新建文件" title="新建文件" target="_blank" rel="noopener" href="/studio/?new=1"><Plus size={17}/></a>
     </div>
  </header>;
 }

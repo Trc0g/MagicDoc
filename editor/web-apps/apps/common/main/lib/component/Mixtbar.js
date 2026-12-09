@@ -35,9 +35,10 @@
 define([
     'backbone',
     'common/main/lib/component/MagicDocReaderRail',
+    'common/main/lib/component/MagicDocHostedFile',
     'common/main/lib/component/BaseView',
     'common/main/lib/mods/transition'
-], function (Backbone,ReaderRail) {
+], function (Backbone,ReaderRail,HostedFile) {
     'use strict';
 
     Common.UI.Mixtbar = Common.UI.BaseView.extend((function () {
@@ -178,6 +179,7 @@ define([
                 $boxTabs.on('mousewheel', onWheelTabs);
                 if (mode && !me.$el.find('[data-magicdoc-home]').length) ReaderRail.mount(me,mode);
                 else me.releaseReaderRail?.();
+                if (mode) HostedFile.mount(me);
             },
 
             isTabActive: function(tag) {

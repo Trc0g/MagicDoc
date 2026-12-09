@@ -45,7 +45,7 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
           version++;
         }
         retry = null;
-        onMeta({name:result.name, icon:result.icon, ...pendingMeta});
+        onMeta({name:result.name, icon:result.icon, updatedAt:result.updatedAt, ...pendingMeta});
         onOnline(result.online);
         if (version === result.version) {
           const signature = JSON.stringify([version,result.peers]);
@@ -64,7 +64,7 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
         else location.reload();
       } else {
         if (error.status === 413 || error.status === 400) retry = null;
-        onStatus(error.status === 413 ? '文档过大，未保存' : dirty() ? '未保存' : '连接中断，正在重连');
+        onStatus(error.status === 413 ? '文档过大，未保存' : dirty() ? '未保存' : '正在重连');
       }
       return false;
     } finally {
@@ -82,7 +82,7 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
     flush, dirty,
     changed(meta) {
       Object.assign(pendingMeta, meta);
-      onStatus('正在保存…');
+      onStatus('正在保存');
       schedule(120);
     },
     destroy() {clearTimeout(timer);controller.abort()},

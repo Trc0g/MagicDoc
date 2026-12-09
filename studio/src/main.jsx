@@ -5,7 +5,7 @@ import {createRoot} from 'react-dom/client';
 import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter} from 'lucide-react';
 import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,Dropdown} from './ui';
-import {convertOfficeDocument,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,tiles,update,upload} from './files';
+import {convertOfficeDocument,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
 import './studio.css';
 import './appearance.css';
 import './workspace.css';
@@ -15,11 +15,9 @@ import {BookOpen,Folder,Pencil,Trash2} from 'lucide-react';
 const RichEditor=React.lazy(()=>import('./rich-editor'));
 const MarkdownEditor=React.lazy(()=>import('./markdown-editor'));
 const fileTypes=[['全部类型','全部类型'],...Object.entries(formats).map(([key,[label]])=>[key,label])];
-// Keep the template menu unavailable until its workflow is revisited.
-const showTemplates=false;
 const qs=new URLSearchParams(location.search);
 function Workspace({notify}){
- const [rows,R]=useState([]),[loading,L]=useState(true),[busy,B]=useState(false),[view,V]=useState(['收藏','星标'].includes(qs.get('view'))?'收藏':'最近'),[q,Q]=useState(''),[grid,G]=useState(false),[filter,H]=useState('全部类型'),[order,O]=useState('recent'),[rev,U]=useState(0),[mobile,M]=useState(false),[newOpen,N]=useState(qs.has('new'));
+ const [rows,R]=useState([]),[loading,L]=useState(true),[busy,B]=useState(false),[view,V]=useState(['收藏','星标'].includes(qs.get('view'))?'收藏':'最近'),[q,Q]=useState(''),[grid,G]=useState(false),[filter,H]=useState('全部类型'),[order,O]=useState('recent'),[,setMetaRevision]=useState(0),[mobile,M]=useState(false),[newOpen,N]=useState(qs.has('new'));
  const wordImport=useRef(null),pick=useRef(null),input=useRef(null),navToggle=useRef(null),focusSearch=useRef(false);
  const [catalog,C]=useState(null),[node,D]=useState(qs.get('knowledge')),[dialog,J]=useState(null);
  const [trashView,showTrash]=useState(qs.get('view')==='trash'&&!qs.get('knowledge')),[pendingDelete,F]=useState(null);
@@ -46,9 +44,10 @@ function Workspace({notify}){
  </div>;
  const choose=(id,trash=false)=>{D(id);showTrash(trash);M(false);Q('');N(false);const url=new URL(location.href);url.searchParams.delete('new');if(trash)url.searchParams.set('view','trash');else if(url.searchParams.get('view')==='trash')url.searchParams.delete('view');if(id)url.searchParams.set('knowledge',id);else url.searchParams.delete('knowledge');history.replaceState(null,'',url)};
  const refresh=()=>{L(true);knowledgeAPI().then(C).catch(e=>notify(e.message));listFiles().then(R).catch(e=>notify(e.message)).finally(()=>L(false))};
+ useEffect(()=>subscribeFileMeta(()=>setMetaRevision(value=>value+1)),[]);
  useEffect(()=>{refresh();window.addEventListener('pageshow',refresh);const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();if(getComputedStyle(input.current).visibility==='hidden'){focusSearch.current=true;M(true)}else input.current.focus()}};window.addEventListener('keydown',key);return()=>{window.removeEventListener('pageshow',refresh);window.removeEventListener('keydown',key)}},[]);
  useEffect(()=>{if(mobile&&focusSearch.current){focusSearch.current=false;input.current?.focus()}},[mobile]);
- const recordOpen=key=>{update(key,{opened:Date.now()});U(v=>v+1)};
+ const recordOpen=key=>{update(key,{opened:Date.now()})};
  const open=key=>{recordOpen(key);window.open(fileURL(key),'_blank','noopener')};
  const place=(key,target)=>knowledgeAPI({action:'move',key,node:target});
  const act=async (f,focusTitle=false)=>{
@@ -67,8 +66,11 @@ function Workspace({notify}){
    }catch(e){tab?.close();notify(e.message)}finally{B(false)}
  };
  const go=v=>{V(v);choose(null)};
- const saveKnowledge=async e=>{e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);B(true);try{if(dialog.manage){const {id}=dialog.knowledge;if(dialog.manage==='rename'){const n=await knowledgeAPI({action:'rename',node:id,name:form.get('name')});C(old=>({...old,nodes:old.nodes.map(item=>item.id===id?n:item)}));notify('知识库已重命名')}else{await knowledgeAPI({action:'delete',node:id});C(old=>({...old,nodes:old.nodes.filter(item=>item.id!==id)}));if(node===id)choose(null);notify('知识库已删除')}}else if(dialog.rename){const file=await renameFile(dialog.key,form.get('name').trim());R(old=>old.map(row=>row.key===dialog.key?{...row,name:file.name}:row));notify('文件已重命名')}else if(dialog.key){const target=form.get('target');await place(dialog.key,target);C(old=>({...old,files:{...old.files,[dialog.key]:target}}));notify('文件归属已更新')}else{const n=await knowledgeAPI({action:'create',name:form.get('name'),parent:dialog.parent});C(old=>({files:{},...old,nodes:[...(old?.nodes||[]),n]}));choose(n.id)}J(null)}catch(err){notify(err.message)}finally{B(false)}};
- const mark=(n,b)=>{update(n,b);U(rev+1)};
+ const renameExtension=dialog?.rename&&!dialog.key.startsWith('rich:')
+   ? dialog.name.match(/\.[^.]+$/)?.[0]||''
+   : '';
+ const saveKnowledge=async e=>{e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);B(true);try{if(dialog.manage){const {id}=dialog.knowledge;if(dialog.manage==='rename'){const n=await knowledgeAPI({action:'rename',node:id,name:form.get('name')});C(old=>({...old,nodes:old.nodes.map(item=>item.id===id?n:item)}));notify('知识库已重命名')}else{await knowledgeAPI({action:'delete',node:id});C(old=>({...old,nodes:old.nodes.filter(item=>item.id!==id)}));if(node===id)choose(null);notify('知识库已删除')}}else if(dialog.rename){const file=await renameFile(dialog.key,form.get('name').trim()+renameExtension);R(old=>old.map(row=>row.key===dialog.key?{...row,name:file.name}:row));notify('文件已重命名')}else if(dialog.key){const target=form.get('target');await place(dialog.key,target);C(old=>({...old,files:{...old.files,[dialog.key]:target}}));notify('文件归属已更新')}else{const n=await knowledgeAPI({action:'create',name:form.get('name'),parent:dialog.parent});C(old=>({files:{},...old,nodes:[...(old?.nodes||[]),n]}));choose(n.id)}J(null)}catch(err){notify(err.message)}finally{B(false)}};
+ const mark=(n,b)=>{update(n,b)};
  const home=!node&&!trashView;
  const trashed=(catalog?.trash||[]).filter(file=>file.name.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.deletedAt-a.deletedAt);
  const md=meta(),shown=rows.filter(({name,key,kind})=>{let m=md[key]||{};return (node?locations[key]===node:(view!=='收藏'||m.star))&&name.toLowerCase().includes(q.toLowerCase())&&(filter==='全部类型'||(kind||extOf(name))===filter)}).sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'zh'):(md[b.key]?.opened||0)-(md[a.key]?.opened||0));
@@ -121,21 +123,23 @@ function Workspace({notify}){
  <div className={grid?undefined:home?'file-list file-list-home':'file-list'}>
  {!grid&&<div className="colhead">{sortHeader('name','名称')}{home&&<span className="file-kind">所在知识库</span>}<span className="file-creator">创建人</span>{sortHeader('recent','最近打开')}<span/></div>}
  {current&&<div className="knowledge-folders">{nodes.filter(n=>n.parent===current.id&&n.name.toLowerCase().includes(q.toLowerCase())).map(n=><button key={n.id} onClick={()=>choose(n.id)}><Folder size={18}/><span>{n.name}</span></button>)}</div>}
- <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{name}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}{(ext==='rich'||key.startsWith('office:'))&&<Action onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名文件</Action>}{catalog&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><Action disabled={busy||!catalog} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
+ <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{name}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}<Action onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名</Action>{catalog&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><Action disabled={busy||!catalog} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
  {!shown.length&&!nodes.some(n=>current&&n.parent===current.id&&n.name.toLowerCase().includes(q.toLowerCase()))&&<div className="empty"><Files size={34} strokeWidth={1}/><strong>{loading?'正在读取文件…':q?'没有匹配的文件':'暂无文件'}</strong></div>}
  </div>
  </>}</main></section>
  {pendingDelete&&<dialog ref={confirmDelete} className="knowledge-dialog workspace-menu" aria-labelledby="delete-file-title" onCancel={e=>{e.preventDefault();if(!busy)F(null)}}><form onSubmit={e=>{e.preventDefault();changeTrash(pendingDelete.key)}}><h2 id="delete-file-title">删除文件</h2><p>将「{pendingDelete.name}」移入回收站？之后可以恢复。</p><div><button type="button" autoFocus disabled={busy} onClick={()=>F(null)}>取消</button><button className="knowledge-delete" disabled={busy}>{busy?'处理中…':'删除'}</button></div></form></dialog>}
- {dialog&&<KnowledgeDialog dialog={dialog} nodes={nodes} locations={locations} trail={trail} busy={busy} onClose={()=>J(null)} onSubmit={saveKnowledge}/>}
+ {dialog&&<KnowledgeDialog dialog={dialog} nodes={nodes} locations={locations} trail={trail} busy={busy} onClose={()=>J(null)} onSubmit={saveKnowledge} extension={renameExtension}/>}
  <input type="file" hidden ref={wordImport} aria-label="导入 Word 为在线文档" accept=".docx" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)act(node=>importDocument(file,node))}}/>
- <input type="file" hidden ref={pick} accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={e=>{let f=e.target.files?.[0];e.target.value='';if(f)act(node=>upload(f,f.name,node))}}/>
+ <input type="file" hidden ref={pick} accept=".docx,.xlsx,.pptx,.pdf,.vsdx,.md" onChange={e=>{let f=e.target.files?.[0];e.target.value='';if(f)act(node=>upload(f,f.name,node))}}/>
  </div>
 }
-function KnowledgeDialog({dialog,nodes,locations,trail,busy,onClose,onSubmit}){
+function KnowledgeDialog({dialog,nodes,locations,trail,busy,onClose,onSubmit,extension}){
  const ref=useRef(null);
  const [target,setTarget]=useState(()=>nodes.some(n=>n.id===locations[dialog.key])?locations[dialog.key]:nodes[0]?.id||'');
  useEffect(()=>{ref.current.showModal()},[]);
- return <dialog ref={ref} className="knowledge-dialog workspace-menu" aria-labelledby="knowledge-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose()}}><form onSubmit={onSubmit}><h2 id="knowledge-dialog-title">{dialog.manage==='delete'?'删除知识库':dialog.manage==='rename'?'重命名知识库':dialog.rename?'重命名文件':dialog.key?'调整知识库归属':dialog.parent?'新建文件夹':'新建知识库'}</h2>{dialog.manage==='delete'?<p>确定删除「{dialog.knowledge.name}」？只能删除空知识库。</p>:dialog.manage==='rename'?<label>名称<input name="name" autoFocus required maxLength={100} defaultValue={dialog.knowledge.name}/></label>:dialog.rename?<label>文件名<input name="name" required maxLength={dialog.key.startsWith('rich:')?160:255} defaultValue={dialog.name}/></label>:dialog.key?<><p>{dialog.name}</p><section className="knowledge-target"><label htmlFor="knowledge-target">目标位置</label><Dropdown id="knowledge-target" label="目标位置" name="target" container={ref} menuClassName="workspace-menu" value={target} onChange={setTarget} disabled={busy} options={nodes.map(n=>[n.id,trail(n.id).map(x=>x.name).join(' / ')])} /></section></>:<label>名称<input name="name" autoFocus required maxLength={100}/></label>}<div><button type="button" onClick={onClose} autoFocus={dialog.manage==='delete'} disabled={busy}>取消</button><button className={dialog.manage==='delete'?'knowledge-delete':'newbtn'} disabled={busy}>{busy?'处理中…':dialog.manage==='delete'?'删除':'确认'}</button></div></form></dialog>
+ const basename=extension?dialog.name.slice(0,-extension.length):dialog.name;
+ const nameLimit=dialog.key?.startsWith('rich:')?160:dialog.key?.startsWith('md:')?177:255-extension.length;
+ return <dialog ref={ref} className="knowledge-dialog workspace-menu" aria-labelledby="knowledge-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)onClose()}}><form onSubmit={onSubmit}><h2 id="knowledge-dialog-title">{dialog.manage==='delete'?'删除知识库':dialog.manage==='rename'?'重命名知识库':dialog.rename?'重命名文件':dialog.key?'调整知识库归属':dialog.parent?'新建文件夹':'新建知识库'}</h2>{dialog.manage==='delete'?<p>确定删除「{dialog.knowledge.name}」？只能删除空知识库。</p>:dialog.manage==='rename'?<label>名称<input name="name" autoFocus required maxLength={100} defaultValue={dialog.knowledge.name}/></label>:dialog.rename?<label>文件名<span className="rename-filename"><input name="name" autoFocus required aria-describedby={extension?'rename-file-extension':undefined} maxLength={nameLimit} defaultValue={basename} onFocus={e=>e.target.select()}/>{extension&&<span id="rename-file-extension" aria-label={'文件格式 '+extension}>{extension}</span>}</span></label>:dialog.key?<><p>{dialog.name}</p><section className="knowledge-target"><label htmlFor="knowledge-target">目标位置</label><Dropdown id="knowledge-target" label="目标位置" name="target" container={ref} menuClassName="workspace-menu" value={target} onChange={setTarget} disabled={busy} options={nodes.map(n=>[n.id,trail(n.id).map(x=>x.name).join(' / ')])} /></section></>:<label>名称<input name="name" autoFocus required maxLength={100}/></label>}<div><button type="button" onClick={onClose} autoFocus={dialog.manage==='delete'} disabled={busy}>取消</button><button className={dialog.manage==='delete'?'knowledge-delete':'newbtn'} disabled={busy}>{busy?'处理中…':dialog.manage==='delete'?'删除':'确认'}</button></div></form></dialog>
 }
 const documentId=location.pathname.match(/^\/studio\/docs\/([a-f0-9]{32})$/)?.[1];
 function DocumentRoute({id,notify}){
