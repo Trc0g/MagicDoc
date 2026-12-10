@@ -20,6 +20,8 @@
     &.md-reader-hosted #toolbar{top:0!important}
     &.md-reader-hosted #viewport{top:0!important;height:100%!important}
     &.md-reader-hosted #viewport-vbox-layout>.middle{top:45px!important}
+    &.md-reader-preview #toolbar{display:none!important;height:0!important;border-bottom:0!important}
+    &.md-reader-preview #viewport-vbox-layout>.middle{top:0!important}
     #toolbar .panel[data-md-command-surface]{
         display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:5px;position:fixed!important;z-index:1200;
         top:var(--md-top)!important;left:var(--md-left)!important;right:auto!important;bottom:auto!important;
@@ -200,9 +202,26 @@
 .md-media-player video,.md-media-player audio{display:block;max-width:80vw;max-height:70vh;min-width:220px}
 .md-media-player button{display:block;margin:8px 0 0 auto}
 .md-media-player::backdrop{background:#16192299}
-/* Never expose the upstream 40px icon strip (chat/support/about) when Search or Outline opens inside Studio. */
+/* Never expose the upstream 40px icon strip (chat/support/about) when Search or Outline opens inside Studio.
+   Keep it off-screen instead of display:none so LeftMenu.showMenu() still sees button.isVisible() === true. */
 html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace:not(.md-sheet-sidebars)) #view-left-menu {
-    > .tool-menu-btns { display: none !important; }
+    > .tool-menu-btns { left: -9999px !important; visibility: hidden !important; pointer-events: none !important; }
     > .left-panel { padding-left: 0 !important; }
 }
 .md-reader-hosted #statusbar .status-group:has(#slot-status-btn-preview) { display: none !important; }
+/* Prune legacy/redundant collaboration controls from Review drawer across Word, Sheet, and PPT. */
+#toolbar #review-changes-panel:is([data-md-sheet-panel=commands],[data-md-command-surface]) {
+    :is(#slot-btn-sharing,#slot-btn-coauthmode,#slot-btn-compare,#slot-btn-combine,#slot-btn-chat,#slot-btn-history,#slot-btn-mailrecepients) {
+        display: none !important;
+    }
+    &:has(.group:not([style*="display: none"]) #btn-review-on button) > .separator.comments {
+        display: block !important;
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 1px;
+        margin: 4px 0;
+        padding: 0;
+        border: 0;
+        background: #efefef;
+    }
+}

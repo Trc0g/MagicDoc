@@ -171,8 +171,8 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
       ?<button type="button" className="doc-edit-btn" disabled={!!pendingMode} onClick={()=>changeMode('edit')}><Pencil size={14}/><span>编辑</span></button>
       :<button type="button" className="doc-share" disabled={!!pendingMode} onClick={()=>changeMode('view')}><Eye size={14}/><span>{pendingMode==='view'?'正在保存…':'退出编辑'}</span></button>
     )}{slides&&slideFrame&&<div className="slide-play-controls">
-      <button className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}><MonitorPlay size={15}/>开始演示</button>
-      <Popup align="end" trigger={<button className="doc-slideshow slide-play-options" aria-label="演示选项"><ChevronDown size={13}/></button>}>
+      <button type="button" className="doc-slideshow" onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}><MonitorPlay size={14}/>开始演示</button>
+      <Popup align="end" sideOffset={6} className="slide-play-menu" trigger={<button type="button" className="doc-slideshow slide-play-options" aria-label="演示选项"><ChevronDown size={13}/></button>}>
         <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides'},location.origin)}>从头开始</Action>
         <Action onClick={()=>slideFrame.postMessage({type:'magicdoc:start-slides',fromCurrent:true},location.origin)}>从当前页开始</Action>
       </Popup>

@@ -1,6 +1,6 @@
 import React,{useRef} from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import {Menu as MenuIcon,ChevronDown,ChevronRight,Check} from 'lucide-react';
+import {Menu as MenuIcon,ChevronRight,Check} from 'lucide-react';
 
 function Branch({label,children,disabled}){
   return <Menu.Sub><Menu.SubTrigger className="document-menu-row" disabled={disabled}>{label}<ChevronRight size={13}/></Menu.SubTrigger>
@@ -25,7 +25,7 @@ export function DocumentMenu({editor,enabled,indent,applyParagraph,actions}){
     if(editor.isEditable)editor.view.dispatch(editor.state.tr.setDocAttribute(key,value));
   }
   const v=actions.view;
-  return <Menu.Root modal={false}><Menu.Trigger ref={trigger} className="document-menu-trigger" aria-label="文档菜单"><MenuIcon size={16}/>菜单<ChevronDown size={12}/></Menu.Trigger>
+  return <Menu.Root modal={false}><Menu.Trigger ref={trigger} className="document-menu-trigger" aria-label="文档菜单"><MenuIcon size={16}/>菜单</Menu.Trigger>
     <Menu.Portal><Menu.Content className="document-command-menu" align="start" sideOffset={6} collisionPadding={8} onEscapeKeyDown={()=>{escape.current=true}}
       onCloseAutoFocus={e=>{e.preventDefault();if(escape.current){escape.current=false;trigger.current?.focus()}}}>
       <Branch label="格式" disabled={!enabled}>

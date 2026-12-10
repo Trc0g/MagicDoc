@@ -40,9 +40,11 @@
   html[data-theme=dark] #toolbar .md-sheet #slot-field-fontname.md-default-font::after {
     background-color:var(--md-field)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;
   }
-  html[data-theme=dark] .md-slide-sep{background:var(--md-edge)!important}
-  html[data-theme=dark] .md-slide-commands button[data-md-gallery]::before{color:var(--md-fg)!important}
-  html[data-theme=dark] .md-slide-commands .btn-toolbar:not(.disabled):hover{background:var(--md-hover)!important}
+  html[data-theme=dark] .md-slide-sep,
+  html[data-theme=dark] #toolbar #review-changes-panel > .separator.comments{background:var(--md-edge)!important}
+  html[data-theme=dark] .md-slide-commands button[data-md-gallery]::before,
+  html[data-theme=dark] #toolbar [data-md-sheet-panel=commands] .caption{color:var(--md-fg)!important}
+  html[data-theme=dark] :is(.md-slide-commands,[data-md-sheet-panel=commands]) :is(.btn-toolbar:not(.disabled):hover,.btn-group.split:not(.disabled):hover,.btn-toolbar.active:not(.disabled),.btn-group.active:not(.disabled)){background:var(--md-hover)!important}
   html[data-theme=dark] :is(.md-reader-menu,.md-sheet-menu,.md-reader-rail,.md-word,.md-sheet) button:not(:disabled):is(:hover,:focus-visible,[aria-expanded=true]){
     background-color:var(--md-hover)!important;color:var(--md-fg)!important;
   }

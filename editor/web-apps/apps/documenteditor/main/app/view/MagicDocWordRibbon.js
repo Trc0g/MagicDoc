@@ -191,7 +191,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             commandPanel=panel;trigger=fileAnchor();trigger.setAttribute('aria-expanded','true');
             const r=trigger.getBoundingClientRect();panel.style.setProperty('--md-panel-x',Math.max(6,Math.min(innerWidth-338,r.left))+'px');
             panel.style.setProperty('--md-panel-y',Math.min(innerHeight-40,r.bottom+4)+'px');
-            commandHeading=node('header','md-sheet-panel-heading',toolbar.querySelector('.ribtab>a[data-tab="'+CSS.escape(key)+'"]')?.dataset.title||tabs.find(t=>t[0]===key)?.[1]||'编辑工具');
+            commandHeading=node('header','md-sheet-panel-heading',tabs.find(t=>t[0]===key)?.[1]||toolbar.querySelector('.ribtab>a[data-tab="'+CSS.escape(key)+'"]')?.dataset.title||'编辑工具');
             const back=node('button','','×');back.type='button';back.setAttribute('aria-label','关闭工具面板');back.onclick=()=>close(true);
             commandHeading.append(back);panel.prepend(commandHeading);panel.dataset.mdSheetPanel='commands';
             if(key!=='headerfooter')back.focus();
