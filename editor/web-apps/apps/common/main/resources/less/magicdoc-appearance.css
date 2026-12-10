@@ -34,10 +34,15 @@
   }
   html[data-theme=dark] :is(.md-reader-zoom,.md-slide-add,.md-slide-add-opts),
   html[data-theme=dark] .md-slide-properties :is(select,input:not([type=color]),button:not([style])),
+  html[data-theme=dark] .md-slide-commands button[data-md-gallery],
+  html[data-theme=dark] .md-slide-layouts button:not(:last-child),
   html[data-theme=dark] #toolbar :is(.md-word,.md-sheet) .combobox,
   html[data-theme=dark] #toolbar .md-sheet #slot-field-fontname.md-default-font::after {
     background-color:var(--md-field)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;
   }
+  html[data-theme=dark] .md-slide-sep{background:var(--md-edge)!important}
+  html[data-theme=dark] .md-slide-commands button[data-md-gallery]::before{color:var(--md-fg)!important}
+  html[data-theme=dark] .md-slide-commands .btn-toolbar:not(.disabled):hover{background:var(--md-hover)!important}
   html[data-theme=dark] :is(.md-reader-menu,.md-sheet-menu,.md-reader-rail,.md-word,.md-sheet) button:not(:disabled):is(:hover,:focus-visible,[aria-expanded=true]){
     background-color:var(--md-hover)!important;color:var(--md-fg)!important;
   }

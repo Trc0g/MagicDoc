@@ -164,7 +164,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  ];
  return <main className="edit-page">
   <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&!isPreview&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
-    updatedAt={updatedAt} status={status} downloads={downloadItems}
+    updatedAt={word?undefined:updatedAt} status={status} downloads={downloadItems}
     onPrint={hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={<>{hosted?.canSwitchMode&&(isPreview

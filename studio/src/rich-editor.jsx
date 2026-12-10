@@ -7,14 +7,14 @@ import {collab} from 'prosemirror-collab';
 import {peerCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {newClientID} from './client-id';
 import {connectDocument} from './rich-sync';
-import {UserRound, Clock3, FileInput, Copy, ChevronDown, ChevronUp, Search, X, FileText} from 'lucide-react';
+import {UserRound, Clock3, Copy, ChevronDown, ChevronUp, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
 import {backgrounds,marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import {TableTools} from '../../editor/web-apps/apps/richtexteditor/table-tools';
 import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import {DocumentHeader} from './document-header';
-import {Action, Popup, PRODUCT_NAME} from './ui';
-import {documentAPI, importDocument, newDocument} from './rich-api';
+import {Action, PRODUCT_NAME} from './ui';
+import {documentAPI, newDocument} from './rich-api';
 import {fileNode, fileURL, meta, showTemplates, update} from './files';
 import {loadCurrentUser} from './im-bridge';
 import './rich-editor.css';
@@ -41,9 +41,8 @@ export default function RichEditor({id, notify}) {
 }
 
 function Document({id, initial, notify}) {
-  const canvas = useRef(null), titleInput = useRef(null), importInput = useRef(null);
+  const canvas = useRef(null), titleInput = useRef(null);
   const [editor,setEditor] = useState(null), [,render] = useState(0);
-  const [updatedAt,setUpdatedAt] = useState(initial.updatedAt);
   const [name,setName] = useState(initial.name), [icon,setIcon] = useState(initial.icon);
   const [iconOpen,setIconOpen] = useState(false), [insertOpen,setInsertOpen] = useState(false);
   const readOnly = false;
@@ -96,7 +95,7 @@ function Document({id, initial, notify}) {
         if(!transaction.getMeta('remoteSync'))sync.current?.changed();
       }});
     sync.current=connectDocument({editor:instance,id,client,version:initial.version,
-      onMeta:({name,icon,updatedAt})=>{Object.assign(draft.current,{name,icon});setName(name);setIcon(icon);setUpdatedAt(updatedAt)},
+      onMeta:({name,icon})=>{Object.assign(draft.current,{name,icon});setName(name);setIcon(icon)},
       onStatus:setStatus,onOnline:setOnline,onConflict:()=>{setConflict(true);setStatus('版本冲突')}});
     setEditor(instance);
     update(fileKey,{opened:Date.now()});
@@ -168,8 +167,7 @@ function Document({id, initial, notify}) {
         if(!trimmed){notify('请输入文档名称');return false;}
         rename(trimmed);
         return flush();
-      }} onIcon={value=>{setIcon(value);edit({icon:value})}} updatedAt={updatedAt} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} presence={online>1&&<span className="doc-presence">{online} 人在线</span>} notify={notify} findActive={finding} onFind={()=>setFinding(value=>!value)}>
-      <Action onClick={()=>importInput.current.click()}><FileInput/>导入 Word 为新文档</Action>
+      }} onIcon={value=>{setIcon(value);edit({icon:value})}} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} presence={online>1&&<span className="doc-presence">{online} 人在线</span>} notify={notify} findActive={finding} onFind={()=>setFinding(value=>!value)}>
       <Action onClick={copy}><Copy/>创建副本</Action>
     </DocumentHeader>
     {editor && <RichToolbar actions={{view,changeView,count}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
@@ -200,6 +198,5 @@ function Document({id, initial, notify}) {
       <div className="rich-template-cards">{[['meeting','会议纪要'],['brief','项目简报']].filter(([,label])=>label.includes(templateQuery.trim())).map(([key,label])=><button key={key} disabled={loadingTemplate} onClick={()=>useTemplate(key,label)}><FileText size={16}/>{label}</button>)}
       {!['会议纪要','项目简报'].some(label=>label.includes(templateQuery.trim()))&&<small>没有匹配的模板</small>}</div>
     </section>}
-    <input hidden ref={importInput} type="file" aria-label="导入 Word 为新文档" accept=".docx" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{if(await flush()){const key=await importDocument(file);location.assign(fileURL(key))}}catch(err){notify(err.message)}}}/>
   </main>;
 }

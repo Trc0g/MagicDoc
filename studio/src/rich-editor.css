@@ -15,8 +15,10 @@
 .rich-notice{background:#fff7df;justify-content:center}.rich-notice button{color:var(--studio-link,#576b95);text-decoration:underline;text-underline-offset:2px}
 .rich-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .rich-find{position:absolute;top:12px;right:16px;z-index:6;display:flex;align-items:center;gap:4px;max-width:calc(100% - 32px);padding:5px 6px 5px 10px;background:var(--studio-surface,#fff);border:1px solid var(--studio-line,#e5e5e5);border-radius:var(--studio-radius-md,8px);box-shadow:var(--studio-shadow-popover)}
+.rich-find:focus-within{border-color:var(--studio-line-strong,#c8c8c8)}
 .rich-find-icon{flex:none;color:var(--studio-muted,#666)}
-.rich-find input{width:176px;min-width:96px;border:0;outline:none;padding:3px 4px;background:transparent;color:var(--studio-ink,#1a1a1a);font:13px/1.4 var(--studio-font-sans)}
+.rich-find input{width:176px;min-width:96px;border:0;outline:none;box-shadow:none;padding:3px 4px;background:transparent;color:var(--studio-ink,#1a1a1a);font:13px/1.4 var(--studio-font-sans)}
+.rich-find input:focus-visible{box-shadow:none}
 .rich-find-count{flex:none;padding:0 4px;font-size:12px;color:var(--studio-muted,#666);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rich-find-btn{flex:none;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:var(--studio-radius-sm,6px);color:var(--studio-muted,#666)}
 .rich-find-btn:not(:disabled):hover{background:var(--studio-hover,#f2f2f2);color:var(--studio-ink,#1a1a1a)}
@@ -25,7 +27,7 @@
 .rich-find-current{background:rgba(245,158,11,.55)}
 .rich-scroll{flex:1;overflow:auto;background:var(--studio-surface,#fff)}
 .rich-paper{width:min(728px,calc(100% - 48px));margin:0 auto;padding:60px 0 25vh}
-.rich-title{display:block;border:0;outline:none!important;padding:0;width:100%;color:var(--studio-ink,#1a1a1a);background:transparent;font-family:inherit;font-size:32px;line-height:1.45;font-weight:600}.rich-title::placeholder{color:#b3b3b3}
+.rich-title{display:block;border:0;outline:none!important;box-shadow:none!important;padding:0;width:100%;color:var(--studio-ink,#1a1a1a);background:transparent;font-family:inherit;font-size:32px;line-height:1.45;font-weight:600}.rich-title::placeholder{color:#b3b3b3}
 .rich-meta{display:flex;align-items:center;gap:6px;margin:14px 0 32px;font-size:13px;color:var(--studio-muted,#666)}.rich-meta span{display:inline-flex;align-items:center;gap:5px}
 .rich-canvas{position:relative}.rich-canvas .tiptap{min-height:42vh;outline:0;overflow-wrap:anywhere;color:var(--studio-ink,#1a1a1a);font-size:11pt;line-height:1.75;white-space:pre-wrap}
 .rich-canvas[data-empty=true][data-readonly=false] .tiptap>p:only-child::before{content:'输入“/”快速插入，或从下方快速创建';color:#a3a3a3;float:left;height:0;pointer-events:none}
@@ -57,7 +59,7 @@
 .rich-templates{width:min(860px,calc(100% - 36px));margin:0 auto;padding:8px 0 12px;background:#fff}
 .rich-templates>div:first-child{display:flex;align-items:center;justify-content:space-between}
 .rich-templates label{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;background:#f3f3f5;color:#979ba4;border-radius:5px}
-.rich-templates input{width:164px;padding:0;border:0;background:transparent;outline:0;font-size:13px}
+.rich-templates input{width:164px;padding:0;border:0;background:transparent;outline:0;box-shadow:none;font-size:13px}
 .rich-template-cards{display:flex;gap:12px;margin-top:10px}.rich-template-cards button{border:1px solid #e4e6ec;padding:10px 16px;border-radius:9px;min-width:148px;justify-content:flex-start}.rich-template-cards button:hover{background:#f7f9fc}.rich-template-cards small{color:#838791}
 .rich-page:has(.rich-templates) .rich-paper{padding-bottom:40px}
 .rich-colors{display:grid;grid-template-columns:repeat(7,22px);gap:2px}.rich-colors span{border:1px solid #0002}
