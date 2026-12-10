@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
-import {CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,CalendarDays,Sigma,ListTree,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
+import {CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
 import {Popup} from '../../../../studio/src/ui';
 import {fileURL,listFiles,meta,showTemplates,upload} from '../../../../studio/src/files';
 import {formulaML} from './blocks';
@@ -14,13 +14,13 @@ function readRecent(){
   try{const value=JSON.parse(localStorage.getItem(recentKey));return Array.isArray(value)?value:[]}catch{return []}
 }
 
-function WorkspaceFiles({onlyDocs,onPick}){
+function WorkspaceFiles({onPick}){
   const [rows,setRows]=useState(null),[error,setError]=useState(''),[search,setSearch]=useState('');
   useEffect(()=>{
     let alive=true;
-    listFiles().then(files=>{if(alive)setRows(files.filter(file=>!meta()[file.key]?.trashed&&(!onlyDocs||file.kind==='rich')))}).catch(e=>{if(alive)setError(e.message)});
+    listFiles().then(files=>{if(alive)setRows(files.filter(file=>!meta()[file.key]?.trashed))}).catch(e=>{if(alive)setError(e.message)});
     return ()=>{alive=false};
-  },[onlyDocs]);
+  },[]);
   const matches=(rows||[]).filter(file=>file.name.toLowerCase().includes(search.toLowerCase()));
   return <div className="insert-files"><input autoFocus aria-label="搜索工作台文件" placeholder="搜索工作台文件" value={search} onChange={e=>setSearch(e.target.value)}/>
     {matches.map(file=><button type="button" key={file.key} className="action" onClick={()=>onPick(file)}><FileText size={15}/>{file.name}</button>)}
@@ -47,7 +47,7 @@ function SideRow({item,active,setActive,onSelect,children}){
 
 export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notify}){
   const [query,setQuery]=useState(''),[panel,setPanel]=useState(''),[side,setSide]=useState(''),[recent,setRecent]=useState(readRecent);
-  const [size,setSize]=useState([3,3]),[latex,setLatex]=useState(''),[error,setError]=useState(''),[date,setDate]=useState('');
+  const [size,setSize]=useState([3,3]),[latex,setLatex]=useState(''),[error,setError]=useState('');
   const search=useRef(null),fileInput=useRef(null);
   const caret=useRef({getBoundingClientRect(){
     const pos=editor.view.coordsAtPos(editor.state.selection.from);
@@ -67,7 +67,6 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
   function selectPanel(name){
     setPanel(name);setSide('');setError('');
     if(name==='公式')setLatex(editor.getAttributes('formula').latex||'');
-    if(name==='日期')setDate(new Date().toLocaleDateString('sv-SE'));
   }
   function insertTable(rows=3,cols=3){finish('表格',()=>run().insertTable({rows,cols,withHeaderRow:true}).run())}
   function insertColumns(count){
@@ -100,9 +99,8 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
   ];
   const groups=[
     ['通用',[command('图片',ImagePlus,'tp',pickImage),{name:'表格',icon:Table2,side:true},{name:'文件',icon:Folder,side:true},code,
-      command('在线文档',FileText,'zxwd'),...(showTemplates?[command('模板内容',Layers,'mbnr')]:[]),command('表情',Smile,'bq'),command('公式',Sigma,'gs')]],
-    ['样式布局',[highlight,cols,command('分割线',Minus,'fgx',()=>run().setHorizontalRule().run())]],
-    ['小工具',[command('目录',ListTree,'ml',()=>run().insertContent({type:'contents'}).run()),command('日期',CalendarDays,'rq')]]
+      ...(showTemplates?[command('模板内容',Layers,'mbnr')]:[]),command('表情',Smile,'bq'),command('公式',Sigma,'gs')]],
+    ['样式布局',[highlight,cols,command('分割线',Minus,'fgx',()=>run().setHorizontalRule().run())]]
   ];
   const extra=[command('分页符',FileSymlink,'fyf',()=>run().insertContent({type:'pageDivider'}).run()),command('特殊符号',Omega,'tsfh')];
   const tableCommands=[
@@ -147,10 +145,9 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
         {term&&!all.some(matches)&&<p>没有匹配的插入项</p>}
       </div>}
       {['表情','特殊符号'].includes(panel)&&<div className="symbol-picker">{(panel==='表情'?emoji:symbols).map(s=><button key={s} onClick={()=>finish(panel,()=>run().insertContent({type:'text',text:s}).run())}>{s}</button>)}</div>}
-      {panel==='日期'&&<form className="insert-options" onSubmit={e=>{e.preventDefault();finish(panel,()=>run().insertContent({type:'text',text:date}).run())}}><input required type="date" aria-label="日期" value={date} onChange={e=>setDate(e.target.value)}/><button className="insert-confirm">插入日期</button></form>}
       {panel==='公式'&&<form className="insert-options" onSubmit={e=>{e.preventDefault();try{formulaML(latex);finish(panel,()=>run().insertContent({type:'formula',attrs:{latex}}).run())}catch{setError('请检查 LaTeX 公式的语法')}}}><label>LaTeX 公式<input autoFocus required maxLength={2000} value={latex} onChange={e=>setLatex(e.target.value)}/></label>{error&&<small role="alert">{error}</small>}<button className="insert-confirm">插入公式</button></form>}
       {showTemplates&&panel==='模板内容'&&[['meeting','会议纪要'],['brief','项目简报']].map(([key,label])=><button className="action" key={key} onClick={()=>insertTemplate(key,label)}>{label}</button>)}
-      {['在线文档','工作台文件'].includes(panel)&&<WorkspaceFiles onlyDocs={panel==='在线文档'} onPick={file=>fileLink(panel==='在线文档'?panel:'文件',file)}/>}
+      {panel==='工作台文件'&&<WorkspaceFiles onPick={file=>fileLink('文件',file)}/>}
       <input type="file" ref={fileInput} hidden accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await upload(file,file.name);if(!editor.isDestroyed)fileLink('文件',{key,name:file.name})}catch(err){notify(err.message)}}}/>
     </div>
   </Popup>;

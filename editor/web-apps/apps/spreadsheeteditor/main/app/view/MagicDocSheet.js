@@ -262,18 +262,11 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             }
             const key=anchor.dataset.sheetMenu;
             if(key==='文件'){
-                const left=SSE.getController('LeftMenu'), hosted=window.parent!==window.top;
-                const showInfo=Common.UI.LayoutManager.isElementVisible('toolbar-file-info');
-                const showHistory=!!(left.mode?.canUseHistory&&!left.mode.isDisconnected);
-                if(!hosted||showInfo||showHistory){
+                const hosted=window.parent!==window.top;
+                if(!hosted){
                     section('表格',()=>{
-                        if(!hosted){
-                            section('下载为',()=>{download('Excel 表格 (.xlsx)','XLSX');download('PDF 文档 (.pdf)','PDF');download('CSV 数据 (.csv)','CSV');download('PNG 图片 (.png)','PNG');});
-                            slot('打印','#slot-btn-print',command+' P');
-                            if(showInfo||showHistory)divider();
-                        }
-                        if(showInfo)row('文档信息',()=>left.leftMenu.showMenu('file:info'));
-                        if(showHistory)row('历史记录',()=>left.clickMenuFileItem(left.leftMenu.menuFile,'history'));
+                        section('下载为',()=>{download('Excel 表格 (.xlsx)','XLSX');download('PDF 文档 (.pdf)','PDF');download('CSV 数据 (.csv)','CSV');download('PNG 图片 (.png)','PNG');});
+                        slot('打印','#slot-btn-print',command+' P');
                     });
                 }
                 section('格式',formatMenu);

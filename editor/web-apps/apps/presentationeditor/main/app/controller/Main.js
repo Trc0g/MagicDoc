@@ -1888,6 +1888,8 @@ define([
                 }
                 else {
                     Common.Gateway.reportWarning(id, config.msg);
+                    if (typeof config.msg !== 'string' || !config.msg.trim())
+                        return;
 
                     config.title    = this.notcriticalErrorTitle;
                     config.iconCls  = 'warn';

@@ -92,7 +92,7 @@
 .document-command-menu{z-index:1200;width:200px;max-height:var(--radix-dropdown-menu-content-available-height);overflow:auto;outline:0}
 .document-menu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px;padding:5px 8px;border-radius:var(--studio-radius-sm,6px);font:14px/1.4 var(--studio-font-sans);cursor:pointer;user-select:none;outline:0}
 .document-menu-row[data-highlighted],.document-menu-row[data-state=open]{background:var(--studio-hover,#f2f2f2)}.document-menu-row[data-disabled]{opacity:.4;cursor:default}
-.document-menu-row>svg{color:var(--studio-muted,#666)}.document-menu-row>.command-check{color:var(--studio-accent-ink)}
+.document-menu-row>svg{color:var(--studio-muted,#666)}.document-menu-row>.command-check{color:var(--studio-ink,#1a1a1a)}
 .document-command-menu [role=separator]{height:1px;background:var(--studio-line,#e5e5e5);margin:4px}
 .rich-dropdown.word-popover .action{border-radius:var(--studio-radius-sm,6px)}.rich-dropdown .action:focus-visible{outline:2px solid transparent;box-shadow:0 0 0 2px var(--studio-ring)}
 @media(forced-colors:active){.document-menu-row[data-highlighted],.rich-dropdown .action:focus-visible{outline:1px solid Highlight;outline-offset:-2px}}

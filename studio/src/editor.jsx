@@ -2,7 +2,7 @@ import {useRights} from './link-access';
 import {guest,trackDraft} from './session';
 import {DocumentOpening} from './document-opening';
 import React,{useEffect,useRef,useState} from 'react';
-import {Printer,Pencil,Eye,ChevronDown,Info,History,MonitorPlay,PanelsTopLeft,FileText,Copy} from 'lucide-react';
+import {Printer,Pencil,Eye,ChevronDown,MonitorPlay,PanelsTopLeft,FileText,Copy} from 'lucide-react';
 import {Action,Popup,PRODUCT_NAME} from './ui';
 import {copyOfficeFile,extOf,fileNode,fileURL,getOfficeFile,nativeURL,officeBlob,renameFile,showTemplates,update} from './files';
 import {DocumentHeader} from './document-header';
@@ -127,7 +127,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,
     const timer=setTimeout(()=>{setPendingCopy(false);notify('文档仍在保存中，请稍后重试')},15000);
     return ()=>clearTimeout(timer);
  },[pendingCopy,state]);
- const icons={'打印':Printer,'文档信息':Info,'历史记录':History};
+ const icons={'打印':Printer};
  const widths=['实际大小','适合宽度','适合整页'];
  const downloads=entries.filter(e=>e.ext);
  const toolbarHidden=entries.some(e=>e.layout==='hidden'&&e.checked);
@@ -183,7 +183,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,
       {entries.some(e=>widths.includes(e.id))&&<section className="width-choices"><span>页面显示</span><div>{widths.map(id=>action(id))}</div></section>}
       <section>{showTemplates&&entries.some(e=>e.id==='download:DOTX')&&<Action onClick={()=>run('download:DOTX')}><FileText/>保存为模板</Action>}
         {canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'创建副本'}</Action>}</section>
-      <section>{action('文档信息')}{action('历史记录')}{toolbarHidden&&<Action onClick={()=>run('layout:compact')}><PanelsTopLeft/>显示工具栏</Action>}</section>
+      <section>{toolbarHidden&&<Action onClick={()=>run('layout:compact')}><PanelsTopLeft/>显示工具栏</Action>}</section>
     </div>:canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'创建副本'}</Action>}
   </DocumentHeader>
   <div className="editor-host"><iframe key={JSON.stringify([role,rights])} ref={host} title="Office 编辑器" src={editorURL}/></div>

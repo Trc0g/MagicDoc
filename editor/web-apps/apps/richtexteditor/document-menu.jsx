@@ -15,7 +15,6 @@ function Choices({label,choices,value,change}){
 export const margins=[['narrow','窄'],['normal','标准'],['wide','宽']];
 export const marginMm={narrow:13,normal:25.4,wide:32};
 export const paperWidths=[['standard','标准'],['wide','宽版'],['full','适应窗口']];
-export const backgrounds=[['#ffffff','白色'],['#f9f6ef','米白'],['#eff5ef','浅绿']];
 
 export function DocumentMenu({editor,enabled,actions}){
   const trigger=useRef(null),escape=useRef(false);
@@ -32,7 +31,6 @@ export function DocumentMenu({editor,enabled,actions}){
       <Branch label="格式" disabled={!enabled}>
         {[['sup','上标'],['sub','下标']].map(([mark,label])=><Item key={mark} selected={editor.isActive(mark)} action={()=>run().toggleMark(mark).run()}>{label}</Item>)}
         <Menu.Separator/>
-        <Choices label="全局字号" choices={[9,10,11,12,14,16,18].map(n=>[n,n+' 磅'])} value={doc.baseFontSize||11} change={n=>setDefault('baseFontSize',n)}/>
         <Choices label="段落间距" choices={[[0,'无间距'],[4,'紧凑'],[6,'标准'],[12,'宽松']]} value={doc.paragraphGap??6} change={n=>setDefault('paragraphGap',n)}/>
       </Branch>
       <Branch label="布局">
@@ -43,7 +41,6 @@ export function DocumentMenu({editor,enabled,actions}){
       <Branch label="视图">
         <Item selected={v.title} action={()=>actions.changeView({title:!v.title})}>标题</Item>
         <Item selected={v.outline} action={()=>actions.changeView({outline:!v.outline})}>大纲</Item>
-        <Menu.Separator/><Choices label="文档背景" choices={backgrounds} value={v.background} change={background=>actions.changeView({background})}/>
       </Branch>
     </Menu.Content></Menu.Portal></Menu.Root>;
 }

@@ -48,5 +48,12 @@
   html[data-theme=dark] :is(.md-reader-menu,.md-sheet-menu,.md-reader-rail,.md-word,.md-sheet) button:not(:disabled):is(:hover,:focus-visible,[aria-expanded=true]){
     background-color:var(--md-hover)!important;color:var(--md-fg)!important;
   }
+  html[data-theme=dark] .asc-window,
+  html[data-theme=dark] .asc-window > .header,
+  html[data-theme=dark] .asc-window > .body{background:#1f1f1f!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important}
+  html[data-theme=dark] .asc-window > .header .title{color:var(--md-fg)!important}
+  html[data-theme=dark] .asc-window.alert > .body .info-box .text span{color:#cccccc!important}
+  html[data-theme=dark] .asc-window .dlg-btn{background:#262626!important;color:var(--md-fg)!important;border-color:#3a3a3a!important}
+  html[data-theme=dark] .asc-window .dlg-btn.primary{background:#e5e5e5!important;color:#1a1a1a!important;border-color:#e5e5e5!important}
   }
 }

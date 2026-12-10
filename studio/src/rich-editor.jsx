@@ -11,7 +11,7 @@ import {newClientID} from './client-id';
 import {connectDocument} from './rich-sync';
 import {UserRound, Clock3, Copy, ChevronDown, ChevronUp, Search, X, FileText} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
-import {backgrounds,marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
+import {marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import {TableTools} from '../../editor/web-apps/apps/richtexteditor/table-tools';
 import {RichToolbar} from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import {DocumentHeader} from './document-header';
@@ -71,7 +71,7 @@ function Document({id, initial, notify}) {
   const author = typeof initial.creator==='string' && initial.creator.trim() ? initial.creator.trim() : '';
   const [updatedAt,setUpdatedAt] = useState(initial.updatedAt);
   const fileKey = 'rich:'+id;
-  const [view,setView]=useState(()=>({width:'standard',background:'#ffffff',title:true,outline:false,...meta()[fileKey]?.readingView}));
+  const [view,setView]=useState(()=>({width:'standard',title:true,outline:false,...meta()[fileKey]?.readingView}));
   const [stats,setStats]=useState({chars:0,words:0});
   function changeView(patch){
     const next={...view,...patch};setView(next);update(fileKey,{readingView:next});
@@ -167,7 +167,7 @@ function Document({id, initial, notify}) {
   const layout=editor?.state.doc.attrs||{}, landscape=layout.orientation==='landscape';
   const margin=marginMm[layout.paperMargin]||25.4;
   const width=view.width==='full'?'100%':(view.width==='wide'?960:728)+(landscape?232:0)+'px';
-  const background=backgrounds.find(([color])=>color===view.background)?.[0]||'#fff';
+  const background='#f9f6ef';
   const headings=[];
   if(view.outline)editor?.state.doc.descendants((node,pos)=>{if(node.type.name==='heading'&&node.textContent)headings.push({pos,level:node.attrs.level,text:node.textContent})});
   const textSize=[9,10,11,12,14,16,18].includes(layout.baseFontSize)?layout.baseFontSize:11;

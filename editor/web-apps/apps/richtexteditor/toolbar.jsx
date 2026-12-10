@@ -75,16 +75,24 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
       const command=run().setTextSelection({from,to});
       for(const mark of formatMarks)command.unsetMark(mark);
       for(const mark of brush.marks)command.setMark(mark.type.name,mark.attrs);
-      command.run();setBrush(null);
+      command.run();
+      if(!brush.sticky)setBrush(null);
     }
     function keyboard(e){if(e.key==='Escape')setBrush(null);else if(e.shiftKey)apply()}
     dom.classList.add('format-brush');dom.addEventListener('mouseup',apply);dom.addEventListener('keyup',keyboard);
     return ()=>{dom.classList.remove('format-brush');dom.removeEventListener('mouseup',apply);dom.removeEventListener('keyup',keyboard)};
   },[editor,brush,enabled]);
-  function startBrush(){
+  function captureBrush(sticky=false){
     const {selection,storedMarks}=editor.state;
     const marks=selection.empty?(storedMarks??selection.$from.marks()):(selection.$from.nodeAfter?.marks??[]);
-    setBrush(brush?null:{from:selection.from,to:selection.to,marks:marks.filter(mark=>formatMarks.includes(mark.type.name))});
+    return {from:selection.from,to:selection.to,sticky,marks:marks.filter(mark=>formatMarks.includes(mark.type.name))};
+  }
+  function startBrush(e){
+    if(e.detail>=2){
+      setBrush(prev=>prev?{...prev,sticky:true}:captureBrush(true));
+      return;
+    }
+    setBrush(brush?null:captureBrush(false));
   }
   function applyParagraph(change){
     run().command(({tr,state})=>{
@@ -118,7 +126,7 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
       openLink={()=>{setHref(editor.getAttributes('link').href||'');setError('');setLinkOpen(true)}}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>
     <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>
-    <Tool label="格式刷" icon={PaintRoller} active={!!brush} disabled={disabled} onClick={startBrush}/>
+    <Tool label="格式刷（双击连续使用）" icon={PaintRoller} active={!!brush} disabled={disabled} onClick={startBrush}/>
     <Tool label="清除格式" icon={Eraser} disabled={disabled} onClick={()=>run().unsetAllMarks().clearNodes().resetAttributes('paragraph',['indent','firstLine','rightIndent','spaceBefore','spaceAfter','spacing','textAlign']).run()}/><i/>
     <Dropdown label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</Dropdown>
     <Dropdown label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</Dropdown>
