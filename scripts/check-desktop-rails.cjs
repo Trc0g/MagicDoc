@@ -27,13 +27,9 @@ if(!wordURL||!sheetURL)throw Error('Expected Studio DOCX and XLSX URLs');
                     await source.locator('.dropdown-menu:visible').first().waitFor();
                     await page.keyboard.press('Escape');
                 }
-                await f.locator('[data-sheet-menu="图片"]').click();
-                await f.getByRole('menuitem',{name:'浮动图片',exact:true}).click();
-                await f.getByText('来自URL地址的图片',{exact:true}).filter({visible:true}).click();
-                const imageDialog=f.locator('.asc-window:visible').last();
-                await imageDialog.locator('[result=cancel]').click();
-                await f.locator('.modals-mask:visible').waitFor({state:'hidden'});
+                await f.locator('[data-insert-image]').waitFor();
                 await f.getByRole('button',{name:'插入',exact:true}).first().click();
+                await f.getByRole('menuitem',{name:'图片',exact:true}).waitFor();
                 await f.getByRole('menuitem',{name:'更多插入选项'}).click();
             }else{
                 await page.getByRole('button',{name:'文档操作'}).click();

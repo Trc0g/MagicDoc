@@ -11,10 +11,14 @@ const assert=require('node:assert/strict');
         const f=page.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
         for(const width of [1280,480]){
             await page.setViewportSize({width,height:740});
-            for(const id of ['home','ins','draw','design','transit','animate','review','view']){
-                {
+            // draw/transit/animate are promoted to the main bar; design is covered by 格式/主题.
+            const promoted={draw:'绘图',transit:'切换',animate:'动画'};
+            for(const id of ['home','ins','draw','transit','animate','review','view']){
+                if(promoted[id]){
+                    await f.locator('.md-slide-tools').getByRole('button',{name:promoted[id],exact:true}).click();
+                }else{
                     await f.locator('.md-slide-tools').getByRole('button',{name:'更多',exact:true}).click();
-                    const label=await f.locator(`[data-command-group="${id}"]`).textContent();
+                    const label=id==='review'?'审阅':await f.locator(`[data-command-group="${id}"]`).textContent();
                     await f.locator('.md-reader-menu').getByRole('menuitem',{name:label,exact:true}).click();
                 }
                 const panel=f.locator('[data-md-command-surface]');
@@ -45,7 +49,7 @@ const assert=require('node:assert/strict');
                 }
                 await pane.getByRole('button',{name:'关闭工具面板'}).click();
             }
-            console.log(`Eight command menus and two property panels passed at ${width}px`);
+            console.log(`Seven command menus and two property panels passed at ${width}px`);
         }
         assert.deepEqual(errors,[]);
     }finally{await browser.close();}

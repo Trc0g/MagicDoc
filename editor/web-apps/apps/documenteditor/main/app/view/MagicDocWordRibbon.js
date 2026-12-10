@@ -38,7 +38,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         const image=type=>DE.getController('HeaderFooterTab').onInsertImageClick(null,{value:type});
         const links=()=>DE.getController('Links'), text=()=>view.btnInsertText;
         const items=[
-          cmd('图片','btn-insertimage','.slot-insertimage button',null,[cmd('本地图片',null,null,()=>image('file')),cmd('网络图片',null,null,()=>image('url'))]),
+          cmd('图片','btn-insertimage','.slot-insertimage button',()=>image('file')),
           cmd('形状','btn-insertshape','#slot-btn-insshape button',null,p=>pickers.shapes(p,ctl.getApplication().getCollection('ShapeGroups'),type=>{
               close();if(!enabled('#slot-btn-insshape button'))return;
               view.btnInsertShape.toggle(true,true);ctl._addAutoshape(true,type);ctl._isAddingShape=true;
@@ -281,12 +281,11 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
                 moreOptions('行距',()=>[1,1.15,1.5,2,2.5,3].map(n=>cmd(String(n),null,'#slot-btn-linespace button',()=>ctl.onLineSpaceToggle(null,{value:n},true))))
             ]),
             group('布局',[
-                cmd('页边距',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),
-                moreOptions('纸张方向',()=>[['纵向',true],['横向',false]].map(([l,v])=>cmd(l,null,'#slot-btn-pageorient button',()=>ctl.onPageOrientSelect(null,{value:v,checked:true})))),
-                moreOptions('页面宽度',widthItems)
+                cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),
+                moreOptions('纸张方向',()=>[['纵向',true],['横向',false]].map(([l,v])=>cmd(l,null,'#slot-btn-pageorient button',()=>ctl.onPageOrientSelect(null,{value:v,checked:true}))))
             ]),
             group('视图',[cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),moreOptions('工具栏布局',layoutItems)]),
-            group('工具',[cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),cmd('审阅',null,null,()=>tab('review'))])
+            cmd('审阅',null,null,()=>tab('review'))
         ];
         fileMenu.showRibbonMenu=key=>{
             if(key&&!['saveas','save-copy'].includes(key))return false;

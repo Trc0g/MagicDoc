@@ -19,7 +19,6 @@
         <span id="slot-btn-align-left"></span><span id="slot-btn-align-center"></span><span id="slot-btn-align-right"></span>
     </div></div>
     <div class="md-group md-last-tools"><div>
-        <button data-writing-action="search" aria-label="查找替换" title="查找替换"><svg class="md-line-icon" viewBox="0 0 24 24"><path d="M3 4h18M3 9h8M3 14h4m13 6-4-4"/><circle cx="13.5" cy="13" r="4"/></svg></button>
         <button data-writing-action="comment" aria-label="添加评论" title="添加评论"><svg class="md-line-icon" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4zM8 8h8M8 12h6"/></svg></button>
     </div></div>
     <div class="md-stylestrip" aria-label="常用样式"></div>

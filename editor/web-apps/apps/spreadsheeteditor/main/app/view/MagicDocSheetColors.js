@@ -149,9 +149,9 @@ define([], function () {
         const outside=e=>{if(panel&&!panel.contains(e.target)&&!anchor.contains(e.target))close();};
         const escape=e=>{if(panel&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}};
         document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape,true);
-        window.addEventListener('resize',close);
+        window.addEventListener('resize',close);window.addEventListener('blur',close);
         window.addEventListener('pagehide',()=>{close();home.removeEventListener('click',click,true);
-            document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',close);},{once:true});
+            document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);},{once:true});
     }
     return {bind};
 });

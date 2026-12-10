@@ -30,7 +30,7 @@
   html[data-theme=dark] .md-sheet-options>li.md-current>a,
   html[data-theme=dark] .md-type-option[aria-checked=true],
   html[data-theme=dark] .md-sheet-menu button.md-chosen {
-    background:var(--md-accent-soft)!important;color:var(--md-accent-ink)!important;
+    background:var(--md-hover)!important;color:var(--md-fg)!important;
   }
   html[data-theme=dark] :is(.md-reader-zoom,.md-slide-add,.md-slide-add-opts),
   html[data-theme=dark] .md-slide-properties :is(select,input:not([type=color]),button:not([style])),

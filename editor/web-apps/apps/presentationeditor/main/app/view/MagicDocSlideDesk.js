@@ -69,7 +69,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('格式','format',null,b=>panels.open('格式',b));
         action('主题','theme',null,b=>panels.open('主题',b));
         sep();
-        const promoted=new Set(['draw','transit','animate']);
+        const promoted=new Set(['draw','transit','animate','design']);
         action('更多','more',null,b=>pop(b,
             [...groups.querySelectorAll('button')]
                 .filter(t=>!promoted.has(t.dataset.commandGroup))
@@ -79,7 +79,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
         const locks=new MutationObserver(sync);for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}sync();
         function surface(){if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
-            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#417bff',ThumbnailsPageNumberTextActive:'#386fff'});view.api.updateSkin();}
+            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageNumberTextActive:'#1a1a1a'});view.api.updateSkin();}
         const start=(fromCurrent=false)=>{if(view.api?.getCountPages()>0){
             window.focus();PE.getController('Statusbar').onPreview(fromCurrent?view.api.getCurrentPage():0,false,fromCurrent);
         }};
