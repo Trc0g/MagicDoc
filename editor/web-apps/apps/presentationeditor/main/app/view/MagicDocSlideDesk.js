@@ -24,14 +24,19 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         };
         const layoutName=layout=>layoutNames[layout.get('title')]||layout.get('title');
         const panels=Panels.mount(view,ctl,layoutName);
-        const addOpts=button('⌄',anchor=>{
+        const addOpts=button('',anchor=>{
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
                 layoutName(layout),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button'),layout.get('imageUrl')
             ]);
             pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]],'md-slide-layouts');
         });
         addOpts.className='md-slide-add-opts';addOpts.setAttribute('aria-label','幻灯片操作');
-        addOpts.setAttribute('aria-haspopup','menu');add.after(addOpts);bindings.push([addOpts,'#slot-addslide button']);
+        addOpts.setAttribute('aria-haspopup','menu');
+        const caret=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        caret.setAttribute('viewBox','0 0 12 12');caret.setAttribute('aria-hidden','true');
+        const caretPath=document.createElementNS(caret.namespaceURI,'path');
+        caretPath.setAttribute('d','M3 4.5 6 7.5 9 4.5');caret.append(caretPath);addOpts.append(caret);
+        add.after(addOpts);bindings.push([addOpts,'#slot-addslide button']);
         function sep(){const s=document.createElement('span');s.className='md-slide-sep';s.setAttribute('aria-hidden','true');actions.append(s);}
         for(const [label,id] of [['撤销','undo'],['重做','redo']]){const sel='#slot-btn-'+id+' button';action(label,id,sel,()=>source(sel).click());}
         sep();
@@ -68,7 +73,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('更多','more',null,b=>pop(b,
             [...groups.querySelectorAll('button')]
                 .filter(t=>!promoted.has(t.dataset.commandGroup))
-                .map(t=>[t.textContent,()=>open(t.dataset.commandGroup,b)]),
+                .map(t=>{const label=t.dataset.commandGroup==='review'?'审阅':t.textContent;return [label,()=>open(t.dataset.commandGroup,b,label)];}),
             'md-slide-compact'
         ));
         const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});

@@ -358,8 +358,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             if(branches[depth]?.button!==all[index])closeBranches(depth);
             all[index]?.focus();
         }else if(e.key==='Tab')close();};
-        window.addEventListener('keydown',keys,true);document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);
-        window.addEventListener('pagehide',()=>{Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);close();},{once:true});
+        window.addEventListener('keydown',keys,true);document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);window.addEventListener('blur',close);
+        window.addEventListener('pagehide',()=>{Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);close();},{once:true});
     }
     return {bind};
 });

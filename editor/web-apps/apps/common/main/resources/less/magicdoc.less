@@ -32,7 +32,7 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         max-height:calc(100vh - var(--md-panel-y) - 8px);overflow:auto;padding:8px!important;
         background:#fff;border:0;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.12);
         >.md-sheet-panel-heading{grid-column:1/-1;margin-bottom:2px}
-        >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.btn-slot[style*="display: none"]{display:none!important}
+        >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.btn-slot[style*="display: none"],#slot-btn-smartpicker{display:none!important}
         >.group:not([style*="display: none"]){display:contents!important}
         .elset:not([style*="display: none"]){grid-column:1/-1;display:flex!important;flex-wrap:wrap;align-items:center;gap:6px;min-height:32px;padding:2px 4px}
         // The SDK positions style previews inside their group. Removing that
@@ -43,21 +43,24 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
             >.combo-dataview{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%}
         }
         >.separator,>.more-box{display:none!important}
-        .btn-slot{position:relative!important;float:none!important;display:flex!important;align-items:center;min-width:0!important;min-height:32px;margin:0!important;padding:0!important}
-        .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center;width:100%!important;height:32px!important;min-height:0!important;margin:0!important;border-radius:6px}
+        .btn-slot{position:relative!important;float:none!important;display:flex!important;align-items:center;width:100%!important;min-width:0!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important}
+        .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;min-width:0!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:6px}
         .btn-slot>.btn-group.split:hover:not(.disabled){background:#f2f2f2}
         .btn-toolbar,.btn-toolbar.x-huge{
             display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
-            gap:7px;height:32px!important;min-height:0!important;min-width:0!important;padding:0 8px!important;
-            border-radius:6px;white-space:nowrap;box-shadow:none!important;
+            gap:8px!important;height:32px!important;min-height:0!important;min-width:0!important;padding:0 8px!important;margin:0!important;
+            border-radius:6px;white-space:nowrap;box-shadow:none!important;text-align:start!important;
         }
         .btn-group:not(.split)>.btn-toolbar,.btn-slot>.btn-toolbar{width:100%!important}
-        .btn-group.split>.inner-box-icon{flex:none;width:auto!important;padding:0 3px 0 8px!important;border-radius:6px 0 0 6px}
-        .btn-group.split>.inner-box-caption{flex:1;min-width:0;padding:0 8px 0 4px!important;border-radius:0 6px 6px 0;justify-content:space-between!important}
-        .inner-box-icon,.inner-box-caption{display:inline-flex!important;align-items:center!important;height:auto!important;width:auto!important;min-height:0!important;margin:0!important;padding:0}
-        .inner-box-icon svg{width:16px!important;height:16px!important;flex:none}
+        .btn-toolbar>.inner-box-icon{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important;margin:0!important;padding:0!important}
+        .btn-toolbar>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;height:auto!important;margin:0!important;padding:0!important}
+        .btn-group.split>.inner-box-icon{flex:0 0 auto!important;width:auto!important;padding:0 4px 0 8px!important;gap:0!important;border-radius:6px 0 0 6px}
+        .btn-group.split>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;width:auto!important;padding:0 8px 0 4px!important;gap:4px!important;border-radius:0 6px 6px 0}
+        .btn-fixflex-hcenter{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important}
+        .btn-fixflex-vcenter{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;min-width:0!important}
+        .inner-box-icon svg,.btn-toolbar svg{width:16px!important;height:16px!important;flex:none}
         .inner-box-caption .caption{display:inline-flex;align-items:center;font:13px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis}
-        .btn-toolbar .caret{margin-inline-start:auto;flex:none}
+        .btn-toolbar .caret{flex:none;margin:0!important}
         .caption br{display:none}
         .btn-toolbar:hover:not(.disabled){background:#f2f2f2}
         .btn-toolbar.active:not(.disabled),.btn-group.active:not(.disabled){background:#efefef}

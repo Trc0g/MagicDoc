@@ -79,10 +79,12 @@
     &.md-reader-hosted #viewport-vbox-layout>.middle{top:58px!important}
     .md-reader-rail{height:57px;background:#ffffff;gap:0;padding-inline:16px}
     .md-reader-kind,.md-reader-groups,.md-reader-zoom,.md-reader-access{display:none}
-    .md-slide-add,.md-slide-add-opts,.md-slide-play{flex:none;background:#ffffff;border:1px solid #e5e5e5;border-radius:8px;height:32px;color:#1a1a1a}
+    .md-slide-add,.md-slide-add-opts,.md-slide-play{flex:none;display:inline-flex;align-items:center;justify-content:center;background:#ffffff;border:1px solid #e5e5e5;border-radius:8px;height:32px;color:#1a1a1a}
     .md-slide-add:hover,.md-slide-add-opts:hover{background:#f7f7f7}
     .md-slide-add{border-radius:8px 0 0 8px;padding-inline:10px}.md-slide-add:before{content:"+";display:inline-grid;place-items:center;margin-inline-end:6px;width:16px;height:16px;border-radius:50%;background:#1a1a1a;color:white;font:14px/1 system-ui}
-    .md-slide-add-opts{border-inline-start:0;border-radius:0 8px 8px 0;padding-inline:7px}
+    .md-slide-add-opts{border-inline-start:0;border-radius:0 8px 8px 0;width:26px;padding:0;color:#666666}
+    .md-slide-add-opts:hover,.md-slide-add-opts[aria-expanded=true]{color:#1a1a1a}
+    .md-slide-add-opts svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
     .md-slide-tools{display:flex;align-items:center;justify-content:safe center;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:1;min-width:0;padding-inline:10px}
     .md-slide-tools button{flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-width:44px;height:44px;padding:0 7px;border-radius:6px;font-size:12px;color:#1a1a1a}
     .md-slide-tools button:disabled{opacity:.38}
@@ -103,27 +105,32 @@
     align-items:stretch;align-content:start;gap:4px 6px;padding:8px!important;box-sizing:border-box;
     overflow:auto;scrollbar-width:thin;text-align:start;
     >.md-reader-heading{position:static!important;grid-column:1/-1;box-sizing:border-box;width:100%;min-height:32px;margin:0 0 3px;padding:0 5px 5px;line-height:24px}
-    >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.elset:not(:has(button,input,select,label)){display:none!important}
+    >.group:empty,>.group[style*="display: none"],.btn-slot:empty,#slot-btn-smartpicker,.elset:not(:has(button,input,select,label)){display:none!important}
     >.group:not([style*="display: none"]){display:contents!important}
     .group > .btn-slot,.group>.elset,.group > .combo-dataview{position:relative!important;float:none!important;min-width:0!important;max-width:100%!important;margin:0!important}
     .group>.elset:not([style*="display: none"]){display:flex!important;align-items:center;min-height:34px;height:auto!important;padding:0 6px;gap:6px}
     &[data-tab=home] .group>.elset:not(:has(input,.combobox)){flex-wrap:wrap}
     .elset:has(input:not([type=checkbox])),.elset:has(.combobox){grid-column:1/-1;justify-content:space-between;border-top:1px solid #eef0f4}
     .elset .spinner,.elset .combobox{flex:none}
-    .group>.btn-slot:not([style*="display: none"]):not(:empty){display:flex!important;align-items:center;min-height:34px;padding:0;box-sizing:border-box}
-    .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center;max-width:100%;min-width:0;position:relative!important;inset:auto!important;margin:0!important;height:auto!important}
+    .group>.btn-slot:not([style*="display: none"]):not(:empty){display:flex!important;align-items:center;width:100%!important;height:32px!important;min-height:0!important;padding:0!important;box-sizing:border-box}
+    .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;max-width:100%;min-width:0;position:relative!important;inset:auto!important;margin:0!important;height:32px!important;min-height:0!important;border-radius:6px}
+    .btn-slot>.btn-group.split:hover:not(.disabled){background:#f2f2f2}
     .group>.btn-slot>.btn-group,.group>.btn-slot>button{width:100%!important}
-    .btn-slot .btn-toolbar,.btn-slot .btn-toolbar.x-huge{display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start!important;position:relative!important;inset:auto!important;margin:0!important;
-        gap:8px;min-width:0;height:32px!important;padding:0 8px;border-radius:6px;line-height:18px;white-space:nowrap}
+    .btn-slot .btn-toolbar,.btn-slot .btn-toolbar.x-huge{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;inset:auto!important;margin:0!important;
+        gap:8px!important;min-width:0!important;height:32px!important;min-height:0!important;padding:0 8px!important;border-radius:6px;line-height:18px;white-space:nowrap;box-shadow:none!important;text-align:start!important}
     .btn-slot .btn-toolbar:not(.disabled):hover{background:#f2f2f2!important}
-    .btn-group:not(.split)>.btn-toolbar{width:100%}
+    .btn-group:not(.split)>.btn-toolbar{width:100%!important}
     .btn-toolbar .inner-box-icon,.btn-toolbar .inner-box-caption,.btn-toolbar .btn-fixflex-hcenter,.btn-toolbar .btn-fixflex-vcenter{
-        display:inline-flex!important;align-items:center;justify-content:flex-start;position:static!important;inset:auto!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;transform:none!important}
-    .btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
-    .btn-toolbar .caption{display:inline-flex!important;align-items:center;gap:6px;max-width:100%;font:13px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a}
+        display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;position:static!important;inset:auto!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important}
+    .btn-toolbar>.inner-box-icon,.btn-fixflex-hcenter{flex:0 0 auto!important;width:16px!important;height:16px!important;justify-content:center!important}
+    .btn-toolbar>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;gap:4px!important}
+    .btn-toolbar svg,.btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
+    .btn-toolbar .caption{display:inline-flex!important;align-items:center;gap:4px;max-width:100%;font:13px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis}
     .btn-toolbar .compact-caret{display:none!important}
-    .btn-group.split>.inner-box-icon{flex:1}
-    .btn-group.split>.inner-box-caption{flex:0 1 auto;padding-inline:5px}
+    .btn-group.split>.inner-box-icon{flex:0 0 auto!important;width:auto!important;padding:0 4px 0 8px!important;gap:0!important;border-radius:6px 0 0 6px}
+    .btn-group.split>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;width:auto!important;padding:0 8px 0 4px!important;gap:4px!important;border-radius:0 6px 6px 0}
+    .btn-fixflex-vcenter{gap:4px!important;min-width:0!important}
+    .btn-toolbar .caret{flex:none;margin:0!important}
     .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:13px/18px "MiSans","PingFang SC",sans-serif}
     .btn-slot .btn-color-value-line{bottom:1px!important;max-width:20px}
     .group>.combo-dataview{grid-column:1/-1;display:block!important;inset:auto!important;transform:none!important;width:100%!important;height:36px!important;border:0;background:transparent}
@@ -214,14 +221,16 @@ html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace:not(.md-sheet-
     :is(#slot-btn-sharing,#slot-btn-coauthmode,#slot-btn-compare,#slot-btn-combine,#slot-btn-chat,#slot-btn-history,#slot-btn-mailrecepients) {
         display: none !important;
     }
-    &:has(.group:not([style*="display: none"]) #btn-review-on button) > .separator.comments {
-        display: block !important;
+    &:has(#btn-review-on button) > .group:has(.slot-comment):not([style*="display: none"]) {
+        display: grid !important;
         grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 6px;
         width: 100%;
-        height: 1px;
-        margin: 4px 0;
-        padding: 0;
-        border: 0;
-        background: #efefef;
+        height: auto !important;
+        min-height: 0 !important;
+        padding: 0 0 6px !important;
+        margin: 0 0 2px !important;
+        border-bottom: 1px solid #efefef;
     }
 }

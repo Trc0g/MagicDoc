@@ -53,7 +53,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             for(const a of live){const b=button(a.dataset.title||a.textContent,el=>open(a.dataset.tab,el),categories);
                 b.dataset.commandGroup=a.dataset.tab;b.setAttribute('aria-haspopup','dialog');}
         }
-        function open(key,b){
+        function open(key,b,title){
             if(!key){close();return;}
             if(!b&&key==='home'){close();return;}
             b=b||categories.querySelector('[data-command-group="'+CSS.escape(key)+'"]')||file;
@@ -72,8 +72,9 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
                 const target=view.getTab(key)?.[0];if(!target)return;
                 // The SDK retains ownership, permissions and listeners of every control.
                 // Only its presentation changes: commands live in an anchored drawer.
-                anchor=b;panel=target;panel.dataset.mdCommandSurface='';panel.setAttribute('aria-label',b.textContent);
-                heading=document.createElement('header');heading.className='md-reader-heading';heading.textContent=b.textContent;
+                const label=title||(key==='review'?'审阅':b.textContent);
+                anchor=b;panel=target;panel.dataset.mdCommandSurface='';panel.setAttribute('aria-label',label);
+                heading=document.createElement('header');heading.className='md-reader-heading';heading.textContent=label;
                 button('×',()=>close(true),heading).setAttribute('aria-label','关闭工具面板');panel.prepend(heading);
                 position(panel,b,360);heading.lastChild.focus();
                 view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
@@ -136,7 +137,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         const resize=()=>close(),observer=new MutationObserver(buttons);
         if(view.$boxpanels[0])observer.observe(view.$boxpanels[0],{childList:true});
         const tabs=host.querySelector('.box-tabs .tabs');if(tabs)observer.observe(tabs,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
-        buttons();document.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',keys);window.addEventListener('resize',resize);
+        buttons();document.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',keys);window.addEventListener('resize',resize);window.addEventListener('blur',resize);
         const releaseMedia=app==='presentationeditor'?Media.playback(view):null;
         const releaseDesk=isSlideDesk?SlideDesk.mount({view,rail,button,open,openOrigin,close,pop,groups:categories,file}):null;
         let releasePreviewLayout=null;
@@ -160,7 +161,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             releaseSlidePreview=()=>{Common.NotificationCenter.off('app:ready',announceSlides);window.removeEventListener('message',onSlideMessage);};
         }
         view.releaseReaderRail=()=>{releasePreviewLayout?.();releaseSlidePreview?.();releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
-            window.removeEventListener('resize',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted','md-reader-preview');};
+            window.removeEventListener('resize',resize);window.removeEventListener('blur',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted','md-reader-preview');};
     }
     return {mount};
 });
