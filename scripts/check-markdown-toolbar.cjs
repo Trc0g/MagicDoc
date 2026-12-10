@@ -20,9 +20,8 @@ try{
    await p.setViewportSize({width,height:760});await button('预览').click();assert(await button('粗体').isDisabled());await button('分栏').click();
    assert(await edit.isVisible());assert.equal(await p.locator('.mdx-bar').evaluate(el=>el.scrollWidth<=innerWidth&&el.offsetHeight<=42),true);
  }
- await button('文档与显示设置').click();
- await p.getByLabel('协作昵称').waitFor();
+ assert.equal(await p.getByRole('button',{name:'文档与显示设置'}).count(),0,'custom collaboration nickname must stay removed');
  assert.equal(await p.getByRole('button',{name:/^(隐藏|显示)行号$/}).count(),0);
  assert(await p.locator('.cm-lineNumbers').isVisible());
- console.log('Markdown toolbar: heading, inline/block commands, undo/redo, preview, settings and 3 widths passed.');
+ console.log('Markdown toolbar: heading, inline/block commands, undo/redo, preview and 3 widths passed.');
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -9,11 +9,11 @@ import {loadCurrentUser} from './im-bridge';
 export function connectDocument({editor, id, client, version, onMeta, onStatus, onOnline, onConflict}) {
   const pendingMeta = {};
   const controller = new AbortController();
-  let nickname = '访客·'+client.slice(0,4), lastPeers = '';
-  try { nickname = localStorage.getItem('magicdoc.collab.nickname')?.trim().slice(0,24) || nickname; } catch {}
+  // Collaborators are always signed-in Jiying users; cursors show their account name.
+  let nickname = '', lastPeers = '';
   loadCurrentUser(controller.signal).then(user => {
-    if (controller.signal.aborted || !user?.authenticated) return;
-    const value = user.name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
+    if (controller.signal.aborted) return;
+    const value = String(user?.name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
     if (value) nickname = value;
   }).catch(() => {});
   let timer, running, retry, halted = false;

@@ -29,7 +29,8 @@ def handle(request, db, path):
         if not row:
             return request.reply(404, {"error": "找不到文档"})
         name, icon, content, created, version, updated_at = row
-        return request.reply(200, dict(name=name, icon=icon, content=json.loads(content), created=created, version=version, updatedAt=updated_at))
+        creator = user_files.creator_names(db, 'rich').get('rich:' + doc_id)
+        return request.reply(200, dict(name=name, icon=icon, content=json.loads(content), created=created, version=version, updatedAt=updated_at, creator=creator))
 
     size = int(request.headers.get("Content-Length", 0))
     if size > MAX_BYTES * 3:

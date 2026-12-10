@@ -12,7 +12,7 @@ function formatModified(date){
  return date.getFullYear()===new Date().getFullYear()?md:`${date.getFullYear()}-${md}`;
 }
 
-export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onIcon,iconOpen,setIconOpen,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
+export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
  const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
  function toggleFavorite(){
    const star=!meta()[fileKey]?.star;
@@ -39,9 +39,8 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
  const title=<h1 title={name}>{displayName}</h1>;
  const editableTitle=<Popup open={editing} onOpenChange={changeEditing} className="word-popover word-rename"
    trigger={<button type="button" className="word-name" aria-label="编辑文档标题" title={onRename?'点击修改标题':name}
-     disabled={!onRename}><span>{details?.icon} {displayName}</span></button>}>
+     disabled={!onRename}><span>{displayName}</span></button>}>
    <form onSubmit={submitRename}>
-     {onIcon&&<button className="rename-icon" type="button" aria-label="选择标题图标" onClick={()=>{setEditing(false);setIconOpen(true)}}>{details?.icon||'☺'}</button>}
      <input aria-label="新标题" value={draft} maxLength={renameLimit} autoFocus readOnly={renaming} onFocus={e=>e.target.select()} onChange={e=>setDraft(e.target.value)}/>
      <button type="submit" disabled={renaming}>确定</button>
    </form>
@@ -50,10 +49,6 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
     <div className="doc-name title-start">
       <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
       {leftTitle&&(onRename||word?editableTitle:title)}
-      {onIcon&&<Popup open={iconOpen} onOpenChange={setIconOpen} className="word-popover word-icons" trigger={<span className="icon-anchor"/>}>
-        <h4>文档图标</h4><div>{['📄','📝','📌','📚','💡','🎯','📊','🗓️','✅','⭐','📁','📋'].map(icon=><Action key={icon} onClick={()=>onIcon(icon)}>{icon}</Action>)}</div>
-        {details?.icon&&<Action onClick={()=>onIcon('')}>移除图标</Action>}
-      </Popup>}
       {modified&&<time className="doc-modified" dateTime={modified.toISOString()} title={'最近修改于 '+modified.toLocaleString('zh-CN')}><span>修改于 </span>{formatModified(modified)}</time>}
       {status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
     </div>

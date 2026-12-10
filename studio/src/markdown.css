@@ -25,14 +25,6 @@
 .mdx-bar button:focus-visible {outline:2px solid transparent;box-shadow:0 0 0 2px var(--studio-ring)}
 .mdx-heading .dropdown-trigger {width:auto;min-width:77px;justify-content:space-between;gap:8px;padding-inline:8px;font-size:12px}
 .mdx-heading .dropdown-trigger svg {width:12px;height:12px}
-.mdx-settings {width:214px}
-.mdx-identity {padding:7px 8px}
-.mdx-identity label {display:block;margin-bottom:6px;font-size:12px;color:var(--muted)}
-.mdx-identity>div {display:flex;gap:6px}
-.mdx-identity input {min-width:0;width:100%;background:var(--studio-surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:var(--studio-radius-sm,6px);padding:4px 8px;font:inherit}
-.mdx-identity input:focus-visible {outline:none;border-color:var(--studio-line-strong,#c8c8c8);box-shadow:0 0 0 2px var(--studio-ring)}
-.mdx-identity button {flex:none;color:var(--studio-primary-ink,#fff);padding:4px 9px;background:var(--studio-primary,#1a1a1a);border-radius:var(--studio-radius-sm,6px);font-weight:500}
-.mdx-identity button:disabled {opacity:.45}
 .md-peer-caret {position:relative;display:inline;border-left:2px solid var(--peer);margin-left:-1px;margin-right:-1px;pointer-events:none}
 .md-peer-name {position:absolute;z-index:2;bottom:100%;left:-2px;white-space:nowrap;max-width:11em;overflow:hidden;text-overflow:ellipsis;border-radius:3px 3px 3px 0;padding:1px 5px;background:var(--peer);color:white;font:600 10px/13px system-ui,sans-serif}
 .md-peer-selection {background:color-mix(in srgb,var(--peer) 17%,transparent)}

@@ -5,11 +5,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const r=await a.request.post(origin+'/studio/api/markdown/',{data:{name:'协作光标验收.md',text:'0123456789'}});assert.equal(r.status(),201);
  const {id}=await r.json(),url=origin+'/studio/docs/'+id;const errors=[];
  for(const p of [a,c])p.on('pageerror',e=>errors.push(e.message));
- const name=async(p,n)=>{
-    await p.getByRole('button',{name:'文档与显示设置'}).click();
-    await p.getByLabel('协作昵称').fill(n);await p.getByRole('button',{name:'保存',exact:true}).click();await p.keyboard.press('Escape');
- };
- await Promise.all([a.goto(url),c.goto(url)]);await Promise.all([name(a,'小林'),name(c,'阿晴')]);
+ // Carets carry the signed-in Jiying account name; stub the IM bridge with two accounts.
+ const signIn=(p,n)=>p.addInitScript(nickname=>{window.magicdocIM={...window.magicdocIM,getCurrentUser:async()=>({nickname})};},n);
+ await Promise.all([signIn(a,'小林'),signIn(c,'阿晴')]);
+ await Promise.all([a.goto(url),c.goto(url)]);
  const ed=p=>p.getByRole('textbox',{name:'Markdown 源码'});
  const caret=(p,n)=>p.locator('.md-peer-caret').filter({hasText:n});
  await Promise.all([caret(a,'阿晴').waitFor(),caret(c,'小林').waitFor()]);
@@ -29,5 +28,5 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await c.getByRole('button',{name:'分栏',exact:true}).click();await caret(a,'阿晴').waitFor();
  assert.equal(await a.locator('.md-peer-name').filter({hasText:'小林'}).count(),0);
  await c.close();await caret(a,'阿晴').waitFor({state:'detached',timeout:18000});assert.deepEqual(errors,[]);
- console.log('Bidirectional nicknames, selected text, caret mapping after emoji edit, preview and peer expiry passed');
+ console.log('Bidirectional account names, selected text, caret mapping after emoji edit, preview and peer expiry passed');
 }finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

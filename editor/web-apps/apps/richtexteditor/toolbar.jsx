@@ -113,7 +113,7 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
     return <Tool label={label} icon={icon} disabled={disabled} active={editor.isActive(mark)} aria-pressed={editor.isActive(mark)} onClick={()=>run()[command]().run()}/>;
   }
   return <div className="rich-toolbar" role="toolbar" aria-label="正文格式">
-    <DocumentMenu editor={editor} enabled={enabled} actions={actions} applyParagraph={applyParagraph} indent={indent}/>
+    <DocumentMenu editor={editor} enabled={enabled} actions={actions}/>
     <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} pickImage={()=>image.current.click()}
       openLink={()=>{setHref(editor.getAttributes('link').href||'');setError('');setLinkOpen(true)}}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>

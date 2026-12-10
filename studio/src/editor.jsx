@@ -23,7 +23,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  const editorURL=nativeURL(storageName,mode);
  const [hosted,setHosted]=useState(null);
  const hostedEditor=useRef(null), originalDownload=useRef(null);
- const [details,setDetails]=useState(null),[iconOpen,setIconOpen]=useState(false);
+ const [details,setDetails]=useState(null);
  const [pendingMode,setPendingMode]=useState(null);
  const [copying,setCopying]=useState(false),[pendingCopy,setPendingCopy]=useState(false);
  const canCopy=['docx','xlsx','pptx','pdf'].includes(extOf(name));
@@ -54,7 +54,6 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
        }
        return;
     }
-    if(e.data?.type==='magicdoc:open-title-icon'&&e.source===editor.current){setIconOpen(true);return;}
     if(e.data?.type==='magicdoc:title-feedback'){notify(e.data.message);return;}
     if(e.data?.type==='magicdoc:slides-ready'){setSlideFrame(e.source);return;}
     if(e.data?.type==='magicdoc:title-items'&&e.source===editor.current){setEntries(e.data.entries);return;}
@@ -135,7 +134,6 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
     try{setFile(await renameFile(fileKey,title));return true;}
     catch(e){notify(e.message);return false;}
  }
- const chooseIcon=value=>editor.current?.postMessage({type:'magicdoc:set-title-icon',value},location.origin);
  const run=id=>{setMenuOpen(false);request('run',id)};
  async function downloadOriginal(){
     try{
@@ -163,7 +161,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
    ...hostedExports.map(format=>({label:singlePdf?'下载 PDF':(exportLabels[format]||('下载 '+format)),run:()=>hostedCommand('export',format)})),
  ];
  return <main className="edit-page">
-  <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} iconOpen={iconOpen} setIconOpen={setIconOpen} onIcon={word&&mode==='edit'&&details?.canRename?chooseIcon:undefined} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&!isPreview&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
+  <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&!isPreview&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
     updatedAt={word?undefined:updatedAt} status={status} downloads={downloadItems}
     onPrint={hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}

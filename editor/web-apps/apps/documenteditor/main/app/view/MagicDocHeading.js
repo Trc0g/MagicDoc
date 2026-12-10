@@ -22,8 +22,8 @@ define([],function () {
         const wrapper=document.createElement('div');
         wrapper.className='md-document-heading';
         wrapper.hidden=true;
-        wrapper.innerHTML='<div class="md-title-actions"><button type="button" class="md-heading-icon">添加图标</button><button type="button" class="md-heading-info">设置文档信息</button></div><input type="text" class="form-control" aria-label="文档标题" placeholder="无标题文档" maxlength="160"><div class="md-document-details"><span></span></div>';
-        const input=wrapper.querySelector('input'),details=wrapper.querySelector('.md-document-details span'),iconButton=wrapper.querySelector('.md-heading-icon');
+        wrapper.innerHTML='<div class="md-title-actions"><button type="button" class="md-heading-info">设置文档信息</button></div><input type="text" class="form-control" aria-label="文档标题" placeholder="无标题文档" maxlength="160"><div class="md-document-details"><span></span></div>';
+        const input=wrapper.querySelector('input'),details=wrapper.querySelector('.md-document-details span');
         document.body.append(wrapper);
         let modelTitle='',original='',editing=false,lastState='';
         const clean=s=>String(s||'').replace(/[\r\n\t]+/g,' ').trim().slice(0,160);
@@ -31,14 +31,6 @@ define([],function () {
         const canRename=()=>main._isDocReady && api.canEdit() && !main.appOptions.isReviewOnly && !AscCommon.CollaborativeEditing.Get_GlobalLock();
         function title(p){return p?clean(p.GetText()):clean(api.asc_getCoreProps()?.asc_getTitle()) || (main.document?.title||'').replace(/\.[^.]+$/,'');}
         function notify(msg){window.top.postMessage({type:'magicdoc:title-feedback',message:msg},location.origin);}
-        function setIcon(value){
-            if(!canRename() || typeof value!=='string' || !['','📄','📝','📌','📚','💡','🎯','📊','🗓️','✅','⭐','📁','📋'].includes(value))return;
-            const index=api.asc_getAllCustomProperties().findIndex(prop=>prop.asc_getName()==='MagicDocIcon'),key='MagicDocIcon',type=AscCommon.c_oVariantTypes.vtLpwstr;
-            if(index>=0 && !value)api.asc_removeCustomProperty(index);
-            else if(index>=0)api.asc_modifyCustomProperty(index,key,type,value);
-            else if(value)api.asc_addCustomProperty(key,type,value);
-            refresh();
-        }
         function setTitle(text,expected,restoreBody=false){
             const logic=doc(),p=titleParagraph(logic),value=clean(text)||'无标题文档';
             if(!canRename() || title(p)!==expected){notify('标题已被修改或暂时无法编辑，请重新打开标题。');return;}
@@ -82,7 +74,6 @@ define([],function () {
             document.getElementById('area_id')?.focus();
         };
         wrapper.querySelector('.md-heading-info').onclick=()=>DE.getController('LeftMenu').leftMenu.getMenu('file').show('info');
-        iconButton.onclick=()=>window.top.postMessage({type:'magicdoc:open-title-icon'},location.origin);
         function refresh(){
             if(!main._isDocReady || !doc())return;
             const logic=doc(),p=titleParagraph(logic),props=api.asc_getCoreProps();
@@ -98,11 +89,7 @@ define([],function () {
             };
             const caption=[owner,stamp&&format(stamp)+(created?' 创建':' 上传')].filter(Boolean).join('   │   ');
             if(details.textContent!==caption)details.textContent=caption;
-            const icon=titleIcon(api);
-            iconButton.textContent=icon||'添加图标';
-            iconButton.disabled=!canRename() || window.top===window.parent;
-            wrapper.classList.toggle('has-title-icon',!!icon);
-            const state=JSON.stringify({title:modelTitle,icon,owner,created:created||null,modified:updated||null,canRename:canRename()});
+            const state=JSON.stringify({title:modelTitle,owner,created:created||null,modified:updated||null,canRename:canRename()});
             if(state!==lastState && window.top!==window.parent){
                 lastState=state;window.top.postMessage({type:'magicdoc:document-details',...JSON.parse(state)},location.origin);
             }
@@ -124,7 +111,6 @@ define([],function () {
         function message(e){
             if(e.origin!==location.origin||e.source!==window.top)return;
             if(e.data?.type==='magicdoc:focus-title' && canRename() && !wrapper.hidden){input.focus();return;}
-            if(e.data?.type==='magicdoc:set-title-icon'){setIcon(e.data.value);return;}
             if(e.data?.type!=='magicdoc:rename-title')return;
             if(typeof e.data.value==='string'&&typeof e.data.expected==='string')setTitle(e.data.value,e.data.expected,true);
         }
