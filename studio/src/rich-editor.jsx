@@ -166,13 +166,13 @@ function Document({id, initial, notify}) {
   const timeTitle='创建于 '+stamp.format(new Date(createdAt))+(edited?'，最近更新于 '+stamp.format(new Date(updatedAt)):'');
   const layout=editor?.state.doc.attrs||{}, landscape=layout.orientation==='landscape';
   const margin=marginMm[layout.paperMargin]||25.4;
-  const width=view.width==='full'?'100%':(view.width==='wide'?960:728)+(landscape?232:0)+'px';
-  const background='#ffffff';
+  const width=view.width==='full'?'100%':(view.width==='wide'?1088:856)+(landscape?232:0)+'px';
+  const paperPad=Math.round(margin*2.5)+'px';
   const headings=[];
   if(view.outline)editor?.state.doc.descendants((node,pos)=>{if(node.type.name==='heading'&&node.textContent)headings.push({pos,level:node.attrs.level,text:node.textContent})});
   const textSize=[9,10,11,12,14,16,18].includes(layout.baseFontSize)?layout.baseFontSize:11;
   const gap=[0,4,6,12].includes(layout.paragraphGap)?layout.paragraphGap+'pt':'.55em';
-  return <main className="rich-page" data-paper={background} style={{'--reading-width':width,'--margin-adjust':Math.round((25.4-margin)*5)+'px','--reading-bg':background,'--base-text':textSize+'pt','--paragraph-gap':gap}}>
+  return <main className="rich-page" style={{'--reading-width':width,'--paper-pad':paperPad,'--base-text':textSize+'pt','--paragraph-gap':gap}}>
     <style media="print">{'@page {size:A4 '+(landscape?'landscape':'portrait')+';margin:'+margin+'mm}'}</style>
     <DocumentHeader fileKey={fileKey} word leftTitle name={title} details={{title}}
       onRename={readOnly||!editor?undefined:async value=>{
