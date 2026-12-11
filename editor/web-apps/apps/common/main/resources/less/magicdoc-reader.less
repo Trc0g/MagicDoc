@@ -115,6 +115,10 @@
     .md-reader-rail>button[aria-haspopup=menu]{flex:none;color:#666666}
     #viewport-hbox-layout>#left-menu[style*="width: 40px"],
     #viewport-hbox-layout>#right-menu[style*="width: 40px"]{visibility:hidden}
+    #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):not(:has(>#right-menu[style*="width: 40px"])){
+        >#right-menu{width:244px!important}
+        >#editor-container{left:0!important;right:244px!important;width:auto!important}
+    }
     #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
         >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
         >#editor-container{left:0!important;width:calc(100% - var(--md-slide-panel-width,0px))!important}
@@ -254,6 +258,33 @@ html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace:not(.md-sheet-
     }
 }
 .md-reader-hosted #statusbar .status-group:has(#slot-status-btn-preview) { display: none !important; }
+html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace) #statusbar :is(#label-action,#status-label-action,#btn-cnt-lang,#btn-doc-lang,#btn-doc-spell,.separator.el-edit.space,.separator.el-edit.el-lang) { display: none !important; }
+html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace) #right-menu:not([style*="width: 40px"]) {
+    background: #ffffff !important;
+    border-left: 1px solid #e5e5e5 !important;
+    box-sizing: border-box !important;
+    .right-panel {
+        padding: 0 !important;
+        background: #ffffff !important;
+        .content-box {
+            border-radius: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+            padding-top: 8px !important;
+        }
+    }
+    .tool-menu-btns {
+        left: -9999px !important;
+        right: auto !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    .combobox, .spinner, .form-control, input[type="text"], .btn-text-default {
+        border-radius: 6px !important;
+        border-color: #e5e5e5 !important;
+    }
+}
 /* Prune legacy/redundant collaboration controls from Review drawer across Word, Sheet, and PPT. */
 #toolbar #review-changes-panel:is([data-md-sheet-panel=commands],[data-md-command-surface]) {
     :is(#slot-btn-sharing,#slot-btn-coauthmode,#slot-btn-compare,#slot-btn-combine,#slot-btn-chat,#slot-btn-history,#slot-btn-mailrecepients) {

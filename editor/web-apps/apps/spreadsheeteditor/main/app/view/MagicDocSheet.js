@@ -170,7 +170,6 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                     row(name,()=>{if(!view.cmbNumberFormat.isDisabled())ctl.onNumberFormatSelect(view.cmbNumberFormat,{format})},allowed,
                         format==='General'?'':view.api?.asc_getLocaleExample(format,/[ymdh]/i.test(format)?dateValue:1234.1234),format===code);
                 }
-                divider();row('更多格式',()=>ctl.onCustomNumberFormat(),allowed);
             }
             function sortMenu(){
                 const ctl=SSE.getController('Toolbar');
