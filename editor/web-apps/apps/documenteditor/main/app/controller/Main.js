@@ -2156,6 +2156,11 @@ define([
                         return;
                 }
 
+                if (level !== Asc.c_oAscError.Level.Critical && typeof id === 'string' && !id.trim()) {
+                    Common.Gateway.reportWarning(id, id);
+                    return;
+                }
+
                 this.hidePreloader();
                 this.onLongActionEnd(Asc.c_oAscAsyncActionType['BlockInteraction'], LoadingDocument);
 

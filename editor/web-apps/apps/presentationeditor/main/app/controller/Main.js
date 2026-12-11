@@ -1437,7 +1437,7 @@ define([
                 if ( !this.appOptions.isEdit ) {
                     Common.NotificationCenter.trigger('app:face', this.appOptions);
 
-                    this.hidePreloader();
+                    this.hidePreloader(true);
                     this.onLongActionBegin(Asc.c_oAscAsyncActionType['BlockInteraction'], LoadingDocument);
                 }
 
@@ -1675,6 +1675,10 @@ define([
                                 me._state.lostEditingRights = false;
                             }});
                         return;
+                }
+                if (level !== Asc.c_oAscError.Level.Critical && typeof id === 'string' && !id.trim()) {
+                    Common.Gateway.reportWarning(id, id);
+                    return;
                 }
                 this.hidePreloader();
                 this.onLongActionEnd(Asc.c_oAscAsyncActionType['BlockInteraction'], LoadingDocument);

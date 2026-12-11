@@ -40,6 +40,9 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     &.md-workspace-frame #viewport-vbox-layout>.middle { top:49px!important; }
     #viewport-hbox-layout { height:100%!important;top:0!important; }
     #statusbar { display:none!important; }
+    #viewport-hbox-layout>#left-menu[style*="width: 40px"],
+    #viewport-hbox-layout>#right-menu[style*="width: 40px"] { visibility:hidden; }
+    #viewport-hbox-layout:has(>#right-menu[style*="width: 40px"])>#editor-container { right:0!important;width:auto!important; }
     #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]) {
         >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
         >#editor-container{left:0!important;width:100%!important}
@@ -112,6 +115,9 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     &.md-workspace-frame #viewport-vbox-layout>.middle{top:103px!important;bottom:0!important;height:auto!important}
     #statusbar{display:none!important}
     #viewport-hbox-layout{height:100%!important}
+    #viewport-hbox-layout>#left-menu[style*="width: 40px"],
+    #viewport-hbox-layout>#right-menu[style*="width: 40px"]{visibility:hidden}
+    #viewport-hbox-layout:has(>#right-menu[style*="width: 40px"])>#editor-container{right:0!important;width:auto!important}
     #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
       >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
       >#editor-container{left:0!important;width:100%!important}

@@ -41,6 +41,12 @@
 .md-sheet-menu button:disabled{color:#999999}
 .md-sheet-menu hr{border:0;border-top:1px solid #efefef;margin:4px 6px}
 
+.md-sheet-workspace:not(.md-sheet-sidebars) #viewport-hbox-layout{
+    >#left-menu[style*="width: 40px"],>#right-menu[style*="width: 40px"]{visibility:hidden}
+}
+.md-sheet-workspace:not(.md-sheet-sidebars) #viewport-hbox-layout:has(>#right-menu[style*="width: 40px"])>.layout-item:has(#editor_sdk){
+    right:0!important;width:auto!important
+}
 .md-sheet-workspace:not(.md-sheet-sidebars) #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
     >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
     >.layout-item:has(#editor_sdk){left:0!important;width:100%!important}

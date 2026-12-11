@@ -113,6 +113,8 @@
     }
     .md-slide-sep{flex:none;width:1px;height:24px;background:#e5e5e5;margin:0 6px}
     .md-reader-rail>button[aria-haspopup=menu]{flex:none;color:#666666}
+    #viewport-hbox-layout>#left-menu[style*="width: 40px"],
+    #viewport-hbox-layout>#right-menu[style*="width: 40px"]{visibility:hidden}
     #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
         >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
         >#editor-container{left:0!important;width:calc(100% - var(--md-slide-panel-width,0px))!important}
