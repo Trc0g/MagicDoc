@@ -237,8 +237,19 @@
 /* Never expose the upstream 40px icon strip (chat/support/about) when Search or Outline opens inside Studio.
    Keep it off-screen instead of display:none so LeftMenu.showMenu() still sees button.isVisible() === true. */
 html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace:not(.md-sheet-sidebars)) #view-left-menu {
+    background: transparent !important;
     > .tool-menu-btns { left: -9999px !important; visibility: hidden !important; pointer-events: none !important; }
-    > .left-panel { padding-left: 0 !important; }
+    > .left-panel {
+        box-sizing: border-box !important;
+        padding: 16px 4px 16px 16px !important;
+        background: transparent !important;
+        .content-box {
+            border-radius: 10px !important;
+            border: 1px solid #e5e5e5 !important;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05) !important;
+            background: #ffffff !important;
+        }
+    }
 }
 .md-reader-hosted #statusbar .status-group:has(#slot-status-btn-preview) { display: none !important; }
 /* Prune legacy/redundant collaboration controls from Review drawer across Word, Sheet, and PPT. */

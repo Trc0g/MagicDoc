@@ -56,5 +56,6 @@
   html[data-theme=dark] .asc-window.alert > .body .info-box .text span{color:#cccccc!important}
   html[data-theme=dark] .asc-window .dlg-btn{background:#262626!important;color:var(--md-fg)!important;border-color:#3a3a3a!important}
   html[data-theme=dark] .asc-window .dlg-btn.primary{background:#e5e5e5!important;color:#1a1a1a!important;border-color:#e5e5e5!important}
+  html[data-theme=dark] #view-left-menu > .left-panel .content-box{background:var(--md-ui)!important;border-color:var(--md-edge)!important}
   }
 }

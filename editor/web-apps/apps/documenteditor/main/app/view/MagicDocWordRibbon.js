@@ -31,7 +31,6 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         const root=document.documentElement, toolbar=view.el, ctl=DE.getController('Toolbar');
         let pro=true, currentStyle='Normal', trigger=null, popup=null, sub=null, owner=null,commandPanel=null,commandHeading=null;
         let mode='compact';
-        try {const saved=localStorage.getItem('magicdoc.word.ribbon');if(['pro','compact','hidden'].includes(saved))mode=saved;}catch(_){}
         const enabled=sel=>{const btn=toolbar.querySelector(sel);return !!btn&&!btn.disabled&&!btn.classList.contains('disabled');};
         const complete=()=>Common.NotificationCenter.trigger('edit:complete',view);
         const cmd=(label,glyph,selector,action,children)=>({label,glyph,selector,action,children});
@@ -253,7 +252,6 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             const start=list.length;
             if(allowed('history'))list.push(cmd('版本历史','file:history',null,()=>left.clickMenuFileItem(null,'history',false)));
             if(allowed('info'))list.push(cmd('文件详情','file:info',null,()=>fileMenu.show('info')));
-            list.push(cmd('工具栏布局','file:layout',null,null,layoutItems()));
             if(start)list[start].divide=true;
             if(window.top===window.parent){
                 const glyphs={'查找':'search','保存':'save','打印':'print','页面设置':'settings'};
@@ -275,8 +273,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         const menuItems=()=>[
             cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),
             group('纸张方向',[['纵向',true],['横向',false]].map(([l,v])=>cmd(l,null,'#slot-btn-pageorient button',()=>ctl.onPageOrientSelect(null,{value:v,checked:true})))),
-            {...cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),divide:true},
-            group('工具栏布局',layoutItems())
+            {...cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),divide:true}
         ];
         fileMenu.showRibbonMenu=key=>{
             if(key&&!['saveas','save-copy'].includes(key))return false;

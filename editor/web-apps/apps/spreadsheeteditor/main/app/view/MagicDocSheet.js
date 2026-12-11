@@ -27,6 +27,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             }
         }
         function close(focus=false){
+            Common.UI.Menu.Manager.hideAll();
             closeBranches();menu?.remove();caption?.remove();group?.removeAttribute('data-md-sheet-panel');source?.removeAttribute('data-md-native-anchor');
             trigger?.setAttribute('aria-expanded','false');if(focus)trigger?.focus({preventScroll:true});menu=trigger=group=source=caption=null;
         }
@@ -91,7 +92,12 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             const tab=bar.querySelector('.ribtab>a[data-tab="'+CSS.escape(id)+'"]');
             caption=document.createElement('header');caption.className='md-sheet-panel-heading';caption.textContent=id==='review'?'审阅':(tab?.dataset.title||tab?.textContent||'工作表工具');
             const back=document.createElement('button');back.type='button';back.setAttribute('aria-label','关闭工具面板');back.textContent='×';back.onclick=()=>close(true);
-            caption.append(back);p.prepend(caption);p.dataset.mdSheetPanel='commands';dock(p,anchor,332);back.focus();
+            caption.append(back);p.prepend(caption);p.dataset.mdSheetPanel='commands';dock(p,anchor,332);
+            for(const pen of p.querySelectorAll('[id^="slot-btn-draw-pen-"]')){
+                const n=Number(pen.id.split('-').pop())+1,b=pen.querySelector('.inner-box-icon');
+                if(b){b.dataset.mdPen='画笔 '+n;b.setAttribute('aria-label',b.dataset.mdPen);}
+            }
+            back.focus();
         }
         function invoke(sel,anchor){
             const first=native(sel);if(!enabled(first))return;close();
@@ -242,9 +248,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                 section('文字旋转',()=>nativeOptions(view.btnTextOrient,'onTextOrientationMenu'));
                 divider();
                 section('分组',()=>{slot('组合','#slot-btn-group');slot('取消组合','#slot-btn-ungroup');});
-                slot('锁定','#slot-btn-protect-sheet');
                 slot('分列','#slot-btn-text-column');
-                slot('数据验证','#slot-btn-data-validation');
                 divider();
                 const controller=SSE.getController('ViewTab'),grid=controller.view.chGridlines;
                 const visible=view.api?.asc_getSheetViewSettings()?.asc_getShowGridLines();
