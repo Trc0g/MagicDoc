@@ -195,8 +195,8 @@ define([
             // skin update, including late theme initialization and Retina canvas rebuilds.
             if (window.parent !== window.top && /\/documenteditor\/main\//.test(location.pathname) &&
                 !window.uitheme?.iscontentdark && !document.body.classList.contains('theme-type-dark')) {
-                out_object['canvas-background'] = '#ffffff';
-                out_object['canvas-page-border'] = '#ffffff';
+                out_object['canvas-background'] = '#f4f5f4';
+                out_object['canvas-page-border'] = '#e2e4e8';
             }
             return out_object;
         }

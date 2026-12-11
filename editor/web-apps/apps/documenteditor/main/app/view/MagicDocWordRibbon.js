@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (pickers,colorMenu) {
     'use strict';
-    const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['review','审阅'],['view','视图']];
+    const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['view','视图']];
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
         ...[1,2,3,4,5,6].map((n,i)=>['Heading '+n,'标题 '+n,[22,19,17,15,14,13][i]])];
     const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
@@ -276,8 +276,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),
             group('纸张方向',[['纵向',true],['横向',false]].map(([l,v])=>cmd(l,null,'#slot-btn-pageorient button',()=>ctl.onPageOrientSelect(null,{value:v,checked:true})))),
             {...cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),divide:true},
-            group('工具栏布局',layoutItems()),
-            {...cmd('审阅',null,null,()=>tab('review')),divide:true}
+            group('工具栏布局',layoutItems())
         ];
         fileMenu.showRibbonMenu=key=>{
             if(key&&!['saveas','save-copy'].includes(key))return false;

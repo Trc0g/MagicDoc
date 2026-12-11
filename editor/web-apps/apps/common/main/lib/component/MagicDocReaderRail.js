@@ -47,7 +47,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
         host.prepend(rail);
         function buttons(){
             if(isHostedPreview)return;
-            const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.dataset.tab!=='plugins'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
+            const live=[...host.querySelectorAll('.box-tabs .ribtab>a[data-tab]')].filter(a=>a.dataset.tab!=='file'&&a.dataset.tab!=='plugins'&&a.dataset.tab!=='review'&&a.parentElement.style.display!=='none'&&view.getTab(a.dataset.tab)?.length);
             const key=live.map(a=>a.dataset.tab+':'+a.dataset.title).join('|');if(categories.dataset.key===key)return;
             categories.dataset.key=key;categories.replaceChildren();
             for(const a of live){const b=button(a.dataset.title||a.textContent,el=>open(a.dataset.tab,el),categories);
@@ -156,7 +156,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             const onSlideMessage=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')startSlide(e.data.fromCurrent===true);};
             const syncSlideSkin=()=>{
                 const api=apiFor();if(!api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
-                Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});
+                Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f4f5f4',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});
                 api.updateSkin();
             };
             const announceSlides=()=>{syncSlideSkin();top.postMessage({type:'magicdoc:slides-ready'},location.origin);};

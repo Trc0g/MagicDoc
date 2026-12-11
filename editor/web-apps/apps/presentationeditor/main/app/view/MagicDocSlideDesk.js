@@ -77,7 +77,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         const openEmoji=b=>pop(b,emojiGroups.map(([name,faces])=>[
             name,faces.map(face=>[face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)])
         ]),'md-slide-emoji');
-        const promoted=new Set(['draw','transit','animate','design']);
+        const promoted=new Set(['draw','transit','animate','design','review']);
         action('更多','more',null,b=>pop(b,[
             ...[...groups.querySelectorAll('button')]
                 .filter(t=>!promoted.has(t.dataset.commandGroup))
@@ -90,7 +90,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
         const locks=new MutationObserver(sync);for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}sync();
         function surface(){if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
-            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});view.api.updateSkin();}
+            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f4f5f4',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});view.api.updateSkin();}
         const start=(fromCurrent=false)=>{if(view.api?.getCountPages()>0){
             window.focus();PE.getController('Statusbar').onPreview(fromCurrent?view.api.getCurrentPage():0,false,fromCurrent);
         }};

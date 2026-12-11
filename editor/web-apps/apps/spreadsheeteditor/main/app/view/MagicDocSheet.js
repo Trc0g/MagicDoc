@@ -264,8 +264,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             }else{
                 slot('表格样式','#slot-btn-table-tpl');
                 for(const tab of bar.querySelectorAll('.ribtab>a[data-tab]')){
-                    const id=tab.dataset.tab;if(['home','file','ins','plugins'].includes(id)||tab.parentElement.style.display==='none'||!panelFor(id))continue;
-                    row(id==='review'?'审阅':(tab.dataset.title||tab.textContent),()=>groupMenu(id,anchor));
+                    const id=tab.dataset.tab;if(['home','file','ins','plugins','review'].includes(id)||tab.parentElement.style.display==='none'||!panelFor(id))continue;
+                    row(tab.dataset.title||tab.textContent,()=>groupMenu(id,anchor));
                 }
             }
             document.body.append(menu);const r=anchor.getBoundingClientRect();

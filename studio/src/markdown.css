@@ -40,7 +40,7 @@
 .markdown-source .cm-lineNumbers .cm-gutterElement {min-width:32px;padding-inline:6px}
 .markdown-source :is(.cm-activeLine,.cm-activeLineGutter) {background:color-mix(in srgb,var(--ink) 4%,transparent)}
 .markdown-source .cm-focused {outline:none}
-.markdown-preview {padding:clamp(16px,4vw,56px);background:var(--panel);font:400 16px/1.65 var(--studio-font-sans);overflow-wrap:anywhere;border-inline-start:1px solid var(--line)}
+.markdown-preview {padding:clamp(16px,4vw,56px);background:var(--studio-canvas,#f4f5f4);font:400 16px/1.65 var(--studio-font-sans);overflow-wrap:anywhere;border-inline-start:1px solid var(--line)}
 .markdown-preview :is(em,i) {font-synthesis:style}
 .markdown-preview :is(h1,h2,h3,h4,h5,h6,strong) {font-weight:700}
 .markdown-preview h1,.markdown-preview h2 {line-height:1.35;margin:1em 0 .45em;letter-spacing:-.025em}
