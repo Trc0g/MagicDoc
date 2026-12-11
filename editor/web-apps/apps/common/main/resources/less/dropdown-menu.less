@@ -129,11 +129,14 @@
         }
 
         .no-checkmark.checked {
+            background-color: @highlight-button-hover-ie;
+            background-color: @highlight-button-hover;
+            font-weight: 500;
+
             .menu-item-icon {
-                background-color: @background-normal-ie;
-                background-color: @background-normal;
-                .box-shadow(0 0 0 2px @border-preview-select-ie);
-                .box-shadow(0 0 0 @scaled-two-px-value @border-preview-select);
+                background-color: transparent;
+                border-radius: 4px;
+                .box-shadow(none);
             }
         }
 

@@ -3,17 +3,17 @@
     #app-title{display:none!important}
     #viewport{top:0!important;bottom:0!important;height:auto!important;border:0!important}
     #toolbar{top:0!important}
-    #viewport-vbox-layout>.middle{top:72px!important;bottom:var(--statusbar-height,38px)!important;height:auto!important;padding-top:0!important}
+    #viewport-vbox-layout>.middle{top:64px!important;bottom:var(--statusbar-height,38px)!important;height:auto!important;padding-top:0!important}
 }
 .md-sheet-editor {
-    #toolbar{height:72px!important;padding:0!important;border:0}
-    #toolbar>.toolbar,#toolbar .box-controls{height:72px!important;margin:0!important;border-radius:0;box-shadow:none}
+    #toolbar{height:64px!important;padding:0!important;border:0}
+    #toolbar>.toolbar,#toolbar .box-controls{height:64px!important;margin:0!important;border-radius:0;box-shadow:none}
     #toolbar>.toolbar{border:0;background:white}
     #toolbar .box-tabs,#toolbar .box-controls:before,#toolbar .more-box{display:none!important}
     #toolbar .box-controls{box-sizing:border-box;padding:5px 12px!important;background:#ffffff;border:0;border-bottom:1px solid #e5e5e5}
     #toolbar .box-panels,#toolbar .panel.active{padding:0!important;width:100%;min-width:0}
-    #toolbar .panel.active{background:transparent;height:60px!important}
-    .md-sheet{height:60px;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;color:#1a1a1a;font:12px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif}
+    #toolbar .panel.active{background:transparent;height:54px!important}
+    .md-sheet{height:54px;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;color:#1a1a1a;font:12px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif}
     .md-sheet #slot-btn-undo,.md-sheet #slot-btn-redo {display:inline-flex!important}
     .md-sheet:has(.open){overflow:visible}
     .md-sheet .md-group{border-color:#e5e5e5;padding-inline:clamp(5px,.65vw,12px)}
@@ -99,7 +99,8 @@
     .md-sheet .md-cell-layout button[data-sheet-menu],.md-sheet .md-num-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 7px;height:24px;min-width:94px}
     .md-sheet button[data-sheet-menu="换行方式"]:after,.md-sheet .md-num-trigger:after{content:'';width:0;height:0;border:4px solid transparent;border-bottom:0;border-top-color:#8c8c8c}
     .md-sheet button.md-num-trigger{background:#f5f5f5;width:112px;text-align:start}
-    #cell-editing-box #ce-cell-name{width:90px}
+    #cell-editing-box #ce-cell-name{width:90px;padding-right:22px}
+    #cell-editing-box #ce-cell-name-menu{left:70px!important}
 }
 .md-sheet-menu{min-width:201px;border:0;border-radius:8px;color:#1a1a1a;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04)}
 .md-sheet-menu[aria-label="数字格式"]{width:222px}
@@ -135,8 +136,8 @@
     .combobox input,.combobox .dropdown-toggle {height:24px!important;border:0!important;background:transparent;box-shadow:none;color:#1a1a1a}
     .combobox .dropdown-toggle {width:18px}
     .combobox .caret {color:#8c8c8c}
-    #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)) input {color:transparent!important}
-    #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)):after {content:'默认';position:absolute;inset:2px 20px 2px 6px;line-height:20px;background:#f5f5f5;pointer-events:none}
+    #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)) input {color:transparent!important;text-indent:-9999px}
+    #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)):after {content:'默认';position:absolute;inset:2px 18px 2px 2px;padding-left:6px;box-sizing:border-box;line-height:20px;background:#f5f5f5;border-radius:4px 0 0 4px;z-index:2;pointer-events:none}
     .md-align {width:139px}
     .md-align button[data-indent] {display:grid;place-items:center;padding:0;width:24px;height:24px;border:0;border-radius:6px;box-shadow:none;background:none;color:#1a1a1a}
     .md-align button[data-indent]:hover:not(:disabled) {background:#f2f2f2}
@@ -220,3 +221,14 @@
     &:after{content:'';position:absolute;right:7px;top:50%;transform:translateY(-50%);border:4px solid transparent;border-top-color:#666666;border-bottom:0;pointer-events:none}
 }
 .md-sheet-editor #toolbar .md-sheet #slot-field-fontname .md-sheet-options>li>a{height:36px!important;line-height:36px;font-size:14px}
+
+/* Hide controls in Sheet "More" drawers that duplicate top ribbon / menu entries
+   or expose native chrome toggles (keep DOM nodes alive for ribbon forwarding). */
+.md-sheet-editor #toolbar .panel[data-md-sheet-panel=commands] {
+    &[data-tab=data] :is(.slot-btn-setfilter,.slot-sortasc,.slot-sortdesc,#slot-btn-custom-sort,#slot-btn-text-column,#slot-btn-rem-duplicates,#slot-btn-data-validation,#slot-btn-group,#slot-btn-ungroup),
+    &[data-tab=protect] :is(#slot-btn-protect-sheet),
+    &[data-tab=formula] :is(#slot-btn-additional-formula,#slot-btn-autosum),
+    &[data-tab=view] :is(#slot-field-zoom,#slot-lbl-zoom,#slot-btn-interface-theme,#slot-btn-freeze,#slot-chk-gridlines,#slot-chk-toolbar,#slot-chk-statusbar,#slot-chk-leftmenu,#slot-chk-rightmenu,.elset:has(>#slot-field-zoom), .elset:has(>#slot-lbl-zoom), .elset:has(>#slot-chk-toolbar), .elset:has(>#slot-chk-statusbar), .elset:has(>#slot-chk-leftmenu), .elset:has(>#slot-chk-rightmenu), .elset:has(>#slot-chk-gridlines)) {
+        display: none !important;
+    }
+}

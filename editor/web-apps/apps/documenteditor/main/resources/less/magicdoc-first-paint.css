@@ -1,2 +1,7 @@
-/* Preserve native layout metrics during word toolbar initialization. */
+/* Preserve native layout metrics during word toolbar initialization, and keep
+   native chrome hidden until MagicDocWriting or MagicDocReaderRail mounts.
+   Dialogs (.asc-window / .modals-mask) live on body outside #viewport and stay visible. */
 html:not([data-md-native-toolbar]) :is(#app-title, #toolbar) {visibility:hidden;}
+html:not([data-md-native-toolbar]):not(.md-writing):not(.md-reader) #viewport {visibility:hidden!important;}
+html:not([data-md-native-toolbar]):not(.md-writing):not(.md-reader) body {background:#f4f5f4!important;}
+html[data-theme=dark]:not([data-md-native-toolbar]):not(.md-writing):not(.md-reader) body {background:#191919!important;}

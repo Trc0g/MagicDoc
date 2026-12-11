@@ -74,6 +74,7 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         api.asc_registerCallback('asc_onZoomChange', schedule);
         window.addEventListener('resize', schedule);
         document.addEventListener('keyup', schedule, true);
+        api.asc_SetViewRulers(false);
         requestAnimationFrame(function () {
             if (blank.isStarter(api.WordControl.m_oLogicDocument)) api.WordControl.m_oLogicDocument.MoveCursorToEndPos(false);
             if (root.classList.contains('md-workspace-frame') && !Common.UI.Themes.isDarkTheme()) api.asc_setSkin(Common.UI.Themes.getThemeColors());
