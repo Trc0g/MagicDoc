@@ -154,11 +154,17 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
                 window.focus();PE.getController('Statusbar')?.onPreview?.(fromCurrent?api.getCurrentPage():0,false,fromCurrent);
             };
             const onSlideMessage=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')startSlide(e.data.fromCurrent===true);};
-            const announceSlides=()=>top.postMessage({type:'magicdoc:slides-ready'},location.origin);
+            const syncSlideSkin=()=>{
+                const api=apiFor();if(!api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
+                Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});
+                api.updateSkin();
+            };
+            const announceSlides=()=>{syncSlideSkin();top.postMessage({type:'magicdoc:slides-ready'},location.origin);};
             Common.NotificationCenter.on('app:ready',announceSlides);
+            Common.NotificationCenter.on('uitheme:changed',syncSlideSkin);
             if(main()._isDocReady)announceSlides();
             window.addEventListener('message',onSlideMessage);
-            releaseSlidePreview=()=>{Common.NotificationCenter.off('app:ready',announceSlides);window.removeEventListener('message',onSlideMessage);};
+            releaseSlidePreview=()=>{Common.NotificationCenter.off('app:ready',announceSlides);Common.NotificationCenter.off('uitheme:changed',syncSlideSkin);window.removeEventListener('message',onSlideMessage);};
         }
         view.releaseReaderRail=()=>{releasePreviewLayout?.();releaseSlidePreview?.();releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
             window.removeEventListener('resize',resize);window.removeEventListener('blur',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted','md-reader-preview');};

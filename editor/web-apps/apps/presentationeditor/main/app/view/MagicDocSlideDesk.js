@@ -40,28 +40,21 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         function sep(){const s=document.createElement('span');s.className='md-slide-sep';s.setAttribute('aria-hidden','true');actions.append(s);}
         for(const [label,id] of [['撤销','undo'],['重做','redo']]){const sel='#slot-btn-'+id+' button';action(label,id,sel,()=>source(sel).click());}
         sep();
+        const textBar=document.createElement('div');textBar.className='md-slide-text-format';actions.append(textBar);
+        const parkedSlots=[];
+        for(const sel of ['#slot-field-fontname','#slot-field-fontsize','#slot-btn-bold','#slot-btn-italic','#slot-btn-underline','#slot-btn-fontcolor','#slot-btn-halign']){
+            const slot=source(sel);
+            if(!slot)continue;
+            parkedSlots.push([slot,slot.parentNode,slot.nextSibling]);
+            textBar.append(slot);
+        }
+        sep();
         action('文本','text','.slot-instext button',()=>source('.slot-instext button').click());
         const insShapes='section[data-tab="ins"] .slot-combo-insertshape .open-menu', shapes='.slot-combo-insertshape .open-menu';
         action('形状','shape',insShapes,b=>openOrigin('ins',b,'.slot-combo-insertshape .open-menu',380));
-        action('连接线','line',shapes,b=>pop(b,[['折线','bentConnector5'],['曲线','curvedConnector3'],['多段线','polyline2'],['直线','line']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)]),'md-slide-compact'));
         const imageButton='.slot-insertimg button',symbol='#slot-btn-inssymbol button',tableBtn='#slot-btn-inserttable button';
         action('图片','image',imageButton,()=>ctl.onInsertImageClick('file'));
         action('表格','table',tableBtn,b=>openOrigin('ins',b,tableBtn,240));
-        action('图标','icon',shapes,b=>{
-            const enabled=allowed(shapes);
-            const quickShapes=[['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']];
-            pop(b,[...Icons.menu(view.api,allowed(imageButton)),['常用形状',quickShapes.map(([name,id])=>[name,()=>ctl.onInsertShape(id),enabled])]],'md-slide-icons');
-        });
-        const emojiGroups=[
-            ['表情',['😀','🙂','👍','👏','🎉','❤️','😁','😊','🤔','😅','😎','🙌']],
-            ['工具',['🔧','🔨','📎','📌','🔍','🔑','📏','💡']],
-            ['优先级',['🔴','🟠','🟡','🟢','🔵','🟣']],
-            ['任务',['✅','❌','⌛','📅','📋','🎯','🚧','🏁']]
-        ];
-        action('表情','emoji',symbol,b=>pop(b,emojiGroups.map(([name,faces])=>[
-            name,faces.map(face=>[face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)])
-        ]),'md-slide-emoji'));
-        action('媒体','media',imageButton,()=>Media.choose(view.api,()=>allowed(imageButton)));
         sep();
         action('绘图','draw',null,b=>open('draw',b));
         action('切换','transit',null,b=>open('transit',b));
@@ -69,17 +62,35 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         action('格式','format',null,b=>panels.open('格式',b));
         action('主题','theme',null,b=>panels.open('主题',b));
         sep();
+        const emojiGroups=[
+            ['表情',['😀','🙂','👍','👏','🎉','❤️','😁','😊','🤔','😅','😎','🙌']],
+            ['工具',['🔧','🔨','📎','📌','🔍','🔑','📏','💡']],
+            ['优先级',['🔴','🟠','🟡','🟢','🔵','🟣']],
+            ['任务',['✅','❌','⌛','📅','📋','🎯','🚧','🏁']]
+        ];
+        const openConnectors=b=>pop(b,[['折线','bentConnector5'],['曲线','curvedConnector3'],['多段线','polyline2'],['直线','line']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)]),'md-slide-compact');
+        const openIcons=b=>{
+            const enabled=allowed(shapes);
+            const quickShapes=[['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']];
+            pop(b,[...Icons.menu(view.api,allowed(imageButton)),['常用形状',quickShapes.map(([name,id])=>[name,()=>ctl.onInsertShape(id),enabled])]],'md-slide-icons');
+        };
+        const openEmoji=b=>pop(b,emojiGroups.map(([name,faces])=>[
+            name,faces.map(face=>[face,()=>ctl.insertSymbol('Segoe UI Emoji',face.codePointAt(0),false),allowed(symbol)])
+        ]),'md-slide-emoji');
         const promoted=new Set(['draw','transit','animate','design']);
-        action('更多','more',null,b=>pop(b,
-            [...groups.querySelectorAll('button')]
+        action('更多','more',null,b=>pop(b,[
+            ...[...groups.querySelectorAll('button')]
                 .filter(t=>!promoted.has(t.dataset.commandGroup))
                 .map(t=>{const label=t.dataset.commandGroup==='review'?'审阅':t.textContent;return [label,()=>open(t.dataset.commandGroup,b,label)];}),
-            'md-slide-compact'
-        ));
+            ['连接线',()=>openConnectors(b),allowed(shapes)],
+            ['图标',()=>openIcons(b),allowed(shapes)],
+            ['表情',()=>openEmoji(b),allowed(symbol)],
+            ['媒体',()=>Media.choose(view.api,()=>allowed(imageButton)),allowed(imageButton)]
+        ],'md-slide-compact'));
         const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
         const locks=new MutationObserver(sync);for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}sync();
         function surface(){if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
-            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageNumberTextActive:'#1a1a1a'});view.api.updateSkin();}
+            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f7f8fa',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});view.api.updateSkin();}
         const start=(fromCurrent=false)=>{if(view.api?.getCountPages()>0){
             window.focus();PE.getController('Statusbar').onPreview(fromCurrent?view.api.getCurrentPage():0,false,fromCurrent);
         }};
@@ -94,7 +105,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start()).className='md-slide-play';
         window.addEventListener('message',message);
-        return ()=>{panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
+        return ()=>{for(const [slot,parent,next] of parkedSlots)parent?.insertBefore(slot,next);panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);window.removeEventListener('message',message);};
     }
     return {mount};
 });

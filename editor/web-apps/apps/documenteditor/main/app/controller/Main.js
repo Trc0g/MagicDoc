@@ -1346,8 +1346,8 @@ define([
                 me.api.put_ShowTableEmptyLine((value!==null) ? eval(value) : true);
 
                 // spellcheck
-                value = Common.UI.FeaturesManager.getInitValue('spellcheck', true);
-                value = (value !== undefined) ? value : !(this.appOptions.customization && this.appOptions.customization.spellcheck===false);
+                value = Common.UI.FeaturesManager.getInitValue('spellcheck', false);
+                value = (value !== undefined) ? value : (this.appOptions.customization && this.appOptions.customization.spellcheck===true);
                 if (this.appOptions.customization && this.appOptions.customization.spellcheck!==undefined)
                     console.log("Obsolete: The 'spellcheck' parameter of the 'customization' section is deprecated. Please use 'spellcheck' parameter in the 'customization.features' section instead.");
                 if (Common.UI.FeaturesManager.canChange('spellcheck')) { // get from local storage

@@ -37,6 +37,7 @@
   html[data-theme=dark] .md-slide-commands button[data-md-gallery],
   html[data-theme=dark] .md-slide-layouts button:not(:last-child),
   html[data-theme=dark] #toolbar :is(.md-word,.md-sheet) .combobox,
+  html[data-theme=dark] .md-slide-text-format .combobox,
   html[data-theme=dark] #toolbar .md-sheet #slot-field-fontname.md-default-font::after {
     background-color:var(--md-field)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;
   }
