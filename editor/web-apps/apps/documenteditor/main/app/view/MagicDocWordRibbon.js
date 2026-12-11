@@ -267,25 +267,17 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         };
         const alignItems=()=>[['左对齐','align-left'],['居中对齐','align-center'],['右对齐','align-right'],['两端对齐','align-just']].map(([label,id])=>native(label,id));
         const group=(label,children)=>cmd(label,null,null,null,children);
-        const moreOptions=(label,create)=>cmd(label,null,null,anchor=>show(anchor,create(),true));
         const widthItems=()=>[
             cmd('实际大小',null,null,()=>api.zoom(100)),
             cmd('适合宽度',null,null,()=>api.zoomFitToWidth()),
             cmd('适合整页',null,null,()=>api.zoomFitToPage())
         ];
         const menuItems=()=>[
-            group('格式',[
-                moreOptions('文本',()=>[['粗体','bold'],['斜体','italic'],['下划线','underline'],['删除线','strikeout']].map(([label,id])=>native(label,id))),
-                moreOptions('水平对齐',alignItems),
-                moreOptions('缩进',()=>[native('减少缩进','decoffset'),native('增加缩进','incoffset')]),
-                moreOptions('行距',()=>[1,1.15,1.5,2,2.5,3].map(n=>cmd(String(n),null,'#slot-btn-linespace button',()=>ctl.onLineSpaceToggle(null,{value:n},true))))
-            ]),
-            group('布局',[
-                cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),
-                moreOptions('纸张方向',()=>[['纵向',true],['横向',false]].map(([l,v])=>cmd(l,null,'#slot-btn-pageorient button',()=>ctl.onPageOrientSelect(null,{value:v,checked:true}))))
-            ]),
-            group('视图',[cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),moreOptions('工具栏布局',layoutItems)]),
-            cmd('审阅',null,null,()=>tab('review'))
+            cmd('页面设置',null,'#slot-btn-pagemargins button',()=>ctl.onPageMarginsSelect(null,{value:'advanced'})),
+            group('纸张方向',[['纵向',true],['横向',false]].map(([l,v])=>cmd(l,null,'#slot-btn-pageorient button',()=>ctl.onPageOrientSelect(null,{value:v,checked:true})))),
+            {...cmd('大纲',null,null,()=>left.leftMenu.showMenu('navigation')),divide:true},
+            group('工具栏布局',layoutItems()),
+            {...cmd('审阅',null,null,()=>tab('review')),divide:true}
         ];
         fileMenu.showRibbonMenu=key=>{
             if(key&&!['saveas','save-copy'].includes(key))return false;

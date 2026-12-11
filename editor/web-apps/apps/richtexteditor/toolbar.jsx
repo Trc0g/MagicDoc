@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {PaintRoller, Eraser, IndentIncrease, IndentDecrease, ListChecks, ListCollapse, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify, Link, Highlighter, Baseline, ChevronDown, Check} from 'lucide-react';
+import {PaintRoller, Eraser, IndentIncrease, IndentDecrease, ListChecks, ListCollapse, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Superscript, Subscript, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify, Link, Highlighter, Baseline, ChevronDown, Check} from 'lucide-react';
 import {Popup, Action, Tool} from '../../../../studio/src/ui';
 
 import {DocumentMenu} from './document-menu';
@@ -132,6 +132,8 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
     <Dropdown label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</Dropdown>
     <Dropdown label="字号" caption={currentSize} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice key={n} label={n} checked={n===currentSize} select={()=>run().setFontSize(n+'pt').run()}/>)}</Dropdown><i/>
     {toggle('加粗',Bold,'bold','toggleBold')}{toggle('斜体',Italic,'italic','toggleItalic')}{toggle('下划线',Underline,'underline','toggleUnderline')}{toggle('删除线',Strikethrough,'strike','toggleStrike')}
+    <Tool label="上标" icon={Superscript} disabled={disabled} active={editor.isActive('sup')} aria-pressed={editor.isActive('sup')} onClick={()=>run().toggleMark('sup').run()}/>
+    <Tool label="下标" icon={Subscript} disabled={disabled} active={editor.isActive('sub')} aria-pressed={editor.isActive('sub')} onClick={()=>run().toggleMark('sub').run()}/>
     {[[false,'文字颜色',Baseline,palette],[true,'高亮颜色',Highlighter,backgrounds]].map(([bg,label,Icon,colors])=>{
       const current=bg?(editor.getAttributes('highlight').color||style.backgroundColor):style.color;
       const active=normalizeColor(current);

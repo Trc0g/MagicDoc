@@ -229,37 +229,6 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                 divider();
                 row('更多插入选项',()=>groupMenu('ins',anchor));
             }
-            function formatMenu(){
-                section('数据格式',numberMenu);
-                for(const [label,selector] of [['字体','#slot-field-fontname'],['字号','#slot-field-fontsize']]){
-                    const button=home.querySelector(selector+' .dropdown-toggle');
-                    row(label,()=>{if(enabled(button))button.click();},!!enabled(button));
-                }
-                section('文本样式',()=>{
-                    slot('加粗','#slot-btn-bold');
-                    slot('斜体','#slot-btn-italic');
-                    slot('下划线','#slot-btn-underline');
-                    slot('删除线','#slot-btn-strikeout');
-                });
-                section('对齐方式',()=>{
-                    slot('左对齐','#slot-btn-align-left');
-                    slot('居中','#slot-btn-align-center');
-                    slot('右对齐','#slot-btn-align-right');
-                    divider();
-                    slot('顶端对齐','#slot-btn-top');
-                    slot('垂直居中','#slot-btn-middle');
-                    slot('底端对齐','#slot-btn-bottom');
-                });
-                section('换行方式',wrapMenu);
-                section('旋转',()=>nativeOptions(view.btnTextOrient,'onTextOrientationMenu'));
-                section('合并单元格',()=>nativeOptions(view.btnMerge,'onMergeCellsMenu'));
-                divider();
-                slot('条件格式','#slot-btn-condformat');
-                const clear=view.btnClearStyle;
-                row('清除格式',()=>{
-                    if(!clear.isDisabled())SSE.getController('Toolbar').onClearStyleMenu(clear.menu,{value:Asc.c_oAscCleanOptions.Format});
-                },!clear.isDisabled());
-            }
             const key=anchor.dataset.sheetMenu;
             if(key==='文件'){
                 const hosted=window.parent!==window.top;
@@ -268,25 +237,20 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                         section('下载为',()=>{download('Excel 表格 (.xlsx)','XLSX');download('PDF 文档 (.pdf)','PDF');download('CSV 数据 (.csv)','CSV');download('PNG 图片 (.png)','PNG');});
                         slot('打印','#slot-btn-print',command+' P');
                     });
-                }
-                section('格式',formatMenu);
-                section('数据',()=>{
-                    slot('筛选','.slot-btn-setfilter');
-                    section('排序',sortMenu);
-                    section('分组',()=>{slot('组合','#slot-btn-group');slot('取消组合','#slot-btn-ungroup');});
-                    slot('锁定','#slot-btn-protect-sheet');
-                    slot('分列','#slot-btn-text-column');
-                    slot('数据验证','#slot-btn-data-validation');
-                });
-                section('视图',()=>{
-                    freezeMenu();
                     divider();
-                    const controller=SSE.getController('ViewTab'),grid=controller.view.chGridlines;
-                    const visible=view.api?.asc_getSheetViewSettings()?.asc_getShowGridLines();
-                    row(visible?'隐藏网格':'显示网格',()=>{
-                        if(grid&&!grid.isDisabled())controller.onViewSettings(2,!visible);
-                    },grid&&!grid.isDisabled());
-                });
+                }
+                section('文字旋转',()=>nativeOptions(view.btnTextOrient,'onTextOrientationMenu'));
+                divider();
+                section('分组',()=>{slot('组合','#slot-btn-group');slot('取消组合','#slot-btn-ungroup');});
+                slot('锁定','#slot-btn-protect-sheet');
+                slot('分列','#slot-btn-text-column');
+                slot('数据验证','#slot-btn-data-validation');
+                divider();
+                const controller=SSE.getController('ViewTab'),grid=controller.view.chGridlines;
+                const visible=view.api?.asc_getSheetViewSettings()?.asc_getShowGridLines();
+                row(visible?'隐藏网格':'显示网格',()=>{
+                    if(grid&&!grid.isDisabled())controller.onViewSettings(2,!visible);
+                },grid&&!grid.isDisabled());
                 divider();
                 row('快捷键',()=>new Common.Views.ShortcutsDialog({api:view.api}).show());
             }else if(key==='插入'){

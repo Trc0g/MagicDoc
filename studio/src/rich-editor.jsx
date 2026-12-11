@@ -167,7 +167,7 @@ function Document({id, initial, notify}) {
   const layout=editor?.state.doc.attrs||{}, landscape=layout.orientation==='landscape';
   const margin=marginMm[layout.paperMargin]||25.4;
   const width=view.width==='full'?'100%':(view.width==='wide'?960:728)+(landscape?232:0)+'px';
-  const background='#f9f6ef';
+  const background='#ffffff';
   const headings=[];
   if(view.outline)editor?.state.doc.descendants((node,pos)=>{if(node.type.name==='heading'&&node.textContent)headings.push({pos,level:node.attrs.level,text:node.textContent})});
   const textSize=[9,10,11,12,14,16,18].includes(layout.baseFontSize)?layout.baseFontSize:11;
