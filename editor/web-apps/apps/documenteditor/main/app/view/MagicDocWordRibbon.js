@@ -154,37 +154,100 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             else if(e.key==='ArrowDown'){e.preventDefault();if(trigger!==sizeBtn)typeMenu(sizeBtn,'size',true);else focusFirst(popup);}
         };
         syncType();
-        const gallery=home.querySelector('.md-stylestrip');
-        for(const [i,s] of [styles[0],...styles.slice(3,9)].entries()){const b=node('button','md-style-chip',s[1]);b.dataset.styleKey=s[0];b.append(node('small','',i?'H'+i:'Text'));b.onclick=()=>useStyle(s[0]);gallery.append(b);}
-        const more=node('button','md-style-more','▾');more.setAttribute('aria-label','更多段落样式');more.dataset.mdMenu='样式';gallery.append(more);
-        api.asc_registerCallback('asc_onParaStyleName',name=>{if(!name)return;currentStyle=name;home.querySelector('[data-style-name]').textContent=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;
-            gallery.querySelectorAll('[data-style-key]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.styleKey===name)));});
+        const parkedSlots=[];
+        function claimNativeSlots(container,selectors){
+            if(!container||container.dataset.claimed)return;
+            container.dataset.claimed='1';
+            for(const sel of selectors){
+                if(sel==='|'){container.append(node('span','md-word-sep'));continue;}
+                const slot=toolbar.querySelector(sel);
+                if(!slot||slot.parentElement===container)continue;
+                parkedSlots.push({slot,parent:slot.parentElement,next:slot.nextSibling});
+                container.append(slot);
+            }
+        }
+        function restoreNativeSlots(){
+            for(const {slot,parent,next} of parkedSlots.splice(0).reverse()){
+                if(parent)parent.insertBefore(slot,next&&next.parentElement===parent?next:null);
+            }
+        }
+        const tabButtons=[...home.querySelectorAll('.md-word-tab[data-word-tab]')];
+        const tabPanes=Object.fromEntries([...home.querySelectorAll('.md-word-pane[data-word-pane]')].map(el=>[el.dataset.wordPane,el]));
+        let activeWordTab='home';
+        function selectWordTab(key){
+            if(!tabPanes[key])return;
+            close();
+            activeWordTab=key;
+            for(const btn of tabButtons)btn.setAttribute('aria-selected',String(btn.dataset.wordTab===key));
+            for(const [k,pane] of Object.entries(tabPanes))pane.hidden=k!==key;
+            if(key==='ins')claimNativeSlots(tabPanes.ins.querySelector('.md-word-ins-native'),['#slot-btn-inschart','.slot-headerfooter','.slot-pagenumbers']);
+            else if(key==='layout')claimNativeSlots(tabPanes.layout,['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-columns','|','#slot-btn-watermark','#slot-btn-pagecolor','#slot-btn-colorschemas','|','#slot-btn-line-numbers','#slot-btn-hyphenation']);
+            else if(key==='links')claimNativeSlots(tabPanes.links,['.btn-contents','#slot-btn-add-text','#slot-btn-contents-update','|','.slot-notes','#slot-btn-caption','#slot-btn-crossref']);
+            else if(key==='view')claimNativeSlots(tabPanes.view.querySelector('.md-word-view-native'),['#slot-chk-rulers','#slot-btn-hidenchars','|','#slot-btn-zoom-100','.slot-btn-ftp','.slot-btn-ftw','#slot-btn-multiple-pages']);
+        }
+        tabButtons.forEach((btn,i)=>{
+            btn.onclick=()=>selectWordTab(btn.dataset.wordTab);
+            btn.onkeydown=e=>{
+                if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+                e.preventDefault();
+                const j=e.key==='Home'?0:e.key==='End'?tabButtons.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;
+                tabButtons[j].focus();tabButtons[j].click();
+            };
+        });
+        // Populate Insert pane with flat non-duplicate commands + native slots
+        const insPane=tabPanes.ins;
+        const insButtons=[];
+        const insGroups=[
+            ['图片','表格','形状','文本框'],
+            ['链接','公式','符号','书签'],
+            ['分页符','空白页']
+        ];
+        insGroups.forEach((labels,gi)=>{
+            if(gi>0)insPane.append(node('span','md-word-sep'));
+            for(const lbl of labels){
+                const item=items.find(x=>x.label===lbl);if(!item)continue;
+                const b=node('button','md-word-cmd');b.type='button';b.title=item.label;
+                b.append(icon(item.glyph),node('span','',item.label+(item.children?' ⌄':'')));
+                b.onmousedown=e=>e.preventDefault();
+                b.onclick=e=>{if(item.selector&&!enabled(item.selector))return;if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};
+                insPane.append(b);insButtons.push([b,item]);
+            }
+            if(gi===1){
+                const cb=node('button','md-word-cmd');cb.type='button';cb.dataset.writingAction='comment';cb.title='添加批注';
+                cb.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4zM8 8h8M8 12h6"/></svg><span>批注</span>';
+                insPane.append(cb);
+            }
+        });
+        insPane.append(node('span','md-word-sep'));
+        const insNative=node('div','md-word-native-group md-word-ins-native');
+        insPane.append(insNative);
+        // Populate View pane with Outline trigger + native view slots
+        const viewPane=tabPanes.view;
+        const outlineBtn=node('button','md-word-cmd');outlineBtn.type='button';outlineBtn.title='文档大纲';
+        outlineBtn.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h14"/></svg><span>大纲</span>';
+        outlineBtn.onmousedown=e=>e.preventDefault();
+        outlineBtn.onclick=()=>{close();left.leftMenu.showMenu('navigation');};
+        viewPane.append(outlineBtn,node('span','md-word-sep'));
+        const viewNative=node('div','md-word-native-group md-word-view-native');
+        viewPane.append(viewNative);
+
+        api.asc_registerCallback('asc_onParaStyleName',name=>{if(!name)return;currentStyle=name;const sn=home.querySelector('[data-style-name]');if(sn)sn.textContent=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;});
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
-        function tab(key){close();view.requestToolbarTab(key);strip.querySelectorAll('[data-md-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.mdTab==='home')));api.Resize();}
-        tabs.forEach(([k,l],i)=>{const b=node('button','',l);b.type='button';b.dataset.mdTab=k;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(k==='home'));b.onclick=()=>tab(k);
-            b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
-                const j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
-                const next=strip.querySelector('[data-md-tab="'+tabs[j][0]+'"]');next.focus();next.click();};strip.append(b);});
-        function layout(next,remember=true){mode=next;pro=next==='pro';root.classList.toggle('md-professional',pro);root.classList.toggle('md-rail-hidden',next==='hidden');if(remember)try{localStorage.setItem('magicdoc.word.ribbon',next);}catch(_){}tab('home');}
-        const layoutItems=()=>[['compact','单行工具栏'],['pro','双行工具栏'],['hidden','隐藏工具栏']].map(([key,label])=>({layout:key,label,checked:key===mode,action:()=>layout(key)}));
-        const insert=toolbar.querySelector('section[data-tab=ins]'),rail=node('div','md-insert-rail');insert?.prepend(rail);
-        const quick=home.querySelector('.md-quick-insert'),quickItems=[items[0],items[3],items[2]];
-        quickItems.forEach(item=>{const b=node('button','md-command');b.type='button';b.append(icon(item.glyph),node('span','',item.label));b.onmousedown=e=>e.preventDefault();
-            b.onclick=e=>{if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};quick.append(b);});
-        function refreshLocks(){for(const [el,list] of [[quick,quickItems],[rail,items]])el.querySelectorAll('button').forEach((b,i)=>b.disabled=!!list[i].selector&&!enabled(list[i].selector));}
-        items.forEach(item=>{const b=node('button','md-command');b.type='button';b.title=item.label;b.append(icon(item.glyph),node('span','',item.label+(item.children?' ⌄':'')));
-            b.onmousedown=e=>e.preventDefault();b.onclick=e=>{if(item.selector&&!enabled(item.selector))return;if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};rail.append(b);});
+        function tab(key){close();if(tabPanes[key]){selectWordTab(key);return;}view.requestToolbarTab(key);api.Resize();}
+        function layout(next,remember=true){mode=next;pro=false;root.classList.remove('md-professional');root.classList.toggle('md-rail-hidden',next==='hidden');if(remember)try{localStorage.setItem('magicdoc.word.ribbon',next);}catch(_){}api.Resize();}
+        const layoutItems=()=>[['compact','显示工具栏'],['hidden','隐藏工具栏']].map(([key,label])=>({layout:key,label,checked:key===mode,action:()=>layout(key)}));
+        function refreshLocks(){for(const [b,item] of insButtons)b.disabled=!!item.selector&&!enabled(item.selector);}
         const locks=new MutationObserver(refreshLocks);
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
-        const fileAnchor=()=>mode==='hidden'||strip.offsetHeight?fileButton:home.querySelector('[data-word-menu=file]');
+        const fileAnchor=()=>tabButtons[0]||fileButton;
         view.openCommandPanel=key=>{
             close();
             if(key==='file'){if(!fileMenu.isVisible())fileMenu.show();return;}
-            if(mode==='hidden')layout('pro');
-            if(key==='ins'){show(home.querySelector('[data-md-menu="插入"]'),items,true);return;}
+            if(mode==='hidden')layout('compact');
+            if(tabPanes[key]){selectWordTab(key);return;}
             const panel=[...toolbar.querySelectorAll('.box-panels>.panel[data-tab]')].find(p=>p.dataset.tab===key);
             if(!panel)return;
             commandPanel=panel;trigger=fileAnchor();trigger.setAttribute('aria-expanded','true');
@@ -359,7 +422,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         window.addEventListener('keydown',dismiss,true);
         const onResize=()=>close();
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',onResize);window.addEventListener('blur',onResize);
-        window.addEventListener('pagehide',()=>{window.removeEventListener('keydown',quickInsert,true);close();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
+        window.addEventListener('pagehide',()=>{window.removeEventListener('keydown',quickInsert,true);close();restoreNativeSlots();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
         layout(mode,false);
         root.classList.add('md-word-ribbon-ready');
     }

@@ -55,9 +55,10 @@ define([],function(){
             updates.push(()=>{const el=slot.querySelector('.combobox.open');if(el)position(el,el.querySelector('.dropdown-menu'));});
         }
         const align=()=>updates.forEach(fn=>fn());
-        home.addEventListener('scroll',align);window.addEventListener('resize',align);
+        const scroller=home.querySelector('.md-sheet-pane[data-sheet-pane="home"]')||home;
+        scroller.addEventListener('scroll',align);window.addEventListener('resize',align);
         window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);for(const ev of ['app:ready','uitheme:changed'])Common.NotificationCenter.off(ev,schedule);
-            observers.forEach(o=>o.disconnect());home.removeEventListener('scroll',align);window.removeEventListener('resize',align);},{once:true});
+            observers.forEach(o=>o.disconnect());scroller.removeEventListener('scroll',align);window.removeEventListener('resize',align);},{once:true});
     }
     return {bind};
 });

@@ -86,8 +86,6 @@
 .word-icons>div button{justify-content:center;font-size:19px}
 .doc-title-menu.word-popover:has(.word-more-menu){width:max-content}
 .doc-mast.workbook-mast{height:52px;min-height:52px;flex:none;padding-inline:14px 12px}
-
-.workbook-mast .title-start>a.tool svg{fill:var(--studio-ink,#1a1a1a);stroke:var(--studio-ink,#1a1a1a);width:14px;height:14px}
 .workbook-mast .doc-sync{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--studio-muted,#666)}
 
 

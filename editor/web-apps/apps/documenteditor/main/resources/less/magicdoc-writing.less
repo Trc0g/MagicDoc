@@ -7,23 +7,47 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 .md-writing:not(.md-professional):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])) {
     --md-paper-surround:#f4f5f4;
     body,#viewport,#viewport-vbox-layout { background:var(--md-paper-surround); }
-    #toolbar { height:49px!important; padding:0!important; background:#fff!important; border:0; }
-    #toolbar>.toolbar { height:48px!important; border:0!important; box-shadow:none; }
+    #toolbar { height:82px!important; padding:0!important; background:#fff!important; border:0; }
+    #toolbar>.toolbar { height:82px!important; border:0!important; box-shadow:none; }
     #toolbar .box-tabs { display:none!important; }
-    #toolbar .box-controls { box-sizing:border-box; height:49px!important; padding:7px clamp(12px,2vw,28px)!important; margin:0; background:white; border:0;border-bottom:1px solid #e5e5e5;border-radius:0;box-shadow:none; }
+    #toolbar .box-controls { box-sizing:border-box; height:82px!important; padding:0!important; margin:0; background:white; border:0;border-bottom:1px solid #e5e5e5;border-radius:0;box-shadow:none; }
     #toolbar .box-controls:before { content:none!important; }
     #toolbar .box-panels { flex:1; padding:0!important; min-width:0; }
-    #toolbar .panel.active { width:100%; height:auto!important; }
-    .md-word { width:100%;height:34px;gap:0;font:13px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a; }
+    #toolbar .panel.active { width:100%; height:81px!important; }
+    .md-word { display:flex;flex-direction:column;width:100%;height:81px;gap:0;font:13px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a; }
     .md-word #slot-btn-undo,.md-word #slot-btn-redo,.md-word #slot-btn-print { display:inline-flex!important; }
-    .md-group { position:relative;padding-inline:7px;border:0; }
+    .md-word-tabrow { display:flex;align-items:center;height:36px;padding:0 12px;gap:6px;border-bottom:1px solid #efefef;background:#fff;box-sizing:border-box;flex:none; }
+    .md-word-quick { display:inline-flex;align-items:center;gap:2px;padding-right:10px;border-right:1px solid #e5e5e5;flex:none; }
+    .md-word-quick .btn-toolbar { border-radius:6px;min-height:26px; }
+    .md-word-quick .btn-toolbar:hover:not(:disabled) { background:#f2f2f2!important; }
+    .md-word-tabs { display:flex;align-items:stretch;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none; }
+    .md-word-tab { position:relative;flex:none;display:inline-flex;align-items:center;height:100%;padding:0 12px;border:0;background:transparent;color:#666;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer;border-radius:0!important; }
+    .md-word-tab:hover { color:#1a1a1a;background:rgba(0,0,0,.03); }
+    .md-word-tab[aria-selected=true] { color:#1a1a1a;font-weight:600; }
+    .md-word-tab[aria-selected=true]:after { content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:#1a1a1a;border-radius:1px; }
+    .md-word-panes { flex:1;min-height:0;height:45px;display:flex;align-items:center;padding:0 12px;background:#fff;box-sizing:border-box; }
+    .md-word-pane { display:flex;align-items:center;width:100%;height:45px;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none; }
+    .md-word-pane[hidden] { display:none!important; }
+    .md-word-pane:has(.open) { overflow:visible; }
+    .md-word-sep { flex:none;width:1px;height:18px;background:#e5e5e5;margin:0 6px; }
+    .md-word-cmd { flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#1a1a1a;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer; }
+    .md-word-cmd:hover:not(:disabled),.md-word-cmd[aria-expanded=true] { background:#f2f2f2; }
+    .md-word-cmd:disabled { opacity:.35;cursor:default; }
+    .md-word-native-group { display:inline-flex;align-items:center;gap:2px;flex:none; }
+    .md-word-pane :is(.btn-slot,.md-word-native-group .btn-slot) { display:inline-flex!important;align-items:center;flex:none;margin:0!important;width:auto!important;height:auto!important; }
+    .md-word-pane[data-word-pane]:not([data-word-pane="home"]) :is(button.btn-toolbar,button.btn-toolbar.x-huge) { display:inline-flex!important;flex-direction:row!important;align-items:center!important;gap:4px;height:30px!important;min-height:30px!important;padding:0 7px!important;border-radius:6px!important;background:transparent;color:#1a1a1a!important;white-space:nowrap;width:auto!important; }
+    .md-word-pane[data-word-pane]:not([data-word-pane="home"]) :is(button.btn-toolbar,button.btn-toolbar.x-huge):hover:not(:disabled) { background:#f2f2f2!important; }
+    .md-word-pane[data-word-pane]:not([data-word-pane="home"]) .btn-toolbar .inner-box-icon { display:inline-flex!important;align-items:center;justify-content:center;width:18px!important;height:18px!important;margin:0!important; }
+    .md-word-pane[data-word-pane]:not([data-word-pane="home"]) .btn-toolbar svg.icon { width:16px!important;height:16px!important; }
+    .md-word-pane[data-word-pane]:not([data-word-pane="home"]) .btn-toolbar .caption { display:inline!important;font-size:12px!important;line-height:1!important;margin:0!important;padding:0!important;white-space:nowrap!important; }
+    .md-word-pane[data-word-pane]:not([data-word-pane="home"]) .checkbox-indeterminate,.md-word-pane[data-word-pane]:not([data-word-pane="home"]) .checkbox { display:inline-flex!important;align-items:center;height:30px;padding:0 6px;margin:0!important; }
+    .md-group { position:relative;padding-inline:7px;border:0;display:inline-flex;align-items:center;flex:none; }
     .md-group+.md-group:before {content:"";position:absolute;inset-inline-start:0;top:5px;bottom:5px;width:1px;background:#e5e5e5;}
-    .md-group>div { gap:2px;height:30px; }
+    .md-group>div { display:inline-flex;align-items:center;gap:2px;height:30px; }
     .md-group:first-child { padding-left:0; }
     .md-group .btn-toolbar { border-radius:6px;min-height:26px; }
     .md-group .btn-toolbar:hover:not(:disabled) { background:#f2f2f2!important; }
     .md-group .btn-toolbar.active,.md-group .btn-toolbar[aria-pressed=true]{background:#efefef!important;color:#1a1a1a;}
-    #toolbar .md-paragraph :is(#slot-btn-align-left,#slot-btn-align-center,#slot-btn-align-right){display:none!important}
     #toolbar .md-type-tools #slot-btn-incfont {margin-inline-start:4px;}
     .md-word .md-type-tools>div {gap:3px;}
     #toolbar .md-type-tools .combobox {box-sizing:border-box;height:28px;border:1px solid #e5e5e5!important;border-radius:6px;background:#fafafa;overflow:visible;}
@@ -36,8 +60,8 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     #toolbar .md-word .md-menu {background:#f2f2f2;color:#1a1a1a;font-weight:550;}
     #toolbar .md-word button:is([data-word-menu],[data-md-menu]):is(:hover,[aria-expanded=true]) {background:#f2f2f2;color:#1a1a1a;}
     #id_main { background:#f4f5f4!important; }
-    #viewport-vbox-layout>.middle { top:86px!important; bottom:0!important;padding:0!important;height:auto!important; }
-    &.md-workspace-frame #viewport-vbox-layout>.middle { top:49px!important; }
+    #viewport-vbox-layout>.middle { top:110px!important; bottom:0!important;padding:0!important;height:auto!important; }
+    &.md-workspace-frame #viewport-vbox-layout>.middle { top:82px!important; }
     #viewport-hbox-layout { height:100%!important;top:0!important; }
     #statusbar { display:none!important; }
     #viewport-hbox-layout>#left-menu[style*="width: 40px"],
@@ -194,13 +218,7 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 .md-writing #toolbar:has(.panel.active .md-word) .more-box{display:none!important}
 .md-quick-insert{display:none}
 .md-writing:has(.panel.active .md-word){
-    #toolbar .box-controls{padding-inline:14px!important}
-    #toolbar .md-word {justify-content:safe center;color:#272932}
-    #toolbar .md-word .md-menu{background:transparent;color:inherit;font-weight:500}
-    #toolbar .md-word button[data-md-menu="插入"]:after{display:none}
-    #toolbar .md-word .md-group:nth-child(1){order:-3}
-    #toolbar .md-word .md-group:nth-child(3){order:-2}
-    #toolbar .md-word .md-group:nth-child(2){order:-1}
+    #toolbar .md-word {color:#1a1a1a}
 }
 .md-professional:has(.panel.active .md-word){
     #toolbar,#toolbar>.toolbar,#toolbar .box-controls{height:70px!important}
@@ -234,21 +252,19 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 // Hosted compact and Markdown share the same geometry. Leave the explicitly
 // chosen professional and hidden layouts under their own rules.
 .md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])){
-    #toolbar,#toolbar>.toolbar,#toolbar .box-controls {height:45px!important}
-    #toolbar .box-controls {padding:2px var(--writing-rail-padding,6px)!important;border-bottom:1px solid var(--writing-line,#dce1e8)!important}
-    #viewport-vbox-layout>.middle {top:45px!important}
-    #toolbar .md-word {justify-content:safe center;height:39px;color:var(--writing-ink,#273242);font:13px/1.4 var(--writing-ui,system-ui)}
+    #toolbar,#toolbar>.toolbar,#toolbar .box-controls {height:82px!important}
+    #toolbar .box-controls {padding:0!important;border-bottom:1px solid #e5e5e5!important}
+    #viewport-vbox-layout>.middle {top:82px!important}
+    #toolbar .md-word {height:81px;color:#1a1a1a;font:13px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif}
     --md-paper-surround:#f4f5f4;
     body {--canvas-background:#f4f5f4;--canvas-page-border:#e2e4e8}
     #id_main {background:#f4f5f4!important}
-    #toolbar .md-word .md-group:first-child + .md-group + .md-group:before {display:none}
-    #toolbar .md-word .md-group > div {gap:4px}
+    #toolbar .md-word .md-group > div {gap:3px}
     #toolbar .md-word .md-group {padding-inline:6px}
     #toolbar .md-word .md-type-tools > div {gap:2px}
     .md-group+.md-group:before {top:8px;bottom:8px}
-
-    #toolbar .md-word button {border-radius:var(--writing-control-radius,4px)}
-    #toolbar .md-word button:is([data-word-menu],[data-md-menu]) {height:var(--writing-control-height,28px)}
+    #toolbar .md-word button:not(.md-word-tab) {border-radius:6px}
+    #toolbar .md-word button:is([data-word-menu],[data-md-menu]) {height:28px}
 }
 
 /* The File view is shared by shortcuts, print preview, info, settings and
@@ -320,18 +336,17 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
 
 // Desktop document toolbar and menus. The host uses the same neutral ink and panel shadow.
 .md-writing.md-workspace-frame:not(.md-professional):not(.md-rail-hidden) {
-    #id_main {background:#fff!important}
-    #toolbar .md-word {color:#1a1a1a!important;font:14px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important}
+    #id_main {background:#f4f5f4!important}
+    #toolbar .md-word {color:#1a1a1a!important;font:13px/1.4 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important}
     #toolbar .md-word .md-group {flex:none}
-    #toolbar .md-word .md-group>div {gap:4px}
-    #toolbar .md-word .md-type-tools :is(#slot-btn-incfont,#slot-btn-decfont),#toolbar .md-word #slot-btn-paste{display:none!important}
-    #toolbar .md-word .md-paragraph :is(#slot-btn-decoffset,#slot-btn-incoffset){display:inline-flex!important}
-    #toolbar .md-word button[data-writing-action] {height:28px;width:28px;display:grid;place-items:center;background:transparent;color:inherit;border:0;border-radius:6px;padding:0}
+    #toolbar .md-word .md-group>div {gap:3px}
+    #toolbar .md-word #slot-btn-paste{display:none!important}
+    #toolbar .md-word .md-paragraph :is(#slot-btn-decoffset,#slot-btn-incoffset,#slot-btn-align-left,#slot-btn-align-center,#slot-btn-align-right,#slot-btn-align-just){display:inline-flex!important}
+    #toolbar .md-word button[data-writing-action]:not(.md-word-cmd) {height:28px;width:28px;display:grid;place-items:center;background:transparent;color:inherit;border:0;border-radius:6px;padding:0}
     #toolbar .md-word button[data-writing-action]:hover:not(:disabled){background:#f2f2f2}
     #toolbar .md-word button[data-writing-action]:disabled{opacity:.35}
     #toolbar .md-word .md-caret:after{border:0;width:0;height:0;border-top:4px solid #8c8c8c;border-left:3px solid transparent;border-right:3px solid transparent;transform:none}
     #toolbar .md-word .md-group>div>button.md-menu{font-weight:400}
-    #toolbar .md-word .md-paragraph-menu{font-size:0}
     .md-writing-hint{color:#a3a3a3}
 }
 .md-writing .md-fly,.md-writing .md-type-list.md-fly,.md-writing .md-file-list.md-fly {
