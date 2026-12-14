@@ -362,6 +362,14 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             all[index]?.focus();
         }else if(e.key==='Tab')close();};
         window.addEventListener('keydown',keys,true);document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);window.addEventListener('blur',close);
+        const rightPanel=document.querySelector('#right-menu .right-panel');
+        if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
+            const head=document.createElement('div');head.className='md-right-panel-head';
+            const title=document.createElement('span');title.textContent='属性设置';
+            const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
+            x.onclick=()=>{const act=document.querySelector('#right-menu .tool-menu-btns button.active');if(act)act.click();else SSE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>view.api?.Resize?.());};
+            head.append(title,x);rightPanel.prepend(head);
+        }
         window.addEventListener('pagehide',()=>{Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();restoreNativeSlots();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);close();},{once:true});
     }
     return {bind};

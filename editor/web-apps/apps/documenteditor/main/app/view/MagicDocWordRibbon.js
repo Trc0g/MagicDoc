@@ -210,7 +210,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             for(const lbl of labels){
                 const item=items.find(x=>x.label===lbl);if(!item)continue;
                 const b=node('button','md-word-cmd');b.type='button';b.title=item.label;
-                b.append(icon(item.glyph),node('span','',item.label+(item.children?' ⌄':'')));
+                if(item.children)b.setAttribute('aria-haspopup','menu');
+                b.append(icon(item.glyph),node('span','',item.label));
                 b.onmousedown=e=>e.preventDefault();
                 b.onclick=e=>{if(item.selector&&!enabled(item.selector))return;if(item.children)show(b,item.children,e.detail===0);else{close();item.action();}};
                 insPane.append(b);insButtons.push([b,item]);
@@ -429,6 +430,14 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',onResize);window.addEventListener('blur',onResize);
         window.addEventListener('pagehide',()=>{window.removeEventListener('keydown',quickInsert,true);close();restoreNativeSlots();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
         layout(mode,false);
+        const rightPanel=document.querySelector('#right-menu .right-panel');
+        if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
+            const head=node('div','md-right-panel-head');
+            const title=node('span','','属性设置');
+            const x=node('button','','×');x.type='button';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
+            x.onclick=()=>{const act=document.querySelector('#right-menu .tool-menu-btns button.active');if(act)act.click();else DE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>api?.Resize?.());};
+            head.append(title,x);rightPanel.prepend(head);
+        }
         root.classList.add('md-word-ribbon-ready');
     }
     return {mount};

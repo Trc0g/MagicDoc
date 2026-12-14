@@ -28,6 +28,7 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     .md-word-pane:has(.open) { overflow:visible; }
     .md-word-sep { flex:none;width:1px;height:18px;background:#e5e5e5;margin:0 6px; }
     .md-word-cmd { flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#1a1a1a;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer; }
+    .md-word-cmd[aria-haspopup=menu]:after { content:"";flex:none;width:5px;height:5px;margin:-2px 1px 0 1px;border-right:1.25px solid currentColor;border-bottom:1.25px solid currentColor;transform:rotate(45deg);opacity:.65; }
     .md-word-cmd:hover:not(:disabled),.md-word-cmd[aria-expanded=true] { background:#f2f2f2; }
     .md-word-cmd:disabled { opacity:.35;cursor:default; }
     .md-word-native-group { display:inline-flex;align-items:center;gap:2px;flex:none; }

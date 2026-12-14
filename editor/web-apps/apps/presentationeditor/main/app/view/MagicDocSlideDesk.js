@@ -234,6 +234,14 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start(),tabRow).className='md-slide-play';
         const rightMenu=document.getElementById('right-menu');
+        const rightPanel=rightMenu?.querySelector('.right-panel');
+        if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
+            const head=document.createElement('div');head.className='md-right-panel-head';
+            const title=document.createElement('span');title.textContent='属性设置';
+            const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
+            x.onclick=()=>{const act=rightMenu.querySelector('.tool-menu-btns button.active');if(act)act.click();else PE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>view.api?.Resize?.());};
+            head.append(title,x);rightPanel.prepend(head);
+        }
         const rightObserver=rightMenu?new MutationObserver(()=>requestAnimationFrame(()=>view.api?.Resize())):null;
         if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
         window.addEventListener('message',message);

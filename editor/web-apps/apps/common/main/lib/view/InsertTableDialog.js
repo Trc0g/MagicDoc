@@ -36,8 +36,8 @@ define([], function () { 'use strict';
 
     Common.Views.InsertTableDialog = Common.UI.Window.extend(_.extend({
         options: {
-            width: 230,
-            style: 'min-width: 230px;',
+            width: 280,
+            style: 'min-width: 280px;',
             cls: 'modal-dlg',
             id: 'window-insert-table',
             split: false,
@@ -51,11 +51,11 @@ define([], function () { 'use strict';
 
             this.template = [
                 '<div class="box">',
-                    '<div class="input-row">',
-                        '<label class="text columns-text" style="width: 130px;">' + this.txtColumns + '</label><div class="columns-val float-right"></div>',
+                    '<div class="input-row" style="display:flex;align-items:center;justify-content:space-between;">',
+                        '<label class="text columns-text" style="margin:0;">' + this.txtColumns + '</label><div class="columns-val"></div>',
                     '</div>',
-                    '<div class="input-row" style="margin-top: 10px;">',
-                        '<label class="text rows-text" style="width: 130px;">' + this.txtRows + '</label><div class="rows-val float-right"></div>',
+                    '<div class="input-row" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;">',
+                        '<label class="text rows-text" style="margin:0;">' + this.txtRows + '</label><div class="rows-val"></div>',
                     '</div>',
                 '</div>'
             ].join('');
