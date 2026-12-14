@@ -357,13 +357,21 @@ func (c *request) knowledge() M {
 		allow(n != "default")
 		allow(!c.managed(n))
 		c.node(n)
+		var parent sql.NullString
+		found(exists(c.row("SELECT parent FROM knowledge_nodes WHERE id=$1", n).Scan(&parent)))
+		label := "知识库"
+		var parentVal any
+		if parent.Valid {
+			label = "文件夹"
+			parentVal = parent.String
+		}
 		if action == "rename" {
 			name := title(str(b["name"]), 100)
-			found(c.exec("UPDATE knowledge_nodes SET name=$1 WHERE id=$2 AND parent IS NULL", name, n) > 0)
-			return M{"id": n, "name": name, "parent": nil}
+			found(c.exec("UPDATE knowledge_nodes SET name=$1 WHERE id=$2", name, n) > 0)
+			return M{"id": n, "name": name, "parent": parentVal}
 		}
-		if c.exec("DELETE FROM knowledge_nodes WHERE id=$1 AND parent IS NULL AND NOT EXISTS(SELECT 1 FROM files WHERE node=$1) AND NOT EXISTS(SELECT 1 FROM knowledge_nodes WHERE parent=$1)", n) == 0 {
-			fail(409, "只能删除空知识库")
+		if c.exec("DELETE FROM knowledge_nodes WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM files WHERE node=$1) AND NOT EXISTS(SELECT 1 FROM knowledge_nodes WHERE parent=$1)", n) == 0 {
+			fail(409, "只能删除空"+label)
 		}
 	default:
 		valid(false)

@@ -120,7 +120,7 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     :is(.md-word-cmd,.md-sheet-cmd,.md-slide-cmd){
         flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 8px;
         border:0;border-radius:6px;background:transparent;color:#1a1a1a;
-        font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer;
+        font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer;
         &[aria-haspopup=menu]:after{content:"";flex:none;width:5px;height:5px;margin:-2px 1px 0 1px;border-right:1.25px solid currentColor;border-bottom:1.25px solid currentColor;transform:rotate(45deg);opacity:.65}
         &:hover:not(:disabled),&[aria-expanded=true]{background:#f2f2f2}
         &:disabled{opacity:.38;cursor:default}
@@ -133,34 +133,48 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         .btn-slot{display:inline-flex!important;align-items:center;flex:none;margin:0!important;width:auto!important;height:auto!important}
         :is(button.btn-toolbar,button.btn-toolbar.x-huge){
             display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
-            gap:4px;height:30px!important;min-height:30px!important;padding:0 7px!important;margin:0!important;
+            gap:4px;height:30px!important;min-height:30px!important;min-width:0!important;padding:0 7px!important;margin:0!important;
             border:0!important;border-radius:6px!important;background:transparent;color:#1a1a1a!important;box-shadow:none!important;white-space:nowrap;width:auto!important;
             &:hover:not(:disabled):not(.disabled){background:#f2f2f2!important}
             &.active:not(:disabled):not(.disabled){background:#efefef!important}
         }
+        .btn-group.split{
+            flex-direction:row!important;align-items:center!important;height:30px!important;min-width:0!important;
+            &.x-huge>button.btn-toolbar.inner-box-icon{width:auto!important;min-width:0!important;padding:0 3px 0 7px!important;border-radius:6px 0 0 6px!important}
+            &.x-huge>button.btn-toolbar.inner-box-caption{width:auto!important;min-width:0!important;padding:0 7px 0 2px!important;border-radius:0 6px 6px 0!important}
+            &:not(.x-huge)>button.btn-toolbar:first-child{position:relative;padding:0 5px!important;min-width:26px!important;border-radius:6px 0 0 6px!important}
+            &:not(.x-huge)>button.btn-toolbar.dropdown-toggle{width:15px!important;min-width:15px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
+        }
         .btn-toolbar .inner-box-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;width:18px!important;height:18px!important;margin:0!important;padding:0!important}
         .btn-toolbar .inner-box-caption{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;position:static!important;gap:3px;width:auto!important;height:auto!important;margin:0!important;padding:0!important}
-        .btn-toolbar :is(br,.caption br){display:none!important}
-        .btn-toolbar .caret{flex:none;margin:0 0 0 2px!important;vertical-align:middle!important}
+        .btn-toolbar .inner-box-caret{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;padding:0!important;margin:0!important}
+        .btn-fixflex-hcenter,.btn-fixflex-vcenter{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important}
+        .btn-toolbar :is(br,.caption br),.btn-toolbar .compact-caret{display:none!important}
+        .btn-toolbar .caret{flex:none;margin:0 0 0 3px!important;vertical-align:middle!important}
         .btn-toolbar svg,.btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
-        .btn-toolbar .caption{display:inline!important;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;margin:0!important;padding:0!important;white-space:nowrap!important}
+        .btn-toolbar .caption{display:inline-flex!important;align-items:center!important;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;margin:0!important;padding:0!important;white-space:nowrap!important}
         [data-md-pen]{width:auto!important;gap:5px}
-        [data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
-        .checkbox-indeterminate,.checkbox{display:inline-flex!important;align-items:center!important;gap:5px;height:30px;padding:0 6px;margin:0!important;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+        [data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+        .checkbox-indeterminate,.checkbox{
+            display:inline-flex!important;align-items:center!important;gap:6px;height:30px;padding:0 8px!important;margin:0!important;border-radius:6px;
+            font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;white-space:nowrap;cursor:pointer;
+            &:hover:not(.disabled){background:#f2f2f2}
+            input[type=checkbox]+label{position:static!important;flex:none;margin:0!important}
+        }
     }
 }
 
 /* Unify split buttons ([icon][v]) across Word, Excel, and PPT into a single cohesive button */
 #toolbar :is(.md-word,.md-sheet) .btn-group.split,
 .md-slide-desk #toolbar .btn-group.split {
-    display:inline-flex!important;align-items:center;gap:0!important;border-radius:6px!important;
+    display:inline-flex!important;flex-direction:row!important;align-items:center;gap:0!important;border-radius:6px!important;
     &:hover:not(.disabled){background:#f2f2f2!important}
     &.active:not(.disabled),&.open:not(.disabled){background:#efefef!important}
     >.btn-toolbar{
         margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
         &:hover:not(.disabled),&.active:not(.disabled){background:transparent!important}
     }
-    >.btn-toolbar:first-child{position:relative;min-width:26px!important;padding:0 4px!important;border-radius:6px 0 0 6px!important}
+    &:not(.x-huge)>.btn-toolbar:first-child{position:relative;min-width:26px!important;padding:0 4px!important;border-radius:6px 0 0 6px!important}
     >.btn-toolbar:first-child .btn-color-value-line{left:50%!important;transform:translateX(-50%)!important}
-    >.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
+    &:not(.x-huge)>.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
 }
