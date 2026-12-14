@@ -29,7 +29,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
     }
     function mount(view,api,home){
         const root=document.documentElement, toolbar=view.el, ctl=DE.getController('Toolbar');
-        let pro=true, currentStyle='Normal', trigger=null, popup=null, sub=null, owner=null,commandPanel=null,commandHeading=null;
+        let currentStyle='Normal', trigger=null, popup=null, sub=null, owner=null,commandPanel=null,commandHeading=null;
         let mode='compact';
         const enabled=sel=>{const btn=toolbar.querySelector(sel);return !!btn&&!btn.disabled&&!btn.classList.contains('disabled');};
         const complete=()=>Common.NotificationCenter.trigger('edit:complete',view);
@@ -239,7 +239,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
         function tab(key){close();if(tabPanes[key]){selectWordTab(key);return;}view.requestToolbarTab(key);api.Resize();}
-        function layout(next,remember=true){mode=next;pro=false;root.classList.remove('md-professional');root.classList.toggle('md-rail-hidden',next==='hidden');if(remember)try{localStorage.setItem('magicdoc.word.ribbon',next);}catch(_){}api.Resize();}
+        function layout(next,remember=true){mode=next;root.classList.toggle('md-rail-hidden',next==='hidden');if(remember)try{localStorage.setItem('magicdoc.word.ribbon',next);}catch(_){}api.Resize();}
         const layoutItems=()=>[['compact','显示工具栏'],['hidden','隐藏工具栏']].map(([key,label])=>({layout:key,label,checked:key===mode,action:()=>layout(key)}));
         function refreshLocks(){for(const [b,item] of insButtons)b.disabled=!!item.selector&&!enabled(item.selector);updateActions();}
         const locks=new MutationObserver(refreshLocks);
@@ -328,11 +328,6 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             }
             return list;
         }
-        const native = (label,id) => {
-            const selector='#slot-btn-'+id+' button';
-            return cmd(label,'btn-'+id,selector,()=>{if(enabled(selector))toolbar.querySelector(selector).click();});
-        };
-        const alignItems=()=>[['左对齐','align-left'],['居中对齐','align-center'],['右对齐','align-right'],['两端对齐','align-just']].map(([label,id])=>native(label,id));
         const group=(label,children)=>cmd(label,null,null,null,children);
         const widthItems=()=>[
             cmd('实际大小',null,null,()=>api.zoom(100)),
@@ -353,31 +348,6 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             popup?.setAttribute('aria-label',key==='saveas'?'下载为':key==='save-copy'?'另存副本':'文档菜单');
             return true;
         };
-        function insertPicker(panel) {
-            panel.classList.add('md-insert-picker');
-            const search=node('input','md-insert-search');
-            search.type='search';search.placeholder='搜索内容';search.setAttribute('aria-label','搜索插入内容');
-            panel.append(search);
-            const sections=[
-                ['通用',['图片','表格','链接','公式','符号']],
-                ['样式布局',['文本框','分页符','空白页']],
-                ['画板图形',['形状']],['小工具',['书签']]
-            ];
-            const draw=()=>{
-                for(const child of Array.from(panel.children))if(child!==search)child.remove();
-                sub?.remove();sub=null;owner=null;
-                const query=search.value.trim();
-                for(const [name,labels] of sections){
-                    const matches=labels.map(label=>items.find(item=>item.label===label)).filter(i=>i.label.includes(query));
-                    if(!matches.length)continue;
-                    panel.append(node('div','md-type-heading',name));
-                    for(const item of matches)entry(panel,item,trigger);
-                }
-                if(panel.children.length===1)panel.append(node('div','md-type-heading','没有匹配的内容'));
-            };
-            search.oninput=draw;search.onmousedown=e=>e.stopPropagation();
-            draw();
-        }
         home.addEventListener('click',e=>{
             const arrow=e.target.closest('#slot-btn-fontcolor .dropdown-toggle,#slot-btn-highlight .dropdown-toggle');
             if(!arrow || arrow.disabled || arrow.classList.contains('disabled'))return;
@@ -405,9 +375,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             if(button){const action=inlineActions[button.dataset.writingAction];if(action.allowed()){close();action.run();}return;}
             const a=e.target.closest('[data-md-menu]');if(!a)return;
             const kind={'字体':'font','样式':'style','字号':'size'}[a.dataset.mdMenu];
-            if(kind){typeMenu(a,kind,e.detail===0);return;}
-            if(a.dataset.mdMenu==='插入'){show(a,insertPicker,false);popup?.querySelector('input')?.focus();return;}
-            if(a.dataset.mdMenu==='段落')show(a,alignItems(),e.detail===0);
+            if(kind)typeMenu(a,kind,e.detail===0);
         });
         // Quick insert shares the toolbar commands and their permission checks.
         function quickInsert(e) {

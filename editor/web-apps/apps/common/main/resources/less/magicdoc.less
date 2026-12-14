@@ -81,6 +81,75 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
 .md-sheet-panel-heading{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #e5e5e5;padding:0 3px 6px;color:#1a1a1a;font:600 13px/24px "MiSans","PingFang SC","Microsoft YaHei",sans-serif}
 .md-sheet-panel-heading button{border:0;border-radius:6px;width:24px;background:none;font-size:18px;color:#666666}
 
+/* Closeable header for right-side settings panel across Word, Excel, and PPT */
+#right-menu:not([style*="width: 40px"]) .right-panel:has(>.md-right-panel-head) {
+    position:relative!important;
+    >.md-right-panel-head{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 8px 0 14px;border-bottom:1px solid #e5e5e5;background:#fff;color:#1a1a1a;font:600 13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;box-sizing:border-box}
+    >.md-right-panel-head button{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#666;font:18px/1 system-ui;cursor:pointer}
+    >.md-right-panel-head button:hover{background:#f2f2f2;color:#1a1a1a}
+    >.content-box{top:38px!important;height:calc(100% - 38px)!important}
+}
+
+/* Shared 82px two-row tabbed toolbar (36px tabs + 45px tools) across Word, Excel, and PPT */
+#toolbar {
+    :is(.md-word-tabrow,.md-sheet-tabrow,.md-slide-tabrow){
+        display:flex;align-items:center;justify-content:center;width:100%;height:36px;padding:0 12px;gap:6px;
+        border-bottom:1px solid #efefef;background:#fff;box-sizing:border-box;flex:none;
+    }
+    :is(.md-word-tabs,.md-sheet-tabs,.md-slide-tabs){
+        display:flex;align-items:stretch;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none;
+    }
+    :is(.md-word-tab,.md-sheet-tab,.md-slide-tab){
+        position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;height:100%;padding:0 12px;
+        border:0;background:transparent;color:#666;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;
+        white-space:nowrap;cursor:pointer;border-radius:0!important;
+        &:hover{color:#1a1a1a;background:rgba(0,0,0,.03)}
+        &[aria-selected=true]{color:#1a1a1a;font-weight:600}
+        &[aria-selected=true]:after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:#1a1a1a;border-radius:1px}
+    }
+    :is(.md-word-panes,.md-sheet-panes){
+        flex:1;min-height:0;width:100%;height:45px;display:flex;align-items:center;padding:0 12px;background:#fff;box-sizing:border-box;
+    }
+    :is(.md-word-pane,.md-sheet-pane){
+        display:flex;align-items:center;justify-content:safe center;width:100%;height:45px;gap:2px;
+        overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    }
+    :is(.md-word-pane,.md-sheet-pane,.md-slide-pane)[hidden]{display:none!important}
+    :is(.md-word-pane,.md-sheet-pane,.md-slide-tools):has(.open){overflow:visible}
+    :is(.md-word-sep,.md-sheet-sep,.md-slide-sep){flex:none;width:1px;height:18px;background:#e5e5e5;margin:0 6px}
+    :is(.md-word-cmd,.md-sheet-cmd,.md-slide-cmd){
+        flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 8px;
+        border:0;border-radius:6px;background:transparent;color:#1a1a1a;
+        font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer;
+        &[aria-haspopup=menu]:after{content:"";flex:none;width:5px;height:5px;margin:-2px 1px 0 1px;border-right:1.25px solid currentColor;border-bottom:1.25px solid currentColor;transform:rotate(45deg);opacity:.65}
+        &:hover:not(:disabled),&[aria-expanded=true]{background:#f2f2f2}
+        &:disabled{opacity:.38;cursor:default}
+        svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+    }
+    :is(.md-word-native-group,.md-sheet-native-group,.md-slide-native-group){
+        display:inline-flex;align-items:center;gap:2px;flex:none;
+    }
+    :is(.md-word-pane[data-word-pane]:not([data-word-pane="home"]),.md-sheet-native-group,.md-slide-native-group){
+        .btn-slot{display:inline-flex!important;align-items:center;flex:none;margin:0!important;width:auto!important;height:auto!important}
+        :is(button.btn-toolbar,button.btn-toolbar.x-huge){
+            display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+            gap:4px;height:30px!important;min-height:30px!important;padding:0 7px!important;margin:0!important;
+            border:0!important;border-radius:6px!important;background:transparent;color:#1a1a1a!important;box-shadow:none!important;white-space:nowrap;width:auto!important;
+            &:hover:not(:disabled):not(.disabled){background:#f2f2f2!important}
+            &.active:not(:disabled):not(.disabled){background:#efefef!important}
+        }
+        .btn-toolbar .inner-box-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;width:18px!important;height:18px!important;margin:0!important;padding:0!important}
+        .btn-toolbar .inner-box-caption{display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;position:static!important;gap:3px;width:auto!important;height:auto!important;margin:0!important;padding:0!important}
+        .btn-toolbar :is(br,.caption br){display:none!important}
+        .btn-toolbar .caret{flex:none;margin:0 0 0 2px!important;vertical-align:middle!important}
+        .btn-toolbar svg,.btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
+        .btn-toolbar .caption{display:inline!important;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;margin:0!important;padding:0!important;white-space:nowrap!important}
+        [data-md-pen]{width:auto!important;gap:5px}
+        [data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+        .checkbox-indeterminate,.checkbox{display:inline-flex!important;align-items:center!important;gap:5px;height:30px;padding:0 6px;margin:0!important;font:12px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+    }
+}
+
 /* Unify split buttons ([icon][v]) across Word, Excel, and PPT into a single cohesive button */
 #toolbar :is(.md-word,.md-sheet) .btn-group.split,
 .md-slide-desk #toolbar .btn-group.split {
@@ -94,13 +163,4 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     >.btn-toolbar:first-child{position:relative;min-width:26px!important;padding:0 4px!important;border-radius:6px 0 0 6px!important}
     >.btn-toolbar:first-child .btn-color-value-line{left:50%!important;transform:translateX(-50%)!important}
     >.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
-}
-
-/* Closeable header for right-side settings panel across Word, Excel, and PPT */
-#right-menu:not([style*="width: 40px"]) .right-panel:has(>.md-right-panel-head) {
-    position:relative!important;
-    >.md-right-panel-head{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 8px 0 14px;border-bottom:1px solid #e5e5e5;background:#fff;color:#1a1a1a;font:600 13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;box-sizing:border-box}
-    >.md-right-panel-head button{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#666;font:18px/1 system-ui;cursor:pointer}
-    >.md-right-panel-head button:hover{background:#f2f2f2;color:#1a1a1a}
-    >.content-box{top:38px!important;height:calc(100% - 38px)!important}
 }

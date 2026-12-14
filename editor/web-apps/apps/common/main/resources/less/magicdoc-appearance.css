@@ -42,7 +42,6 @@
     background-color:var(--md-field)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;
   }
   html[data-theme=dark] :is(.md-slide-tabrow,.md-word-tabrow,.md-sheet-tabrow,.md-word-panes,.md-sheet-panes){background:var(--md-ui)!important;border-color:var(--md-edge)!important}
-  html[data-theme=dark] :is(.md-word-quick,.md-sheet-quick){border-right-color:var(--md-edge)!important}
   html[data-theme=dark] :is(.md-slide-tab,.md-word-tab,.md-sheet-tab)[aria-selected=true]:after{background:var(--md-fg)!important}
   html[data-theme=dark] :is(.md-slide-native-group,.md-word-native-group,.md-sheet-native-group) :is(.caption,label,[data-md-pen]:after){color:var(--md-fg)!important}
   html[data-theme=dark] :is(.md-slide-sep,.md-word-sep,.md-sheet-sep){background:var(--md-edge)!important}
