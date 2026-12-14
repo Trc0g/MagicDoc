@@ -59,7 +59,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         function close(refocus=false){commandHeading?.remove();commandPanel?.removeAttribute('data-md-sheet-panel');commandPanel=commandHeading=null;sub?.remove();popup?.remove();trigger?.setAttribute('aria-expanded','false');
             if(refocus){if(trigger?.id==='id_target_cursor')document.getElementById('area_id')?.focus();else trigger?.focus();}sub=popup=trigger=owner=null;}
         function position(panel,anchor,side=false){
-            const a=anchor.getBoundingClientRect(),r=panel.getBoundingClientRect(),m=6;
+            const target=anchor.closest?.('.md-point')||anchor;
+            const a=target.getBoundingClientRect(),r=panel.getBoundingClientRect(),m=6;
             let x=side?a.right+3:a.left, y=side?a.top:a.bottom+5;
             if(x+r.width>innerWidth-m)x=side?a.left-r.width-3:innerWidth-r.width-m;
             panel.style.left=Math.max(m,x)+'px';panel.style.top=Math.max(m,Math.min(y,innerHeight-r.height-m))+'px';

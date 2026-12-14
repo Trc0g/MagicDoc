@@ -92,6 +92,16 @@ export const EnhancedCodeBlock = Node.create({
         if (!this.editor.isActive(this.name)) return false;
         return this.editor.commands.insertContent('  ');
       },
+      Enter: () => {
+        const {state} = this.editor;
+        const {$from, empty} = state.selection;
+        if (!empty || $from.parent.type.name !== this.name) return false;
+        const textBefore = $from.parent.textBetween(0, $from.parentOffset, '\n', '\n');
+        const currentLine = textBefore.split('\n').pop() || '';
+        const indent = currentLine.match(/^[ \t]+/)?.[0] || '';
+        if (!indent) return false;
+        return this.editor.commands.insertContent('\n' + indent);
+      },
     };
   },
   addInputRules() {
@@ -107,22 +117,73 @@ export const EnhancedCodeBlock = Node.create({
       header.className = 'rich-code-header';
       header.contentEditable = 'false';
 
-      const select = document.createElement('select');
-      select.className = 'rich-code-lang';
-      select.setAttribute('aria-label', '代码语言');
-      for (const [val, label] of CODE_LANGUAGES) {
-        const opt = document.createElement('option');
-        opt.value = val;
-        opt.textContent = label;
-        select.append(opt);
+      const langLabel = val => CODE_LANGUAGES.find(([v]) => v === (val || ''))?.[1] || (val || '纯文本');
+      const langBtn = document.createElement('button');
+      langBtn.type = 'button';
+      langBtn.className = 'rich-code-lang';
+      langBtn.setAttribute('aria-label', '代码语言');
+      langBtn.setAttribute('aria-haspopup', 'listbox');
+      langBtn.setAttribute('aria-expanded', 'false');
+      const langText = document.createElement('span');
+      langText.textContent = langLabel(currentNode.attrs.language);
+      langBtn.append(langText);
+      langBtn.disabled = !editor.isEditable;
+
+      let langMenu = null;
+      function closeLangMenu() {
+        if (!langMenu) return;
+        langMenu.remove();
+        langMenu = null;
+        langBtn.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('pointerdown', onOutside, true);
+        window.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('scroll', closeLangMenu, true);
+        window.removeEventListener('resize', closeLangMenu);
       }
-      select.value = currentNode.attrs.language || '';
-      select.disabled = !editor.isEditable;
-      select.addEventListener('change', () => {
-        if (!editor.isEditable || typeof getPos !== 'function') return;
-        const pos = getPos();
-        if (typeof pos !== 'number') return;
-        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, {...currentNode.attrs, language: select.value || null}));
+      function onOutside(e) {
+        if (langMenu && !langMenu.contains(e.target) && !langBtn.contains(e.target)) closeLangMenu();
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLangMenu(); langBtn.focus(); }
+      }
+      langBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (!editor.isEditable) return;
+        if (langMenu) { closeLangMenu(); return; }
+        const cur = currentNode.attrs.language || '';
+        langMenu = document.createElement('div');
+        langMenu.className = 'rich-code-lang-menu';
+        langMenu.setAttribute('role', 'listbox');
+        langMenu.setAttribute('aria-label', '代码语言');
+        for (const [val, label] of CODE_LANGUAGES) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'rich-code-lang-option';
+          item.setAttribute('role', 'option');
+          item.setAttribute('aria-selected', String(cur === val));
+          item.textContent = label;
+          item.addEventListener('click', ev => {
+            ev.stopPropagation();
+            closeLangMenu();
+            if (!editor.isEditable || typeof getPos !== 'function') return;
+            const pos = getPos();
+            if (typeof pos !== 'number') return;
+            editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, {...currentNode.attrs, language: val || null}));
+          });
+          langMenu.append(item);
+        }
+        document.body.append(langMenu);
+        const r = langBtn.getBoundingClientRect();
+        const mh = langMenu.offsetHeight, mw = langMenu.offsetWidth;
+        const top = r.bottom + 4 + mh > innerHeight - 8 ? Math.max(8, r.top - mh - 4) : r.bottom + 4;
+        const left = Math.max(8, Math.min(r.left, innerWidth - mw - 8));
+        langMenu.style.top = top + 'px';
+        langMenu.style.left = left + 'px';
+        langBtn.setAttribute('aria-expanded', 'true');
+        document.addEventListener('pointerdown', onOutside, true);
+        window.addEventListener('keydown', onKey, true);
+        window.addEventListener('scroll', closeLangMenu, true);
+        window.addEventListener('resize', closeLangMenu);
       });
 
       const copyBtn = document.createElement('button');
@@ -152,12 +213,42 @@ export const EnhancedCodeBlock = Node.create({
         }
       });
 
-      header.append(select, copyBtn);
+      const wrapBtn = document.createElement('button');
+      wrapBtn.type = 'button';
+      wrapBtn.className = 'rich-code-wrap';
+      wrapBtn.textContent = '换行';
+      wrapBtn.setAttribute('aria-pressed', 'false');
+      wrapBtn.addEventListener('click', () => {
+        const next = dom.dataset.wrap !== 'true';
+        dom.dataset.wrap = next ? 'true' : 'false';
+        wrapBtn.setAttribute('aria-pressed', String(next));
+      });
+
+      const tools = document.createElement('div');
+      tools.className = 'rich-code-tools';
+      tools.append(wrapBtn, copyBtn);
+      header.append(langBtn, tools);
+
+      const body = document.createElement('div');
+      body.className = 'rich-code-body';
+      const gutter = document.createElement('div');
+      gutter.className = 'rich-code-gutter';
+      gutter.contentEditable = 'false';
+      gutter.setAttribute('aria-hidden', 'true');
+      let lastLines = 0;
+      function syncGutter(text) {
+        const count = Math.max(1, (text || '').split('\n').length);
+        if (count === lastLines) return;
+        lastLines = count;
+        gutter.textContent = Array.from({length: count}, (_, i) => i + 1).join('\n');
+      }
+      syncGutter(currentNode.textContent);
 
       const pre = document.createElement('pre');
       const code = document.createElement('code');
       pre.append(code);
-      dom.append(header, pre);
+      body.append(gutter, pre);
+      dom.append(header, body);
 
       return {
         dom,
@@ -165,14 +256,14 @@ export const EnhancedCodeBlock = Node.create({
         update(updatedNode) {
           if (updatedNode.type !== currentNode.type) return false;
           currentNode = updatedNode;
-          const lang = updatedNode.attrs.language || '';
-          if (select.value !== lang) select.value = lang;
-          select.disabled = !editor.isEditable;
+          langText.textContent = langLabel(updatedNode.attrs.language);
+          langBtn.disabled = !editor.isEditable;
+          syncGutter(updatedNode.textContent);
           return true;
         },
-        stopEvent(e) { return header.contains(e.target); },
-        ignoreMutation(m) { return header.contains(m.target); },
-        destroy() { clearTimeout(resetTimer); },
+        stopEvent(e) { return header.contains(e.target) || gutter.contains(e.target); },
+        ignoreMutation(m) { return header.contains(m.target) || gutter.contains(m.target); },
+        destroy() { clearTimeout(resetTimer); closeLangMenu(); },
       };
     };
   },

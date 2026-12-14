@@ -1,8 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
 import {CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
-import {Popup} from '../../../../studio/src/ui';
-import {fileURL,listFiles,meta,showTemplates,upload} from '../../../../studio/src/files';
+import {Glyph,Popup} from '../../../../studio/src/ui';
+import {extOf,fileURL,listFiles,meta,showTemplates,upload} from '../../../../studio/src/files';
 import {formulaML} from './blocks';
 
 const recentKey='magicdoc.rich.insert.recent';
@@ -22,9 +22,9 @@ function WorkspaceFiles({onPick}){
     return ()=>{alive=false};
   },[]);
   const matches=(rows||[]).filter(file=>file.name.toLowerCase().includes(search.toLowerCase()));
-  return <div className="insert-files"><input autoFocus aria-label="搜索工作台文件" placeholder="搜索工作台文件" value={search} onChange={e=>setSearch(e.target.value)}/>
-    {matches.map(file=><button type="button" key={file.key} className="action" onClick={()=>onPick(file)}><FileText size={15}/>{file.name}</button>)}
-    {!matches.length&&<small>{error||(rows?'没有匹配的文件':'正在读取文件…')}</small>}</div>;
+  return <div className="insert-files"><div className="insert-files-search"><input autoFocus aria-label="搜索工作台文件" placeholder="搜索工作台文件" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+    <div className="insert-files-list">{matches.map(file=>{const ext=file.key?.startsWith('rich:')?'rich':(file.kind||extOf(file.name));return <button type="button" key={file.key} className="action" title={file.name} onClick={()=>onPick(file)}><Glyph kind={ext} small/><span className="insert-file-name">{file.name}</span></button>})}
+    {!matches.length&&<small className="insert-files-empty">{error||(rows?'没有匹配的文件':'正在读取文件…')}</small>}</div></div>;
 }
 
 function SideRow({item,active,setActive,onSelect,children}){
@@ -96,7 +96,7 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
     ...Array.from({length:6},(_,i)=>command('标题 '+(i+1),Type,'h'+(i+1),()=>run().setHeading({level:i+1}).run())),
     command('链接',Link,'lj',openLink),command('编号列表',ListOrdered,'bh',()=>run().toggleOrderedList().run()),
     command('项目符号列表',List,'xmfh',()=>run().toggleBulletList().run()),command('待办事项',SquareCheck,'db',()=>run().toggleTaskList().run()),
-    command('引用',Quote,'yy',()=>run().toggleBlockquote().run()),code,highlight,cols
+    command('引用',Quote,'yy',()=>run().toggleBlockquote().run())
   ];
   const groups=[
     ['通用',[command('图片',ImagePlus,'tp',pickImage),{name:'表格',icon:Table2,side:true},{name:'文件',icon:Folder,side:true},code,

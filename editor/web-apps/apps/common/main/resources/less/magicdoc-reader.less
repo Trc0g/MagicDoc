@@ -118,7 +118,8 @@
         .btn-toolbar>.inner-box-icon,.btn-toolbar>.inner-box-caption,.btn-fixflex-hcenter,.btn-fixflex-vcenter{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important}
         .btn-toolbar svg,.btn-toolbar svg.icon{width:15px!important;height:15px!important;flex:none}
         .btn-toolbar .caption{font:12px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a}
-        .btn-toolbar .caption br{display:none}
+        .btn-toolbar :is(br,.caption br){display:none!important}
+        .btn-toolbar .caret{flex:none;margin:0 0 0 2px!important;vertical-align:middle!important}
         .btn-toolbar .compact-caret{display:none!important}
         .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;margin-inline-start:5px;font:12px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a}
         .btn-slot .btn-color-value-line{bottom:2px!important;max-width:18px}
