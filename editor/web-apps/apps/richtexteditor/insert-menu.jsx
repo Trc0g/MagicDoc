@@ -38,7 +38,7 @@ function SideRow({item,active,setActive,onSelect,children}){
       <button className="action" onClick={()=>onSelect(item)}><item.icon size={16}/>{item.name}</button>
       <button ref={arrow} className="insert-expand" aria-label={item.name+'选项'} aria-expanded={active} onClick={()=>setActive(item.name)}><ChevronRight size={14}/></button>
     </div></Pop.Anchor>
-    <Pop.Portal><Pop.Content className="word-popover popover insert-flyout" side={window.matchMedia('(max-width:560px)').matches?'bottom':'right'} align="start" sideOffset={2} collisionPadding={8}
+    <Pop.Portal><Pop.Content className="word-popover popover insert-flyout" side={window.matchMedia('(max-width:560px)').matches?'bottom':'right'} align="start" sideOffset={10} alignOffset={-4} collisionPadding={8}
       onOpenAutoFocus={e=>e.preventDefault()} onCloseAutoFocus={e=>e.preventDefault()}
       onPointerEnter={cancel} onPointerLeave={leave} onEscapeKeyDown={e=>{e.preventDefault();setActive('');arrow.current?.focus()}}
       onKeyDown={e=>{if(e.key==='ArrowLeft'){e.preventDefault();setActive('');arrow.current?.focus()}}}>{children}</Pop.Content></Pop.Portal>
@@ -75,7 +75,8 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
   }
   function fileLink(name,file){
     const href=new URL(fileURL(file.key),location.origin).href;
-    finish(name,()=>run().insertContent({type:'text',text:file.name,marks:[{type:'link',attrs:{href}}]}).run());
+    const ext=file.key?.startsWith('rich:')?'rich':(file.kind||(file.name||'').match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
+    finish(name,()=>run().insertContent({type:'fileCard',attrs:{name:file.name,href,ext,size:file.size||0}}).run());
   }
   async function insertTemplate(key,title){
     try{
@@ -148,7 +149,7 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
       {panel==='公式'&&<form className="insert-options" onSubmit={e=>{e.preventDefault();try{formulaML(latex);finish(panel,()=>run().insertContent({type:'formula',attrs:{latex}}).run())}catch{setError('请检查 LaTeX 公式的语法')}}}><label>LaTeX 公式<input autoFocus required maxLength={2000} value={latex} onChange={e=>setLatex(e.target.value)}/></label>{error&&<small role="alert">{error}</small>}<button className="insert-confirm">插入公式</button></form>}
       {showTemplates&&panel==='模板内容'&&[['meeting','会议纪要'],['brief','项目简报']].map(([key,label])=><button className="action" key={key} onClick={()=>insertTemplate(key,label)}>{label}</button>)}
       {panel==='工作台文件'&&<WorkspaceFiles onPick={file=>fileLink('文件',file)}/>}
-      <input type="file" ref={fileInput} hidden accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await upload(file,file.name);if(!editor.isDestroyed)fileLink('文件',{key,name:file.name})}catch(err){notify(err.message)}}}/>
+      <input type="file" ref={fileInput} hidden accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await upload(file,file.name);if(!editor.isDestroyed)fileLink('文件',{key,name:file.name,size:file.size})}catch(err){notify(err.message)}}}/>
     </div>
   </Popup>;
 }

@@ -80,3 +80,17 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
 }
 .md-sheet-panel-heading{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #e5e5e5;padding:0 3px 6px;color:#1a1a1a;font:600 13px/24px "MiSans","PingFang SC","Microsoft YaHei",sans-serif}
 .md-sheet-panel-heading button{border:0;border-radius:6px;width:24px;background:none;font-size:18px;color:#666666}
+
+/* Unify split buttons ([icon][v]) across Word, Excel, and PPT into a single cohesive button */
+#toolbar :is(.md-word,.md-sheet) .btn-group.split,
+.md-slide-desk #toolbar .btn-group.split {
+    display:inline-flex!important;align-items:center;gap:0!important;border-radius:6px!important;
+    &:hover:not(.disabled){background:#f2f2f2!important}
+    &.active:not(.disabled),&.open:not(.disabled){background:#efefef!important}
+    >.btn-toolbar{
+        margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+        &:hover:not(.disabled),&.active:not(.disabled){background:transparent!important}
+    }
+    >.btn-toolbar:first-child{min-width:24px!important;padding:0 2px 0 5px!important;border-radius:6px 0 0 6px!important}
+    >.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
+}

@@ -54,6 +54,10 @@
   html[data-theme=dark] :is(.md-reader-menu,.md-sheet-menu,.md-reader-rail,.md-word,.md-sheet) button:not(:disabled):is(:hover,:focus-visible,[aria-expanded=true]){
     background-color:var(--md-hover)!important;color:var(--md-fg)!important;
   }
+  html[data-theme=dark] #toolbar :is(.md-word,.md-sheet) .btn-group.split:not(.disabled):is(:hover,.active,.open),
+  html[data-theme=dark].md-slide-desk #toolbar .btn-group.split:not(.disabled):is(:hover,.active,.open){background:var(--md-hover)!important}
+  html[data-theme=dark] #toolbar :is(.md-word,.md-sheet) .btn-group.split>.btn-toolbar,
+  html[data-theme=dark].md-slide-desk #toolbar .btn-group.split>.btn-toolbar{background:transparent!important}
   html[data-theme=dark] .asc-window,
   html[data-theme=dark] .asc-window > .header,
   html[data-theme=dark] .asc-window > .body{background:#1f1f1f!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important}

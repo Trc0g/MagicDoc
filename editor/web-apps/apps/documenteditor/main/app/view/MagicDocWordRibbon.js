@@ -108,9 +108,11 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             const doc=api.WordControl.m_oLogicDocument;
             return doc.GetStyles().Get_DefaultTextPr()?.RFonts?.Ascii?.Name||doc.GetTheme?.()?.themeElements?.fontScheme?.minorFont?.latin||'Arial';
         }
+        const fontNames={'Noto Sans SC':'思源黑体（Noto Sans SC）','文泉驛正黑':'文泉驿正黑','AR PL UKai CN':'文鼎楷体（简体）','AR PL UKai HK':'文鼎楷体（香港）','AR PL UKai TW':'文鼎楷体（台湾）'};
+        const fontLabel=n=>fontNames[n]||n;
         function syncType(){
             const prop=typography(),font=prop?.get_FontFamily()?.get_Name();
-            fontBtn.firstChild.textContent=font===defaultFont()?'默认':font||'—';
+            fontBtn.firstChild.textContent=font===defaultFont()?'默认':fontLabel(font)||'—';
             if(document.activeElement!==sizeInput)sizeInput.value=prop?.get_FontSize()??'';
         }
         function locksType(){fontBtn.disabled=view.cmbFontName.isDisabled();sizeBtn.disabled=sizeInput.disabled=view.cmbFontSize.isDisabled();}
@@ -136,8 +138,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
                     const family=n=>{if(!view.cmbFontName.isDisabled()){ctl.onFontNameSelect(view.cmbFontName,{name:n});syncType();}};
                     option('默认',font===base,()=>family(base));
                     const fonts=new Set(view.cmbFontName.store.pluck('name').filter(Boolean));if(font)fonts.add(font);
-                    const prefer=['宋体','SimSun','微软雅黑','Microsoft YaHei','华文宋体','黑体','SimHei','Arial','文泉驛正黑','AR PL UKai CN','Liberation Sans'];
-                    for(const n of new Set([...prefer.filter(n=>fonts.has(n)),...fonts]))option(n,n!==base&&n===font,()=>family(n));
+                    const prefer=['Noto Sans SC','宋体','SimSun','微软雅黑','Microsoft YaHei','华文宋体','黑体','SimHei','Arial','文泉驛正黑','AR PL UKai CN','Liberation Sans'];
+                    for(const n of new Set([...prefer.filter(n=>fonts.has(n)),...fonts]))option(fontLabel(n),n!==base&&n===font,()=>family(n));
                 }else if(kind==='size'){
                     const sizes=new Set([9,10,11,12,14,16,18,20,22,24,26,28,36,42,48,72]);if(size)sizes.add(size);
                     for(const n of [...sizes].sort((a,b)=>a-b))option(String(n),n===size,()=>setSize(n));
@@ -237,9 +239,11 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         function tab(key){close();if(tabPanes[key]){selectWordTab(key);return;}view.requestToolbarTab(key);api.Resize();}
         function layout(next,remember=true){mode=next;pro=false;root.classList.remove('md-professional');root.classList.toggle('md-rail-hidden',next==='hidden');if(remember)try{localStorage.setItem('magicdoc.word.ribbon',next);}catch(_){}api.Resize();}
         const layoutItems=()=>[['compact','显示工具栏'],['hidden','隐藏工具栏']].map(([key,label])=>({layout:key,label,checked:key===mode,action:()=>layout(key)}));
-        function refreshLocks(){for(const [b,item] of insButtons)b.disabled=!!item.selector&&!enabled(item.selector);}
+        function refreshLocks(){for(const [b,item] of insButtons)b.disabled=!!item.selector&&!enabled(item.selector);updateActions();}
         const locks=new MutationObserver(refreshLocks);
-        items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});refreshLocks();
+        items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});
+        const controlsBtn=toolbar.querySelector('#slot-btn-controls button');
+        if(controlsBtn)locks.observe(controlsBtn,{attributes:true,attributeFilter:['disabled','class']});
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
         const fileAnchor=()=>tabButtons[0]||fileButton;
@@ -381,8 +385,8 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         const main=DE.getController('Main');
         const inlineActions={
             link:{allowed:()=>enabled('.slot-inshyperlink button'),run:()=>links().onHyperlinkClick()},
-            task:{allowed:()=>api.canEdit()&&!main.appOptions.isReviewOnly&&!AscCommon.CollaborativeEditing.Get_GlobalLock()&&!api.WordControl.m_oLogicDocument.IsSelectionLocked(AscCommon.changestype_Paragraph_Content,null,true),
-                  run:()=>{api.asc_AddContentControlCheckBox(new AscCommon.CSdtCheckBoxPr());complete();}},
+            task:{allowed:()=>enabled('#slot-btn-controls button')&&api.canEdit()&&!main.appOptions.isReviewOnly&&!AscCommon.CollaborativeEditing.Get_GlobalLock()&&!api.WordControl.m_oLogicDocument.IsSelectionLocked(AscCommon.changestype_Paragraph_Content,null,true),
+                  run:()=>{api.asc_AddContentControlCheckBox();complete();}},
             search:{allowed:()=>true,run:()=>left.leftMenu.showMenu('advancedsearch',undefined,true)},
             comment:{allowed:()=>main.appOptions.canComments&&api.can_AddQuotedComment(),run:()=>DE.getController('Common.Controllers.Comments').addDummyComment()}
         };
@@ -392,7 +396,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
         }
         api.asc_registerCallback('asc_onFocusObject',updateActions);
         Common.NotificationCenter.on('document:ready',updateActions);
-        updateActions();
+        refreshLocks();
         home.addEventListener('mousedown',e=>{if(e.target.closest('[data-md-menu],[data-style-key],[data-writing-action]'))e.preventDefault();});
         home.addEventListener('click',e=>{
             const button=e.target.closest('[data-writing-action]');

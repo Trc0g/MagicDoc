@@ -3,7 +3,7 @@ import {DocumentOpening} from './document-opening';
 import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound,Copy,LogOut,LockKeyhole} from 'lucide-react';
+import {Search,House,Star,Upload,ChevronDown,ChevronLeft,ChevronRight,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound,Copy,LogOut,LockKeyhole} from 'lucide-react';
 import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,MenuSeparator,Dropdown,Toast} from './ui';
 import {convertOfficeDocument,copyFile,create,extOf,fileURL,formats,listFiles,startMeta,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
@@ -61,6 +61,7 @@ function Workspace({notify}){
  };
  const nodes=catalog?.nodes||[], locations=catalog?.files||{}, current=nodes.find(n=>n.id===node);
  const trail=id=>{const path=[];for(let n=nodes.find(n=>n.id===id);n;n=nodes.find(p=>p.id===n.parent))path.unshift(n);return path};
+ const currentTrail=node?trail(node):[];
  const [menu,setMenu]=useState(null);
  const choose=(id,trash=false)=>{D(id);showTrash(trash);M(false);Q('');N(false);const url=new URL(location.href);url.searchParams.delete('new');if(trash)url.searchParams.set('view','trash');else if(url.searchParams.get('view')==='trash')url.searchParams.delete('view');if(id)url.searchParams.set('knowledge',id);else url.searchParams.delete('knowledge');history.replaceState(null,'',url)};
  const refresh=()=>{L(true);knowledgeAPI().then(C).catch(e=>notify(e.message));listFiles().then(R).catch(e=>notify(e.message)).finally(()=>L(false))};
@@ -129,7 +130,7 @@ function Workspace({notify}){
    </div>
  </div>
  </aside>
- <section className="maincol"><header className="workhead"><button ref={navToggle} className="mobmenu tool" aria-label="展开导航" aria-expanded={mobile} onClick={()=>M(true)}><PanelLeftOpen size={20}/></button><h1 className="workhead-title" title={current?.name}>{trashView?'回收站':node?(current?.name||(catalog?'目录不存在':'正在加载知识库…')):'首页'}</h1></header>
+ <section className="maincol"><header className="workhead"><button ref={navToggle} className="mobmenu tool" aria-label="展开导航" aria-expanded={mobile} onClick={()=>M(true)}><PanelLeftOpen size={20}/></button>{!trashView&&currentTrail.length>1?<nav className="workhead-breadcrumb" aria-label="目录路径">{currentTrail.map((item,i)=>i<currentTrail.length-1?<React.Fragment key={item.id}><button type="button" className="breadcrumb-item" title={item.name} onClick={()=>choose(item.id)}>{item.name}</button><ChevronRight size={14} className="breadcrumb-sep" aria-hidden="true"/></React.Fragment>:<h1 key={item.id} className="workhead-title" title={item.name}>{item.name}</h1>)}</nav>:<h1 className="workhead-title" title={current?.name}>{trashView?'回收站':node?(current?.name||(catalog?'目录不存在':'正在加载知识库…')):'首页'}</h1>}</header>
  <main className="workbody">{trashView?(
    <div className="file-list trash-list">
      <div role="table" aria-label="回收站文件">
@@ -160,7 +161,7 @@ function Workspace({notify}){
        ?<div className="empty empty-loading" role="status"><Loader2 size={18} className="empty-spin" aria-hidden="true"/><span>正在加载文件…</span></div>
        :<div className="empty"><span className="empty-icon" aria-hidden="true">{q?<Search size={22}/>:<Trash2 size={22}/>}</span><strong>{q?'没有匹配的文件':'回收站为空'}</strong><p>{q?'尝试更换其他关键词进行搜索':'删除的文件会保留在这里，随时可以恢复'}</p></div>)}
    </div>
- ):<>{current?.parent&&nodes.some(n=>n.id===current.parent)&&<div className="knowledge-back"><button onClick={()=>choose(current.parent)}><ChevronLeft size={16}/>返回上级</button></div>}
+ ):<>
  <div className="list-tools">
  {home&&<div className="home-tabs" aria-label="首页视图">{(account?['最近','收藏','共享给我','全部']:['最近','收藏']).map(t=><button key={t} aria-pressed={view===t} onClick={()=>go(t)}>{t}</button>)}</div>}
  <div className="list-actions">{showTemplates&&<Popup open={templates} onOpenChange={T} align="end" className="workspace-menu template-menu" trigger={<button disabled={busy}><span>模板</span><ChevronDown size={14}/></button>}>{tiles.filter(t=>t[2]!=='blank').map(createAction)}</Popup>}

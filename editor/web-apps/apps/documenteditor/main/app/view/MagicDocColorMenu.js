@@ -37,10 +37,17 @@ define([],function(){
             // The SDK stores six variants per theme color, the picker shows one tint per row.
             grid(Array.from({length:60},(_,i)=>{const swatch=effects[(i%10)*6+Math.floor(i/10)];return highlight?swatch.color:swatch;}));
         }
-        const custom=document.createElement('label');custom.className='md-color-custom';custom.textContent='其他颜色';
-        const input=document.createElement('input');input.type='color';input.setAttribute('aria-label','自定义颜色');
-        input.value=typeof selected==='string'&&/^[a-f0-9]{6}$/i.test(selected)?'#'+selected:'#17181c';
-        input.onchange=()=>apply(input.value.slice(1).toUpperCase());custom.append(input);panel.append(custom);
+        const custom=action('其他颜色',()=>{
+            finish();
+            if(control.isDisabled())return;
+            if(!highlight&&typeof control.addNewColor==='function'){control.addNewColor();return;}
+            const win=new Common.UI.ExtendedColorDialog({});
+            win.on('onmodalresult',mr=>{if(mr===1)apply(win.getColor());});
+            win.setColor(typeof selected==='string'&&/^[a-f0-9]{6}$/i.test(selected)?selected:'17181C');
+            win.show();
+        });
+        custom.className='md-color-custom';
+        panel.append(custom);
     }
     return {render};
 });

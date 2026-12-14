@@ -17,7 +17,17 @@ root = Path(__file__).resolve().parents[1] / "studio/public/templates"
 def word_styles(data):
     data = data.replace(b'<w:rFonts w:asciiTheme="minorHAnsi" w:eastAsiaTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/>',
                         b'<w:rFonts w:ascii="Noto Sans SC" w:hAnsi="Noto Sans SC" w:eastAsia="Noto Sans SC" w:cs="Noto Sans SC"/>', 1)
-    return data.replace(b'w:eastAsia="en-US"', b'w:eastAsia="zh-CN"', 1)
+    data = data.replace(b'w:eastAsia="en-US"', b'w:eastAsia="zh-CN"', 1)
+    headings = "".join(
+        f'<w:style w:type="paragraph" w:styleId="Heading{level}">'
+        f'<w:name w:val="heading {level}"/>'
+        f'<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>'
+        f'<w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="{before}" w:after="120"/><w:outlineLvl w:val="{level - 1}"/></w:pPr>'
+        f'<w:rPr><w:b/><w:bCs/><w:color w:val="1A1A1A"/><w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/></w:rPr>'
+        f'</w:style>'
+        for level, sz, before in [(1, 44, 240), (2, 36, 200), (3, 32, 160), (4, 28, 120), (5, 26, 100), (6, 24, 80)]
+    ).encode()
+    return data.replace(b"</w:styles>", headings + b"</w:styles>", 1)
 def set_grid_defaults(ws):
     ws.sheet_format.defaultColWidth = 16
     ws.sheet_format.defaultRowHeight = 21

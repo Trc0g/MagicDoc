@@ -1,8 +1,5 @@
 <div class="md-ribbon md-sheet" data-magicdoc-home="sheet">
     <div class="md-sheet-tabrow">
-        <div class="md-sheet-quick">
-            <span class="btn-slot" id="slot-btn-undo"></span><span class="btn-slot" id="slot-btn-redo"></span><span class="btn-slot" id="slot-btn-copystyle"></span><span class="btn-slot" id="slot-btn-clear"></span>
-        </div>
         <div class="md-sheet-tabs" role="tablist" aria-label="表格工具栏">
             <button type="button" class="md-sheet-tab" data-sheet-tab="home" role="tab" aria-selected="true">开始</button>
             <button type="button" class="md-sheet-tab" data-sheet-tab="ins" role="tab" aria-selected="false">插入</button>
@@ -16,6 +13,9 @@
     </div>
     <div class="md-sheet-panes">
         <div class="md-sheet-pane" data-sheet-pane="home" role="tabpanel">
+            <div class="md-group md-history-row"><div>
+                <span class="btn-slot" id="slot-btn-undo"></span><span class="btn-slot" id="slot-btn-redo"></span><span class="btn-slot" id="slot-btn-copystyle"></span><span class="btn-slot" id="slot-btn-clear"></span>
+            </div></div>
             <div class="md-group md-type-row"><div>
                 <span id="slot-field-fontname"></span><span id="slot-field-fontsize"></span>
             </div></div>

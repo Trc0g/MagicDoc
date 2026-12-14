@@ -43,6 +43,12 @@ html:root:is([data-theme],:not([data-theme])) {
 .workspace .list-tools .newbtn{background:var(--ws-primary);color:var(--ws-primary-text)}
 .workspace .maincol footer i,.workspace .sep{border-color:var(--ws-line)}
 .workspace .workhead-title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace .workhead-breadcrumb{display:flex;align-items:center;gap:2px;min-width:0;flex:1;overflow:hidden}
+.workspace .workhead-breadcrumb .breadcrumb-item{flex:0 1 auto;min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:28px;padding:0 6px;border:0;border-radius:var(--studio-radius-sm,6px);background:transparent;color:var(--ws-muted);font-size:15px;font-weight:400;cursor:pointer}
+.workspace .workhead-breadcrumb .breadcrumb-item:first-child{margin-inline-start:-6px}
+.workspace .workhead-breadcrumb .breadcrumb-item:hover{background:var(--ws-hover);color:var(--ws-text)}
+.workspace .workhead-breadcrumb .breadcrumb-sep{flex:none;color:var(--ws-muted);opacity:.55}
+.workspace .workhead-breadcrumb .workhead-title{flex:0 1 auto;padding-inline-start:2px}
 .workspace aside nav{display:flex;flex:1;flex-direction:column;min-height:0;padding-bottom:8px}
 .workspace .workspace-nav-items{display:grid;gap:3px;overflow:auto;min-height:0}
 .workspace .workspace-sidebar-footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 2px;border-top:1px solid var(--ws-line)}
@@ -74,9 +80,6 @@ html:root:is([data-theme],:not([data-theme])) {
 .workspace .list-tools .home-tabs button:not(.newbtn):hover{color:var(--ws-text);background:transparent}
 .workspace .list-tools .home-tabs button[aria-pressed=true]:not(.newbtn){background:var(--ws-surface);color:var(--ws-text);box-shadow:var(--studio-shadow-xs);font-weight:600}
 &[data-theme=dark] .workspace .list-tools .home-tabs button[aria-pressed=true]:not(.newbtn){background:var(--ws-hover)}
-.workspace .knowledge-back{margin-bottom:8px}
-.workspace .knowledge-back button{padding:6px 8px;border-radius:8px;color:var(--ws-muted);font-size:13px}
-.workspace .knowledge-back button:hover{background:var(--ws-soft)}
 .workspace .knowledge-folders{display:grid}
 .workspace .knowledge-folders button{justify-content:flex-start;text-align:left;padding:10px 8px;border-bottom:1px solid var(--ws-line)}
 .workspace .knowledge-folders button:hover{background:var(--ws-soft)}

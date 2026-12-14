@@ -9,7 +9,7 @@ import {collab} from 'prosemirror-collab';
 import {peerCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {newClientID} from './client-id';
 import {connectDocument} from './rich-sync';
-import {UserRound, Clock3, Copy, ChevronDown, ChevronUp, Search, X, FileText} from 'lucide-react';
+import {UserRound, Clock3, Copy, ChevronDown, ChevronUp, Search, X, FileText, Info} from 'lucide-react';
 import {extensions} from '../../editor/web-apps/apps/richtexteditor/schema';
 import {marginMm} from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import {TableTools} from '../../editor/web-apps/apps/richtexteditor/table-tools';
@@ -46,6 +46,9 @@ function Document({id, initial, notify}) {
   const canvas = useRef(null), titleInput = useRef(null);
   const [editor,setEditor] = useState(null), [,render] = useState(0);
   const [name,setName] = useState(initial.name), [icon,setIcon] = useState(initial.icon);
+  const [infoOpen,setInfoOpen] = useState(false);
+  const infoDialog = useRef(null);
+  useEffect(()=>{if(infoOpen)infoDialog.current?.showModal();else if(infoDialog.current?.open)infoDialog.current.close()},[infoOpen]);
   const [insertOpen,setInsertOpen] = useState(false);
   const [readOnly,setReadOnly]=useState(initial.role==='viewer');
   const [status,setStatus] = useState('已保存'), [conflict,setConflict] = useState(false), [titleFocus,setTitleFocus] = useState(false);
@@ -182,6 +185,7 @@ function Document({id, initial, notify}) {
         return flush();
       }} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={allowed.download?[{label:'导出 Word (.docx)',run:exportWord}]:[]} onPrint={allowed.print?()=>window.print():undefined} presence={online.length>1&&<span className="doc-presence peer-faces" aria-label={online.map(p=>p.name).join('、')}>{online.slice(0,4).map(p=><span key={p.id} title={p.name} style={{'--peer':'hsl('+parseInt(p.id.slice(0,4),16)%360+' 54% 42%)'}}>{p.avatar?<img src={p.avatar} alt={p.name}/>:Array.from(p.name)[0]}</span>)}{online.length} 人在线</span>} notify={notify} findActive={finding} onFind={()=>setFinding(value=>!value)}>
       {!guest&&allowed.copy&&<Action onClick={copy}><Copy/>创建副本</Action>}
+      <Action onClick={()=>setInfoOpen(true)}><Info/>文档信息</Action>
     </DocumentHeader>
     {editor && !readOnly && <RichToolbar actions={{view,changeView}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
     {conflict && <div className="rich-notice" role="status">{conflict}{allowed.copy&&<button onClick={copy}>为当前编辑创建副本</button>}</div>}
@@ -210,6 +214,22 @@ function Document({id, initial, notify}) {
       <div className="rich-template-cards">{[['meeting','会议纪要'],['brief','项目简报']].filter(([,label])=>label.includes(templateQuery.trim())).map(([key,label])=><button key={key} disabled={loadingTemplate} onClick={()=>useTemplate(key,label)}><FileText size={16}/>{label}</button>)}
       {!['会议纪要','项目简报'].some(label=>label.includes(templateQuery.trim()))&&<small>没有匹配的模板</small>}</div>
     </section>}
-    <footer className="rich-statistics" title="字数不含空格">字数 {stats.chars.toLocaleString('zh-CN')}<i/>词数 {stats.words.toLocaleString('zh-CN')}</footer>
+    <dialog ref={infoDialog} className="rich-info-dialog" aria-labelledby="rich-info-title" onCancel={e=>{e.preventDefault();setInfoOpen(false)}} onClick={e=>{if(e.target===infoDialog.current)setInfoOpen(false)}}>
+      <div className="rich-info-head">
+        <h2 id="rich-info-title">文档信息</h2>
+        <button type="button" className="rich-info-close" aria-label="关闭" onClick={()=>setInfoOpen(false)}><X size={16}/></button>
+      </div>
+      <dl className="rich-info-list">
+        <div><dt>文档名称</dt><dd title={title}>{title}</dd></div>
+        {author&&<div><dt>创建人</dt><dd>{author}</dd></div>}
+        <div><dt>创建时间</dt><dd>{stamp.format(new Date(createdAt))}</dd></div>
+        {edited&&<div><dt>最近更新</dt><dd>{stamp.format(new Date(updatedAt))}</dd></div>}
+      </dl>
+      <div className="rich-info-stats">
+        <div><strong>{stats.chars.toLocaleString('zh-CN')}</strong><span>字数</span></div>
+        <div><strong>{stats.words.toLocaleString('zh-CN')}</strong><span>词数</span></div>
+        <div><strong>{stats.chars>0?Math.max(1,Math.ceil(stats.chars/350))+' 分钟':'< 1 分钟'}</strong><span>预计阅读</span></div>
+      </div>
+    </dialog>
   </main>;
 }
