@@ -198,6 +198,10 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
             }
         };
 
+        const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
+        const locks=new MutationObserver(sync);
+        for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}
+
         let activeTab='home';
         function selectTab(id){
             close();
@@ -208,11 +212,6 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
             sync();
         }
         selectTab('home');
-
-        const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
-        const locks=new MutationObserver(sync);
-        for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}
-        sync();
 
         function surface(){
             if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
