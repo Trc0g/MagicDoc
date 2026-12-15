@@ -13,7 +13,7 @@
     margin: 0 auto 0 0 !important;
     padding: 0;
     font-size: 13px;
-    color: #1a1a1a;
+    color: var(--md-ink, #1a1a1a);
     white-space: nowrap;
   }
 
@@ -22,7 +22,7 @@
     padding: 0 2px;
     text-align: center;
     font-size: 13px;
-    color: #1a1a1a;
+    color: var(--md-ink, #1a1a1a);
     white-space: nowrap;
   }
 
@@ -40,12 +40,12 @@
     margin: 0 !important;
     border: 0 !important;
     border-radius: 6px !important;
-    background: #f5f5f5 !important;
-    color: #1a1a1a !important;
+    background: var(--md-field, #f5f5f5) !important;
+    color: var(--md-ink, #1a1a1a) !important;
     box-shadow: none !important;
 
     &:hover:not(:disabled):not(.disabled) {
-      background: #eaeaea !important;
+      background: var(--md-hover, #eaeaea) !important;
     }
 
     &:disabled,

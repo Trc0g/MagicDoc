@@ -1,4 +1,22 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+/* Shared Editor Design Tokens (light defaults; dark overrides live in magicdoc-appearance.css) */
+:root {
+    --md-font-sans: "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --md-surface: #ffffff;
+    --md-canvas: #f4f5f4;
+    --md-field: #f5f5f5;
+    --md-hover: #f2f2f2;
+    --md-active: #efefef;
+    --md-border: #e5e5e5;
+    --md-border-subtle: #efefef;
+    --md-ink: #1a1a1a;
+    --md-muted: #666666;
+    --md-caret: #8c8c8c;
+    --md-focus-ring: rgba(0, 0, 0, .22);
+    --md-shadow-popover: 0 0 0 1px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .08), 0 2px 4px rgba(0, 0, 0, .04);
+    --md-shadow-panel: 0 0 0 1px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .12);
+}
+
 .md-ribbon {
     display: flex; align-items: center; max-width: 100%; white-space: nowrap;
     color: var(--text-normal); font-size: 12px;
@@ -30,13 +48,13 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         align-items:stretch;align-content:start;gap:4px 6px;
         box-sizing:border-box;width:min(320px,calc(100vw - 12px))!important;height:auto!important;min-height:0!important;
         max-height:calc(100vh - var(--md-panel-y) - 8px);overflow:auto;padding:8px!important;
-        background:#fff;border:0;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.12);
+        background:var(--md-surface);border:0;border-radius:8px;box-shadow:var(--md-shadow-panel);
         >.md-sheet-panel-heading{grid-column:1/-1;margin-bottom:2px}
         >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.btn-slot[style*="display: none"],#slot-btn-smartpicker{display:none!important}
         >.group:not([style*="display: none"]){display:contents!important}
         .elset:not([style*="display: none"]){display:flex!important;align-items:center;gap:6px;min-width:0;min-height:32px;height:32px!important;margin:0!important;padding:0 6px!important;box-sizing:border-box}
         .elset:not([style*="display: none"]):has(input:not([type=checkbox]),.combobox){grid-column:1/-1;height:auto!important;padding:2px 6px!important}
-        .elset .checkbox,.elset label{display:inline-flex!important;align-items:center!important;gap:6px;margin:0!important;padding:0!important;font:13px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+        .elset .checkbox,.elset label{display:inline-flex!important;align-items:center!important;gap:6px;margin:0!important;padding:0!important;font:13px/18px var(--md-font-sans);color:var(--md-ink);white-space:nowrap}
         .elset:empty{display:none!important}
         // The SDK positions style previews inside their group. Removing that
         // containing block makes the preview cover the heading and close button.
@@ -48,7 +66,7 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         >.separator,>.more-box{display:none!important}
         .btn-slot{position:relative!important;float:none!important;display:flex!important;align-items:center;width:100%!important;min-width:0!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important}
         .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;min-width:0!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:6px}
-        .btn-slot>.btn-group.split:hover:not(.disabled){background:#f2f2f2}
+        .btn-slot>.btn-group.split:hover:not(.disabled){background:var(--md-hover)}
         .btn-toolbar,.btn-toolbar.x-huge{
             display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
             gap:8px!important;height:32px!important;min-height:0!important;min-width:0!important;padding:0 8px!important;margin:0!important;
@@ -62,13 +80,13 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         .btn-fixflex-hcenter{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important}
         .btn-fixflex-vcenter{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;min-width:0!important}
         .inner-box-icon svg,.btn-toolbar svg{width:16px!important;height:16px!important;flex:none}
-        .inner-box-caption .caption{display:inline-flex;align-items:center;font:13px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis}
+        .inner-box-caption .caption{display:inline-flex;align-items:center;font:13px/18px var(--md-font-sans);color:var(--md-ink);overflow:hidden;text-overflow:ellipsis}
         .btn-toolbar .caret{flex:none;margin:0 0 0 4px!important}
-        .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;margin-inline-start:6px;font:13px/18px "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a}
+        .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;margin-inline-start:6px;font:13px/18px var(--md-font-sans);color:var(--md-ink)}
         .btn-slot .btn-color-value-line{bottom:2px!important;max-width:18px}
         .caption br{display:none}
-        .btn-toolbar:hover:not(.disabled){background:#f2f2f2}
-        .btn-toolbar.active:not(.disabled),.btn-group.active:not(.disabled){background:#efefef}
+        .btn-toolbar:hover:not(.disabled){background:var(--md-hover)}
+        .btn-toolbar.active:not(.disabled),.btn-group.active:not(.disabled){background:var(--md-active)}
     }
     &[data-md-sheet-panel=origin]{
         display:block!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:visible!important;
@@ -78,15 +96,30 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         [data-md-native-anchor] .open>.dropdown-menu{visibility:visible;pointer-events:auto}
     }
 }
-.md-sheet-panel-heading{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #e5e5e5;padding:0 3px 6px;color:#1a1a1a;font:600 13px/24px "MiSans","PingFang SC","Microsoft YaHei",sans-serif}
-.md-sheet-panel-heading button{border:0;border-radius:6px;width:24px;background:none;font-size:18px;color:#666666}
+.md-sheet-panel-heading{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid var(--md-border);padding:0 3px 6px;color:var(--md-ink);font:600 13px/24px var(--md-font-sans)}
+.md-sheet-panel-heading button{border:0;border-radius:6px;width:24px;background:none;font-size:18px;color:var(--md-muted)}
+
+/* Shared sidebar collapse & 268px right-panel layout across Word, Excel, and PPT */
+html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])),.md-sheet-workspace:not(.md-sheet-sidebars),.md-slide-desk) #viewport-hbox-layout {
+    >#left-menu[style*="width: 40px"],>#right-menu[style*="width: 40px"]{visibility:hidden}
+    &:has(>#right-menu[style*="width: 40px"])>:is(#editor-container,.layout-item:has(#editor_sdk)){right:0!important;width:auto!important}
+    &:has(>#left-menu[style*="width: 40px"]):not(:has(>#right-menu[style*="width: 40px"])){
+        >#left-menu+.layout-resizer{visibility:hidden}
+        >#right-menu{left:auto!important;right:0!important;width:268px!important}
+        >:is(#editor-container,.layout-item:has(#editor_sdk)){left:0!important;right:268px!important;width:auto!important}
+    }
+    &:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
+        >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
+        >:is(#editor-container,.layout-item:has(#editor_sdk)){left:0!important;width:100%!important}
+    }
+}
 
 /* Closeable header for right-side settings panel across Word, Excel, and PPT */
 #right-menu:not([style*="width: 40px"]) .right-panel:has(>.md-right-panel-head) {
     position:relative!important;
-    >.md-right-panel-head{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 8px 0 14px;border-bottom:1px solid #e5e5e5;background:#fff;color:#1a1a1a;font:600 13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;box-sizing:border-box}
-    >.md-right-panel-head button{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:#666;font:18px/1 system-ui;cursor:pointer}
-    >.md-right-panel-head button:hover{background:#f2f2f2;color:#1a1a1a}
+    >.md-right-panel-head{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 8px 0 14px;border-bottom:1px solid var(--md-border);background:var(--md-surface);color:var(--md-ink);font:600 13px/1 var(--md-font-sans);box-sizing:border-box}
+    >.md-right-panel-head button{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--md-muted);font:18px/1 system-ui;cursor:pointer}
+    >.md-right-panel-head button:hover{background:var(--md-hover);color:var(--md-ink)}
     >.content-box{top:0!important;height:calc(100% - 38px)!important}
 }
 
@@ -94,21 +127,21 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
 #toolbar {
     :is(.md-word-tabrow,.md-sheet-tabrow,.md-slide-tabrow){
         display:flex;align-items:center;justify-content:center;width:100%;height:36px;padding:0 12px;gap:6px;
-        border-bottom:1px solid #efefef;background:#fff;box-sizing:border-box;flex:none;
+        border-bottom:1px solid var(--md-border-subtle);background:var(--md-surface);box-sizing:border-box;flex:none;
     }
     :is(.md-word-tabs,.md-sheet-tabs,.md-slide-tabs){
         display:flex;align-items:stretch;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none;
     }
     :is(.md-word-tab,.md-sheet-tab,.md-slide-tab){
         position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;height:100%;padding:0 12px;
-        border:0;background:transparent;color:#666;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;
+        border:0;background:transparent;color:var(--md-muted);font:13px/1 var(--md-font-sans);
         white-space:nowrap;cursor:pointer;border-radius:0!important;
-        &:hover{color:#1a1a1a;background:rgba(0,0,0,.03)}
-        &[aria-selected=true]{color:#1a1a1a;font-weight:600}
-        &[aria-selected=true]:after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:#1a1a1a;border-radius:1px}
+        &:hover{color:var(--md-ink);background:rgba(0,0,0,.03)}
+        &[aria-selected=true]{color:var(--md-ink);font-weight:600}
+        &[aria-selected=true]:after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--md-ink);border-radius:1px}
     }
     :is(.md-word-panes,.md-sheet-panes){
-        flex:1;min-height:0;width:100%;height:45px;display:flex;align-items:center;padding:0 12px;background:#fff;box-sizing:border-box;
+        flex:1;min-height:0;width:100%;height:45px;display:flex;align-items:center;padding:0 12px;background:var(--md-surface);box-sizing:border-box;
     }
     :is(.md-word-pane,.md-sheet-pane){
         display:flex;align-items:center;justify-content:safe center;width:100%;height:45px;gap:2px;
@@ -117,13 +150,13 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     }
     :is(.md-word-pane,.md-sheet-pane,.md-slide-pane)[hidden]{display:none!important}
     :is(.md-word-pane,.md-sheet-pane,.md-slide-tools):has(.open){overflow:visible}
-    :is(.md-word-sep,.md-sheet-sep,.md-slide-sep){flex:none;width:1px;height:18px;background:#e5e5e5;margin:0 6px}
+    :is(.md-word-sep,.md-sheet-sep,.md-slide-sep){flex:none;width:1px;height:18px;background:var(--md-border);margin:0 6px}
     :is(.md-word-cmd,.md-sheet-cmd,.md-slide-cmd){
         flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 8px;
-        border:0;border-radius:6px;background:transparent;color:#1a1a1a;
-        font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;white-space:nowrap;cursor:pointer;
+        border:0;border-radius:6px;background:transparent;color:var(--md-ink);
+        font:13px/1 var(--md-font-sans);white-space:nowrap;cursor:pointer;
         &[aria-haspopup=menu]:after{content:"";flex:none;width:5px;height:5px;margin:-2px 1px 0 1px;border-right:1.25px solid currentColor;border-bottom:1.25px solid currentColor;transform:rotate(45deg);opacity:.65}
-        &:hover:not(:disabled),&[aria-expanded=true]{background:#f2f2f2}
+        &:hover:not(:disabled),&[aria-expanded=true]{background:var(--md-hover)}
         &:disabled{opacity:.38;cursor:default}
         svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
     }
@@ -135,9 +168,9 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         :is(button.btn-toolbar,button.btn-toolbar.x-huge):not(.updown-picker-button-down):not(.updown-picker-button-up){
             display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
             gap:4px;height:30px!important;min-height:30px!important;min-width:0!important;padding:0 7px!important;margin:0!important;
-            border:0!important;border-radius:6px!important;background:transparent;color:#1a1a1a!important;box-shadow:none!important;white-space:nowrap;width:auto!important;
-            &:hover:not(:disabled):not(.disabled){background:#f2f2f2!important}
-            &.active:not(:disabled):not(.disabled){background:#efefef!important}
+            border:0!important;border-radius:6px!important;background:transparent;color:var(--md-ink)!important;box-shadow:none!important;white-space:nowrap;width:auto!important;
+            &:hover:not(:disabled):not(.disabled){background:var(--md-hover)!important}
+            &.active:not(:disabled):not(.disabled){background:var(--md-active)!important}
         }
         .btn-group.split{
             flex-direction:row!important;align-items:center!important;height:30px!important;min-width:0!important;
@@ -153,9 +186,9 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         .btn-toolbar :is(br,.caption br),.btn-toolbar .compact-caret{display:none!important}
         .btn-toolbar .caret{flex:none;margin:0 0 0 3px!important;vertical-align:middle!important}
         .btn-toolbar svg,.btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
-        .btn-toolbar .caption{display:inline-flex!important;align-items:center!important;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;margin:0!important;padding:0!important;white-space:nowrap!important}
+        .btn-toolbar .caption{display:inline-flex!important;align-items:center!important;font:13px/1 var(--md-font-sans)!important;color:var(--md-ink);margin:0!important;padding:0!important;white-space:nowrap!important}
         [data-md-pen]{width:auto!important;gap:5px}
-        [data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+        [data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:13px/1 var(--md-font-sans);color:var(--md-ink);white-space:nowrap}
         [id^="slot-btn-draw-pen-"]{
             .btn-group.split.x-huge>button.btn-toolbar.inner-box-caption{gap:5px;padding:0 7px 0 4px!important}
             .btn-toolbar .caption{width:auto!important;min-width:0!important}
@@ -168,8 +201,8 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         }
         .checkbox-indeterminate,.checkbox{
             display:inline-flex!important;align-items:center!important;gap:6px;height:30px;padding:0 8px!important;margin:0!important;border-radius:6px;
-            font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;white-space:nowrap;cursor:pointer;
-            &:hover:not(.disabled){background:#f2f2f2}
+            font:13px/1 var(--md-font-sans)!important;color:var(--md-ink);white-space:nowrap;cursor:pointer;
+            &:hover:not(.disabled){background:var(--md-hover)}
             input[type=checkbox]+label{position:static!important;flex:none;margin:0!important}
         }
     }
@@ -179,8 +212,8 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
 #toolbar :is(.md-word,.md-sheet) .btn-group.split,
 .md-slide-desk #toolbar .btn-group.split {
     display:inline-flex!important;flex-direction:row!important;align-items:center;gap:0!important;border-radius:6px!important;
-    &:hover:not(.disabled){background:#f2f2f2!important}
-    &.active:not(.disabled),&.open:not(.disabled){background:#efefef!important}
+    &:hover:not(.disabled){background:var(--md-hover)!important}
+    &.active:not(.disabled),&.open:not(.disabled){background:var(--md-active)!important}
     >.btn-toolbar{
         margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
         &:hover:not(.disabled),&.active:not(.disabled){background:transparent!important}
@@ -190,50 +223,62 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     &:not(.x-huge)>.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
 }
 
-/* Unified font-family & font-size pill comboboxes and fixed dropdown menus across Excel and PPT */
+/* Unified toolbar pill comboboxes, spinners, and fixed dropdown menus across Excel and PPT */
 #toolbar :is(.md-sheet,.md-slide-native-group) {
     #slot-field-fontname{width:112px!important;position:relative}
     #slot-field-fontsize{width:52px!important;position:relative}
-    :is(#slot-field-fontname,#slot-field-fontsize) .combobox{
+    #animation-start{width:88px!important;min-width:88px!important;max-width:88px!important;position:relative}
+    :is(#animation-spin-duration,#animation-spin-repeat){width:74px!important;min-width:74px!important;max-width:74px!important;position:relative}
+    :is(#slot-field-fontname,#slot-field-fontsize,#animation-start,#animation-spin-duration,#animation-spin-repeat) .combobox{
         display:flex!important;align-items:center;width:100%!important;height:28px!important;
-        border:0!important;border-radius:6px!important;background:#f5f5f5!important;box-shadow:none!important;overflow:visible;
-        &:hover:not(.disabled){background:#efefef!important}
-        &:focus-within,&.open{background:#efefef!important;box-shadow:0 0 0 1px rgba(0,0,0,.22)!important}
+        border:0!important;border-radius:6px!important;background:var(--md-field)!important;box-shadow:none!important;overflow:visible;
+        &:hover:not(.disabled){background:var(--md-active)!important}
+        &:focus-within,&.open{background:var(--md-active)!important;box-shadow:0 0 0 1px var(--md-focus-ring)!important}
         input,input.form-control{
-            flex:1 1 auto;min-width:0;height:28px!important;line-height:28px!important;
+            flex:1 1 auto!important;width:0!important;min-width:0!important;height:28px!important;line-height:28px!important;
             padding:0 2px 0 8px!important;border:0!important;outline:none!important;
             background:transparent!important;box-shadow:none!important;
-            color:#1a1a1a!important;font:13px/28px "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;
+            color:var(--md-ink)!important;font:13px/28px var(--md-font-sans)!important;
             &:focus,&:hover{border:0!important;outline:none!important;box-shadow:none!important}
         }
         .dropdown-toggle{
-            flex:none;width:20px!important;min-width:20px!important;height:28px!important;
+            flex:none;width:18px!important;min-width:18px!important;height:28px!important;
             padding:0!important;border:0!important;outline:none!important;
             background:transparent!important;box-shadow:none!important;border-radius:0 6px 6px 0!important;
             &:hover,&:focus,&:active{background:transparent!important;border:0!important;box-shadow:none!important}
         }
-        .caret{color:#8c8c8c;border-color:#8c8c8c;margin:0!important}
+        .caret{color:var(--md-caret);border-color:var(--md-caret);margin:0!important}
+    }
+    :is(#transit-spin-duration,#transit-spin-delay,#animation-spin-delay){
+        display:inline-flex!important;align-items:center;width:66px!important;min-width:66px!important;max-width:66px!important;height:28px!important;
+        border-radius:6px;background:var(--md-field);border:1px solid transparent;box-sizing:border-box;padding:0 2px!important;
+        &:hover:not(.disabled){background:var(--md-active)}
+        &:focus-within{background:var(--md-active);border-color:var(--md-focus-ring)}
+        .input-group{display:flex!important;align-items:center;width:100%!important;height:26px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+        input,input.form-control{flex:1 1 auto!important;width:40px!important;min-width:0!important;height:26px!important;padding:0 2px 0 5px!important;border:0!important;background:transparent!important;box-shadow:none!important;font:13px/26px var(--md-font-sans)!important;color:var(--md-ink)!important}
+        .spinner-buttons{display:flex;flex-direction:column;flex:none;height:26px!important;width:16px!important}
+        .spinner-buttons button{height:13px!important;min-height:13px!important;width:16px!important;min-width:16px!important;padding:0!important;border:0!important;background:transparent!important}
     }
     .dropdown-menu{
-        border-radius:8px!important;border:0!important;background:#fff!important;
-        box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04)!important;
-        >li>a:not(.disabled):hover{background-color:#f2f2f2}
+        border-radius:8px!important;border:0!important;background:var(--md-surface)!important;
+        box-shadow:var(--md-shadow-popover)!important;
+        >li>a:not(.disabled):hover{background-color:var(--md-hover)}
     }
     .md-combo-options{
         position:fixed!important;inset:auto!important;top:var(--md-list-top)!important;left:var(--md-list-left)!important;
         margin:0!important;max-height:var(--md-list-height)!important;padding:5px!important;box-sizing:border-box;z-index:1600!important;
         >li>a{
             position:relative;display:block;height:32px!important;line-height:32px!important;
-            padding:0 28px 0 9px!important;color:#1a1a1a!important;border-radius:6px!important;
-            font:13px/32px "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;white-space:nowrap;
+            padding:0 28px 0 9px!important;color:var(--md-ink)!important;border-radius:6px!important;
+            font:13px/32px var(--md-font-sans)!important;white-space:nowrap;
         }
-        >li.md-current>a{background:#efefef!important;color:#1a1a1a!important;font-weight:500}
-        >li.md-current>a:after{content:"✓";position:absolute;inset-block:0;inset-inline-end:9px;display:flex;align-items:center;color:#1a1a1a}
-        a.font-item[data-font-name]:before{content:attr(data-font-name);position:static;display:block;width:auto;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis}
+        >li.md-current>a{background:var(--md-active)!important;color:var(--md-ink)!important;font-weight:500}
+        >li.md-current>a:after{content:"✓";position:absolute;inset-block:0;inset-inline-end:9px;display:flex;align-items:center;color:var(--md-ink)}
+        a.font-item[data-font-name]:before{content:attr(data-font-name);position:static;display:block;width:auto;color:var(--md-ink);overflow:hidden;text-overflow:ellipsis}
         a.font-item[data-font-name] canvas{display:none}
     }
     #slot-field-fontname .md-combo-options{min-width:0!important;width:224px!important}
-    #slot-field-fontname .md-combo-options:before{content:'字体列表';display:block;padding:4px 9px 6px;color:#858991;font-size:12px}
+    #slot-field-fontname .md-combo-options:before{content:'字体列表';display:block;padding:4px 9px 6px;color:var(--md-muted);font-size:12px}
     #slot-field-fontname .md-combo-options>li>a{height:36px!important;line-height:36px!important;font-size:14px!important}
     #slot-field-fontsize .md-combo-options{min-width:0!important;width:112px!important}
     #slot-btn-format .md-combo-options{min-width:0!important;width:208px!important}

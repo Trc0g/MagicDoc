@@ -1,7 +1,11 @@
 /* The native theme paints the SDK. These are MagicDoc's custom editor controls. */
 @media screen {
   html:root[data-theme=dark] {
-    --md-ui:#191919; --md-field:#202020; --md-hover:#2c2c2c; --md-fg:#e5e5e5; --md-edge:#2e2e2e;
+    --md-surface:#191919; --md-ui:#191919; --md-canvas:#111111; --md-field:#202020; --md-hover:#2c2c2c; --md-active:#333333;
+    --md-ink:#e5e5e5; --md-fg:#e5e5e5; --md-muted:#999999; --md-border:#2e2e2e; --md-border-subtle:#262626; --md-edge:#2e2e2e;
+    --md-focus-ring:rgba(255,255,255,.24);
+    --md-shadow-popover:0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.45);
+    --md-shadow-panel:0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.48);
     --md-accent-soft:#023a1c; --md-accent-ink:#20c770;
     --md-paper-surround:#111111; --writing-ink:var(--md-fg); --writing-line:var(--md-edge);
     background:var(--md-paper-surround);

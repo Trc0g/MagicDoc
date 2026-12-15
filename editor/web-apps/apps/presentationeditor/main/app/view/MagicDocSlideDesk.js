@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons'],function(MagicDocCombo,Panels,Media,Icons){
+define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons'],function(MagicDocCombo,RibbonCore,Panels,Media,Icons){
     'use strict';
     const paths={
         undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',
@@ -88,26 +88,8 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
         const tabNav=document.createElement('div');tabNav.className='md-slide-tabs';tabNav.setAttribute('role','tablist');tabRow.append(tabNav);
         const tabDefs=[['home','开始'],['ins','插入'],['design','设计'],['transit','切换'],['animate','动画'],['draw','绘图'],['view','视图']];
         const tabBtns=new Map(),panes=new Map();
-        const parkedSlots=[],claimed=new Set();
-
-        function claimSlots(pane,groups){
-            groups.forEach((sels,idx)=>{
-                if(idx>0)sep(pane);
-                const wrap=document.createElement('div');wrap.className='md-slide-native-group';pane.append(wrap);
-                for(const sel of sels){
-                    if(claimed.has(sel))continue;
-                    const slot=source(sel);
-                    if(!slot)continue;
-                    claimed.add(sel);
-                    parkedSlots.push([slot,slot.parentNode,slot.nextSibling]);
-                    if(sel.startsWith('#slot-btn-draw-pen-')){
-                        const n=Number(sel.split('-').pop())+1,b=slot.querySelector('.inner-box-icon');
-                        if(b){b.dataset.mdPen='画笔 '+n;b.setAttribute('aria-label',b.dataset.mdPen);}
-                    }
-                    wrap.append(slot);
-                }
-            });
-        }
+        const slotClaimer=RibbonCore.createSlotClaimer(host,'md-slide-sep');
+        const claimSlots=(pane,groups)=>slotClaimer.claimGroups(pane,groups,'md-slide-native-group');
 
         // Build panes
         for(const [id,label] of tabDefs){
@@ -117,6 +99,7 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
             const pane=document.createElement('div');pane.className='md-slide-pane';pane.dataset.slidePane=id;pane.hidden=true;
             bodyRow.append(pane);panes.set(id,pane);
         }
+        RibbonCore.bindTabKeyboard(tabBtns.values(),btn=>selectTab(btn.dataset.slideTab));
 
         // 1. 开始 (home): native text formatting, lists, alignment, arrange, replace
         const homeGroups=[
@@ -224,7 +207,7 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
             hydrateLazy(id);
             for(const [k,t] of tabBtns)t.setAttribute('aria-selected',String(k===id));
             for(const [k,p] of panes)p.hidden=k!==id;
-            view.fireEvent('tab:active:before',[id]);view.fireEvent('tab:active',[id]);Common.NotificationCenter.trigger('tab:active',[id]);
+            RibbonCore.fireTabActive(view,id);
             sync();
         }
         selectTab('home');
@@ -249,22 +232,12 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
         Common.NotificationCenter.on('app:ready',ready);Common.NotificationCenter.on('uitheme:changed',surface);
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start(),tabRow).className='md-slide-play';
-        const rightMenu=document.getElementById('right-menu');
-        const rightPanel=rightMenu?.querySelector('.right-panel');
-        if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
-            const head=document.createElement('div');head.className='md-right-panel-head';
-            const title=document.createElement('span');title.textContent='属性设置';
-            const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
-            x.onclick=()=>{const act=rightMenu.querySelector('.tool-menu-btns button.active');if(act)act.click();else PE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>view.api?.Resize?.());};
-            head.append(title,x);rightPanel.prepend(head);
-        }
-        const rightObserver=rightMenu?new MutationObserver(()=>requestAnimationFrame(()=>view.api?.Resize())):null;
-        if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
+        const releaseRightPanel=RibbonCore.mountRightPanel(PE,()=>view.api);
         window.addEventListener('message',message);
         return ()=>{
             destroyCombos();
-            rightObserver?.disconnect();
-            for(const [slot,parent,next] of parkedSlots)parent?.insertBefore(slot,next);
+            releaseRightPanel();
+            slotClaimer.restore();
             panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');
             Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);
             window.removeEventListener('message',message);

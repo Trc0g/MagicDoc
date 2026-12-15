@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (MagicDocCombo,pickers,colorMenu) {
+define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (MagicDocCombo,RibbonCore,pickers,colorMenu) {
     'use strict';
     const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['view','视图']];
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
@@ -156,23 +156,7 @@ define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/
             else if(e.key==='ArrowDown'){e.preventDefault();if(trigger!==sizeBtn)typeMenu(sizeBtn,'size',true);else focusFirst(popup);}
         };
         syncType();
-        const parkedSlots=[];
-        function claimNativeSlots(container,selectors){
-            if(!container||container.dataset.claimed)return;
-            container.dataset.claimed='1';
-            for(const sel of selectors){
-                if(sel==='|'){container.append(node('span','md-word-sep'));continue;}
-                const slot=toolbar.querySelector(sel);
-                if(!slot||slot.parentElement===container)continue;
-                parkedSlots.push({slot,parent:slot.parentElement,next:slot.nextSibling});
-                container.append(slot);
-            }
-        }
-        function restoreNativeSlots(){
-            for(const {slot,parent,next} of parkedSlots.splice(0).reverse()){
-                if(parent)parent.insertBefore(slot,next&&next.parentElement===parent?next:null);
-            }
-        }
+        const slotClaimer=RibbonCore.createSlotClaimer(toolbar,'md-word-sep');
         const tabButtons=[...home.querySelectorAll('.md-word-tab[data-word-tab]')];
         const tabPanes=Object.fromEntries([...home.querySelectorAll('.md-word-pane[data-word-pane]')].map(el=>[el.dataset.wordPane,el]));
         let activeWordTab='home';
@@ -182,21 +166,13 @@ define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/
             activeWordTab=key;
             for(const btn of tabButtons)btn.setAttribute('aria-selected',String(btn.dataset.wordTab===key));
             for(const [k,pane] of Object.entries(tabPanes))pane.hidden=k!==key;
-            if(key==='ins')claimNativeSlots(tabPanes.ins.querySelector('.md-word-ins-native'),['#slot-btn-inschart','.slot-headerfooter','.slot-pagenumbers']);
-            else if(key==='layout')claimNativeSlots(tabPanes.layout,['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-columns','|','#slot-btn-watermark','#slot-btn-pagecolor','#slot-btn-colorschemas','|','#slot-btn-line-numbers','#slot-btn-hyphenation']);
-            else if(key==='links')claimNativeSlots(tabPanes.links,['.btn-contents','#slot-btn-add-text','#slot-btn-contents-update','|','.slot-notes','#slot-btn-caption','#slot-btn-crossref']);
-            else if(key==='view')claimNativeSlots(tabPanes.view.querySelector('.md-word-view-native'),['#slot-chk-rulers','#slot-btn-hidenchars','|','#slot-btn-zoom-100','.slot-btn-ftp','.slot-btn-ftw','#slot-btn-multiple-pages']);
-            view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
+            if(key==='ins')slotClaimer.claim(tabPanes.ins.querySelector('.md-word-ins-native'),['#slot-btn-inschart','.slot-headerfooter','.slot-pagenumbers']);
+            else if(key==='layout')slotClaimer.claim(tabPanes.layout,['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-columns','|','#slot-btn-watermark','#slot-btn-pagecolor','#slot-btn-colorschemas','|','#slot-btn-line-numbers','#slot-btn-hyphenation']);
+            else if(key==='links')slotClaimer.claim(tabPanes.links,['.btn-contents','#slot-btn-add-text','#slot-btn-contents-update','|','.slot-notes','#slot-btn-caption','#slot-btn-crossref']);
+            else if(key==='view')slotClaimer.claim(tabPanes.view.querySelector('.md-word-view-native'),['#slot-chk-rulers','#slot-btn-hidenchars','|','#slot-btn-zoom-100','.slot-btn-ftp','.slot-btn-ftw','#slot-btn-multiple-pages']);
+            RibbonCore.fireTabActive(view,key);
         }
-        tabButtons.forEach((btn,i)=>{
-            btn.onclick=()=>selectWordTab(btn.dataset.wordTab);
-            btn.onkeydown=e=>{
-                if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-                e.preventDefault();
-                const j=e.key==='Home'?0:e.key==='End'?tabButtons.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;
-                tabButtons[j].focus();tabButtons[j].click();
-            };
-        });
+        RibbonCore.bindTabKeyboard(tabButtons,btn=>selectWordTab(btn.dataset.wordTab));
         // Populate Insert pane with flat non-duplicate commands + native slots
         const insPane=tabPanes.ins;
         const insButtons=[];
@@ -396,20 +372,9 @@ define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/
         window.addEventListener('keydown',dismiss,true);
         const onResize=()=>close();
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',onResize);window.addEventListener('blur',onResize);
-        window.addEventListener('pagehide',()=>{window.removeEventListener('keydown',quickInsert,true);close();restoreNativeSlots();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
+        const releaseRightPanel=RibbonCore.mountRightPanel(DE,()=>api);
+        window.addEventListener('pagehide',()=>{releaseRightPanel();window.removeEventListener('keydown',quickInsert,true);close();slotClaimer.restore();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
         layout(mode,false);
-        const rightMenu=document.getElementById('right-menu');
-        const rightPanel=rightMenu?.querySelector('.right-panel');
-        if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
-            const head=node('div','md-right-panel-head');
-            const title=node('span','','属性设置');
-            const x=node('button','','×');x.type='button';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
-            x.onclick=()=>{const act=rightMenu.querySelector('.tool-menu-btns button.active');if(act)act.click();else DE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>api?.Resize?.());};
-            head.append(title,x);rightPanel.prepend(head);
-        }
-        const rightObserver=rightMenu?new MutationObserver(()=>requestAnimationFrame(()=>api?.Resize?.())):null;
-        if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
-        window.addEventListener('pagehide',()=>rightObserver?.disconnect(),{once:true});
         root.classList.add('md-word-ribbon-ready');
     }
     return {mount};

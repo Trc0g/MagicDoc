@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(Surface,Colors){
+define(['common/main/lib/component/MagicDocRibbonCore','spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(RibbonCore,Surface,Colors){
     'use strict';
     const formats=[
         ['常规','General'],['文本','@'],null,
@@ -74,23 +74,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
         }
         sync();
         for(const b of home.querySelectorAll('[data-sheet-menu]'))b.setAttribute('oo_editor_input','true');
-        const parkedSlots=[];
-        function claimNativeSlots(container,selectors){
-            if(!container||container.dataset.claimed)return;
-            container.dataset.claimed='1';
-            for(const sel of selectors){
-                if(sel==='|'){const sep=document.createElement('span');sep.className='md-sheet-sep';container.append(sep);continue;}
-                const slot=bar.querySelector(sel);
-                if(!slot||slot.parentElement===container)continue;
-                parkedSlots.push({slot,parent:slot.parentElement,next:slot.nextSibling});
-                container.append(slot);
-            }
-        }
-        function restoreNativeSlots(){
-            for(const {slot,parent,next} of parkedSlots.splice(0).reverse()){
-                if(parent)parent.insertBefore(slot,next&&next.parentElement===parent?next:null);
-            }
-        }
+        const slotClaimer=RibbonCore.createSlotClaimer(bar,'md-sheet-sep');
         const tabButtons=[...home.querySelectorAll('.md-sheet-tab[data-sheet-tab]')];
         const tabPanes=Object.fromEntries([...home.querySelectorAll('.md-sheet-pane[data-sheet-pane]')].map(el=>[el.dataset.sheetPane,el]));
         const tabNativeMap={
@@ -108,27 +92,10 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             for(const btn of tabButtons)btn.setAttribute('aria-selected',String(btn.dataset.sheetTab===key));
             for(const [k,pane] of Object.entries(tabPanes))pane.hidden=k!==key;
             const cfg=tabNativeMap[key];
-            if(cfg){
-                const host=tabPanes[key].querySelector(cfg[0]);
-                claimNativeSlots(host,cfg[1]);
-                if(key==='draw'&&host){
-                    for(const pen of host.querySelectorAll('[id^="slot-btn-draw-pen-"]')){
-                        const n=Number(pen.id.split('-').pop())+1,b=pen.querySelector('.inner-box-icon');
-                        if(b){b.dataset.mdPen='画笔 '+n;b.setAttribute('aria-label',b.dataset.mdPen);}
-                    }
-                }
-            }
-            view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
+            if(cfg)slotClaimer.claim(tabPanes[key].querySelector(cfg[0]),cfg[1]);
+            RibbonCore.fireTabActive(view,key);
         }
-        tabButtons.forEach((btn,i)=>{
-            btn.onclick=()=>selectSheetTab(btn.dataset.sheetTab);
-            btn.onkeydown=e=>{
-                if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-                e.preventDefault();
-                const j=e.key==='Home'?0:e.key==='End'?tabButtons.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabButtons.length)%tabButtons.length;
-                tabButtons[j].focus();tabButtons[j].click();
-            };
-        });
+        RibbonCore.bindTabKeyboard(tabButtons,btn=>selectSheetTab(btn.dataset.sheetTab));
         const more=tabButtons[0],file=tabButtons[0];
         function panelFor(id){return [...bar.querySelectorAll('.box-panels>.panel[data-tab]')].find(p=>p.dataset.tab===id);}
         function dock(panel,anchor,width){
@@ -356,18 +323,8 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             all[index]?.focus();
         }else if(e.key==='Tab')close();};
         window.addEventListener('keydown',keys,true);document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);window.addEventListener('blur',close);
-        const rightMenu=document.getElementById('right-menu');
-        const rightPanel=rightMenu?.querySelector('.right-panel');
-        if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
-            const head=document.createElement('div');head.className='md-right-panel-head';
-            const title=document.createElement('span');title.textContent='属性设置';
-            const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
-            x.onclick=()=>{const act=rightMenu.querySelector('.tool-menu-btns button.active');if(act)act.click();else SSE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>view.api?.Resize?.());};
-            head.append(title,x);rightPanel.prepend(head);
-        }
-        const rightObserver=rightMenu?new MutationObserver(()=>requestAnimationFrame(()=>view.api?.Resize?.())):null;
-        if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
-        window.addEventListener('pagehide',()=>{rightObserver?.disconnect();Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();restoreNativeSlots();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);close();},{once:true});
+        const releaseRightPanel=RibbonCore.mountRightPanel(SSE,()=>view.api);
+        window.addEventListener('pagehide',()=>{releaseRightPanel();Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();slotClaimer.restore();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);close();},{once:true});
     }
     return {bind};
 });
