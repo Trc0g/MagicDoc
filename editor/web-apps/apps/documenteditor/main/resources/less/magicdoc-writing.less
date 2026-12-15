@@ -49,6 +49,11 @@ html.md-word-ribbon-ready:not([data-md-native-toolbar]) :is(#app-title, #toolbar
     #viewport-hbox-layout>#left-menu[style*="width: 40px"],
     #viewport-hbox-layout>#right-menu[style*="width: 40px"] { visibility:hidden; }
     #viewport-hbox-layout:has(>#right-menu[style*="width: 40px"])>#editor-container { right:0!important; width:auto!important; }
+    #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):not(:has(>#right-menu[style*="width: 40px"])) {
+        >#left-menu+.layout-resizer { visibility:hidden; }
+        >#right-menu { left:auto!important; right:0!important; width:268px!important; }
+        >#editor-container { left:0!important; right:268px!important; width:auto!important; }
+    }
     #viewport-hbox-layout:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]) {
         >#left-menu,>#right-menu,>.layout-resizer { visibility:hidden; }
         >#editor-container { left:0!important; width:100%!important; }

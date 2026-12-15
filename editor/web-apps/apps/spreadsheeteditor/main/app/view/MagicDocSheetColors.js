@@ -62,8 +62,9 @@ define([], function () {
             panel.replaceChildren();
             const body = element('div',panel,'md-border-body'), grid = element('div',body,'md-border-grid');
             const items = view.btnBorders.menu.items;
-            for (const icon of ['out','inside','all','left','insidevert','right','top','insidehor','bottom']) {
+            for (const icon of ['all','out','inside','no','top','bottom','left','right','insidehor','insidevert','diagdown','diagup']) {
                 const item = items.find(i => i.options.icls === 'btn-border-'+icon);
+                if (!item) continue;
                 const el = button(grid, '', () => borderButton(item));
                 el.title = item.caption; el.setAttribute('aria-label',item.caption);
                 const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -86,8 +87,6 @@ define([], function () {
             const active = widths.find(item=>item.value===view.btnBorders.options.borderswidth);if(active)setLine(active);
             choose(lineControl,'线型',widths.map(i => [i.value,Object.keys(styles).find(k=>Asc.c_oAscBorderStyles[k]===i.value)]).map(([v,k])=>[v,styles[k]||'点划线']),view.btnBorders.options.borderswidth,
                 value => {const item=widths.find(i=>i.value===Number(value));item.setChecked(true,true);setLine(item);ctl.onBordersWidth(view.mnuBorderWidth,item,true);});
-            button(panel,'默认',()=>borderButton(items.find(i=>i.options.borderId==='none')));
-            button(panel,'更多边框',showOriginal);
         }
         function palette(kind) {
             panel.replaceChildren();

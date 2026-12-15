@@ -163,7 +163,7 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
         addBtn(insPane,'页眉页脚','header','#slot-btn-editheader button',()=>source('#slot-btn-editheader button').click(),'md-slide-cmd');
         addBtn(insPane,'批注','comment','.slot-comment button',()=>source('.slot-comment button').click(),'md-slide-cmd');
 
-        // 3. 设计 (design): layout, format panel, theme panel, native themes, slide size
+        // 3. 设计 (design): layout, background popover, color scheme popover, native themes, slide size
         const designPane=panes.get('design');
         addBtn(designPane,'版式','layout','#slot-changeslide button',anchor=>{
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
@@ -171,7 +171,7 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
             ]);
             pop(anchor,layouts,'md-slide-layouts');
         },'md-slide-cmd');
-        addBtn(designPane,'页面格式','format',null,b=>panels.open('格式',b),'md-slide-cmd');
+        addBtn(designPane,'背景','format',null,b=>panels.open('背景',b),'md-slide-cmd');
         addBtn(designPane,'主题配色','theme',null,b=>panels.open('主题',b),'md-slide-cmd');
         addBtn(designPane,'内置主题','layout','#slot-field-styles .open-menu',b=>openOrigin('design',b,'#slot-field-styles .open-menu',420),'md-slide-cmd');
         addBtn(designPane,'幻灯片尺寸','size','#slot-btn-slidesize button',b=>openOrigin('design',b,'#slot-btn-slidesize button',240),'md-slide-cmd');
@@ -180,8 +180,6 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
         const motionPane=panes.get('motion');
         addBtn(motionPane,'页面切换','transit',null,b=>open('transit',b,'页面切换'),'md-slide-cmd');
         addBtn(motionPane,'元素动画','animate',null,b=>open('animate',b,'元素动画'),'md-slide-cmd');
-        sep(motionPane);
-        addBtn(motionPane,'切换应用于全部','applyAll',null,()=>view.api?.SlideTransitionApplyToAll?.(),'md-slide-cmd');
 
         // 5. 绘图 (draw) & 6. 视图 (view): claim native slots on mount and lazily on tab switch
         const drawGroups=[['#slot-btn-draw-select','#slot-btn-draw-pen-0','#slot-btn-draw-pen-1','#slot-btn-draw-pen-2','#slot-btn-draw-eraser']];
@@ -208,11 +206,14 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
 
         let activeTab='home';
         function selectTab(id){
-            close();
+            close();panels.close();
             activeTab=id;
             hydrateLazy(id);
             for(const [k,t] of tabBtns)t.setAttribute('aria-selected',String(k===id));
             for(const [k,p] of panes)p.hidden=k!==id;
+            for(const k of id==='motion'?['transit','animate']:[id]){
+                view.fireEvent('tab:active:before',[k]);view.fireEvent('tab:active',[k]);Common.NotificationCenter.trigger('tab:active',[k]);
+            }
             sync();
         }
         selectTab('home');

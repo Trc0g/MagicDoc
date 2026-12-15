@@ -186,6 +186,7 @@ define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/
             else if(key==='layout')claimNativeSlots(tabPanes.layout,['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-columns','|','#slot-btn-watermark','#slot-btn-pagecolor','#slot-btn-colorschemas','|','#slot-btn-line-numbers','#slot-btn-hyphenation']);
             else if(key==='links')claimNativeSlots(tabPanes.links,['.btn-contents','#slot-btn-add-text','#slot-btn-contents-update','|','.slot-notes','#slot-btn-caption','#slot-btn-crossref']);
             else if(key==='view')claimNativeSlots(tabPanes.view.querySelector('.md-word-view-native'),['#slot-chk-rulers','#slot-btn-hidenchars','|','#slot-btn-zoom-100','.slot-btn-ftp','.slot-btn-ftw','#slot-btn-multiple-pages']);
+            view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
         }
         tabButtons.forEach((btn,i)=>{
             btn.onclick=()=>selectWordTab(btn.dataset.wordTab);
@@ -397,14 +398,18 @@ define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/
         document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',onResize);window.addEventListener('blur',onResize);
         window.addEventListener('pagehide',()=>{window.removeEventListener('keydown',quickInsert,true);close();restoreNativeSlots();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
         layout(mode,false);
-        const rightPanel=document.querySelector('#right-menu .right-panel');
+        const rightMenu=document.getElementById('right-menu');
+        const rightPanel=rightMenu?.querySelector('.right-panel');
         if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
             const head=node('div','md-right-panel-head');
             const title=node('span','','属性设置');
             const x=node('button','','×');x.type='button';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
-            x.onclick=()=>{const act=document.querySelector('#right-menu .tool-menu-btns button.active');if(act)act.click();else DE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>api?.Resize?.());};
+            x.onclick=()=>{const act=rightMenu.querySelector('.tool-menu-btns button.active');if(act)act.click();else DE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>api?.Resize?.());};
             head.append(title,x);rightPanel.prepend(head);
         }
+        const rightObserver=rightMenu?new MutationObserver(()=>requestAnimationFrame(()=>api?.Resize?.())):null;
+        if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
+        window.addEventListener('pagehide',()=>rightObserver?.disconnect(),{once:true});
         root.classList.add('md-word-ribbon-ready');
     }
     return {mount};

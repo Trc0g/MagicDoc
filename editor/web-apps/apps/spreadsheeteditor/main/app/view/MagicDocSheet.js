@@ -95,7 +95,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
         const tabPanes=Object.fromEntries([...home.querySelectorAll('.md-sheet-pane[data-sheet-pane]')].map(el=>[el.dataset.sheetPane,el]));
         const tabNativeMap={
             ins:['.md-sheet-ins-native',['#slot-btn-inssparkline','#slot-btn-insshape','#slot-btn-insslicer','|','#slot-btn-inshyperlink','#slot-btn-instext','#slot-btn-insequation','#slot-btn-inssymbol']],
-            formula:['.md-sheet-formula-native',['#slot-btn-additional-formula','|','#slot-btn-financial','#slot-btn-logical','#slot-btn-text','#slot-btn-datetime','#slot-btn-lookup','#slot-btn-math','|','#slot-btn-trace-prec','#slot-btn-trace-dep','#slot-btn-remove-arrows','#slot-btn-show-formulas','#slot-btn-calculate']],
+            formula:['.md-sheet-formula-native',['#slot-btn-additional-formula','|','#slot-btn-trace-prec','#slot-btn-trace-dep','#slot-btn-remove-arrows','#slot-btn-show-formulas','|','#slot-btn-calculate']],
             data:['.md-sheet-data-native',['#slot-btn-text-column','|','#slot-btn-group','#slot-btn-ungroup','#slot-btn-show-details','#slot-btn-hide-details','|','#slot-btn-goal-seek']],
             layout:['.md-sheet-layout-native',['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-printarea','#slot-btn-pagebreak','#slot-btn-scale','#slot-btn-printtitles','|','#slot-chk-print-gridlines','#slot-chk-print-headings','|','#slot-btn-colorschemas']],
             draw:['.md-sheet-draw-native',['#slot-btn-draw-select','#slot-btn-draw-pen-0','#slot-btn-draw-pen-1','#slot-btn-draw-pen-2','#slot-btn-draw-eraser']],
@@ -118,6 +118,7 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
                     }
                 }
             }
+            view.fireEvent('tab:active:before',[key]);view.fireEvent('tab:active',[key]);Common.NotificationCenter.trigger('tab:active',[key]);
         }
         tabButtons.forEach((btn,i)=>{
             btn.onclick=()=>selectSheetTab(btn.dataset.sheetTab);
@@ -242,17 +243,10 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             }
             function formulaMenu(){
                 const ctl=SSE.getController('Toolbar'),button=view.btnInsertFormula;
-                for(const [label,value] of [['Sum(求和)','SUM'],['Average(均值)','AVERAGE'],['Count(计数)','COUNT'],['Max(最大值)','MAX'],['Min(最小值)','MIN'],['全部函数','more']]){
+                for(const [label,value] of [['Sum(求和)','SUM'],['Average(均值)','AVERAGE'],['Count(计数)','COUNT'],['Max(最大值)','MAX'],['Min(最小值)','MIN']]){
                     const item=button.menu.items.find(item=>item.value===value);
                     if(item)row(label,()=>{if(!button.isDisabled())ctl.onInsertFormulaMenu(button.menu,item);},!button.isDisabled());
                 }
-                divider();
-                section('计算选项',()=>{
-                    const slot='#slot-btn-calculate';
-                    for(const [label,type] of [['计算整个工作簿',Asc.c_oAscCalculateType.All],['计算当前工作表',Asc.c_oAscCalculateType.ActiveSheet]]){
-                        row(label,()=>{if(enabled(native(slot)))SSE.getController('FormulaDialog').onCalculate({type});},enabled(native(slot)));
-                    }
-                });
             }
             function freezeMenu(){
                 const ctl=SSE.getController('ViewTab'),frozen=view.api?.asc_getSheetViewSettings()?.asc_getIsFreezePane();
@@ -362,15 +356,18 @@ define(['spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheetedito
             all[index]?.focus();
         }else if(e.key==='Tab')close();};
         window.addEventListener('keydown',keys,true);document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',close);window.addEventListener('blur',close);
-        const rightPanel=document.querySelector('#right-menu .right-panel');
+        const rightMenu=document.getElementById('right-menu');
+        const rightPanel=rightMenu?.querySelector('.right-panel');
         if(rightPanel&&!rightPanel.querySelector('.md-right-panel-head')){
             const head=document.createElement('div');head.className='md-right-panel-head';
             const title=document.createElement('span');title.textContent='属性设置';
             const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','关闭属性面板');x.title='关闭';
-            x.onclick=()=>{const act=document.querySelector('#right-menu .tool-menu-btns button.active');if(act)act.click();else SSE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>view.api?.Resize?.());};
+            x.onclick=()=>{const act=rightMenu.querySelector('.tool-menu-btns button.active');if(act)act.click();else SSE.getController('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);requestAnimationFrame(()=>view.api?.Resize?.());};
             head.append(title,x);rightPanel.prepend(head);
         }
-        window.addEventListener('pagehide',()=>{Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();restoreNativeSlots();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);close();},{once:true});
+        const rightObserver=rightMenu?new MutationObserver(()=>requestAnimationFrame(()=>view.api?.Resize?.())):null;
+        if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
+        window.addEventListener('pagehide',()=>{rightObserver?.disconnect();Common.NotificationCenter.off('fonts:change',selection);locks.disconnect();restoreNativeSlots();window.removeEventListener('keydown',keys,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);close();},{once:true});
     }
     return {bind};
 });

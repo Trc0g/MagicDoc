@@ -19,6 +19,7 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             (main().editorConfig?.mode==='view'||!mode.isEdit||(app==='pdfeditor'&&!mode.isPDFEdit&&!mode.isPDFAnnotate));
         root.classList.add('md-reader');root.classList.toggle('md-reader-hosted',parent!==top);
         root.classList.toggle('md-reader-preview',isHostedPreview);
+        root.classList.toggle('md-slide-preview',app==='presentationeditor'&&isHostedPreview);
         const button=(text,fn,parent=rail)=>{
             const b=document.createElement('button');b.type='button';b.textContent=text;b.onmousedown=e=>e.preventDefault();
             b.onclick=e=>{e.stopPropagation();fn(b);};parent.append(b);return b;
@@ -147,6 +148,53 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             syncPreviewLayout();
             releasePreviewLayout=()=>Common.NotificationCenter.off('app:ready',syncPreviewLayout);
         }
+        let releaseSlideLayout=null;
+        if(app==='presentationeditor'){
+            let patchedW=null,origRecalc=null,origResize2=null,origCheckHor=null,resizeQueued=false;
+            const attachSlideLayout=()=>{
+                const api=apiFor(),w=api?.WordControl;
+                if(!w||patchedW===w)return;
+                patchedW=w;
+                const syncBounds=()=>{
+                    const collapsed=!w.splitters?.[1]||w.splitters[1].position<=1.5;
+                    const horShown=!!w.m_bIsHorScrollVisible&&w.m_oScrollHor?.HtmlElement?.style.display!=='none';
+                    const bottom=horShown?(w.ScrollWidthMm||0):0;
+                    let changed=false;
+                    if(w.m_oMainContent?.Bounds&&collapsed&&(w.m_oMainContent.Bounds.B!==0||!w.m_oMainContent.Bounds.isAbsB)){
+                        w.m_oMainContent.Bounds.B=0;w.m_oMainContent.Bounds.isAbsB=true;changed=true;
+                    }
+                    if(w.m_oPanelRight?.Bounds&&w.m_oPanelRight.Bounds.B!==bottom){w.m_oPanelRight.Bounds.B=bottom;changed=true;}
+                    if(w.m_oMainView?.Bounds&&w.m_oMainView.Bounds.B!==bottom){w.m_oMainView.Bounds.B=bottom;changed=true;}
+                    if(w.m_oBottomPanesContainer?.HtmlElement)w.m_oBottomPanesContainer.HtmlElement.style.visibility=collapsed?'hidden':'';
+                    return changed;
+                };
+                const queueResize=()=>{if(resizeQueued)return;resizeQueued=true;requestAnimationFrame(()=>{resizeQueued=false;api.Resize?.();});};
+                if(typeof w.recalculateMainContentBounds==='function'){
+                    origRecalc=w.recalculateMainContentBounds;
+                    w.recalculateMainContentBounds=function(){const r=origRecalc.apply(this,arguments);syncBounds();return r;};
+                }
+                if(typeof w.OnResize2==='function'){
+                    origResize2=w.OnResize2;
+                    w.OnResize2=function(){syncBounds();return origResize2.apply(this,arguments);};
+                }
+                if(typeof w.checkNeedHorScroll==='function'){
+                    origCheckHor=w.checkNeedHorScroll;
+                    w.checkNeedHorScroll=function(){const r=origCheckHor.apply(this,arguments);if(syncBounds())queueResize();return r;};
+                }
+                if(syncBounds())queueResize();
+            };
+            Common.NotificationCenter.on('app:ready',attachSlideLayout);
+            if(main()._isDocReady)attachSlideLayout();
+            releaseSlideLayout=()=>{
+                Common.NotificationCenter.off('app:ready',attachSlideLayout);
+                if(patchedW){
+                    if(origRecalc)patchedW.recalculateMainContentBounds=origRecalc;
+                    if(origResize2)patchedW.OnResize2=origResize2;
+                    if(origCheckHor)patchedW.checkNeedHorScroll=origCheckHor;
+                    patchedW=null;
+                }
+            };
+        }
         let releaseSlidePreview=null;
         if(app==='presentationeditor'&&isHostedPreview){
             const startSlide=(fromCurrent=false)=>{
@@ -154,6 +202,14 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
                 window.focus();PE.getController('Statusbar')?.onPreview?.(fromCurrent?api.getCurrentPage():0,false,fromCurrent);
             };
             const onSlideMessage=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')startSlide(e.data.fromCurrent===true);};
+            const blockSlideSelect=e=>{
+                const mainView=e.target?.closest?.('#id_main_view');
+                if(!mainView)return;
+                const mainEl=document.getElementById('id_main');
+                if(getComputedStyle(e.target).cursor==='pointer'||(mainEl&&getComputedStyle(mainEl).cursor==='pointer'))return;
+                window.focus();
+                e.preventDefault();e.stopImmediatePropagation();
+            };
             const syncSlideSkin=()=>{
                 const api=apiFor();if(!api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
                 Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f4f5f4',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});
@@ -164,10 +220,11 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
             Common.NotificationCenter.on('uitheme:changed',syncSlideSkin);
             if(main()._isDocReady)announceSlides();
             window.addEventListener('message',onSlideMessage);
-            releaseSlidePreview=()=>{Common.NotificationCenter.off('app:ready',announceSlides);Common.NotificationCenter.off('uitheme:changed',syncSlideSkin);window.removeEventListener('message',onSlideMessage);};
+            for(const ev of ['pointerdown','mousedown','dblclick','contextmenu'])document.addEventListener(ev,blockSlideSelect,true);
+            releaseSlidePreview=()=>{Common.NotificationCenter.off('app:ready',announceSlides);Common.NotificationCenter.off('uitheme:changed',syncSlideSkin);window.removeEventListener('message',onSlideMessage);for(const ev of ['pointerdown','mousedown','dblclick','contextmenu'])document.removeEventListener(ev,blockSlideSelect,true);};
         }
-        view.releaseReaderRail=()=>{releasePreviewLayout?.();releaseSlidePreview?.();releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
-            window.removeEventListener('resize',resize);window.removeEventListener('blur',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted','md-reader-preview');};
+        view.releaseReaderRail=()=>{releasePreviewLayout?.();releaseSlideLayout?.();releaseSlidePreview?.();releaseDesk?.();releaseMedia?.();close();rail.remove();observer.disconnect();document.removeEventListener('pointerdown',outside,true);
+            window.removeEventListener('resize',resize);window.removeEventListener('blur',resize);window.removeEventListener('keydown',keys);delete view.readerNavigation;delete view.releaseReaderRail;root.classList.remove('md-reader','md-reader-hosted','md-reader-preview','md-slide-preview');};
     }
     return {mount};
 });
