@@ -130,7 +130,7 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     :is(.md-word-native-group,.md-sheet-native-group,.md-slide-native-group){
         display:inline-flex;align-items:center;gap:2px;flex:none;
     }
-    :is(.md-word-pane[data-word-pane]:not([data-word-pane="home"]),.md-sheet-native-group,.md-slide-native-group){
+    :is(.md-word-pane[data-word-pane]:not([data-word-pane="home"]),.md-sheet-native-group,.md-slide-pane:not([data-slide-pane="home"]) .md-slide-native-group){
         .btn-slot{display:inline-flex!important;align-items:center;flex:none;margin:0!important;width:auto!important;height:auto!important}
         :is(button.btn-toolbar,button.btn-toolbar.x-huge){
             display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;

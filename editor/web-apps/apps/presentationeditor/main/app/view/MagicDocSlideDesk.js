@@ -86,7 +86,7 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
 
         // Tab bar in row 1
         const tabNav=document.createElement('div');tabNav.className='md-slide-tabs';tabNav.setAttribute('role','tablist');tabRow.append(tabNav);
-        const tabDefs=[['home','开始'],['ins','插入'],['design','设计'],['motion','动效'],['draw','绘图'],['view','视图']];
+        const tabDefs=[['home','开始'],['ins','插入'],['design','设计'],['transit','切换'],['animate','动画'],['draw','绘图'],['view','视图']];
         const tabBtns=new Map(),panes=new Map();
         const parkedSlots=[],claimed=new Set();
 
@@ -176,12 +176,25 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
         addBtn(designPane,'内置主题','layout','#slot-field-styles .open-menu',b=>openOrigin('design',b,'#slot-field-styles .open-menu',420),'md-slide-cmd');
         addBtn(designPane,'幻灯片尺寸','size','#slot-btn-slidesize button',b=>openOrigin('design',b,'#slot-btn-slidesize button',240),'md-slide-cmd');
 
-        // 4. 动效 (motion): transitions + animations
-        const motionPane=panes.get('motion');
-        addBtn(motionPane,'页面切换','transit',null,b=>open('transit',b,'页面切换'),'md-slide-cmd');
-        addBtn(motionPane,'元素动画','animate',null,b=>open('animate',b,'元素动画'),'md-slide-cmd');
+        // 4. 切换 (transit) & 5. 动画 (animate): gallery picker + flat native timing/effect controls
+        const transitPane=panes.get('transit');
+        addBtn(transitPane,'切换效果','transit','#transit-field-effects .open-menu',b=>openOrigin('transit',b,'#transit-field-effects .open-menu',420),'md-slide-cmd');
+        const animatePane=panes.get('animate');
+        addBtn(animatePane,'动画效果','animate','#animation-field-effects .open-menu',b=>openOrigin('animate',b,'#animation-field-effects .open-menu',420),'md-slide-cmd');
 
-        // 5. 绘图 (draw) & 6. 视图 (view): claim native slots on mount and lazily on tab switch
+        // Lazy native slot groups for 切换, 动画, 绘图, 视图
+        const transitGroups=[
+            ['#transit-button-parameters','#transit-button-preview'],
+            ['#transit-duration','#transit-spin-duration','#transit-checkbox-startonclick','#transit-checkbox-delay','#transit-spin-delay'],
+            ['#transit-button-apply']
+        ];
+        const animateGroups=[
+            ['#animation-button-add-effect','#animation-button-parameters','#animation-button-preview'],
+            ['#animation-label-start','#animation-start','#animation-trigger'],
+            ['#animation-duration','#animation-spin-duration','#animation-delay','#animation-spin-delay'],
+            ['#animation-repeat','#animation-spin-repeat','#animation-checkbox-rewind'],
+            ['#animation-moveearlier','#animation-movelater','#animation-button-pane']
+        ];
         const drawGroups=[['#slot-btn-draw-select','#slot-btn-draw-pen-0','#slot-btn-draw-pen-1','#slot-btn-draw-pen-2','#slot-btn-draw-eraser']];
         const viewGroups=[
             ['#slot-btn-normal','#slot-btn-slide-master'],
@@ -191,10 +204,10 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
         const hydrateLazy=id=>{
             const pane=panes.get(id);
             if(!pane||pane.dataset.hydrated)return;
-            const map={draw:drawGroups,view:viewGroups}[id];
+            const map={transit:transitGroups,animate:animateGroups,draw:drawGroups,view:viewGroups}[id];
             if(!map)return;
             if(map.flat().some(sel=>source(sel))){
-                pane.replaceChildren();
+                if(pane.children.length)sep(pane);
                 claimSlots(pane,map);
                 pane.dataset.hydrated='1';
             }
@@ -211,9 +224,7 @@ define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/v
             hydrateLazy(id);
             for(const [k,t] of tabBtns)t.setAttribute('aria-selected',String(k===id));
             for(const [k,p] of panes)p.hidden=k!==id;
-            for(const k of id==='motion'?['transit','animate']:[id]){
-                view.fireEvent('tab:active:before',[k]);view.fireEvent('tab:active',[k]);Common.NotificationCenter.trigger('tab:active',[k]);
-            }
+            view.fireEvent('tab:active:before',[id]);view.fireEvent('tab:active',[id]);Common.NotificationCenter.trigger('tab:active',[id]);
             sync();
         }
         selectTab('home');
