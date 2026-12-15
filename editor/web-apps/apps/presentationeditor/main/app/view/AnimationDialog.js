@@ -32,7 +32,7 @@
 define([], function () { 'use strict';
     PE.Views.AnimationDialog = Common.UI.Window.extend(_.extend({
         options: {
-            width: 515,
+            width: 540,
             header: true,
             cls: 'modal-dlg',
             buttons: ['ok', 'cancel']
@@ -44,7 +44,7 @@ define([], function () { 'use strict';
             this.template = [
                 '<div class="box">',
                     '<div class = "input-row" id = "animation-group"></div>',
-                    '<div class = "input-row" id = "animation-picker" style = "margin-top: 16px;  height: 272px; text-wrap: nowrap;"></div>',
+                    '<div class = "input-row" id = "animation-picker" style = "margin-top: 14px; height: 332px; text-wrap: nowrap;"></div>',
                     // '<div class = "input-row" id = "animation-setpreview" style = "margin-top: 16px;"></div>',
                 '</div>'
             ].join('');
@@ -89,9 +89,10 @@ define([], function () { 'use strict';
                 cls: 'bordered no-borders-item',
                 store : new Common.UI.DataViewStore(),
                 groups: new Common.UI.DataViewGroupStore(),
-                style: 'max-height: 380px;',
+                style: 'height: 100%;',
+                scrollAlwaysVisible: true,
                 itemTemplate: _.template([
-                    '<div  class = "btn_item x-huge" id = "<%= id %>" style = "width: ' + 88 + 'px;height: ' + 40 + 'px; pointer-events:none;">',
+                    '<div  class = "btn_item x-huge" id = "<%= id %>" style = "width: 100%;height: 54px; pointer-events:none;">',
                         '<% if (iconCls) { %><svg width="28" height="28"><use href="#<%= iconCls %>"></use></svg><% } %>',
                         '<div class = "caption"><%= displayValue %></div>',
                     '</div>'

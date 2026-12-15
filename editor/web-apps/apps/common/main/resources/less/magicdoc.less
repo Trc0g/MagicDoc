@@ -150,7 +150,7 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
     }
     :is(.md-word-pane,.md-sheet-pane,.md-slide-pane)[hidden]{display:none!important}
     :is(.md-word-pane,.md-sheet-pane,.md-slide-tools):has(.open){overflow:visible}
-    :is(.md-word-sep,.md-sheet-sep,.md-slide-sep){flex:none;width:1px;height:18px;background:var(--md-border);margin:0 6px}
+    :is(.md-word-sep,.md-sheet-sep,.md-slide-sep){flex:none;width:1px;height:18px;background:var(--md-border);margin:0 4px}
     :is(.md-word-cmd,.md-sheet-cmd,.md-slide-cmd){
         flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 8px;
         border:0;border-radius:6px;background:transparent;color:var(--md-ink);
@@ -200,10 +200,10 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
             }
         }
         .checkbox-indeterminate,.checkbox{
-            display:inline-flex!important;align-items:center!important;gap:6px;height:30px;padding:0 8px!important;margin:0!important;border-radius:6px;
+            display:inline-flex!important;align-items:center!important;gap:6px;height:30px;padding:0 6px!important;margin:0!important;border-radius:6px;
             font:13px/1 var(--md-font-sans)!important;color:var(--md-ink);white-space:nowrap;cursor:pointer;
             &:hover:not(.disabled){background:var(--md-hover)}
-            input[type=checkbox]+label{position:static!important;flex:none;margin:0!important}
+            input[type=checkbox]+label{position:relative!important;left:auto!important;top:auto!important;flex:none;margin:0!important}
         }
     }
 }

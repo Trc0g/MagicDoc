@@ -201,7 +201,11 @@ define(['presentationeditor/main/app/view/MagicDocSlideDesk','presentationeditor
                 const api=apiFor();if(!api||api.getCountPages?.()<=0)return;
                 window.focus();PE.getController('Statusbar')?.onPreview?.(fromCurrent?api.getCurrentPage():0,false,fromCurrent);
             };
-            const onSlideMessage=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')startSlide(e.data.fromCurrent===true);};
+            const onSlideMessage=e=>{
+                if(e.origin!==location.origin||e.source!==top)return;
+                if(e.data?.type==='magicdoc:start-slides')startSlide(e.data.fromCurrent===true);
+                else if(e.data?.type==='magicdoc:end-slides'&&PE.getController('Viewport')?.previewPanel?.isVisible())apiFor()?.EndDemonstration?.();
+            };
             const blockSlideSelect=e=>{
                 const mainView=e.target?.closest?.('#id_main_view');
                 if(!mainView)return;

@@ -321,11 +321,18 @@ define([
             $(document).on("webkitfullscreenchange mozfullscreenchange fullscreenchange MSFullscreenChange",function(){
                 var fselem = (document.fullscreenElement || document.mozFullScreenElement || document.webkitFullscreenElement || document.msFullscreenElement );
                 if (fselem !== undefined && fselem !== null) {
+                    me._exitingFullscreenByButton = false;
                     me.btnFullScreen.changeIcon({curr: 'btn-fullscreen', next: 'btn-preview-exit-fullscreen'});
                 } else {
                     me.btnFullScreen.changeIcon({curr: 'btn-preview-exit-fullscreen', next: 'btn-fullscreen'});
                     if (me.btnDraw) {
                         me.btnDraw.menu.hide();
+                    }
+                    var byButton = me._exitingFullscreenByButton;
+                    me._exitingFullscreenByButton = false;
+                    if (!byButton && me.isVisible() && me.api) {
+                        me.api.EndDemonstration();
+                        return;
                     }
                 }
 
@@ -400,11 +407,24 @@ define([
                 }
             }, 1000);
             $('#viewport-vbox-layout').css('z-index','0');
+            if (!this._onSlideEsc) {
+                this._onSlideEsc = function(e) {
+                    if (e.key !== 'Escape' || !me.isVisible()) return;
+                    if (me.$el.find('#preview-goto-box').parent().hasClass('open')) return;
+                    e.preventDefault();
+                    me.api && me.api.EndDemonstration();
+                };
+                window.addEventListener('keydown', this._onSlideEsc, true);
+            }
             this.fireEvent('editcomplete', this);
             Common.NotificationCenter.trigger('preview:show');
         },
 
         hide: function() {
+            if (this._onSlideEsc) {
+                window.removeEventListener('keydown', this._onSlideEsc, true);
+                this._onSlideEsc = null;
+            }
             Common.UI.BaseView.prototype.hide.call(this,arguments);
             $('body').removeClass('slideshow-active');
 
@@ -474,6 +494,8 @@ define([
             }
             this.hide();
             Common.Utils.cancelFullscreen();
+            var api = this.api;
+            requestAnimationFrame(function(){ api && api.Resize && api.Resize(); });
         },
 
         onDemonstrationStatus: function(status) {
@@ -567,6 +589,7 @@ define([
                     this.$el.css('cursor', 'none');
                 }
             } else {
+                this._exitingFullscreenByButton = true;
                 Common.Utils.cancelFullscreen();
             }
         },

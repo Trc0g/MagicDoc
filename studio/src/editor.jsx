@@ -146,6 +146,12 @@ function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,
     }catch(e){notify(e.message)}
  }
  useEffect(()=>{
+    if(!slides||!slideFrame)return;
+    const onKey=e=>{if(e.key==='Escape'&&!menuOpen&&!document.querySelector('[role=dialog],[role=menu]'))slideFrame.postMessage({type:'magicdoc:end-slides'},location.origin)};
+    window.addEventListener('keydown',onKey);
+    return()=>window.removeEventListener('keydown',onKey);
+ },[slides,slideFrame,menuOpen]);
+ useEffect(()=>{
     originalDownload.current=downloadOriginal;
     return()=>{originalDownload.current=null};
  },[name,storageName,notify]);

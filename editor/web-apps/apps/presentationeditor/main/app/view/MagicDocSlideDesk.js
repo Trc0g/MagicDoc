@@ -220,7 +220,11 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         const start=(fromCurrent=false)=>{if(view.api?.getCountPages()>0){
             window.focus();PE.getController('Statusbar').onPreview(fromCurrent?view.api.getCurrentPage():0,false,fromCurrent);
         }};
-        const message=e=>{if(e.origin===location.origin&&e.source===top&&e.data?.type==='magicdoc:start-slides')start(e.data.fromCurrent===true);};
+        const message=e=>{
+            if(e.origin!==location.origin||e.source!==top)return;
+            if(e.data?.type==='magicdoc:start-slides')start(e.data.fromCurrent===true);
+            else if(e.data?.type==='magicdoc:end-slides'&&PE.getController('Viewport')?.previewPanel?.isVisible())view.api?.EndDemonstration?.();
+        };
         const ready=()=>{
             surface();hydrateLazy(activeTab);sync();
             const w=view.api?.WordControl,split=w?.splitters?.[0];
