@@ -14,7 +14,7 @@
     <div class="md-sheet-panes">
         <div class="md-sheet-pane" data-sheet-pane="home" role="tabpanel">
             <div class="md-group md-history-row"><div>
-                <span class="btn-slot" id="slot-btn-undo"></span><span class="btn-slot" id="slot-btn-redo"></span><span class="btn-slot" id="slot-btn-copystyle"></span><span class="btn-slot" id="slot-btn-clear"></span>
+                <span class="btn-slot" id="slot-btn-undo"></span><span class="btn-slot" id="slot-btn-redo"></span><span class="btn-slot" id="slot-btn-copystyle"></span><span class="btn-slot split" id="slot-btn-clear"></span>
             </div></div>
             <div class="md-group md-type-row"><div>
                 <span id="slot-field-fontname"></span><span id="slot-field-fontsize"></span>

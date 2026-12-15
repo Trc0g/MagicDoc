@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons'],function(Panels,Media,Icons){
+define(['common/main/lib/component/MagicDocCombo','presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons'],function(MagicDocCombo,Panels,Media,Icons){
     'use strict';
     const paths={
         undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',
@@ -125,6 +125,10 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
             ['#slot-btn-arrange-shape','#slot-btn-align-shape','#slot-btn-replace']
         ];
         claimSlots(panes.get('home'),homeGroups);
+        const destroyCombos=MagicDocCombo.bind(view,panes.get('home'),bodyRow,[
+            ['#slot-field-fontname','cmbFontName','字体列表'],
+            ['#slot-field-fontsize','cmbFontSize','字号']
+        ]);
 
         // 2. 插入 (ins): all insert tools flat, zero duplicates
         const insPane=panes.get('ins');
@@ -246,6 +250,7 @@ define(['presentationeditor/main/app/view/MagicDocSlidePanels','presentationedit
         if(rightMenu)rightObserver.observe(rightMenu,{attributes:true,attributeFilter:['style']});
         window.addEventListener('message',message);
         return ()=>{
+            destroyCombos();
             rightObserver?.disconnect();
             for(const [slot,parent,next] of parkedSlots)parent?.insertBefore(slot,next);
             panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');

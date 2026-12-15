@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (pickers,colorMenu) {
+define(['common/main/lib/component/MagicDocCombo','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (MagicDocCombo,pickers,colorMenu) {
     'use strict';
     const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['view','视图']];
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
@@ -109,8 +109,7 @@ define(['documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/mai
             const doc=api.WordControl.m_oLogicDocument;
             return doc.GetStyles().Get_DefaultTextPr()?.RFonts?.Ascii?.Name||doc.GetTheme?.()?.themeElements?.fontScheme?.minorFont?.latin||'Arial';
         }
-        const fontNames={'Noto Sans SC':'思源黑体（Noto Sans SC）','文泉驛正黑':'文泉驿正黑','AR PL UKai CN':'文鼎楷体（简体）','AR PL UKai HK':'文鼎楷体（香港）','AR PL UKai TW':'文鼎楷体（台湾）'};
-        const fontLabel=n=>fontNames[n]||n;
+        const fontLabel=n=>MagicDocCombo.fontLabel(n);
         function syncType(){
             const prop=typography(),font=prop?.get_FontFamily()?.get_Name();
             fontBtn.firstChild.textContent=font===defaultFont()?'默认':fontLabel(font)||'—';

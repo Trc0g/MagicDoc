@@ -370,6 +370,7 @@ define([
                         cls: 'input-group-nr',
                         menuCls: 'scrollable-menu',
                         menuStyle: 'min-width: 325px;',
+                        preferredFonts: ['Noto Sans SC', '文泉驛正黑', 'AR PL UKai CN', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono'],
                         hint: me.tipFontName,
                         lock: [_set.slideDeleted, _set.paragraphLock, _set.lostConnect, _set.noSlides, _set.noTextSelected, _set.shapeLock],
                         store: new Common.Collections.Fonts(),

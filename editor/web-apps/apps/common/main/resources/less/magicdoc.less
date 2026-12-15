@@ -113,6 +113,7 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     :is(.md-word-pane,.md-sheet-pane){
         display:flex;align-items:center;justify-content:safe center;width:100%;height:45px;gap:2px;
         overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+        .btn-slot{display:inline-flex!important;align-items:center;flex:none;margin:0!important;width:auto!important;height:auto!important}
     }
     :is(.md-word-pane,.md-sheet-pane,.md-slide-pane)[hidden]{display:none!important}
     :is(.md-word-pane,.md-sheet-pane,.md-slide-tools):has(.open){overflow:visible}
@@ -155,6 +156,16 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         .btn-toolbar .caption{display:inline-flex!important;align-items:center!important;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;margin:0!important;padding:0!important;white-space:nowrap!important}
         [data-md-pen]{width:auto!important;gap:5px}
         [data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif;color:#1a1a1a;white-space:nowrap}
+        [id^="slot-btn-draw-pen-"]{
+            .btn-group.split.x-huge>button.btn-toolbar.inner-box-caption{gap:5px;padding:0 7px 0 4px!important}
+            .btn-toolbar .caption{width:auto!important;min-width:0!important}
+            .btn-toolbar .caret{margin:0!important}
+            .btn-color-value-line{
+                position:static!important;order:-1;flex:none;width:11px!important;height:11px!important;min-width:11px!important;
+                border-radius:50%!important;border:1px solid rgba(0,0,0,.16);box-sizing:border-box;
+                margin:0!important;top:auto!important;bottom:auto!important;left:auto!important;transform:none!important;
+            }
+        }
         .checkbox-indeterminate,.checkbox{
             display:inline-flex!important;align-items:center!important;gap:6px;height:30px;padding:0 8px!important;margin:0!important;border-radius:6px;
             font:13px/1 "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;color:#1a1a1a;white-space:nowrap;cursor:pointer;
@@ -177,4 +188,54 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
     &:not(.x-huge)>.btn-toolbar:first-child{position:relative;min-width:26px!important;padding:0 4px!important;border-radius:6px 0 0 6px!important}
     >.btn-toolbar:first-child .btn-color-value-line{left:50%!important;transform:translateX(-50%)!important}
     &:not(.x-huge)>.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
+}
+
+/* Unified font-family & font-size pill comboboxes and fixed dropdown menus across Excel and PPT */
+#toolbar :is(.md-sheet,.md-slide-native-group) {
+    #slot-field-fontname{width:112px!important;position:relative}
+    #slot-field-fontsize{width:52px!important;position:relative}
+    :is(#slot-field-fontname,#slot-field-fontsize) .combobox{
+        display:flex!important;align-items:center;width:100%!important;height:28px!important;
+        border:0!important;border-radius:6px!important;background:#f5f5f5!important;box-shadow:none!important;overflow:visible;
+        &:hover:not(.disabled){background:#efefef!important}
+        &:focus-within,&.open{background:#efefef!important;box-shadow:0 0 0 1px rgba(0,0,0,.22)!important}
+        input,input.form-control{
+            flex:1 1 auto;min-width:0;height:28px!important;line-height:28px!important;
+            padding:0 2px 0 8px!important;border:0!important;outline:none!important;
+            background:transparent!important;box-shadow:none!important;
+            color:#1a1a1a!important;font:13px/28px "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;
+            &:focus,&:hover{border:0!important;outline:none!important;box-shadow:none!important}
+        }
+        .dropdown-toggle{
+            flex:none;width:20px!important;min-width:20px!important;height:28px!important;
+            padding:0!important;border:0!important;outline:none!important;
+            background:transparent!important;box-shadow:none!important;border-radius:0 6px 6px 0!important;
+            &:hover,&:focus,&:active{background:transparent!important;border:0!important;box-shadow:none!important}
+        }
+        .caret{color:#8c8c8c;border-color:#8c8c8c;margin:0!important}
+    }
+    .dropdown-menu{
+        border-radius:8px!important;border:0!important;background:#fff!important;
+        box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04)!important;
+        >li>a:not(.disabled):hover{background-color:#f2f2f2}
+    }
+    .md-combo-options{
+        position:fixed!important;inset:auto!important;top:var(--md-list-top)!important;left:var(--md-list-left)!important;
+        margin:0!important;max-height:var(--md-list-height)!important;padding:5px!important;box-sizing:border-box;z-index:1600!important;
+        >li>a{
+            position:relative;display:block;height:32px!important;line-height:32px!important;
+            padding:0 28px 0 9px!important;color:#1a1a1a!important;border-radius:6px!important;
+            font:13px/32px "MiSans","PingFang SC","Microsoft YaHei",sans-serif!important;white-space:nowrap;
+        }
+        >li.md-current>a{background:#efefef!important;color:#1a1a1a!important;font-weight:500}
+        >li.md-current>a:after{content:"✓";position:absolute;inset-block:0;inset-inline-end:9px;display:flex;align-items:center;color:#1a1a1a}
+        a.font-item[data-font-name]:before{content:attr(data-font-name);position:static;display:block;width:auto;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis}
+        a.font-item[data-font-name] canvas{display:none}
+    }
+    #slot-field-fontname .md-combo-options{min-width:0!important;width:224px!important}
+    #slot-field-fontname .md-combo-options:before{content:'字体列表';display:block;padding:4px 9px 6px;color:#858991;font-size:12px}
+    #slot-field-fontname .md-combo-options>li>a{height:36px!important;line-height:36px!important;font-size:14px!important}
+    #slot-field-fontsize .md-combo-options{min-width:0!important;width:112px!important}
+    #slot-btn-format .md-combo-options{min-width:0!important;width:208px!important}
+    #slot-btn-format .md-combo-options .display-value{font:inherit}
 }

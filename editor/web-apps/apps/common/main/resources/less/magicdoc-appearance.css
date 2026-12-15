@@ -15,7 +15,7 @@
   html[data-theme=dark]:is(.md-reader,.md-sheet-editor,.md-writing) #toolbar,
   html[data-theme=dark]:is(.md-reader,.md-sheet-editor,.md-writing) #toolbar :is(.toolbar,.box-controls,[data-md-command-surface],[data-md-sheet-panel]),
   html[data-theme=dark] :is(.md-reader-rail,.md-reader-menu,.md-reader-heading,.md-slide-properties,.md-sheet-menu,.md-sheet-picker,.md-fly,.md-insert-picker,.md-color-picker,.md-template-shelf,.md-title-actions,.md-type-list,#cell-editing-box),
-  html[data-theme=dark] #toolbar :is(.md-word,.md-sheet) .dropdown-menu {
+  html[data-theme=dark] #toolbar :is(.md-word,.md-sheet,.md-slide-native-group) .dropdown-menu {
     background:var(--md-ui)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;
   }
   html[data-theme=dark] #toolbar :is(.md-sheet,.md-word,.md-reader-kind,.md-slide-tools,.md-reader-rail) :is(button:not(:disabled),input,a),
@@ -23,15 +23,20 @@
     color:var(--md-fg)!important;
   }
   html.md-sheet-editor[data-theme=dark] :is(#statusbar,#statusbar .statusbar,#ce-cell-name,#ce-cell-content),
+  html.md-reader[data-theme=dark] :is(#statusbar,#statusbar .statusbar),
   html[data-theme=dark] .md-table-options :is(button,[role=menu]) {
-    background:var(--md-ui)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;
+    background:var(--md-ui)!important;color:var(--md-fg)!important;border-color:var(--md-edge)!important;box-shadow:inset 0 1px 0 var(--md-edge)!important;
   }
+  html.md-reader[data-theme=dark] #id_main_parent{border-left-color:var(--md-edge)!important}
   html.md-sheet-editor[data-theme=dark] #status-sheets-bar .nav-tabs>.active>span,
-  html[data-theme=dark] .md-sheet-options>li.md-current>a,
+  html[data-theme=dark] .md-combo-options>li.md-current>a,
   html[data-theme=dark] .md-type-option[aria-checked=true],
   html[data-theme=dark] .md-sheet-menu button.md-chosen {
     background:var(--md-hover)!important;color:var(--md-fg)!important;
   }
+  html[data-theme=dark] .md-combo-options>li>a,
+  html[data-theme=dark] .md-combo-options a.font-item[data-font-name]:before,
+  html[data-theme=dark] .md-combo-options>li.md-current>a:after{color:var(--md-fg)!important}
   html[data-theme=dark] :is(.md-reader-zoom,.md-slide-add,.md-slide-add-opts),
   html[data-theme=dark] .md-slide-properties :is(select,input:not([type=color]),button:not([style])),
   html[data-theme=dark] .md-slide-commands button[data-md-gallery],

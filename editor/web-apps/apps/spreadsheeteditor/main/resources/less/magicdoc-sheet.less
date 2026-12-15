@@ -37,59 +37,37 @@
     /* Single-row home pane layout inside the two-row tabbed sheet toolbar */
     #toolbar .md-sheet {
         display:flex; flex-direction:column; width:100%; height:81px; gap:0; color:#1a1a1a;
-        font:12px/1.4 var(--font-family-base-custom,"MiSans","PingFang SC"),sans-serif;
+        font:13px/1.4 var(--font-family-base-custom,"MiSans","PingFang SC"),sans-serif;
         #slot-btn-undo,#slot-btn-redo { display:inline-flex!important; }
         :is(.btn-toolbar,.combobox) { border-radius:6px; }
         .combobox { background:#f5f5f5; border-color:transparent; }
         .combobox input { background:transparent; border:0; }
-        button:is([data-forward],[data-sheet-menu],[data-sheet-target],[data-insert-image]) { background:none; border:0; border-radius:6px; color:inherit; font:inherit; }
-        button:is([data-forward],[data-sheet-menu],[data-sheet-target],[data-insert-image]):is(:hover,:focus-visible,[aria-expanded=true]) { background:#f2f2f2; }
+        button:is([data-forward],[data-sheet-menu],[data-sheet-target],[data-insert-image]):not(.md-num-trigger) { background:none; border:0; border-radius:6px; color:inherit; font:inherit; }
+        button:is([data-forward],[data-sheet-menu],[data-sheet-target],[data-insert-image]):not(.md-num-trigger):is(:hover,:focus-visible,[aria-expanded=true]) { background:#f2f2f2; }
         button:disabled { opacity:.42; }
         .md-group { box-sizing:border-box; flex:none; position:relative; display:inline-flex; align-items:center; border:0; padding-inline:8px; }
         .md-group:first-child { padding-left:0; }
         .md-group:not(:last-child):after { content:''; position:absolute; right:0; top:50%; transform:translateY(-50%); height:18px; width:1px; background:#e5e5e5; pointer-events:none; }
         .md-group>div { display:inline-flex; align-items:center; height:32px; gap:3px; }
-        #slot-field-fontname { width:104px; position:relative; }
-        #slot-field-fontsize { width:48px; position:relative; }
-        #slot-field-fontname .combobox,#slot-field-fontsize .combobox { width:100%!important; height:26px; border:0; border-radius:6px; background:#f5f5f5; box-shadow:none; }
-        .combobox input,.combobox .dropdown-toggle { height:26px!important; border:0!important; background:transparent; box-shadow:none; color:#1a1a1a; }
-        .combobox .dropdown-toggle { width:18px; }
-        .combobox .caret { color:#8c8c8c; }
         #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)) input { color:transparent!important; text-indent:-9999px; }
-        #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)):after { content:'默认'; position:absolute; inset:2px 18px 2px 2px; padding-left:6px; box-sizing:border-box; line-height:22px; background:#f5f5f5; border-radius:4px 0 0 4px; z-index:2; pointer-events:none; }
+        #slot-field-fontname.md-default-font:not(:focus-within):not(:has(.open)):after { content:'默认'; position:absolute; inset:2px 20px 2px 2px; padding-left:6px; box-sizing:border-box; line-height:24px; background:#f5f5f5; border-radius:4px 0 0 4px; z-index:2; pointer-events:none; }
         button[data-indent] { display:grid; place-items:center; padding:0; width:26px; height:26px; border:0; border-radius:6px; box-shadow:none; background:none; color:#1a1a1a; }
         button[data-indent]:hover:not(:disabled) { background:#f2f2f2; }
         button[data-indent] svg,.md-sheet-pill svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; }
-        .md-sheet-pill { display:inline-flex; align-items:center; gap:4px; height:26px; padding:0 7px; white-space:nowrap; }
+        .md-sheet-pill { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 7px; white-space:nowrap; }
         .md-sheet-pill:after { content:''; width:0; height:0; border:3.5px solid transparent; border-bottom:0; border-top-color:#8c8c8c; margin-left:2px; }
         #slot-btn-merge .dropdown-toggle { display:none; }
-        .md-sheet-merge-btn { display:inline-flex; align-items:center; gap:3px; height:26px; padding:0 6px; white-space:nowrap; }
+        .md-sheet-merge-btn { display:inline-flex; align-items:center; gap:3px; height:28px; padding:0 6px; white-space:nowrap; }
         .md-sheet-merge-btn:after { content:''; border:3.5px solid transparent; border-top-color:#8c8c8c; border-bottom:0; }
-        .md-num-trigger { display:inline-flex; align-items:center; justify-content:space-between; gap:6px; height:26px; width:96px; padding:0 8px; background:#f5f5f5; text-align:start; white-space:nowrap; }
-        .md-num-trigger:after { content:''; width:0; height:0; border:3.5px solid transparent; border-bottom:0; border-top-color:#8c8c8c; }
+        button.md-num-trigger { display:inline-flex; align-items:center; justify-content:space-between; gap:6px; height:28px; width:96px; padding:0 8px; border:0; border-radius:6px; background:#f5f5f5; color:inherit; font:inherit; text-align:start; white-space:nowrap; }
+        button.md-num-trigger:is(:hover,:focus-visible,[aria-expanded=true]) { background:#ededed; }
+        button.md-num-trigger:after { content:''; width:0; height:0; border:3.5px solid transparent; border-bottom:0; border-top-color:#8c8c8c; }
         .md-command-anchor { position:relative; display:inline-flex; align-items:center; }
         .md-command-anchor>span { position:absolute; bottom:0; left:0; width:1px; height:1px; }
         .md-command-anchor>span button { opacity:0; pointer-events:none; height:1px!important; min-height:0!important; padding:0!important; overflow:hidden; }
         .md-control-icon { display:inline-block; vertical-align:middle; width:16px; height:16px; pointer-events:none; overflow:visible; }
         .md-yuan { width:24px; height:24px; border:0; border-radius:6px; background:none; color:#1a1a1a; font:16px/24px Arial,sans-serif; padding:0; }
         .md-yuan:hover:not(:disabled) { background:#f2f2f2; }
-        .dropdown-menu { border-radius:8px; border:0; box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04); background:#fff; }
-        .dropdown-menu>li>a:not(.disabled):hover { background-color:#f2f2f2; }
-        .md-sheet-options {
-            position:fixed!important; inset:auto!important; top:var(--md-list-top)!important; left:var(--md-list-left)!important;
-            margin:0!important; max-height:var(--md-list-height)!important; padding:5px; box-sizing:border-box;
-        }
-        #slot-field-fontname .md-sheet-options { min-width:0!important; width:224px!important; }
-        #slot-field-fontname .md-sheet-options:before { content:'字体列表'; display:block; padding:4px 9px 6px; color:#858991; font-size:12px; }
-        #slot-field-fontsize .md-sheet-options { min-width:0!important; width:112px!important; }
-        #slot-btn-format .md-sheet-options { min-width:0!important; width:208px!important; }
-        .md-sheet-options>li>a { position:relative; display:block; height:32px!important; line-height:32px; padding:0 28px 0 9px; color:#1a1a1a; border-radius:6px; font-size:13px; white-space:nowrap; }
-        #slot-field-fontname .md-sheet-options>li>a { height:36px!important; line-height:36px; font-size:14px; }
-        .md-sheet-options>li.md-current>a { background:#efefef; color:#1a1a1a; font-weight:500; }
-        .md-sheet-options>li.md-current>a:after { content:"✓"; position:absolute; inset-block:0; inset-inline-end:9px; display:flex; align-items:center; color:#1a1a1a; }
-        .md-sheet-options a.font-item[data-font-name]:before { content:attr(data-font-name); position:static; display:block; width:auto; color:#1a1a1a; overflow:hidden; text-overflow:ellipsis; }
-        .md-sheet-options a.font-item[data-font-name] canvas { display:none; }
-        #slot-btn-format .md-sheet-options .display-value { font:inherit; }
     }
 
     /* Formula bar */

@@ -102,11 +102,6 @@
         gap:4px;height:32px;
         .btn-slot{position:relative!important;float:none!important;height:30px!important;min-height:0!important;padding:0!important}
         .btn-group{display:inline-flex!important;align-items:center;height:30px!important;margin:0!important;border-radius:6px}
-        .combobox{height:28px!important;border-radius:6px!important;border-color:#e5e5e5!important;background:#ffffff!important}
-        .combobox input{height:26px!important;line-height:26px!important;font-size:12px!important;color:#1a1a1a!important}
-        .combobox .dropdown-toggle{height:26px!important;border-radius:0 5px 5px 0!important}
-        #slot-field-fontname .combobox{width:108px!important}
-        #slot-field-fontsize .combobox{width:52px!important}
         .btn-toolbar,.btn-toolbar.x-huge{gap:6px!important;min-width:28px!important}
         .btn-fixflex-hcenter,.btn-fixflex-vcenter{display:inline-flex!important;align-items:center!important;justify-content:center!important;position:static!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important}
         .btn-toolbar .compact-caret{display:none!important}
@@ -262,6 +257,9 @@ html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace:not(.md-sheet-
 }
 .md-reader-hosted #statusbar .status-group:has(#slot-status-btn-preview) { display: none !important; }
 html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace) #statusbar :is(#label-action,#status-label-action,#btn-cnt-lang,#btn-doc-lang,#btn-doc-spell,.separator.el-edit.space,.separator.el-edit.el-lang) { display: none !important; }
+.md-reader #id_bottom_pannels_container[style*="height: 4px"] { border-top: 0 !important; background: transparent !important; }
+.md-reader #id_main_parent { border-left-color: #e5e5e5 !important; }
+.md-reader #statusbar .statusbar { box-shadow: inset 0 1px 0 #e5e5e5; }
 html:is(.md-reader-hosted,.md-workspace-frame,.md-sheet-workspace) #right-menu:not([style*="width: 40px"]) {
     background: #ffffff !important;
     border-left: 1px solid #e5e5e5 !important;
