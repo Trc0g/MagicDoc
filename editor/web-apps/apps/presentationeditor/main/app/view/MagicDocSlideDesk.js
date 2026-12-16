@@ -172,7 +172,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             ['#transit-button-apply']
         ];
         const animateGroups=[
-            ['#animation-button-add-effect','#animation-button-parameters','#animation-button-preview'],
+            ['#animation-button-parameters','#animation-button-preview'],
             ['#animation-label-start','#animation-start','#animation-trigger'],
             ['#animation-duration','#animation-spin-duration','#animation-delay','#animation-spin-delay'],
             ['#animation-repeat','#animation-spin-repeat','#animation-checkbox-rewind'],

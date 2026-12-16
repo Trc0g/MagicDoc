@@ -2544,7 +2544,7 @@
   "PE.Views.DocumentHolder.txtRemScripts": "删除脚本",
   "PE.Views.DocumentHolder.txtRemSubscript": "删除下标",
   "PE.Views.DocumentHolder.txtRemSuperscript": "删除上标",
-  "PE.Views.DocumentHolder.txtResetLayout": "重设幻灯片",
+  "PE.Views.DocumentHolder.txtResetLayout": "重置幻灯片",
   "PE.Views.DocumentHolder.txtScriptsAfter": "文字后的脚本",
   "PE.Views.DocumentHolder.txtScriptsBefore": "文字前的脚本",
   "PE.Views.DocumentHolder.txtSelectAll": "全选",
