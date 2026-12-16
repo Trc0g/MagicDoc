@@ -87,32 +87,188 @@ define([], function () {
         Common.NotificationCenter.trigger('tab:active', [key]);
     }
 
+    const RIGHT_PANEL_ORDER = [
+        'id-right-menu-shape', 'id-right-menu-image', 'id-right-menu-chart',
+        'id-right-menu-textart', 'id-right-menu-table', 'id-right-menu-pivot',
+        'id-right-menu-slicer', 'id-right-menu-form', 'id-right-menu-text',
+        'id-right-menu-cell', 'id-right-menu-slide', 'id-right-menu-signature'
+    ];
+    const RIGHT_PANEL_LABELS = {
+        'id-right-menu-shape': '形状',
+        'id-right-menu-image': '图片',
+        'id-right-menu-chart': '图表',
+        'id-right-menu-textart': '艺术字',
+        'id-right-menu-table': '表格',
+        'id-right-menu-pivot': '透视表',
+        'id-right-menu-slicer': '切片器',
+        'id-right-menu-form': '表单',
+        'id-right-menu-text': '文本',
+        'id-right-menu-cell': '单元格',
+        'id-right-menu-slide': '幻灯片',
+        'id-right-menu-signature': '签名'
+    };
+
     function mountRightPanel(app, getApi) {
         const rightMenu = document.getElementById('right-menu');
         const rightPanel = rightMenu?.querySelector('.right-panel');
-        if (rightPanel && !rightPanel.querySelector('.md-right-panel-head')) {
+        const btnBar = rightMenu?.querySelector('.tool-menu-btns');
+        const tabRow = document.querySelector('.md-word-tabrow, .md-sheet-tabrow, .md-slide-tabrow');
+        if (!rightMenu || !rightPanel) return () => {};
+
+        const getEnabledButtons = () => {
+            if (!btnBar) return [];
+            const list = [...btnBar.querySelectorAll('button[id]')].filter(b => {
+                if (!RIGHT_PANEL_LABELS[b.id]) return false;
+                if (b.disabled || b.classList.contains('disabled') || b.classList.contains('hidden')) return false;
+                if (b.style.display === 'none') return false;
+                return true;
+            });
+            list.sort((a, b) => {
+                const ia = RIGHT_PANEL_ORDER.indexOf(a.id);
+                const ib = RIGHT_PANEL_ORDER.indexOf(b.id);
+                return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+            });
+            return list;
+        };
+
+        const isPanelOpen = () => {
+            if (rightPanel.style.display === 'none') return false;
+            if (rightMenu.style.width === '40px') return false;
+            return getComputedStyle(rightPanel).display !== 'none';
+        };
+
+        const closePanel = () => {
+            const act = btnBar?.querySelector('button.active');
+            if (act) act.click();
+            else {
+                const rm = app?.getController?.('RightMenu')?.rightmenu;
+                if (rm?.clearSelection) rm.clearSelection();
+                else rm?.onBtnMenuClick?.(null);
+            }
+            if (rightPanel.style.display === 'none' && rightMenu.style.width !== '40px') {
+                rightMenu.style.width = '40px';
+            }
+            Common.NotificationCenter.trigger('layout:changed', 'rightmenu');
+            requestAnimationFrame(() => getApi()?.Resize?.());
+        };
+
+        const openBestPanel = () => {
+            app?.getController?.('RightMenu')?.tryToShowRightMenu?.();
+            const enabled = getEnabledButtons();
+            const target = enabled[0];
+            if (!target) return;
+            target.click();
+            requestAnimationFrame(() => getApi()?.Resize?.());
+        };
+
+        let tabsBox = rightPanel.querySelector('.md-right-panel-tabs');
+        if (!rightPanel.querySelector('.md-right-panel-head')) {
             const head = document.createElement('div');
             head.className = 'md-right-panel-head';
-            const title = document.createElement('span');
-            title.textContent = '属性设置';
+            tabsBox = document.createElement('div');
+            tabsBox.className = 'md-right-panel-tabs';
+            tabsBox.setAttribute('role', 'tablist');
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
+            closeBtn.className = 'md-right-panel-close';
             closeBtn.textContent = '×';
             closeBtn.setAttribute('aria-label', '关闭属性面板');
             closeBtn.title = '关闭';
-            closeBtn.onclick = () => {
-                const act = rightMenu.querySelector('.tool-menu-btns button.active');
-                if (act) act.click();
-                else app?.getController?.('RightMenu')?.rightmenu?.onBtnMenuClick?.(null);
-                requestAnimationFrame(() => getApi()?.Resize?.());
-            };
-            head.append(title, closeBtn);
+            closeBtn.onclick = closePanel;
+            head.append(tabsBox, closeBtn);
             rightPanel.prepend(head);
         }
-        const observer = rightMenu ? new MutationObserver(() => requestAnimationFrame(() => getApi()?.Resize?.())) : null;
-        if (rightMenu) observer.observe(rightMenu, { attributes: true, attributeFilter: ['style'] });
-        return () => observer?.disconnect();
+
+        let toggleBtn = tabRow?.querySelector('.md-props-toggle');
+        if (tabRow && !toggleBtn) {
+            toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'md-props-toggle';
+            toggleBtn.setAttribute('aria-pressed', 'false');
+            toggleBtn.title = '展开或收起右侧属性面板（形状填充、边框、图片、图表等）';
+            toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>属性</span>';
+            toggleBtn.onclick = () => {
+                if (isPanelOpen()) closePanel();
+                else openBestPanel();
+            };
+            tabRow.append(toggleBtn);
+        }
+
+        let lastKey = '';
+        const syncUI = () => {
+            if (rightPanel.style.display === 'none' && rightMenu.style.width !== '40px') {
+                rightMenu.style.width = '40px';
+                Common.NotificationCenter.trigger('layout:changed', 'rightmenu');
+            }
+            const open = isPanelOpen();
+            const enabled = getEnabledButtons();
+            if (toggleBtn) {
+                toggleBtn.setAttribute('aria-pressed', String(open));
+                toggleBtn.disabled = !open && enabled.length === 0;
+            }
+            if (tabsBox) {
+                const activePaneId = rightPanel.querySelector('.content-box > .settings-panel.active')?.id || '';
+                const key = enabled.map(b => b.id + (b.classList.contains('active') || b.getAttribute('content-target') === activePaneId ? '*' : '')).join('|');
+                if (key !== lastKey) {
+                    lastKey = key;
+                    tabsBox.replaceChildren();
+                    if (enabled.length <= 1) {
+                        const title = document.createElement('span');
+                        title.className = 'md-right-panel-title';
+                        title.textContent = enabled[0] ? (RIGHT_PANEL_LABELS[enabled[0].id] + '设置') : '属性设置';
+                        tabsBox.append(title);
+                    } else {
+                        for (const src of enabled) {
+                            const active = src.classList.contains('active') || src.getAttribute('content-target') === activePaneId;
+                            const tab = document.createElement('button');
+                            tab.type = 'button';
+                            tab.role = 'tab';
+                            tab.textContent = RIGHT_PANEL_LABELS[src.id];
+                            tab.setAttribute('aria-selected', String(active));
+                            if (active) tab.className = 'active';
+                            tab.onclick = () => {
+                                if (!src.classList.contains('active')) src.click();
+                            };
+                            tabsBox.append(tab);
+                        }
+                    }
+                }
+            }
+        };
+
+        let raf = 0, lastOpen = isPanelOpen();
+        const scheduleSync = () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+                syncUI();
+                const open = isPanelOpen();
+                if (open !== lastOpen) {
+                    lastOpen = open;
+                    getApi()?.Resize?.();
+                }
+            });
+        };
+
+        const observer = new MutationObserver(scheduleSync);
+        observer.observe(rightMenu, { attributes: true, attributeFilter: ['style'] });
+        observer.observe(rightPanel, { attributes: true, attributeFilter: ['style'] });
+        if (btnBar) observer.observe(btnBar, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'style'] });
+        const contentBox = rightPanel.querySelector('.content-box');
+        if (contentBox) observer.observe(contentBox, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+        syncUI();
+        return () => {
+            cancelAnimationFrame(raf);
+            observer.disconnect();
+            toggleBtn?.remove();
+        };
     }
 
-    return { createSlotClaimer, bindTabKeyboard, fireTabActive, mountRightPanel };
+    function toggleCommentsPanel(app) {
+        const btn = document.getElementById('left-btn-comments');
+        if (btn?.classList.contains('active')) btn.click();
+        else app?.getController?.('LeftMenu')?.leftMenu?.showMenu?.('comments');
+    }
+
+    return { createSlotClaimer, bindTabKeyboard, fireTabActive, mountRightPanel, toggleCommentsPanel };
 });

@@ -2,7 +2,7 @@
 @media screen {
   html:root[data-theme=dark] {
     --md-surface:#191919; --md-ui:#191919; --md-canvas:#111111; --md-field:#202020; --md-hover:#2c2c2c; --md-active:#333333;
-    --md-ink:#e5e5e5; --md-fg:#e5e5e5; --md-muted:#999999; --md-border:#2e2e2e; --md-border-subtle:#262626; --md-edge:#2e2e2e;
+    --md-ink:#e5e5e5; --md-fg:#e5e5e5; --md-muted:#999999; --md-border:#2e2e2e; --md-border-subtle:#262626; --md-border-strong:#444444; --md-edge:#2e2e2e;
     --md-focus-ring:rgba(255,255,255,.24);
     --md-shadow-popover:0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.45);
     --md-shadow-panel:0 0 0 1px rgba(255,255,255,.1),0 8px 24px rgba(0,0,0,.48);
@@ -76,7 +76,11 @@
   html[data-theme=dark] #view-left-menu > .left-panel .content-box{background:var(--md-ui)!important;border-color:var(--md-edge)!important}
   html[data-theme=dark] #right-menu:not([style*="width: 40px"]),
   html[data-theme=dark] #right-menu:not([style*="width: 40px"]) :is(.right-panel,.content-box,.tool-menu-btns,.md-right-panel-head){background:var(--md-ui)!important;border-color:var(--md-edge)!important;color:var(--md-fg)!important}
-  html[data-theme=dark] #right-menu .md-right-panel-head button{color:var(--md-fg)!important}
-  html[data-theme=dark] #right-menu .md-right-panel-head button:hover{background:var(--md-hover)!important}
+  html[data-theme=dark] #right-menu .md-right-panel-head .md-right-panel-close,
+  html[data-theme=dark] #right-menu .md-right-panel-head .md-right-panel-tabs button.active{color:var(--md-fg)!important}
+  html[data-theme=dark] #right-menu .md-right-panel-head .md-right-panel-tabs button:not(.active){color:var(--md-muted)!important}
+  html[data-theme=dark] #right-menu .md-right-panel-head button:hover{background:var(--md-hover)!important;color:var(--md-fg)!important}
+  html[data-theme=dark] #toolbar .md-props-toggle{background:var(--md-ui)!important;border-color:var(--md-edge)!important;color:var(--md-fg)!important}
+  html[data-theme=dark] #toolbar .md-props-toggle[aria-pressed="true"]{background:var(--md-active)!important;border-color:var(--md-border-strong)!important}
   }
 }

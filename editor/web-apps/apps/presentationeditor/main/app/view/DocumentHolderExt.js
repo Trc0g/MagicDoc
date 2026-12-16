@@ -228,10 +228,10 @@ define([], function () {
                         { caption: '--'},
                         { caption: me.textAddVGuides, iconCls: 'menu__icon btn-vertical-guide', value: 'add-vert' },
                         { caption: me.textAddHGuides, iconCls: 'menu__icon btn-horizontal-guide', value: 'add-hor' },
-                        { caption: me.textDeleteGuide, value: 'del-guide' },
+                        { caption: me.textDeleteGuide, iconCls: 'menu__icon btn-cc-remove', value: 'del-guide' },
                         { caption: '--'},
                         { caption: me.textSmartGuides, value: 'smart', checkable: true },
-                        { caption: me.textClearGuides, value: 'clear' }
+                        { caption: me.textClearGuides, iconCls: 'menu__icon btn-clear-all', value: 'clear' }
                     ]
                 })
             });

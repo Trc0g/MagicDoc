@@ -7,23 +7,28 @@
             width: 100%;
         }
 
-        .box > div {
-            display: inline-block;
-            height: 100%;
+        .box {
+            display: flex;
+            align-items: stretch;
+
+            & > div {
+                height: auto;
+            }
+
+            & > .separator {
+                flex: none;
+            }
         }
 
         .menu-panel {
+            flex: 0 0 160px;
             width: 160px;
-            padding-top: @layout-padding-y-side-panel-ie;
-            padding-top: @layout-padding-y-side-panel;
-            padding-right: @layout-padding-x-side-panel-ie;
-            padding-right: @layout-padding-x-side-panel;
-            padding-left: @layout-padding-x-side-panel-ie;
-            padding-left: @layout-padding-x-side-panel;
+            box-sizing: border-box;
+            padding: 8px 8px 10px;
 
             .btn-category {
                 .text-align-left();
-                padding: 8px 10px 8px 12px;
+                padding: 7px 10px 7px 12px;
                 border-radius: 6px;
                 line-height: 18px;
                 height: auto;
@@ -31,6 +36,10 @@
                 margin-bottom: 2px;
                 font-size: 13px;
                 transition: background-color 0.15s, color 0.15s;
+
+                &:last-child {
+                    margin-bottom: 0;
+                }
 
                 .rtl & {
                     padding: 9px 12px 9px 2px;
@@ -75,10 +84,11 @@
         }
 
         .content-panel {
+            flex: 1 0 auto;
             vertical-align: top;
-            padding: 5px 15px 0 10px;
+            padding: 10px 15px 12px 10px;
             .rtl & {
-                padding: 5px 10px 0 15px;
+                padding: 10px 10px 12px 15px;
             }
             .inner-content {
                 padding-left: 10px;

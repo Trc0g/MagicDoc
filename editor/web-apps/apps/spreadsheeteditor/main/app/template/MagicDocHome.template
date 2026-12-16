@@ -77,6 +77,7 @@
         </div>
         <div class="md-sheet-pane" data-sheet-pane="view" role="tabpanel" hidden>
             <button type="button" class="md-sheet-cmd" data-sheet-menu="冻结" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M10 3v18M3 9h7m-7 5h7"/></svg><span>冻结窗格</span></button>
+            <button type="button" class="md-sheet-cmd" data-sheet-comments aria-label="批注列表" title="批注列表"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5a6 6 0 0 1-6 6H4v-7.8a8.3 8.3 0 0 1 16-3.4zM8 10h8m-8 4h5"/></svg><span>批注</span></button>
             <span class="md-sheet-sep"></span>
             <div class="md-sheet-native-group md-sheet-view-native"></div>
         </div>

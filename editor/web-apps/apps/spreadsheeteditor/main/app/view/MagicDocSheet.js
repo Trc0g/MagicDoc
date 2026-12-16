@@ -299,7 +299,8 @@ define(['common/main/lib/component/MagicDocRibbonCore','spreadsheeteditor/main/a
             view.api.asc_setCellIndent(Math.max(0,Math.min(250,current+Number(b.dataset.indent))));
             Common.NotificationCenter.trigger('edit:complete',view);
         };
-        home.addEventListener('mousedown',e=>{if(e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target],[data-indent],[data-validation-list],[data-insert-image],[data-yuan]'))e.preventDefault();});
+        home.querySelector('[data-sheet-comments]')?.addEventListener('click',()=>{close();RibbonCore.toggleCommentsPanel(SSE);});
+        home.addEventListener('mousedown',e=>{if(e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target],[data-indent],[data-validation-list],[data-insert-image],[data-yuan],[data-sheet-comments]'))e.preventDefault();});
         home.addEventListener('click',e=>{const a=e.target.closest('[data-sheet-menu],[data-forward],[data-sheet-target]');if(!a)return;
             e.stopPropagation();
             if(a.dataset.sheetMenu)open(a);else invoke(target(a),a);});

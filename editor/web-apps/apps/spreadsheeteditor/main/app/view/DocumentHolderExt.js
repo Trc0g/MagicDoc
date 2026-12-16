@@ -260,12 +260,15 @@ define([], function () {
                             caption : me.txtDescending,
                             value   : Asc.c_oAscSortOptions.Descending
                         },{
+                            iconCls: 'menu__icon btn-paracolor',
                             caption : me.txtSortCellColor,
                             value   : Asc.c_oAscSortOptions.ByColorFill
                         },{
+                            iconCls: 'menu__icon btn-fontcolor',
                             caption : me.txtSortFontColor,
                             value   : Asc.c_oAscSortOptions.ByColorFont
                         },{
+                            iconCls: 'menu__icon btn-custom-sort',
                             caption : me.txtCustomSort,
                             value   : 'advanced'
                         }
@@ -404,6 +407,7 @@ define([], function () {
                             caption : me.txtDescending,
                             value   : Asc.c_oAscSortOptions.Descending
                         },{
+                            iconCls: 'menu__icon btn-custom-sort',
                             caption : me.txtSortOption,
                             value   : 'advanced'
                         }
@@ -795,7 +799,6 @@ define([], function () {
                         },
                         {caption: '--'},
                         me.pmiAdvancedNumFormat = new Common.UI.MenuItem({
-                            iconCls: 'menu__icon btn-currency-style',
                             caption: me.textMoreFormats,
                             value: 'advanced'
                         })

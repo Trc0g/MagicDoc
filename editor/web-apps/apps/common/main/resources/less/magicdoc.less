@@ -102,11 +102,16 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
 /* Shared sidebar collapse & 268px right-panel layout across Word, Excel, and PPT */
 html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])),.md-sheet-workspace:not(.md-sheet-sidebars),.md-slide-desk) #viewport-hbox-layout {
     >#left-menu[style*="width: 40px"],>#right-menu[style*="width: 40px"]{visibility:hidden}
-    &:has(>#right-menu[style*="width: 40px"])>:is(#editor-container,.layout-item:has(#editor_sdk)){right:0!important;width:auto!important}
-    &:has(>#left-menu[style*="width: 40px"]):not(:has(>#right-menu[style*="width: 40px"])){
+    &:has(>#left-menu[style*="width: 40px"]){
         >#left-menu+.layout-resizer{visibility:hidden}
+        >:is(#editor-container,.layout-item:has(#editor_sdk)){left:0!important}
+    }
+    &:has(>#right-menu[style*="width: 40px"]){
+        >:is(#editor-container,.layout-item:has(#editor_sdk)){right:0!important;width:auto!important}
+    }
+    &:not(:has(>#right-menu[style*="width: 40px"])){
         >#right-menu{left:auto!important;right:0!important;width:268px!important}
-        >:is(#editor-container,.layout-item:has(#editor_sdk)){left:0!important;right:268px!important;width:auto!important}
+        >:is(#editor-container,.layout-item:has(#editor_sdk)){right:268px!important;width:auto!important}
     }
     &:has(>#left-menu[style*="width: 40px"]):has(>#right-menu[style*="width: 40px"]){
         >#left-menu,>#right-menu,>.layout-resizer{visibility:hidden}
@@ -114,20 +119,38 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
     }
 }
 
-/* Closeable header for right-side settings panel across Word, Excel, and PPT */
+/* Closeable header & category switcher for right-side settings panel across Word, Excel, and PPT */
 #right-menu:not([style*="width: 40px"]) .right-panel:has(>.md-right-panel-head) {
     position:relative!important;
-    >.md-right-panel-head{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 8px 0 14px;border-bottom:1px solid var(--md-border);background:var(--md-surface);color:var(--md-ink);font:600 13px/1 var(--md-font-sans);box-sizing:border-box}
-    >.md-right-panel-head button{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--md-muted);font:18px/1 system-ui;cursor:pointer}
-    >.md-right-panel-head button:hover{background:var(--md-hover);color:var(--md-ink)}
+    >.md-right-panel-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:38px;padding:0 8px 0 10px;border-bottom:1px solid var(--md-border);background:var(--md-surface);color:var(--md-ink);font:600 13px/1 var(--md-font-sans);box-sizing:border-box}
+    >.md-right-panel-head .md-right-panel-tabs{display:flex;align-items:center;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+    >.md-right-panel-head .md-right-panel-tabs button{
+        width:auto;height:24px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--md-muted);
+        font:500 12px/24px var(--md-font-sans);white-space:nowrap;cursor:pointer;
+        &:hover{background:var(--md-hover);color:var(--md-ink)}
+        &.active{background:var(--md-active);color:var(--md-ink);font-weight:600}
+    }
+    >.md-right-panel-head .md-right-panel-title{font:600 13px/1 var(--md-font-sans);color:var(--md-ink);padding-left:4px;white-space:nowrap}
+    >.md-right-panel-head .md-right-panel-close{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--md-muted);font:18px/1 system-ui;cursor:pointer}
+    >.md-right-panel-head .md-right-panel-close:hover{background:var(--md-hover);color:var(--md-ink)}
     >.content-box{top:0!important;height:calc(100% - 38px)!important}
 }
 
 /* Shared 82px two-row tabbed toolbar (36px tabs + 45px tools) across Word, Excel, and PPT */
 #toolbar {
     :is(.md-word-tabrow,.md-sheet-tabrow,.md-slide-tabrow){
-        display:flex;align-items:center;justify-content:center;width:100%;height:36px;padding:0 12px;gap:6px;
+        position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:36px;padding:0 12px;gap:6px;
         border-bottom:1px solid var(--md-border-subtle);background:var(--md-surface);box-sizing:border-box;flex:none;
+    }
+    .md-props-toggle{
+        position:absolute;right:12px;top:50%;transform:translateY(-50%);
+        display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;
+        border:1px solid var(--md-border);border-radius:6px;background:var(--md-surface);color:var(--md-ink);
+        font:500 12px/1 var(--md-font-sans);cursor:pointer;white-space:nowrap;
+        svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+        &:hover:not(:disabled){background:var(--md-hover);border-color:var(--md-border-strong)}
+        &[aria-pressed="true"]{background:var(--md-active);border-color:var(--md-border-strong);color:var(--md-ink)}
+        &:disabled{opacity:.4;cursor:default}
     }
     :is(.md-word-tabs,.md-sheet-tabs,.md-slide-tabs){
         display:flex;align-items:stretch;height:100%;gap:2px;overflow-x:auto;scrollbar-width:none;

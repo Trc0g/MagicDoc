@@ -207,7 +207,11 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         outlineBtn.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h14"/></svg><span>大纲</span>';
         outlineBtn.onmousedown=e=>e.preventDefault();
         outlineBtn.onclick=()=>{close();left.leftMenu.showMenu('navigation');};
-        viewPane.append(outlineBtn,node('span','md-word-sep'));
+        const commentsPanelBtn=node('button','md-word-cmd');commentsPanelBtn.type='button';commentsPanelBtn.title='批注列表';
+        commentsPanelBtn.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4zM8 8h8M8 12h6"/></svg><span>批注</span>';
+        commentsPanelBtn.onmousedown=e=>e.preventDefault();
+        commentsPanelBtn.onclick=()=>{close();RibbonCore.toggleCommentsPanel(DE);};
+        viewPane.append(outlineBtn,commentsPanelBtn,node('span','md-word-sep'));
         const viewNative=node('div','md-word-native-group md-word-view-native');
         viewPane.append(viewNative);
 

@@ -164,6 +164,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         addBtn(transitPane,'切换效果','transit','#transit-field-effects .open-menu',b=>openOrigin('transit',b,'#transit-field-effects .open-menu',420),'md-slide-cmd');
         const animatePane=panes.get('animate');
         addBtn(animatePane,'动画效果','animate','#animation-field-effects .open-menu',b=>openOrigin('animate',b,'#animation-field-effects .open-menu',420),'md-slide-cmd');
+        addBtn(panes.get('view'),'批注','comment',null,()=>RibbonCore.toggleCommentsPanel(PE),'md-slide-cmd');
 
         // Lazy native slot groups for 切换, 动画, 绘图, 视图
         const transitGroups=[

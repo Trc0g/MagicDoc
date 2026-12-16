@@ -197,6 +197,10 @@
                 margin-left: calc(-1*@x-small-btn-icon-size - 2px);
             }
     }
+    &.shifted-right:not(:has(> li > a > .menu-item-icon, > li > a.checkable)) > li > a {
+        padding-left: 12px;
+        padding-right: 16px;
+    }
     &.shifted-left {
         & > li:not(.shifted-right) {
             & > a {
