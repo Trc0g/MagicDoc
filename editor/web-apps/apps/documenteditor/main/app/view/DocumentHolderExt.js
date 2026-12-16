@@ -825,6 +825,14 @@ define([], function () {
                 caption     : '--'
             });
 
+            me.menuObjectStyle = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-colorschemas',
+                caption: '设置样式'
+            });
+            me.menuObjectStyle.on('click', function () {
+                Common.UI.openMagicDocRightPanel && Common.UI.openMagicDocRightPanel();
+            });
+
             me.menuImgEditPoints = new Common.UI.MenuItem({
                 iconCls: 'menu__icon btn-edit-points',
                 caption: me.textEditPoints
@@ -1008,6 +1016,7 @@ define([], function () {
                         me.menuChartEdit.setDisabled(islocked || value.imgProps.value.get_SeveralCharts());
 
                     me.menuOriginalSize.setDisabled(islocked || value.imgProps.value.get_ImageUrl()===null || value.imgProps.value.get_ImageUrl()===undefined);
+                    me.menuObjectStyle.setDisabled(islocked);
                     me.menuImageAdvanced.setDisabled(islocked);
                     me.menuImageAlign.setDisabled( islocked || (wrapping == Asc.c_oAscWrapStyle2.Inline) );
                     if (!(islocked || (wrapping == Asc.c_oAscWrapStyle2.Inline))) {
@@ -1119,6 +1128,7 @@ define([], function () {
                     me.menuChartEdit,
                     me.menuImgStretchContentControl,
                     me.menuImgEditPoints,
+                    me.menuObjectStyle,
                     me.menuImageAdvanced
                 ]
             }).on('hide:after', function(menu, e, isFromInputControl) {

@@ -189,6 +189,26 @@ define([
             }
 
             applyUsers( usercount, collection.getVisibleEditingOriginalCount() );
+
+            if (window.top && window.top !== window) {
+                var visibleUsers = collection.chain()
+                    .filter(function(item){ return item.get('online') && !item.get('view') && !item.get('hidden'); })
+                    .map(function(item){
+                        var raw = item.get('username') || '';
+                        var name = (window.AscCommon && AscCommon.UserInfoParser && AscCommon.UserInfoParser.getParsedName)
+                            ? AscCommon.UserInfoParser.getParsedName(raw) : raw;
+                        return { name: name, color: item.get('color') || '' };
+                    })
+                    .value();
+                try {
+                    window.top.postMessage({
+                        type: 'magicdoc:office-presence',
+                        count: usercount,
+                        originalCount: collection.getVisibleEditingOriginalCount(),
+                        users: visibleUsers
+                    }, window.location.origin);
+                } catch (_) {}
+            }
         };
 
         function onUsersChanged(model) {

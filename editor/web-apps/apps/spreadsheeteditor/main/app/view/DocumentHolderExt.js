@@ -1631,6 +1631,14 @@ define([], function () {
 
             var menuSaveAsPictureSeparator = new Common.UI.MenuItem({ caption: '--'});
 
+            me.menuObjectStyle = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-colorschemas',
+                caption: '设置样式'
+            });
+            me.menuObjectStyle.on('click', function () {
+                Common.UI.openMagicDocRightPanel && Common.UI.openMagicDocRightPanel();
+            });
+
             me.menuImgEditPoints = new Common.UI.MenuItem({
                 iconCls: 'menu__icon btn-edit-points',
                 caption: me.textEditPoints
@@ -1708,6 +1716,7 @@ define([], function () {
                     me.mnuChartType,
                     me.mnuChartEdit,
                     me.menuImgEditPoints,
+                    me.menuObjectStyle,
                     me.mnuShapeAdvanced,
                     me.mnuCheckBoxAdvanced,
                     me.menuImgOriginalSize,

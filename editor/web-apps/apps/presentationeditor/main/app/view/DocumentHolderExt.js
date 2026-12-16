@@ -924,6 +924,14 @@ define([], function () {
                 caption : '--'
             });
 
+            me.menuObjectStyle = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-colorschemas',
+                caption: '设置样式'
+            });
+            me.menuObjectStyle.on('click', function () {
+                Common.UI.openMagicDocRightPanel && Common.UI.openMagicDocRightPanel();
+            });
+
             me.menuImageAdvanced = new Common.UI.MenuItem({
                 iconCls: 'menu__icon btn-menu-image',
                 caption     : me.advancedImageText
@@ -2377,6 +2385,7 @@ define([], function () {
                             item.setDisabled(!me.api.asc_canMergeSelectedShapes(item.value));
                         });
                     }
+                    me.menuObjectStyle.setDisabled(disabled);
                     me.menuImageAdvanced.setDisabled(disabled);
                     me.menuShapeAdvanced.setDisabled(disabled);
                     me.menuChartAdvanced.setDisabled(disabled);
@@ -2428,6 +2437,7 @@ define([], function () {
                     me.menuImgResetCrop,
                     me.menuImgOriginalSize,
                     me.menuImgReplace,
+                    me.menuObjectStyle,
                     me.menuImageAdvanced,
                     me.menuImgEditPoints,
                     me.menuShapeAdvanced,

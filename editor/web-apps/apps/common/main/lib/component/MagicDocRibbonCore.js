@@ -107,6 +107,16 @@ define([], function () {
         'id-right-menu-slide': '幻灯片',
         'id-right-menu-signature': '签名'
     };
+    const OBJECT_PANEL_TITLES = {
+        'id-right-menu-shape': '形状样式',
+        'id-right-menu-image': '图片样式',
+        'id-right-menu-chart': '图表设置',
+        'id-right-menu-textart': '艺术字样式',
+        'id-right-menu-table': '表格样式',
+        'id-right-menu-pivot': '透视表设置',
+        'id-right-menu-slicer': '切片器设置',
+        'id-right-menu-form': '表单设置'
+    };
 
     function mountRightPanel(app, getApi) {
         const rightMenu = document.getElementById('right-menu');
@@ -153,13 +163,19 @@ define([], function () {
         };
 
         const openBestPanel = () => {
-            app?.getController?.('RightMenu')?.tryToShowRightMenu?.();
-            const enabled = getEnabledButtons();
-            const target = enabled[0];
-            if (!target) return;
-            target.click();
-            requestAnimationFrame(() => getApi()?.Resize?.());
+            const run = () => {
+                app?.getController?.('RightMenu')?.tryToShowRightMenu?.();
+                const enabled = getEnabledButtons();
+                const target = enabled[0];
+                if (target && (!isPanelOpen() || !target.classList.contains('active'))) target.click();
+                document.querySelectorAll('[data-value="prevent-canvas-click"]').forEach(el => el.setAttribute('data-value', ''));
+                window.Common?.UI?.Menu?.Manager?.hideAll?.();
+                requestAnimationFrame(() => getApi()?.Resize?.());
+            };
+            if (document.querySelector('.open > ul.dropdown-menu')) setTimeout(run, 0);
+            else run();
         };
+        if (window.Common && Common.UI) Common.UI.openMagicDocRightPanel = openBestPanel;
 
         let tabsBox = rightPanel.querySelector('.md-right-panel-tabs');
         if (!rightPanel.querySelector('.md-right-panel-head')) {
@@ -184,8 +200,9 @@ define([], function () {
             toggleBtn = document.createElement('button');
             toggleBtn.type = 'button';
             toggleBtn.className = 'md-props-toggle';
+            toggleBtn.hidden = true;
             toggleBtn.setAttribute('aria-pressed', 'false');
-            toggleBtn.title = '展开或收起右侧属性面板（形状填充、边框、图片、图表等）';
+            toggleBtn.title = '展开或收起右侧属性面板（填充、边框、阴影等）';
             toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>属性</span>';
             toggleBtn.onclick = () => {
                 if (isPanelOpen()) closePanel();
@@ -202,9 +219,13 @@ define([], function () {
             }
             const open = isPanelOpen();
             const enabled = getEnabledButtons();
+            const primaryObj = enabled.find(b => OBJECT_PANEL_TITLES[b.id]);
             if (toggleBtn) {
+                toggleBtn.hidden = !open && !primaryObj;
                 toggleBtn.setAttribute('aria-pressed', String(open));
                 toggleBtn.disabled = !open && enabled.length === 0;
+                const labelEl = toggleBtn.querySelector('span');
+                if (labelEl) labelEl.textContent = primaryObj ? OBJECT_PANEL_TITLES[primaryObj.id] : '属性';
             }
             if (tabsBox) {
                 const activePaneId = rightPanel.querySelector('.content-box > .settings-panel.active')?.id || '';

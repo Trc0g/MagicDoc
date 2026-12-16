@@ -147,6 +147,7 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
         display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;
         border:1px solid var(--md-border);border-radius:6px;background:var(--md-surface);color:var(--md-ink);
         font:500 12px/1 var(--md-font-sans);cursor:pointer;white-space:nowrap;
+        &[hidden]{display:none!important}
         svg{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
         &:hover:not(:disabled){background:var(--md-hover);border-color:var(--md-border-strong)}
         &[aria-pressed="true"]{background:var(--md-active);border-color:var(--md-border-strong);color:var(--md-ink)}

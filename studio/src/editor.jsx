@@ -36,6 +36,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,
     location.assign(url);
  }
  const [slideFrame,setSlideFrame]=useState(null);
+ const [presence,setPresence]=useState({count:0,users:[]});
  const host=useRef(null),editor=useRef(null),[sync,setSync]=useState(''),[entries,setEntries]=useState([]),[menuOpen,setMenuOpen]=useState(false);
  useEffect(()=>{const read=e=>{
     if(e.origin!==location.origin||e.source?.parent!==host.current?.contentWindow)return;
@@ -58,6 +59,10 @@ function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,
        return;
     }
     if(e.data?.type==='magicdoc:title-feedback'){notify(e.data.message);return;}
+    if(e.data?.type==='magicdoc:office-presence'){
+       setPresence({count:Number(e.data.count)||0,users:Array.isArray(e.data.users)?e.data.users:[]});
+       return;
+    }
     if(e.data?.type==='magicdoc:slides-ready'){setSlideFrame(e.source);return;}
     if(e.data?.type==='magicdoc:title-items'&&e.source===editor.current){setEntries(e.data.entries);return;}
     if(e.data?.type!=='magicdoc:writing-state')return;
@@ -173,6 +178,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,
  return <main className="edit-page">
   <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&!isPreview&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
     updatedAt={word?undefined:updatedAt} status={status} downloads={allowed.download?downloadItems:[]}
+    presence={presence.count>1&&<span className="doc-presence" title={presence.users.map(u=>u.name).filter(Boolean).join('、')||undefined}>{presence.count} 人在线</span>}
     onPrint={allowed.print&&hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
     extra={<>{role!=='viewer'&&hosted?.canSwitchMode&&(isPreview
