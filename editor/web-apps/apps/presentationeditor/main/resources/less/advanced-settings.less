@@ -1,3 +1,27 @@
+#window-header-footer .grouped-buttons {
+    display: flex;
+    gap: 4px;
+    height: auto;
+    border-bottom: 0;
+
+    > button.btn-text-default {
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        box-shadow: none;
+        color: var(--md-muted);
+
+        &:hover:not(.disabled) { background-color: var(--md-hover) !important; }
+        &.active:not(.disabled) {
+            background-color: var(--md-active) !important;
+            color: var(--md-ink);
+            font-weight: 600;
+        }
+        &:focus:not(:focus-visible) { outline: none; }
+        &:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+    }
+}
+
 #window-grid-settings {
     #grid-spacing-combo {
         display: inline-block;

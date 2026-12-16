@@ -77,6 +77,12 @@ define(['common/main/lib/component/MagicDocRibbonCore','spreadsheeteditor/main/a
         const slotClaimer=RibbonCore.createSlotClaimer(bar,'md-sheet-sep');
         const tabButtons=[...home.querySelectorAll('.md-sheet-tab[data-sheet-tab]')];
         const tabPanes=Object.fromEntries([...home.querySelectorAll('.md-sheet-pane[data-sheet-pane]')].map(el=>[el.dataset.sheetPane,el]));
+        // Focusing native dropdown controls can scroll the horizontal toolbar vertically.
+        for(const pane of Object.values(tabPanes)){
+            pane.addEventListener('scroll',()=>{
+                if(pane.scrollTop) pane.scrollTop=0;
+            });
+        }
         const tabNativeMap={
             ins:['.md-sheet-ins-native',['#slot-btn-inssparkline','#slot-btn-insshape','#slot-btn-insslicer','|','#slot-btn-inshyperlink','#slot-btn-instext','#slot-btn-insequation','#slot-btn-inssymbol']],
             formula:['.md-sheet-formula-native',['#slot-btn-additional-formula','|','#slot-btn-trace-prec','#slot-btn-trace-dep','#slot-btn-remove-arrows','#slot-btn-show-formulas','|','#slot-btn-calculate']],

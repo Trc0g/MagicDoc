@@ -874,7 +874,7 @@ define([
                     if ('transparent' === color) {
                         this.api.asc_setWorksheetTabColor(null, arrIndex);
                         selectTabs.forEach(function (tab) {
-                            tab.$el.find('span').css('box-shadow', '');
+                            me.setTabLineColor(tab, null);
                         });
                     } else {
                         var asc_clr = Common.Utils.ThemeColor.getRgbColor(color);
@@ -987,20 +987,8 @@ define([
                     color = '';
                 }
 
-                if (color.length) {
-                    this.statusbar.sheetListMenu.items[tab.sheetindex].$el.find('.color').css('background-color', color);
-
-                    if (!tab.isActive()) {
-                        color = '0px 4px 0 ' + Common.Utils.RGBColor(color).toRGBA(1) + ' inset';
-                    } else {
-                        color = '0px 4px 0 ' + color + ' inset';
-                    }
-
-                    tab.$el.find('span').css('box-shadow', color);
-                } else {
-                    tab.$el.find('span').css('box-shadow', '');
-                    this.statusbar.sheetListMenu.items[tab.sheetindex].$el.find('.color').css('background-color', '');
-                }
+                this.statusbar.sheetListMenu.items[tab.sheetindex].$el.find('.color').css('background-color', color);
+                tab.$el[0].style.setProperty('--sheet-tab-color', color);
             }
         },
 

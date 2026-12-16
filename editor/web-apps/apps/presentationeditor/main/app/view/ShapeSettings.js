@@ -1228,6 +1228,7 @@ define([
             var itemWidth = 28,
                 itemHeight = 28;
             this.cmbPattern = new Common.UI.ComboDataView({
+                dropdown: true,
                 itemWidth: itemWidth,
                 itemHeight: itemHeight,
                 menuMaxHeight: 300,
@@ -1619,9 +1620,8 @@ define([
 
             this.btnEditShape = new Common.UI.Button({
                 parentEl: $('#shape-button-edit-shape'),
-                cls: 'btn-toolbar align-left',
+                cls: 'btn-text-menu-default',
                 caption: this.textEditShape,
-                iconCls: 'toolbar__icon btn-menu-shape',
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
                     style: 'min-width: 194px;',
@@ -1651,9 +1651,8 @@ define([
 
             this.btnEditChangeShape = new Common.UI.Button({
                 parentEl: $('#shape-button-change-shape'),
-                cls: 'btn-toolbar align-left',
+                cls: 'btn-text-menu-default',
                 caption: this.textEditShape,
-                iconCls: 'toolbar__icon btn-menu-shape',
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
                     menuAlign: 'tr-br',
@@ -1668,9 +1667,8 @@ define([
 
             this.btnShadowShape = new Common.UI.Button({
                 parentEl: $('#shape-button-shadow-shape'),
-                cls: 'btn-toolbar align-left',
+                cls: 'btn-text-menu-default',
                 caption: this.textShadow,
-                iconCls: 'toolbar__icon btn-shadow',
                 style: "width:100%;",
                 menu: true,
                 dataHint: '1',

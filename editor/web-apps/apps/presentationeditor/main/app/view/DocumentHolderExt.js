@@ -931,6 +931,14 @@ define([], function () {
             me.menuObjectStyle.on('click', function () {
                 Common.UI.openMagicDocRightPanel && Common.UI.openMagicDocRightPanel();
             });
+            var textStyle = new Common.UI.MenuItem({caption: '文本设置', iconCls: 'menu__icon btn-paragraph'});
+            var artStyle = new Common.UI.MenuItem({caption: '艺术字样式', iconCls: 'menu__icon btn-menu-textart'});
+            textStyle.on('click', function () {
+                PE.getController('RightMenu').onRightMenuOpen(Common.Utils.documentSettingsType.Paragraph);
+            });
+            artStyle.on('click', function () {
+                PE.getController('RightMenu').onRightMenuOpen(Common.Utils.documentSettingsType.TextArt);
+            });
 
             me.menuImageAdvanced = new Common.UI.MenuItem({
                 iconCls: 'menu__icon btn-menu-image',
@@ -1748,16 +1756,19 @@ define([], function () {
                     menuAlign: 'tl-tr',
                     items: [
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-resize-to-cell',
                             caption: me.textCrop,
                             checkable: true,
                             allowDepress: true,
                             value  : 0
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtowidth',
                             caption: me.textCropFill,
                             value  : 1
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtoslide',
                             caption: me.textCropFit,
                             value  : 2
                         })
@@ -2386,6 +2397,11 @@ define([], function () {
                         });
                     }
                     me.menuObjectStyle.setDisabled(disabled);
+                    var right = PE.getController('RightMenu').rightmenu;
+                    textStyle.setVisible(!!right && !right.btnText.isDisabled());
+                    artStyle.setVisible(!!right && !right.btnTextArt.isDisabled());
+                    textStyle.setDisabled(disabled);
+                    artStyle.setDisabled(disabled);
                     me.menuImageAdvanced.setDisabled(disabled);
                     me.menuShapeAdvanced.setDisabled(disabled);
                     me.menuChartAdvanced.setDisabled(disabled);
@@ -2438,6 +2454,8 @@ define([], function () {
                     me.menuImgOriginalSize,
                     me.menuImgReplace,
                     me.menuObjectStyle,
+                    textStyle,
+                    artStyle,
                     me.menuImageAdvanced,
                     me.menuImgEditPoints,
                     me.menuShapeAdvanced,

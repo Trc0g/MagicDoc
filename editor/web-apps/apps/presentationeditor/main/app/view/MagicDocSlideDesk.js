@@ -237,7 +237,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         Common.NotificationCenter.on('app:ready',ready);Common.NotificationCenter.on('uitheme:changed',surface);
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start(),tabRow).className='md-slide-play';
-        const releaseRightPanel=RibbonCore.mountRightPanel(PE,()=>view.api);
+        const releaseRightPanel=RibbonCore.mountRightPanel(PE,()=>view.api,{showTabs:false});
         window.addEventListener('message',message);
         return ()=>{
             destroyCombos();

@@ -736,6 +736,7 @@ define([
             var itemWidth = 28,
                 itemHeight = 28;
             this.cmbPattern = new Common.UI.ComboDataView({
+                dropdown: true,
                 itemWidth: itemWidth,
                 itemHeight: itemHeight,
                 menuMaxHeight: 300,

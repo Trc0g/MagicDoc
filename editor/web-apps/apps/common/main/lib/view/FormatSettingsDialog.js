@@ -245,7 +245,7 @@ define([
             }).on ('changing', function (input, value) {
                 me.codesList.deselectAll();
                 me.Format = me.api.asc_convertNumFormatLocal2NumFormat(value);
-                me.lblExample.text(me.api.asc_getLocaleExample(me.Format));
+                me.updateExample();
                 me.chLinked.setValue(false, true);
                 if (!me._state.warning) {
                     input.showWarning([me.txtCustomWarning]);
@@ -375,7 +375,7 @@ define([
                         }
                     }
                     this.Format = props.format;
-                    this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+                    this.updateExample();
                 }
                 // for fraction - if props.format not in cmbType - setValue(this.txtCustom)
                 // for date/time - if props.format not in cmbType - setValue(this.api.asc_getLocaleExample(props.format, 38822))
@@ -405,9 +405,22 @@ define([
             return false;
         },
 
+        updateExample: function() {
+            var example = this.api.asc_getLocaleExample(this.Format);
+            if (example == null || String(example).trim() === '') {
+                var types = Asc.c_oAscNumFormatType,
+                    sample = 1234.1234;
+                if (this.FormatType === types.Percent) sample = 0.1234;
+                else if (this.FormatType === types.Date) sample = 38822;
+                else if (this.FormatType === types.Time) sample = 1.534;
+                example = this.api.asc_getLocaleExample(this.Format, sample);
+            }
+            this.lblExample.text(example == null ? '' : example);
+        },
+
         onNegativeSelect: function(combo, record) {
             this.Format = record.value;
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
             this.chLinked.setValue(false, true);
         },
 
@@ -430,7 +443,7 @@ define([
             this.Format = format[0];
             this.FormatInfo = info;
 
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
             this.chLinked.setValue(false, true);
         },
 
@@ -461,7 +474,7 @@ define([
             }
             this.FormatInfo = info;
 
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
             this.chLinked.setValue(false, true);
         },
 
@@ -483,13 +496,13 @@ define([
             this.Format = format[0];
             this.FormatInfo = info;
 
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
             this.chLinked.setValue(false, true);
         },
 
         onListTypeSelect: function(listView, itemView, record) {
             this.Format = record.get('value');
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
             this.chLinked.setValue(false, true);
         },
 
@@ -497,7 +510,7 @@ define([
             if (!record) return;
 
             this.Format = record.get('format');
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
             this.inputCustomFormat.setValue(record.get('value'));
             this.chLinked.setValue(false, true);
             this.inputCustomFormat.showWarning();
@@ -619,7 +632,7 @@ define([
                 this.inputCustomFormat.setValue(me.api.asc_convertNumFormat2NumFormatLocal(this.Format));
             }
 
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
 
             this._decimalPanel.toggleClass('hidden', !hasDecimal);
             this._negativePanel.toggleClass('hidden', !hasNegative);
@@ -654,7 +667,7 @@ define([
 
             this.Format = formatsarr[0];
             this.FormatInfo = info;
-            this.lblExample.text(this.api.asc_getLocaleExample(this.Format));
+            this.updateExample();
         },
 
         textTitle: 'Number Format',

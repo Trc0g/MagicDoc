@@ -118,11 +118,11 @@ define([], function () {
         'id-right-menu-form': '表单设置'
     };
 
-    function mountRightPanel(app, getApi) {
+    function mountRightPanel(app, getApi, {showTabs = true} = {}) {
         const rightMenu = document.getElementById('right-menu');
         const rightPanel = rightMenu?.querySelector('.right-panel');
         const btnBar = rightMenu?.querySelector('.tool-menu-btns');
-        const tabRow = document.querySelector('.md-word-tabrow, .md-sheet-tabrow, .md-slide-tabrow');
+        const tabRow = document.querySelector('.md-word-tabrow, .md-sheet-tabrow');
         if (!rightMenu || !rightPanel) return () => {};
 
         const getEnabledButtons = () => {
@@ -178,12 +178,20 @@ define([], function () {
         if (window.Common && Common.UI) Common.UI.openMagicDocRightPanel = openBestPanel;
 
         let tabsBox = rightPanel.querySelector('.md-right-panel-tabs');
+        let panelTitle = rightPanel.querySelector('.md-right-panel-head > .md-right-panel-title');
         if (!rightPanel.querySelector('.md-right-panel-head')) {
             const head = document.createElement('div');
             head.className = 'md-right-panel-head';
-            tabsBox = document.createElement('div');
-            tabsBox.className = 'md-right-panel-tabs';
-            tabsBox.setAttribute('role', 'tablist');
+            if (showTabs) {
+                tabsBox = document.createElement('div');
+                tabsBox.className = 'md-right-panel-tabs';
+                tabsBox.setAttribute('role', 'tablist');
+                head.append(tabsBox);
+            } else {
+                panelTitle = document.createElement('span');
+                panelTitle.className = 'md-right-panel-title';
+                head.append(panelTitle);
+            }
             const closeBtn = document.createElement('button');
             closeBtn.type = 'button';
             closeBtn.className = 'md-right-panel-close';
@@ -191,7 +199,7 @@ define([], function () {
             closeBtn.setAttribute('aria-label', '关闭属性面板');
             closeBtn.title = '关闭';
             closeBtn.onclick = closePanel;
-            head.append(tabsBox, closeBtn);
+            head.append(closeBtn);
             rightPanel.prepend(head);
         }
 
@@ -218,6 +226,13 @@ define([], function () {
                 Common.NotificationCenter.trigger('layout:changed', 'rightmenu');
             }
             const open = isPanelOpen();
+            if (panelTitle) {
+                const pane = rightPanel.querySelector('.content-box > .settings-panel.active');
+                const source = pane && btnBar?.querySelector('button[content-target="' + CSS.escape(pane.id) + '"]');
+                const label = RIGHT_PANEL_LABELS[source?.id];
+                panelTitle.textContent = label ? label + '设置' : '属性设置';
+            }
+            if (!toggleBtn && !tabsBox) return;
             const enabled = getEnabledButtons();
             const primaryObj = enabled.find(b => OBJECT_PANEL_TITLES[b.id]);
             if (toggleBtn) {
@@ -273,9 +288,12 @@ define([], function () {
         const observer = new MutationObserver(scheduleSync);
         observer.observe(rightMenu, { attributes: true, attributeFilter: ['style'] });
         observer.observe(rightPanel, { attributes: true, attributeFilter: ['style'] });
-        if (btnBar) observer.observe(btnBar, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'style'] });
+        if (btnBar && (toggleBtn || tabsBox)) observer.observe(btnBar, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'style'] });
         const contentBox = rightPanel.querySelector('.content-box');
-        if (contentBox) observer.observe(contentBox, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        if (contentBox && tabsBox) observer.observe(contentBox, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        if (contentBox && panelTitle) {
+            for (const pane of contentBox.children) observer.observe(pane, { attributes: true, attributeFilter: ['class'] });
+        }
 
         syncUI();
         return () => {
