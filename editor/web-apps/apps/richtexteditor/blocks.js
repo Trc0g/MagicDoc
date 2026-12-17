@@ -130,6 +130,10 @@ export const EnhancedCodeBlock = Node.create({
       langBtn.disabled = !editor.isEditable;
 
       let langMenu = null;
+      function onScroll(e) {
+        if (langMenu && langMenu.contains(e.target)) return;
+        closeLangMenu();
+      }
       function closeLangMenu() {
         if (!langMenu) return;
         langMenu.remove();
@@ -137,7 +141,7 @@ export const EnhancedCodeBlock = Node.create({
         langBtn.setAttribute('aria-expanded', 'false');
         document.removeEventListener('pointerdown', onOutside, true);
         window.removeEventListener('keydown', onKey, true);
-        window.removeEventListener('scroll', closeLangMenu, true);
+        window.removeEventListener('scroll', onScroll, true);
         window.removeEventListener('resize', closeLangMenu);
       }
       function onOutside(e) {
@@ -182,7 +186,7 @@ export const EnhancedCodeBlock = Node.create({
         langBtn.setAttribute('aria-expanded', 'true');
         document.addEventListener('pointerdown', onOutside, true);
         window.addEventListener('keydown', onKey, true);
-        window.addEventListener('scroll', closeLangMenu, true);
+        window.addEventListener('scroll', onScroll, true);
         window.addEventListener('resize', closeLangMenu);
       });
 

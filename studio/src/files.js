@@ -3,9 +3,10 @@ import {markdownAPI} from './markdown-api';
 import {documentAPI,importDocument,newDocument,renameDocument} from './rich-api';
 import {knowledgeAPI} from './knowledge-api';
 import {newClientID} from './client-id';
-export const formats = {
-  rich: ['在线文档','#7655d1'], docx: ['Word 文档','#3287ff'], xlsx:['表格','#06b77d'], pptx:['幻灯片','#ff7841'], pdf:['PDF','#fa5662'], md:['Markdown','#525b66'],
-};
+import {FILE_KINDS} from './utils';
+export const formats = Object.fromEntries(
+  Object.entries(FILE_KINDS).map(([key, {label, color}]) => [key, [label, color]])
+);
 // Keep template galleries and insert commands hidden until the template workflow is revisited.
 export const showTemplates = false;
 export const tiles = [

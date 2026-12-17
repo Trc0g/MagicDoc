@@ -1,0 +1,167 @@
+/* Shared Studio UI primitives: popovers, menu actions, segmented tabs, glyphs, modals, toasts, keyframes. */
+
+@keyframes studio-enter {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes studio-dialog-enter {
+  from { opacity: 0; transform: scale(.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes studio-toast-enter {
+  from { opacity: 0; transform: translate(-50%, -8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes studio-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Popover & Menu Actions */
+.popover {
+  z-index: var(--z-popover, 100);
+  min-width: 165px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  box-shadow: var(--studio-shadow-popover);
+  font-family: var(--studio-font-sans);
+  animation: studio-enter .13s ease-out;
+  outline: none;
+}
+
+.popover h4 {
+  margin: 6px 8px;
+  font-size: 12px;
+  font-weight: 510;
+  color: var(--studio-muted);
+}
+
+.action {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: var(--studio-radius-sm);
+  color: var(--studio-ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.action svg {
+  width: 15px;
+  height: 15px;
+}
+
+.action:not(.action-destructive):is(:hover, :focus-visible) {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px -4px;
+  border: 0;
+  background: var(--studio-line);
+}
+
+.action-destructive,
+.action-destructive svg {
+  color: var(--studio-destructive) !important;
+}
+
+.action-destructive:not(:disabled):is(:hover, :focus-visible) {
+  background: color-mix(in oklch, var(--studio-destructive) 10%, transparent);
+  color: var(--studio-destructive);
+}
+
+html[data-theme=dark] .action-destructive:not(:disabled):is(:hover, :focus-visible) {
+  background: color-mix(in oklch, var(--studio-destructive) 20%, transparent);
+}
+
+/* File-Type Glyph Badge */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--studio-radius-sm);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+}
+
+.glyph.sm {
+  width: 24px;
+  height: 24px;
+}
+
+html[data-theme=dark] .glyph {
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  color: color-mix(in srgb, var(--tone) 64%, white);
+}
+
+/* Unified Modal <dialog> Shell (.knowledge-dialog & .rich-info-dialog) */
+:is(.knowledge-dialog, .rich-info-dialog) {
+  position: fixed;
+  border: 0;
+  border-radius: var(--studio-radius-xl);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  box-shadow: var(--studio-shadow-popover);
+  font-family: var(--studio-font-sans);
+  animation: studio-dialog-enter .12s ease-out;
+}
+
+:is(.knowledge-dialog, .rich-info-dialog)::backdrop {
+  background: rgba(0, 0, 0, .14);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+html[data-theme=dark] :is(.knowledge-dialog, .rich-info-dialog)::backdrop {
+  background: rgba(0, 0, 0, .48);
+}
+
+/* Global Toast (always above editor popovers & flyouts) */
+.toast {
+  position: fixed;
+  z-index: var(--z-toast, 200);
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: var(--studio-shadow-popover);
+  animation: studio-toast-enter .16s ease-out;
+}
+
+.toast > svg {
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+.toast[data-tone=error] > svg {
+  color: var(--studio-destructive);
+}
+
+.toast a {
+  color: var(--studio-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -1,8 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
 import {CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
-import {Glyph,Popup} from '../../../../studio/src/ui';
-import {extOf,fileURL,listFiles,meta,showTemplates,upload} from '../../../../studio/src/files';
 import {formulaML} from './blocks';
 
 const recentKey='magicdoc.rich.insert.recent';
@@ -14,13 +12,15 @@ function readRecent(){
   try{const value=JSON.parse(localStorage.getItem(recentKey));return Array.isArray(value)?value:[]}catch{return []}
 }
 
-function WorkspaceFiles({onPick}){
+function WorkspaceFiles({onPick,ui,workspace}){
+  const {Glyph}=ui;
+  const {extOf,listFiles,meta}=workspace;
   const [rows,setRows]=useState(null),[error,setError]=useState(''),[search,setSearch]=useState('');
   useEffect(()=>{
     let alive=true;
     listFiles().then(files=>{if(alive)setRows(files.filter(file=>!meta()[file.key]?.trashed))}).catch(e=>{if(alive)setError(e.message)});
     return ()=>{alive=false};
-  },[]);
+  },[listFiles,meta]);
   const matches=(rows||[]).filter(file=>file.name.toLowerCase().includes(search.toLowerCase()));
   return <div className="insert-files"><div className="insert-files-search"><input autoFocus aria-label="搜索工作台文件" placeholder="搜索工作台文件" value={search} onChange={e=>setSearch(e.target.value)}/></div>
     <div className="insert-files-list">{matches.map(file=>{const ext=file.key?.startsWith('rich:')?'rich':(file.kind||extOf(file.name));return <button type="button" key={file.key} className="action" title={file.name} onClick={()=>onPick(file)}><Glyph kind={ext} small/><span className="insert-file-name">{file.name}</span></button>})}
@@ -45,7 +45,9 @@ function SideRow({item,active,setActive,onSelect,children}){
   </Pop.Root>;
 }
 
-export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notify}){
+export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notify,ui,workspace}){
+  const {Popup}=ui;
+  const {fileURL,showTemplates,upload}=workspace;
   const [query,setQuery]=useState(''),[panel,setPanel]=useState(''),[side,setSide]=useState(''),[recent,setRecent]=useState(readRecent);
   const [size,setSize]=useState([3,3]),[latex,setLatex]=useState(''),[error,setError]=useState('');
   const search=useRef(null),fileInput=useRef(null);
@@ -148,7 +150,7 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
       {['表情','特殊符号'].includes(panel)&&<div className="symbol-picker">{(panel==='表情'?emoji:symbols).map(s=><button key={s} onClick={()=>finish(panel,()=>run().insertContent({type:'text',text:s}).run())}>{s}</button>)}</div>}
       {panel==='公式'&&<form className="insert-options" onSubmit={e=>{e.preventDefault();try{formulaML(latex);finish(panel,()=>run().insertContent({type:'formula',attrs:{latex}}).run())}catch{setError('请检查 LaTeX 公式的语法')}}}><label>LaTeX 公式<input autoFocus required maxLength={2000} value={latex} onChange={e=>setLatex(e.target.value)}/></label>{error&&<small role="alert">{error}</small>}<button className="insert-confirm">插入公式</button></form>}
       {showTemplates&&panel==='模板内容'&&[['meeting','会议纪要'],['brief','项目简报']].map(([key,label])=><button className="action" key={key} onClick={()=>insertTemplate(key,label)}>{label}</button>)}
-      {panel==='工作台文件'&&<WorkspaceFiles onPick={file=>fileLink('文件',file)}/>}
+      {panel==='工作台文件'&&<WorkspaceFiles ui={ui} workspace={workspace} onPick={file=>fileLink('文件',file)}/>}
       <input type="file" ref={fileInput} hidden accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await upload(file,file.name);if(!editor.isDestroyed)fileLink('文件',{key,name:file.name,size:file.size})}catch(err){notify(err.message)}}}/>
     </div>
   </Popup>;

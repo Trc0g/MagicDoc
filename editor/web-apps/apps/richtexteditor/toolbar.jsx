@@ -1,12 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {PaintRoller, Eraser, IndentIncrease, IndentDecrease, ListChecks, ListCollapse, Undo2, Redo2, Bold, Italic, Underline, Strikethrough, Superscript, Subscript, List, ListOrdered, AlignLeft, AlignCenter, AlignRight, AlignJustify, Link, Highlighter, Baseline, ChevronDown, Check} from 'lucide-react';
-import {Popup, Action, Tool} from '../../../../studio/src/ui';
-
 import {DocumentMenu} from './document-menu';
 import {InsertMenu} from './insert-menu';
 import {bulletStyles,numberStyles} from './blocks';
 
-function Dropdown({label, caption, icon: Icon, children, disabled, columns=1}) {
+function ToolbarMenu({Popup, label, caption, icon: Icon, children, disabled, columns=1}) {
   const trigger=useRef(null),pointer=useRef(false),escape=useRef(false);
   const [open,setOpen]=useState(false);
   function navigate(event){
@@ -34,7 +32,7 @@ function Dropdown({label, caption, icon: Icon, children, disabled, columns=1}) {
     {Icon && <Icon size={16}/>} {caption} <ChevronDown size={12}/>
   </button>}>{children}</Popup>;
 }
-function Choice({label, checked, select, style}) {
+function Choice({Action, label, checked, select, style}) {
   return <Action selected={checked} onClick={select}><span style={style}>{label}</span>{checked && <Check size={14}/>}</Action>;
 }
 function normalizeColor(value){
@@ -52,7 +50,8 @@ palette.push('#ffffff','#eeeeee','#d8d8d8','#bdbdbd','#999999','#646464','#33333
 const backgrounds = ['#fff19d','#ffcfc8','#d9eacb','#c9e6ff','#ebdbfb','#ffffff','#dddddd','#ffe17d','#ffaaa2','#b1dc96','#91c4ed','#c7aff1','#f4d2e8','#f0f2f5'];
 const alignments = [['left','左对齐',AlignLeft],['center','居中',AlignCenter],['right','右对齐',AlignRight],['justify','两端对齐',AlignJustify]];
 
-export function RichToolbar({editor, notify, enabled, actions, insertOpen, setInsertOpen}) {
+export function RichToolbar({editor, notify, enabled, actions, insertOpen, setInsertOpen, ui, workspace}) {
+  const {Popup, Action, Tool} = ui;
   const image = useRef(null), [linkOpen,setLinkOpen] = useState(false),[href,setHref] = useState(''),[error,setError] = useState('');
   const lastColor=useRef({'文字颜色':'#17181c','高亮颜色':'#fff19d'});
   const run = () => editor.chain().focus();
@@ -111,26 +110,26 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
   }
   function listChoices(ordered){
     const type=ordered?'orderedList':'bulletList',attr=ordered?'type':'marker',styles=ordered?numberStyles:bulletStyles;
-    return <Dropdown label={ordered?'编号样式':'项目符号样式'} disabled={disabled}>{styles.map(([value,label,symbol])=><Choice key={value} label={symbol+'　'+label}
+    return <ToolbarMenu Popup={Popup} label={ordered?'编号样式':'项目符号样式'} disabled={disabled}>{styles.map(([value,label,symbol])=><Choice Action={Action} key={value} label={symbol+'　'+label}
       checked={editor.isActive(type)&&(editor.getAttributes(type)[attr]||styles[0][0])===value} select={()=>{
         const cmd=run();if(!editor.isActive(type))cmd[ordered?'toggleOrderedList':'toggleBulletList']();
         cmd.updateAttributes(type,{[attr]:value}).run();
-      }}/>)}</Dropdown>;
+      }}/>)}</ToolbarMenu>;
   }
   function toggle(label, icon, mark, command) {
     return <Tool label={label} icon={icon} disabled={disabled} active={editor.isActive(mark)} aria-pressed={editor.isActive(mark)} onClick={()=>run()[command]().run()}/>;
   }
   return <div className="rich-toolbar" role="toolbar" aria-label="正文格式">
     <DocumentMenu editor={editor} enabled={enabled} actions={actions}/>
-    <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} pickImage={()=>image.current.click()}
+    <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} ui={ui} workspace={workspace} pickImage={()=>image.current.click()}
       openLink={()=>{setHref(editor.getAttributes('link').href||'');setError('');setLinkOpen(true)}}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>
     <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>
     <Tool label="格式刷（双击连续使用）" icon={PaintRoller} active={!!brush} disabled={disabled} onClick={startBrush}/>
     <Tool label="清除格式" icon={Eraser} disabled={disabled} onClick={()=>run().unsetAllMarks().clearNodes().resetAttributes('paragraph',['indent','firstLine','rightIndent','spaceBefore','spaceAfter','spacing','textAlign']).run()}/><i/>
-    <Dropdown label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</Dropdown>
-    <Dropdown label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</Dropdown>
-    <Dropdown label="字号" caption={currentSize} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice key={n} label={n} checked={n===currentSize} select={()=>run().setFontSize(n+'pt').run()}/>)}</Dropdown><i/>
+    <ToolbarMenu Popup={Popup} label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice Action={Action} key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</ToolbarMenu>
+    <ToolbarMenu Popup={Popup} label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice Action={Action} key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</ToolbarMenu>
+    <ToolbarMenu Popup={Popup} label="字号" caption={currentSize} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice Action={Action} key={n} label={n} checked={n===currentSize} select={()=>run().setFontSize(n+'pt').run()}/>)}</ToolbarMenu><i/>
     {toggle('加粗',Bold,'bold','toggleBold')}{toggle('斜体',Italic,'italic','toggleItalic')}{toggle('下划线',Underline,'underline','toggleUnderline')}{toggle('删除线',Strikethrough,'strike','toggleStrike')}
     <Tool label="上标" icon={Superscript} disabled={disabled} active={editor.isActive('sup')} aria-pressed={editor.isActive('sup')} onClick={()=>run().toggleMark('sup').run()}/>
     <Tool label="下标" icon={Subscript} disabled={disabled} active={editor.isActive('sub')} aria-pressed={editor.isActive('sub')} onClick={()=>run().toggleMark('sub').run()}/>
@@ -140,15 +139,15 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
       const paint=color=>bg?run().unsetBackgroundColor().setHighlight({color}).run():run().setColor(color).run();
       return <div key={label} className="rich-paint">
         <button aria-label={'应用'+label} title={'应用'+label} disabled={disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>paint(lastColor.current[label])}><Icon size={16}/><span style={{background:lastColor.current[label]}}/></button>
-        <Dropdown label={label} disabled={disabled} columns={7}><div className="rich-colors">{colors.map(c=><Action key={c} selected={active===c} onClick={()=>{lastColor.current[label]=c;paint(c)}}>
+        <ToolbarMenu Popup={Popup} label={label} disabled={disabled} columns={7}><div className="rich-colors">{colors.map(c=><Action key={c} selected={active===c} onClick={()=>{lastColor.current[label]=c;paint(c)}}>
           <span title={c} aria-label={c} style={{background:c}}>{active===c&&<Check size={13} color={ink(c)}/>}</span></Action>)}</div>
           <Action onClick={()=>bg?run().unsetBackgroundColor().unsetHighlight().run():run().unsetColor().run()}>恢复默认</Action>
-        </Dropdown>
+        </ToolbarMenu>
       </div>;
     })}<i/>
     {toggle('项目符号',List,'bulletList','toggleBulletList')}{listChoices(false)}{toggle('编号列表',ListOrdered,'orderedList','toggleOrderedList')}{listChoices(true)}{toggle('待办清单',ListChecks,'taskList','toggleTaskList')}
-    <Dropdown label="段落对齐" icon={currentAlign[2]} disabled={disabled}>{alignments.map(([key,label])=><Choice key={key} label={label} checked={key===currentAlign[0]} select={()=>run().setTextAlign(key).run()}/>)}</Dropdown>
-    <Dropdown label="行距" icon={ListCollapse} disabled={disabled}>{[1,1.15,1.5,1.75,2,2.5,3].map(n=><Choice key={n} label={n+' 倍'} checked={Number(paragraph.spacing||1.75)===n} select={()=>applyParagraph(()=>({spacing:String(n)}))}/>)}</Dropdown>
+    <ToolbarMenu Popup={Popup} label="段落对齐" icon={currentAlign[2]} disabled={disabled}>{alignments.map(([key,label])=><Choice Action={Action} key={key} label={label} checked={key===currentAlign[0]} select={()=>run().setTextAlign(key).run()}/>)}</ToolbarMenu>
+    <ToolbarMenu Popup={Popup} label="行距" icon={ListCollapse} disabled={disabled}>{[1,1.15,1.5,1.75,2,2.5,3].map(n=><Choice Action={Action} key={n} label={n+' 倍'} checked={Number(paragraph.spacing||1.75)===n} select={()=>applyParagraph(()=>({spacing:String(n)}))}/>)}</ToolbarMenu>
     <Tool label="减少缩进" icon={IndentDecrease} disabled={disabled} onClick={()=>indent(-1)}/><Tool label="增加缩进" icon={IndentIncrease} disabled={disabled} onClick={()=>indent(1)}/>
     <Popup open={linkOpen} onOpenChange={open=>{setLinkOpen(open);setHref(editor.getAttributes('link').href || '');setError('')}} className="word-popover rich-dropdown" trigger={<button disabled={disabled} aria-label="链接" onMouseDown={e=>e.preventDefault()}><Link size={16}/></button>}>
       <form className="rich-link" onSubmit={e=>{e.preventDefault();const url=href.trim();if(!/^(https?:\/\/|mailto:)/i.test(url)){setError('请输入 http、https 或邮件链接');return}const cmd=run().extendMarkRange('link');if(editor.state.selection.empty && !editor.isActive('link'))cmd.insertContent({type:'text',text:url,marks:[{type:'link',attrs:{href:url}}]});else cmd.setLink({href:url});cmd.run();setLinkOpen(false)}}>

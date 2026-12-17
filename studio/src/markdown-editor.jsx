@@ -7,6 +7,7 @@ import {fileNode,fileURL,update,upload} from './files';
 import {DocumentHeader} from './document-header';
 import {markdownAPI} from './markdown-api';
 import {loadCurrentUser} from './im-bridge';
+import {newClientID} from './client-id';
 import {mountCanvas} from '../../editor/web-apps/apps/markdowneditor/canvas';
 import './markdown.css';
 
@@ -73,7 +74,7 @@ export default function MarkdownEditor({id,notify}){
           if(!signal.aborted){receiveMetadata(result);setRights(result.rights);setViewer(result.role==='viewer');handle?.setViewer(result.role==='viewer')}
           return result;
         };
-        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current);canvas.current=handle;untrack=trackDraft(handle.dirty);
+        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current,newClientID());canvas.current=handle;untrack=trackDraft(handle.dirty);
         handle.cursorVisible(currentMode.current!=='preview');
     })().catch(e=>{if(!c.signal.aborted){setError(e.message);setStatus('打开失败');}});
     return ()=>{c.abort();untrack?.();handle?.destroy();canvas.current=null;};
