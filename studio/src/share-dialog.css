@@ -205,7 +205,7 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   align-items: center;
 }
 
-.share-options select {
+.share-options .dropdown-trigger {
   padding: 5px 8px;
   font: inherit;
   color: inherit;
@@ -339,14 +339,14 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   color: var(--studio-accent-ink);
 }
 
-.md-person button:last-child {
+.md-pending .md-person button:last-child {
   color: var(--studio-accent-ink);
 }
 
-.md-sharing select,
+.md-sharing .dropdown-trigger,
 .md-sharing input:not([type=checkbox]),
 .md-gate input,
-.md-gate select {
+.md-gate .dropdown-trigger {
   font: inherit;
   min-width: 0;
   color: inherit;
@@ -356,14 +356,34 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   padding: 7px 9px;
 }
 
+.md-sharing .dropdown-trigger,
+.md-gate .dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.md-gate .dropdown-trigger {
+  display: flex;
+  width: 100%;
+}
+
 .md-sharing .share-search input {
   border: 0;
 }
 
-.md-person select {
+.md-person .dropdown-trigger {
   border: 0;
+  padding: 4px 6px;
   max-width: 120px;
+  background: transparent;
   color: var(--studio-muted);
+}
+
+.md-person .dropdown-trigger:hover {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
 }
 
 .md-sharing .share-list {
@@ -395,7 +415,7 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   cursor: pointer;
 }
 
-.md-sharing .share-options select {
+.md-sharing .share-options .dropdown-trigger {
   height: 32px;
   padding: 0 8px;
   cursor: pointer;

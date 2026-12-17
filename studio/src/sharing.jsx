@@ -1,16 +1,14 @@
 import React,{useEffect,useState} from 'react';
 import {ChevronLeft,ChevronRight,Check,Globe2,Link,LockKeyhole,Users,Search,Settings2,X,RefreshCw,UserPlus} from 'lucide-react';
-import {Popup} from './ui';
+import {Dropdown,Popup} from './ui';
 import {account,workspaceFetch,loginURL} from './session';
 import {copyText} from './share-dialog';
 
 const roles={owner:'仅所有者',editor:'可编辑成员及所有者',viewer:'所有可访问的人'};
 const labels={viewer:'可查看',editor:'可编辑',none:'移除权限'};
 const scopes={private:'仅指定成员可访问',orgView:'组织内获得链接的人可查看',orgEdit:'组织内获得链接的人可编辑',public:'任何获得链接的人可查看'};
-function Select({name,value,choices,change,disabled}){
- return <select aria-label={name} value={value} disabled={disabled} onChange={e=>change(e.target.value)}>
-  {Object.entries(choices).map(([k,v])=><option key={k} value={k}>{v}</option>)}
- </select>;
+function ChoicePicker({name,value,choices,change,disabled}){
+ return <Dropdown label={name} value={value} options={Object.entries(choices)} onChange={change} disabled={disabled} align="end"/>;
 }
 function Avatar({item}){
  return <span className="share-avatar">{item.avatar?<img src={item.avatar} referrerPolicy="no-referrer" alt=""/>:item.type==='group'?<Users size={16}/>:Array.from(item.name)[0]}</span>;
@@ -25,10 +23,10 @@ function Settings({policy,advanced,publicAllowed,save}){
  const choices={...scopes};if(!publicAllowed)delete choices.public;
  return <form className="md-settings" onSubmit={e=>{e.preventDefault();save({action:'settings',policy:p,password,rotate})}}>
  {advanced?<>
-   <label>谁可以继续分享<Select name="谁可以继续分享" choices={{owner:'仅所有者',editor:'所有者和可编辑成员'}} value={p.reshare?'editor':'owner'} change={v=>patch({reshare:v==='editor'})}/></label>
+   <label>谁可以继续分享<ChoicePicker name="谁可以继续分享" choices={{owner:'仅所有者',editor:'所有者和可编辑成员'}} value={p.reshare?'editor':'owner'} change={v=>patch({reshare:v==='editor'})}/></label>
    <p className="share-note">允许继续分享时，编辑成员可以邀请他人查看，不能修改已有成员的权限。</p>
    {[['copy','谁可以复制内容'],['download','谁可以下载和导出'],['print','谁可以打印']].map(([key,name])=>
-     <label key={key}>{name}<Select name={name} value={p[key]} choices={roles} change={v=>patch({[key]:v})}/></label>)}
+     <label key={key}>{name}<ChoicePicker name={name} value={p[key]} choices={roles} change={v=>patch({[key]:v})}/></label>)}
    <label>允许申请访问权限<input type="checkbox" role="switch" checked={p.requests} onChange={e=>patch({requests:e.target.checked})}/></label>
  </>:<>
    <div className="md-scopes" role="radiogroup" aria-label="链接访问范围">{Object.entries(choices).map(([key,label])=>{
@@ -92,7 +90,7 @@ function Panel({fileKey,notify,close}){
     {data.manager?<><div className="share-note">协作者 · {members.length+1}</div>
       <div className="md-members">
        <div className="md-person"><Avatar item={data.role==='owner'?account:{name:data.owner}}/><span>{data.owner}{data.role==='owner'?'（我）':''}</span><small>{data.library?'知识库所有者':'所有者'}</small></div>
-       {members.map(t=><div className="md-person" key={t.id}><Avatar item={t}/><span>{t.name}</span>{data.cards&&t.canNotify&&<button type="button" className="md-send-card" aria-label={'向'+t.name+'发送卡片'} onClick={()=>save({action:'notify',ids:[t.id]})}>发送卡片</button>}{owner?<Select name={t.name+'的权限'} value={t.role} choices={t.unavailable?{[t.role]:labels[t.role],none:'移除权限'}:labels} change={role=>save({ids:[t.id],role})}/>:<small>{labels[t.role]}</small>}</div>)}
+       {members.map(t=><div className="md-person" key={t.id}><Avatar item={t}/><span>{t.name}</span>{data.cards&&t.canNotify&&<button type="button" className="md-send-card" aria-label={'向'+t.name+'发送卡片'} onClick={()=>save({action:'notify',ids:[t.id]})}>发送卡片</button>}{owner?<ChoicePicker name={t.name+'的权限'} value={t.role} choices={t.unavailable?{[t.role]:labels[t.role],none:'移除权限'}:labels} change={role=>save({ids:[t.id],role})}/>:<small>{labels[t.role]}</small>}</div>)}
       </div></>:<p className="share-note">{data.role==='legacy'?'历史文档沿用工作台共享权限。':'当前权限为'+labels[data.role]+'，复制地址不会授予他人权限。'}</p>}
     {owner&&data.library&&data.creator&&<div className="share-note">创建人 · {data.creator}</div>}
     {owner&&data.restricted&&<div className="share-note">此文档已关闭目录权限继承</div>}
@@ -115,7 +113,7 @@ function Panel({fileKey,notify,close}){
     </div>
     <div className="share-options">
      {data.cards&&!data.reauthorize&&<label><input type="checkbox" checked={send} onChange={e=>card(e.target.checked)}/>发送即应卡片</label>}
-     {owner?<Select name="设置访问权限" value={role} choices={{viewer:'可查看',editor:'可编辑'}} change={grant}/>:<span>可查看</span>}
+     {owner?<ChoicePicker name="设置访问权限" value={role} choices={{viewer:'可查看',editor:'可编辑'}} change={grant}/>:<span>可查看</span>}
     </div>
     {owner&&role==='editor'&&<div className="share-note">可编辑成员也可以将此文档移入回收站。</div>}
     <button className="share-send-btn" disabled={!ids.length} onClick={()=>save({ids,role,notify:send})}>{send?'授权并发送':'保存权限'}{ids.length>0&&`（${ids.length}）`}</button>

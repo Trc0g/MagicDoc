@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {LockKeyhole} from 'lucide-react';
 import {account,loginURL,workspaceFetch,linkToken} from './session';
 import {DocumentOpening} from './document-opening';
+import {Dropdown} from './ui';
 
 async function visit(id,body){
  const res=await workspaceFetch('/studio/api/links/'+id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -44,7 +45,7 @@ export function AccessRequest({id,message}){
  return <main className="document-opening"><div className="md-gate"><LockKeyhole/>
   <strong>{state.requested?'已提交访问申请':'你还没有文档访问权限'}</strong>
   {state.requested?<><span>请等待所有者审批</span><button className="share-send-btn" onClick={()=>location.reload()}>重新检查权限</button></>:<>
-    <select aria-label="申请权限" value={role} onChange={e=>change(e.target.value)}><option value="viewer">申请查看</option><option value="editor">申请编辑</option></select>
+    <Dropdown label="申请权限" value={role} options={[['viewer','申请查看'],['editor','申请编辑']]} onChange={change}/>
     <button className="share-send-btn" disabled={busy} onClick={send}>申请访问</button></>}
   {error&&<span role="alert">{error}</span>}<a href="/studio/">返回工作台</a>
  </div></main>
