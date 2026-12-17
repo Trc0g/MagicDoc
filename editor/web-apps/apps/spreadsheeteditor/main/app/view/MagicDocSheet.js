@@ -240,6 +240,7 @@ define(['common/main/lib/component/MagicDocRibbonCore','common/main/lib/componen
             }
             const command=Common.Utils.isMac?'⌘':'Ctrl';
             function insertMenu(){
+                slot('插入表格','#slot-btn-instable');
                 slot('透视表','.slot-add-pivot');
                 divider();
                 row('图片',()=>{if(enabled(native('#slot-btn-insimage')))SSE.getController('Toolbar').onInsertImageMenu(null,{value:'file'});},!!enabled(native('#slot-btn-insimage')));

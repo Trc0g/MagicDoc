@@ -84,5 +84,73 @@ define([], function () {
         return items[next] || null;
     }
 
-    return { place, bindDismiss, rovingFocus };
+    function choice(parent, label, entries, value, change, disabled = false) {
+        const root = document.createElement('span');
+        root.className = 'md-choice';
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'md-choice-trigger';
+        trigger.disabled = !!disabled;
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+        root.append(trigger);
+        parent.append(root);
+        let list;
+        function display(text) {
+            trigger.textContent = text;
+            trigger.setAttribute('aria-label', label + '：' + text);
+        }
+        display(entries.find(([key]) => key === value)?.[1] || '当前设置');
+        function close(restore) {
+            if (!list) return;
+            const old = list;
+            list = null;
+            trigger.setAttribute('aria-expanded', 'false');
+            old.remove();
+            if (restore) trigger.focus({preventScroll:true});
+        }
+        function open() {
+            list = document.createElement('span');
+            list.className = 'md-choice-list';
+            list.setAttribute('role', 'listbox');
+            list.setAttribute('aria-label', label);
+            for (const [key, text] of entries) {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.tabIndex = -1;
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', String(key === value));
+                item.textContent = text;
+                item.onclick = e => {
+                    e.stopPropagation();
+                    close(true);
+                    if (trigger.disabled || key === value) return;
+                    value = key;
+                    display(text);
+                    change(key);
+                };
+                list.append(item);
+            }
+            root.append(list);
+            trigger.setAttribute('aria-expanded', 'true');
+            list.style.minWidth = trigger.offsetWidth + 'px';
+            place(list, trigger, {margin:4});
+            (list.querySelector('[aria-selected=true]') || list.firstChild)?.focus();
+        }
+        root.onmousedown = e => { if (list && e.target.closest('button')) e.preventDefault(); };
+        trigger.onclick = e => { e.stopPropagation(); list ? close(true) : open(); };
+        root.onfocusout = e => { if (!root.contains(e.relatedTarget)) close(false); };
+        root.onkeydown = e => {
+            if (e.key === 'Escape' && list) close(true);
+            else if (['ArrowDown','ArrowUp','Home','End'].includes(e.key)) {
+                if (list) rovingFocus(list, e.key);
+                else open();
+            } else return;
+            e.preventDefault();
+            e.stopPropagation();
+        };
+        return trigger;
+    }
+
+    return { place, bindDismiss, rovingFocus, choice };
 });

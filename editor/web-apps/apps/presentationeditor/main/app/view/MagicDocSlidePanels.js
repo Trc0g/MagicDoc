@@ -20,12 +20,6 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
         function button(parent,text,fn,disabled){
             const b=el('button',parent,text);b.type='button';b.disabled=!!disabled;b.onclick=()=>{fn();schedule();};return b;
         }
-        function select(parent,label,entries,value,fn,disabled){
-            const s=el('select',parent);s.setAttribute('aria-label',label);s.disabled=!!disabled;
-            for(const [val,name] of entries)s.add(new Option(name,val));
-            s.value=value;if(s.selectedIndex<0){s.add(new Option('当前设置','current',false,true));}
-            s.onchange=()=>{fn(s.value);schedule();};return s;
-        }
         function row(parent,text){const r=el('label',parent);el('span',r,text);return r;}
         function color(parent,label,value,apply,locked){
             const c=el('input',row(parent,label));c.type='color';c.setAttribute('aria-label',label);c.value=value;c.disabled=locked;
@@ -49,10 +43,10 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
             const types=Asc.c_oAscFill;
             const bg=section('背景填充'), fill=pr.get_background(), fillType=fill?.get_type(), inner=fill?.get_fill(), locked=pr.get_LockBackground();
             const changeImage=()=>view.api.ChangeSlideImageFromFile(Asc.c_oAscFillBlipType.STRETCH);
-            select(row(bg,'类型'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
+            Popover.choice(row(bg,'类型'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
                 fillType===types.FILL_TYPE_NOFILL?types.FILL_TYPE_SOLID:fillType,v=>{
                     const type=Number(v);if(type===types.FILL_TYPE_BLIP){changeImage();schedule(true);}
-                    else setFill(type,type===types.FILL_TYPE_GRAD?['4472C4','FFFFFF']:['FFFFFF']);
+                    else {setFill(type,type===types.FILL_TYPE_GRAD?['4472C4','FFFFFF']:['FFFFFF']);schedule();}
                 },locked);
             if(fillType===types.FILL_TYPE_BLIP)button(bg,'选择图片',changeImage,locked);
             else if(fillType===types.FILL_TYPE_GRAD){
@@ -101,7 +95,7 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
             api=view.api;if(!api)return;
             panel=el('div',document.body);panel.className='md-slide-properties';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',name);panel.setAttribute('oo_editor_input','true');
             body=el('div',panel);anchor.setAttribute('aria-expanded','true');render(true);position();
-            panel.querySelector('select,button,input')?.focus({preventScroll:true});
+            panel.querySelector('button:not(:disabled),input:not(:disabled)')?.focus({preventScroll:true});
         }
         let subscribed;
         const ready=()=>{api=view.api;if(api&&subscribed!==api){subscribed=api;api.asc_registerCallback('asc_onFocusObject',schedule);}};

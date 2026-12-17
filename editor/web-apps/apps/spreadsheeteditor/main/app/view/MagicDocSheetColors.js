@@ -41,10 +41,9 @@ define(['common/main/lib/component/MagicDocColorGrid','common/main/lib/component
             return el;
         }
         function choose(parent, label, values, selected, apply) {
-            const sel = element('select', parent); sel.setAttribute('aria-label',label);
-            for (const [value,text] of values) sel.add(new Option(text,value));
-            sel.value = selected; sel.onchange = () => { if (!anchor.disabled && !anchor.closest('.disabled')) apply(sel.value); };
-            return sel;
+            return Popover.choice(parent, label, values, selected, value => {
+                if (!anchor.disabled && !anchor.closest('.disabled')) apply(value);
+            });
         }
         function showOriginal() {
             const target = anchor;
@@ -103,7 +102,9 @@ define(['common/main/lib/component/MagicDocColorGrid','common/main/lib/component
                 else if (border) {ctl.onAutoBorderColor();borders();}
                 else {control.onAutoColorSelect();close();}
             });
-            choose(head,'色卡',Object.keys(cards).map(c=>[c,c]),card,value=>{card=value;palette(kind);panel.querySelector('select').focus();});
+            choose(head,'色卡',Object.keys(cards).map(c=>[c,c]),card,value=>{
+                card=value;palette(kind);panel.querySelector('.md-choice-trigger').focus({preventScroll:true});
+            });
             const selected=picker.currentColor?.color||picker.currentColor;
             for (const row of cards[card]) {
                 ColorGrid.renderRow(panel, row.split(' '), {
@@ -149,6 +150,7 @@ define(['common/main/lib/component/MagicDocColorGrid','common/main/lib/component
             isOpen:()=>!!panel,
             inside:target=>panel?.contains(target)||anchor?.contains(target),
             onClose:focus=>close(focus),
+            ignoreEscape:()=>!!panel?.querySelector('.md-choice-list'),
             captureKey:true
         });
         window.addEventListener('pagehide',()=>{close();home.removeEventListener('click',click,true);releaseDismiss();},{once:true});

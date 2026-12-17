@@ -170,7 +170,7 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
         .btn-slot{display:inline-flex!important;align-items:center;flex:none;margin:0!important;width:auto!important;height:auto!important}
     }
     :is(.md-word-pane,.md-sheet-pane,.md-slide-pane)[hidden]{display:none!important}
-    :is(.md-word-pane,.md-sheet-pane,.md-slide-tools):has(.open){overflow:visible}
+    :is(.md-word-pane,.md-slide-tools):has(.open){overflow:visible}
     :is(.md-word-sep,.md-sheet-sep,.md-slide-sep){flex:none;width:1px;height:18px;background:var(--md-border);margin:0 4px}
     :is(.md-word-cmd,.md-sheet-cmd,.md-slide-cmd){
         flex:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 8px;
@@ -248,6 +248,28 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
 .dropdown-menu .theme-colorpalette .palette-color-caption {
     font-family: var(--md-font-sans);
     font-size: var(--md-menu-font-size);
+}
+
+.md-choice {
+    display:inline-flex; min-width:0;
+    .md-choice-trigger {
+        display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; height:28px;
+        padding:0 8px; border:1px solid var(--md-border); border-radius:6px; white-space:nowrap;
+        &:after { content:''; width:5px; height:5px; border-right:1px solid; border-bottom:1px solid; transform:translateY(-1px) rotate(45deg); }
+    }
+    .md-choice-list {
+        position:fixed; z-index:1; box-sizing:border-box; padding:4px; border-radius:8px;
+        background:var(--md-surface); box-shadow:var(--md-shadow-popover); color:var(--md-ink);
+        max-height:min(320px,calc(100vh - 8px)); overflow:auto; overscroll-behavior:contain;
+        button {
+            display:flex; align-items:center; gap:8px; width:100%; padding:0 10px; height:30px; white-space:nowrap;
+            font:var(--md-menu-font-size)/20px var(--md-font-sans); border:0; border-radius:5px; background:transparent;
+            &:before { content:''; width:14px; }
+            &[aria-selected=true]:before { content:'✓'; }
+            &:hover,&:focus-visible { background:var(--md-hover); }
+            &:active { background:var(--md-active); }
+        }
+    }
 }
 
 .dropdown-menu.color-menu > li > a:has(> svg.menu-item-icon) {

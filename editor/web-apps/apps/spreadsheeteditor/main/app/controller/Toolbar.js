@@ -2639,7 +2639,7 @@ define([
                 picker.on('item:click', function(picker, item, record) {
                     if (me.api) {
                         me._state.tablestylename = null;
-                        me._setTableFormat(record ? record.get('name') : me.api.asc_getDefaultTableStyle());
+                        me._applyTableAppearance(record ? record.get('name') : me.api.asc_getDefaultTableStyle());
 
                         Common.NotificationCenter.trigger('edit:complete', me.toolbar);
                         Common.component.Analytics.trackEvent('ToolBar', 'Table Templates');
@@ -4789,6 +4789,69 @@ define([
         _getApiTextSize: function() {
             var cellInfo = this.api.asc_getCellInfo();
             return cellInfo ? cellInfo.asc_getXfs().asc_getFontSize() : 12;
+        },
+
+        _applyTableAppearance: function(fmtname) {
+            const api = this.api, ws = api.wb.getWorksheet(), model = ws.model;
+            const canEdit = () => this.api === api && !api.isRangeSelection && api.canEdit() &&
+                !this.toolbar.btnTableTemplate.isDisabled() && !api.collaborativeEditing.getGlobalLock() &&
+                api.wb.getWorksheet() === ws && model.selectionRange.ranges.length === 1;
+            if (!canEdit()) return;
+
+            const range = model.selectionRange.getLast().clone(true);
+            const cellInfo = api.asc_getCellInfo(), table = cellInfo.asc_getFormatTableInfo();
+            const intersectsTable = () => model.TableParts.some(part => part.Ref.isIntersect(range));
+            if (table) {
+                const name = table.asc_getTableName();
+                if (name && model.TableParts.some(part => part.DisplayName === name && part.Ref.containsRange(range))) {
+                    this._state.filter = undefined;
+                    api.asc_changeAutoFilter(name, Asc.c_oAscChangeFilterOptions.style, fmtname);
+                    return;
+                }
+            }
+            if (table || intersectsTable() || model.inPivotTable(range)) {
+                return Common.UI.warning({msg: '请选择一个表格内的区域，或不包含表格和透视表的普通区域。'});
+            }
+            if (cellInfo.asc_getSelectionType() !== Asc.c_oAscSelectionType.RangeCells ||
+                (range.r2 - range.r1 + 1) * (range.c2 - range.c1 + 1) > 50000) {
+                return Common.UI.warning({msg: '请选择不超过 50,000 个单元格的区域，不支持整行或整列。'});
+            }
+            const protectedRange = () => model.getSheetProtection(Asc.c_oAscSheetProtectType.formatCells) ||
+                model.isUserProtectedRangesIntersection(range);
+            if (protectedRange()) return Common.UI.warning({msg: '所选区域受保护，无法更改格式。'});
+
+            ws._isLockedCells(range, null, function(success) {
+                if (success === false || !canEdit() || !range.isEqual(model.selectionRange.getLast()) ||
+                    protectedRange() || intersectsTable() || model.inPivotTable(range)) return;
+
+                // Resolve the gallery style in isolation, without registering a table on the sheet.
+                const styles = model.workbook.TableStyles;
+                const style = styles.CustomStyles[fmtname] || styles.DefaultStyles[fmtname];
+                if (!style) return;
+                const layers = new AscCommonExcel.SheetMergedStyles();
+                const hidden = new AscCommonExcel.HiddenManager(null);
+                const info = new AscCommonExcel.TableStyleInfo();
+                info.ShowRowStripes = true;
+                info.ShowColumnStripes = info.ShowFirstColumn = info.ShowLastColumn = false;
+                style.initStyle(layers, range, info, 1, 0);
+
+                const history = AscCommon.History;
+                history.Create_NewPoint();
+                history.StartTransaction();
+                try {
+                    model.getRange3(range.r1, range.c1, range.r2, range.c2)._foreach(function(cell, row, col) {
+                        const xf = AscCommonExcel.getCompiledStyle(layers, hidden, row, col);
+                        const font = xf && xf.font;
+                        cell.setFill(xf && xf.fill || null);
+                        cell.setBorder(xf && xf.border || null);
+                        cell.setFontcolor(font ? font.getColor() : AscCommonExcel.g_oDefaultFormat.ColorAuto);
+                        cell.setBold(!!font && font.getBold());
+                    });
+                } finally {
+                    history.EndTransaction();
+                }
+                ws._onUpdateFormatTable(range);
+            });
         },
 
         _setTableFormat: function(fmtname) {
