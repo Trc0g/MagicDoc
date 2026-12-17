@@ -3295,6 +3295,7 @@ define([
                     cls: 'shifted-right',
                     items: [
                         this.mnuRowHeight = new Common.UI.MenuItem({
+                            iconCls     : 'menu__icon btn-rows-and-columns',
                             caption     : this.textRowHeight,
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -3306,6 +3307,7 @@ define([
                             lock: [_set.selChart, _set.selChartText, _set.selShape, _set.selShapeText, _set.selImage, _set.selSlicer, _set['FormatRows']]
                         }),
                         this.mnuColumnWidth = new Common.UI.MenuItem({
+                            iconCls     : 'menu__icon btn-rows-and-columns',
                             caption     : this.textColumnWidth,
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -3318,6 +3320,7 @@ define([
                         }),
                         {caption: '--'},
                         this.mnuHide = new Common.UI.MenuItem({
+                            iconCls   : 'menu__icon btn-hide-password',
                             caption   : this.textHide,
                             menu      : new Common.UI.Menu({
                                 menuAlign   : 'tl-tr',
@@ -3333,6 +3336,7 @@ define([
                             })
                         }),
                         this.mnuShow = new Common.UI.MenuItem({
+                            iconCls   : 'menu__icon btn-sheet-view',
                             caption   : this.textShow,
                             menu      : new Common.UI.Menu({
                                 menuAlign   : 'tl-tr',

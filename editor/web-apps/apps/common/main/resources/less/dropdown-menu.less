@@ -72,7 +72,7 @@
             }
         }
 
-        .checked:not(.no-checkmark) {
+        .checked:not(.no-checkmark):not(:has(> .menu-item-icon)) {
             &:before {
                 content: '';
                 width: 16px;
@@ -128,7 +128,8 @@
             }
         }
 
-        .no-checkmark.checked {
+        .no-checkmark.checked,
+        .checked:has(> .menu-item-icon) {
             background-color: @highlight-button-hover-ie;
             background-color: @highlight-button-hover;
             font-weight: 500;
@@ -192,12 +193,12 @@
                     }
                 }
             }
-            & > .checked:not(.no-checkmark):before  {
+            & > .checked:not(.no-checkmark):not(:has(> .menu-item-icon)):before  {
                 margin-left: calc(-1*@x-small-btn-icon-size-ie - 2px);
                 margin-left: calc(-1*@x-small-btn-icon-size - 2px);
             }
     }
-    &.shifted-right:not(:has(> li > a > .menu-item-icon, > li > a.checkable)) > li > a {
+    &.shifted-right:not(:has(> li:not([style*="display: none"]):not([style*="display:none"]) > a > .menu-item-icon, > li:not([style*="display: none"]):not([style*="display:none"]) > a.checkable)) > li > a {
         padding-left: 12px;
         padding-right: 16px;
     }

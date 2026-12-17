@@ -301,11 +301,13 @@ define([
                     }),
                     { caption     : '--' },
                     new Common.UI.MenuItem({
+                        iconCls     : 'menu__icon btn-equation',
                         caption     : this.eqToInlineText,
                         isEquationInline: false,
                         type        : 'mode'
                     }),
                     new Common.UI.MenuItem({
+                        iconCls     : 'menu__icon btn-sheet-view',
                         caption     : this.hideEqToolbar,
                         isToolbarHide: false,
                         type        : 'hide',

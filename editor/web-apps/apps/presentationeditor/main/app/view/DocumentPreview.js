@@ -139,6 +139,7 @@ define([
                                 value: 'pen',
                                 iconCls: 'menu__icon btn-pen-tool',
                                 checkable: true,
+                                checkmark: false,
                                 toggleGroup: 'preview-draw-tool'
                             }),
                             new Common.UI.MenuItem({
@@ -146,11 +147,13 @@ define([
                                 value: 'highlighter',
                                 iconCls: 'menu__icon btn-highlighter-tool',
                                 checkable: true,
+                                checkmark: false,
                                 toggleGroup: 'preview-draw-tool'
                             }),
                             { caption: '--' },
                             {
                                 caption: this.txtInkColor,
+                                iconCls: 'menu__icon btn-paracolor',
                                 menu: new Common.UI.Menu({
                                     menuAlign: 'tl-tr',
                                     cls: "preview-draw-color-picker-menu",
@@ -163,6 +166,7 @@ define([
                                 value: 'eraser',
                                 iconCls: 'menu__icon btn-clearstyle',
                                 checkable: true,
+                                checkmark: false,
                                 toggleGroup: 'preview-draw-tool'
                             }),
                             { caption: this.txtEraseScreen, value: 'eraseAll', iconCls: 'menu__icon btn-clear-all' },

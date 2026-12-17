@@ -1624,12 +1624,14 @@ define([
                 caption: this.textEditShape,
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
+                    cls: 'shifted-right',
                     style: 'min-width: 194px;',
                     // maxHeight: 200,
                     items: [
-                        {caption: this.textEditPoints, value: 0, iconCls: 'toolbar__icon btn-edit-points'},
+                        {caption: this.textEditPoints, value: 0, iconCls: 'menu__icon btn-edit-points'},
                         {
                             caption: this.strChange,
+                            iconCls: 'menu__icon btn-insertshape',
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tl',
                                 cls: 'menu-shapes menu-change-shape',
@@ -1691,6 +1693,7 @@ define([
                         { caption: '--'},
                         this.mnuShadowShapeColor = new Common.UI.MenuItem({
                             caption: this.strColor,
+                            iconCls: 'menu__icon btn-paracolor',
                             menu        : new Common.UI.Menu({
                                 cls: 'color-menu shifted-right',
                                 menuAlign: 'tl-tr',
@@ -1713,6 +1716,7 @@ define([
                         }),
                         {
                             caption: this.textAdjustShadow,
+                            iconCls: 'menu__icon btn-settings',
                             value: 3,
                         },
                     ]

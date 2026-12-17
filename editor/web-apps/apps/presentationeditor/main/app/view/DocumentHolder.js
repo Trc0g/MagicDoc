@@ -298,6 +298,7 @@ define([
                     }),
                     { caption     : '--' },
                     new Common.UI.MenuItem({
+                        iconCls     : 'menu__icon btn-sheet-view',
                         caption     : this.hideEqToolbar,
                         isToolbarHide: false,
                         type        : 'hide',

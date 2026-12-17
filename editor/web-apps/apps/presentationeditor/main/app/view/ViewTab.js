@@ -541,13 +541,14 @@ define([
                     }));
 
                     me.btnGridlines.setMenu( new Common.UI.Menu({
+                        cls: 'shifted-right',
                         restoreHeight: true,
                         items: [
                             { caption: me.textShowGridlines, value: 'show', checkable: true },
                             { caption: me.textSnapObjects, value: 'snap', checkable: true },
                             { caption: '--'},
                             { caption: '--'},
-                            { caption: me.textCustom, value: 'custom' }
+                            { caption: me.textCustom, iconCls: 'menu__icon btn-settings', value: 'custom' }
                         ]
                     }));
 

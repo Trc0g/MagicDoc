@@ -246,7 +246,7 @@ define([], function () {
                         { caption: me.textSnapObjects, value: 'snap', checkable: true },
                         { caption: '--'},
                         { caption: '--'},
-                        { caption: me.textCustom, value: 'custom' }
+                        { caption: me.textCustom, iconCls: 'menu__icon btn-settings', value: 'custom' }
                     ]
                 })
             });
@@ -1759,6 +1759,7 @@ define([], function () {
                             iconCls: 'menu__icon btn-resize-to-cell',
                             caption: me.textCrop,
                             checkable: true,
+                            checkmark: false,
                             allowDepress: true,
                             value  : 0
                         }),

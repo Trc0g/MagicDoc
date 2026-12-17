@@ -170,16 +170,20 @@ define([
                 pressed: this._state.cropMode,
                 width: w,
                 menu        : new Common.UI.Menu({
+                    cls         : 'shifted-right',
                     style       : 'min-width:' + w + 'px;',
                     items: [
                         {
+                            iconCls: 'menu__icon btn-resize-to-cell',
                             caption: this.textCrop,
                             checkable: true,
+                            checkmark: false,
                             allowDepress: true,
                             checked: this._state.cropMode,
                             value: 0
                         },
                         {
+                            iconCls: 'menu__icon btn-insertshape',
                             caption:  this.textCropToShape,
                             menu: new Common.UI.Menu({
                                 menuAlign: 'tl-tl',
@@ -188,10 +192,12 @@ define([
                             })
                         },
                         {
+                            iconCls: 'menu__icon btn-ic-zoomtowidth',
                             caption: this.textCropFill,
                             value: 1
                         },
                         {
+                            iconCls: 'menu__icon btn-ic-zoomtoslide',
                             caption: this.textCropFit,
                             value: 2
                         }]

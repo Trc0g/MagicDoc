@@ -787,16 +787,20 @@ define([], function () {
                     menuAlign: 'tl-tr',
                     items: [
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-resize-to-cell',
                             caption: me.textCrop,
                             checkable: true,
+                            checkmark: false,
                             allowDepress: true,
                             value  : 0
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtowidth',
                             caption: me.textCropFill,
                             value  : 1
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtopage',
                             caption: me.textCropFit,
                             value  : 2
                         })
