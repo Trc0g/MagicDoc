@@ -35,6 +35,11 @@ define([
     'backbone',
     'text!presentationeditor/main/app/template/Toolbar.template',
     'text!presentationeditor/main/app/template/ToolbarView.template',
+    'common/main/lib/component/MagicDocReaderRail',
+    'common/main/lib/component/MagicDocRibbonCore',
+    'presentationeditor/main/app/view/MagicDocSlideDesk',
+    'presentationeditor/main/app/view/MagicDocSlideMedia',
+    'presentationeditor/main/app/view/MagicDocSlideSkin',
     'common/main/lib/collection/Fonts',
     'common/main/lib/component/Button',
     'common/main/lib/component/ComboBox',
@@ -49,8 +54,36 @@ define([
     ,'common/main/lib/component/SynchronizeTip'
     ,'common/main/lib/component/Mixtbar',
     'common/main/lib/component/ComboDataViewShape'
-], function (Backbone, template, template_view) {
+], function (Backbone, template, template_view, ReaderRail, RibbonCore, SlideDesk, SlideMedia, SlideSkin) {
     'use strict';
+
+    ReaderRail.registerAppAdapter('presentationeditor', {
+        onOpenCommandPanel: function (panel, key) {
+            panel.classList.add('md-slide-commands');
+            var galleries = { design: '主题', ins: '形状', transit: '切换效果', animate: '动画效果' };
+            for (var combo of panel.querySelectorAll('.group > .combo-dataview')) {
+                var btn = combo.querySelector(':scope > .button .open-menu');
+                if (!btn) continue;
+                btn.dataset.mdGallery = galleries[key] || '选择样式';
+                btn.setAttribute('aria-label', btn.dataset.mdGallery);
+            }
+            for (var pen of panel.querySelectorAll('[id^="slot-btn-draw-pen-"]')) {
+                RibbonCore.labelDrawPen(pen);
+            }
+        },
+        mount: function (ctx) {
+            var releaseMedia = SlideMedia.playback(ctx.view);
+            var releaseDesk = ctx.isSlideDesk ? SlideDesk.mount(ctx) : null;
+            var releaseLayout = SlideSkin.attachSlideLayout(ctx.apiFor, ctx.isDocReady);
+            var releasePreview = ctx.isHostedPreview ? SlideSkin.attachPreviewMode(ctx.apiFor, ctx.isDocReady) : null;
+            return function () {
+                releaseLayout();
+                releasePreview && releasePreview();
+                releaseDesk && releaseDesk();
+                releaseMedia && releaseMedia();
+            };
+        }
+    });
 
     if (!Common.enumLock)
         Common.enumLock = {};

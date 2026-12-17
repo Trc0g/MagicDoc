@@ -1,93 +1,18 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* Shared Editor Design Tokens (light defaults; dark overrides live in magicdoc-appearance.css) */
-:root {
-    --md-font-sans: "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
-    --md-surface: #ffffff;
-    --md-canvas: #f4f5f4;
-    --md-field: #f5f5f5;
-    --md-hover: #f2f2f2;
-    --md-active: #efefef;
-    --md-border: #e5e5e5;
-    --md-border-subtle: #efefef;
-    --md-ink: #1a1a1a;
-    --md-muted: #666666;
-    --md-caret: #8c8c8c;
-    --md-focus-ring: rgba(0, 0, 0, .22);
-    --md-shadow-popover: 0 0 0 1px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .08), 0 2px 4px rgba(0, 0, 0, .04);
-    --md-shadow-panel: 0 0 0 1px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .12);
-}
-
-.md-ribbon {
-    display: flex; align-items: center; max-width: 100%; white-space: nowrap;
-    color: var(--text-normal); font-size: 12px;
-    .md-group { flex: none; padding: 0 6px; border-inline-end: 1px solid var(--border-regular); }
-    .md-group:last-child { border: 0; }
-    .md-group > div { display: flex; gap: 2px; height: 27px; align-items: center; }
-    #slot-field-fontname .combobox { width: 104px !important; }
-    #slot-field-fontsize .combobox { width: 50px !important; }
-    #slot-btn-format .combobox { width: 100px !important; }
-    button[data-panel], button[data-export] { color: inherit; background: transparent; border: 0; border-radius: 4px; padding: 3px 7px; }
-    button[data-panel]:hover, button[data-export]:hover { background: var(--highlight-button-hover); }
-}
-#toolbar:has(.md-ribbon) .box-controls { border-radius: 7px; border: 1px solid var(--border-regular); padding-block: 4px; background: var(--background-toolbar); }
-#toolbar:has(.md-ribbon) .box-controls::before { pointer-events: none; }
-#toolbar:has(.md-ribbon) .panel.active:has(.md-ribbon) { display: block; }
-#toolbar:has(.md-ribbon) .ribtab.active > a { box-shadow: inset 0 -2px #07c160; }
-@media(max-width:1200px) { .md-ribbon { overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; } .md-ribbon:has(.open) { overflow:visible; } }
+/* Shared desktop chrome for Word, Excel, and PowerPoint.
+   Design tokens live in magicdoc-tokens.less (loaded for all 5 Office editors). */
 
 /* Native tab containers remain command owners. They are never ribbon pages
    in either custom desktop editor, even if upstream marks one active. */
 html:is(.md-sheet-editor,.md-word-ribbon-ready):not([data-md-native-toolbar]) #toolbar .box-panels>.panel[data-tab]:not([data-tab=home]):not([data-md-sheet-panel]){
     display:none!important;
 }
+
+/* Unified 2-column command drawer across Word, Excel ([data-md-sheet-panel=commands]),
+   and PowerPoint (.md-slide-commands[data-md-command-surface]). */
 html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data-md-sheet-panel]{
-    position:fixed!important;left:var(--md-panel-x)!important;top:var(--md-panel-y)!important;right:auto!important;bottom:auto!important;z-index:1600;
+    position:fixed!important;left:var(--md-panel-x)!important;top:var(--md-panel-y)!important;right:auto!important;bottom:auto!important;z-index:var(--md-z-drawer,1010);
     margin:0!important;transform:none!important;text-align:start;
-    &[data-md-sheet-panel=commands]{
-        display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;
-        align-items:stretch;align-content:start;gap:4px 6px;
-        box-sizing:border-box;width:min(320px,calc(100vw - 12px))!important;height:auto!important;min-height:0!important;
-        max-height:calc(100vh - var(--md-panel-y) - 8px);overflow:auto;padding:8px!important;
-        background:var(--md-surface);border:0;border-radius:8px;box-shadow:var(--md-shadow-panel);
-        >.md-sheet-panel-heading{grid-column:1/-1;margin-bottom:2px}
-        >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.btn-slot[style*="display: none"],#slot-btn-smartpicker{display:none!important}
-        >.group:not([style*="display: none"]){display:contents!important}
-        .elset:not([style*="display: none"]){display:flex!important;align-items:center;gap:6px;min-width:0;min-height:32px;height:32px!important;margin:0!important;padding:0 6px!important;box-sizing:border-box}
-        .elset:not([style*="display: none"]):has(input:not([type=checkbox]),.combobox){grid-column:1/-1;height:auto!important;padding:2px 6px!important}
-        .elset .checkbox,.elset label{display:inline-flex!important;align-items:center!important;gap:6px;margin:0!important;padding:0!important;font:13px/18px var(--md-font-sans);color:var(--md-ink);white-space:nowrap}
-        .elset:empty{display:none!important}
-        // The SDK positions style previews inside their group. Removing that
-        // containing block makes the preview cover the heading and close button.
-        &:is([data-tab=tabledesign],[data-tab=pivot])>.group:has(>.combo-dataview):not([style*="display: none"]){
-            position:relative!important;grid-column:1/-1;display:block!important;min-width:0!important;
-            height:58px!important;margin:0!important;
-            >.combo-dataview{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%}
-        }
-        >.separator,>.more-box{display:none!important}
-        .btn-slot{position:relative!important;float:none!important;display:flex!important;align-items:center;width:100%!important;min-width:0!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important}
-        .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;min-width:0!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:6px}
-        .btn-slot>.btn-group.split:hover:not(.disabled){background:var(--md-hover)}
-        .btn-toolbar,.btn-toolbar.x-huge{
-            display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
-            gap:8px!important;height:32px!important;min-height:0!important;min-width:0!important;padding:0 8px!important;margin:0!important;
-            border-radius:6px;white-space:nowrap;box-shadow:none!important;text-align:start!important;
-        }
-        .btn-group:not(.split)>.btn-toolbar,.btn-slot>.btn-toolbar{width:100%!important}
-        .btn-toolbar>.inner-box-icon{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important;margin:0!important;padding:0!important}
-        .btn-toolbar>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;height:auto!important;margin:0!important;padding:0!important}
-        .btn-group.split>.inner-box-icon{flex:0 0 auto!important;width:auto!important;padding:0 4px 0 8px!important;gap:0!important;border-radius:6px 0 0 6px}
-        .btn-group.split>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;width:auto!important;padding:0 8px 0 4px!important;gap:4px!important;border-radius:0 6px 6px 0}
-        .btn-fixflex-hcenter{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:16px!important;height:16px!important}
-        .btn-fixflex-vcenter{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;min-width:0!important}
-        .inner-box-icon svg,.btn-toolbar svg{width:16px!important;height:16px!important;flex:none}
-        .inner-box-caption .caption{display:inline-flex;align-items:center;font:13px/18px var(--md-font-sans);color:var(--md-ink);overflow:hidden;text-overflow:ellipsis}
-        .btn-toolbar .caret{flex:none;margin:0 0 0 4px!important}
-        .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;margin-inline-start:6px;font:13px/18px var(--md-font-sans);color:var(--md-ink)}
-        .btn-slot .btn-color-value-line{bottom:2px!important;max-width:18px}
-        .caption br{display:none}
-        .btn-toolbar:hover:not(.disabled){background:var(--md-hover)}
-        .btn-toolbar.active:not(.disabled),.btn-group.active:not(.disabled){background:var(--md-active)}
-    }
     &[data-md-sheet-panel=origin]{
         display:block!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;overflow:visible!important;
         visibility:hidden;pointer-events:none;background:none!important;border:0!important;
@@ -96,11 +21,83 @@ html:is(.md-sheet-editor,.md-word-ribbon-ready) #toolbar .box-panels>.panel[data
         [data-md-native-anchor] .open>.dropdown-menu{visibility:visible;pointer-events:auto}
     }
 }
+
+#toolbar .panel:is([data-md-sheet-panel=commands], .md-slide-commands[data-md-command-surface]){
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;
+    align-items:stretch;align-content:start;gap:4px 6px;
+    box-sizing:border-box;width:min(320px,calc(100vw - 12px))!important;height:auto!important;min-height:0!important;
+    max-height:calc(100vh - var(--md-panel-y,var(--md-top,0px)) - 8px);overflow:auto;scrollbar-width:thin;padding:8px!important;
+    background:var(--md-surface)!important;border:0;border-radius:8px;box-shadow:var(--md-shadow-panel);text-align:start;
+    >:is(.md-sheet-panel-heading,.md-reader-heading){position:static!important;grid-column:1/-1;box-sizing:border-box;width:100%;min-height:32px;margin:0 0 2px;padding:0 4px 6px;line-height:24px}
+    >.group:empty,>.group[style*="display: none"],.btn-slot:empty,.btn-slot[style*="display: none"],#slot-btn-smartpicker,.elset:empty,.elset:not(:has(button,input,select,label)){display:none!important}
+    >.group:not([style*="display: none"]){display:contents!important}
+    >.separator,>.more-box{display:none!important}
+    .group > .btn-slot,.group > .elset,.group > .combo-dataview{position:relative!important;float:none!important;min-width:0!important;max-width:100%!important;margin:0!important}
+    .elset:not([style*="display: none"]){display:flex!important;align-items:center;gap:6px;min-width:0;min-height:32px;height:auto!important;margin:0!important;padding:0 6px!important;box-sizing:border-box}
+    .elset:not([style*="display: none"]):has(input:not([type=checkbox]),.combobox){grid-column:1/-1;justify-content:space-between;padding:2px 6px!important;border-top:1px solid var(--md-border-subtle)}
+    .elset .spinner,.elset .combobox{flex:none}
+    .elset .checkbox,.elset label{display:inline-flex!important;align-items:center!important;gap:6px;margin:0!important;padding:0!important;font:13px/18px var(--md-font-sans);color:var(--md-ink);white-space:nowrap}
+    // The SDK positions style previews inside their group. Removing that
+    // containing block makes the preview cover the heading and close button.
+    &:is([data-tab=tabledesign],[data-tab=pivot])>.group:has(>.combo-dataview):not([style*="display: none"]){
+        position:relative!important;grid-column:1/-1;display:block!important;min-width:0!important;
+        height:58px!important;margin:0!important;
+        >.combo-dataview{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%}
+    }
+    .group>.btn-slot:not([style*="display: none"]):not(:empty){display:flex!important;align-items:center;width:100%!important;height:32px!important;min-height:0!important;padding:0!important;box-sizing:border-box}
+    .btn-slot>.btn-group{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;max-width:100%;min-width:0;position:relative!important;inset:auto!important;height:32px!important;min-height:0!important;margin:0!important;padding:0!important;border-radius:6px}
+    .btn-slot>.btn-group.split:hover:not(.disabled){background:var(--md-hover)}
+    .group>.btn-slot>.btn-group,.group>.btn-slot>button{width:100%!important}
+    .btn-slot .btn-toolbar,.btn-slot .btn-toolbar.x-huge{
+        display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+        position:relative!important;inset:auto!important;gap:8px!important;height:32px!important;min-height:0!important;min-width:0!important;
+        padding:0 8px!important;margin:0!important;border-radius:6px;line-height:18px;white-space:nowrap;box-shadow:none!important;text-align:start!important;
+    }
+    .btn-group:not(.split)>.btn-toolbar,.btn-slot>.btn-toolbar{width:100%!important}
+    .btn-toolbar .inner-box-icon,.btn-toolbar .inner-box-caption,.btn-toolbar .btn-fixflex-hcenter,.btn-toolbar .btn-fixflex-vcenter{
+        display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;position:static!important;inset:auto!important;
+        width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;transform:none!important;
+    }
+    .btn-toolbar>.inner-box-icon,.btn-fixflex-hcenter{flex:0 0 auto!important;width:16px!important;height:16px!important;justify-content:center!important}
+    .btn-toolbar>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;gap:4px!important}
+    .btn-group.split>.inner-box-icon{flex:0 0 auto!important;width:auto!important;padding:0 4px 0 8px!important;gap:0!important;border-radius:6px 0 0 6px}
+    .btn-group.split>.inner-box-caption{flex:1 1 auto!important;min-width:0!important;width:auto!important;padding:0 8px 0 4px!important;gap:4px!important;border-radius:0 6px 6px 0}
+    .btn-fixflex-vcenter{gap:4px!important;min-width:0!important}
+    .inner-box-icon svg,.btn-toolbar svg,.btn-toolbar svg.icon{width:16px!important;height:16px!important;flex:none}
+    .btn-toolbar .caption{display:inline-flex!important;align-items:center;gap:4px;max-width:100%;font:13px/18px var(--md-font-sans);color:var(--md-ink);overflow:hidden;text-overflow:ellipsis}
+    .btn-toolbar .compact-caret,.caption br{display:none!important}
+    .btn-toolbar .caret{flex:none;margin:0 0 0 4px!important}
+    .btn-toolbar[data-md-pen]:after{content:attr(data-md-pen);display:inline!important;position:static!important;width:auto!important;height:auto!important;margin-inline-start:6px;font:13px/18px var(--md-font-sans);color:var(--md-ink)}
+    .btn-slot .btn-color-value-line{bottom:2px!important;max-width:18px}
+    .btn-slot .btn-toolbar:not(.disabled):hover{background:var(--md-hover)!important}
+    .btn-toolbar.active:not(.disabled),.btn-group.active:not(.disabled){background:var(--md-active)}
+}
+
 .md-sheet-panel-heading{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid var(--md-border);padding:0 3px 6px;color:var(--md-ink);font:600 13px/24px var(--md-font-sans)}
 .md-sheet-panel-heading button{border:0;border-radius:6px;width:24px;background:none;font-size:18px;color:var(--md-muted)}
+.md-sheet-panel-heading button:hover{background:var(--md-hover);color:var(--md-ink)}
+
+/* Prune legacy/redundant collaboration controls from Review drawer across Word, Sheet, and PPT. */
+#toolbar #review-changes-panel:is([data-md-sheet-panel=commands],[data-md-command-surface]) {
+    :is(#slot-btn-sharing,#slot-btn-coauthmode,#slot-btn-compare,#slot-btn-combine,#slot-btn-chat,#slot-btn-history,#slot-btn-mailrecepients) {
+        display: none !important;
+    }
+    &:has(#btn-review-on button) > .group:has(.slot-comment):not([style*="display: none"]) {
+        display: grid !important;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px 6px;
+        width: 100%;
+        height: auto !important;
+        min-height: 0 !important;
+        padding: 0 0 6px !important;
+        margin: 0 0 2px !important;
+        border-bottom: 1px solid var(--md-border-subtle);
+    }
+}
 
 /* Shared sidebar collapse & 268px right-panel layout across Word, Excel, and PPT */
-html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])),.md-sheet-workspace:not(.md-sheet-sidebars),.md-slide-desk) #viewport-hbox-layout {
+html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#file-menu-panel[style*="display: block"])),.md-sheet-workspace,.md-slide-desk) #viewport-hbox-layout {
     >#left-menu[style*="width: 40px"],>#right-menu[style*="width: 40px"]{visibility:hidden}
     &:has(>#left-menu[style*="width: 40px"]){
         >#left-menu+.layout-resizer{visibility:hidden}
@@ -160,7 +157,7 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
         position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;height:100%;padding:0 12px;
         border:0;background:transparent;color:var(--md-muted);font:13px/1 var(--md-font-sans);
         white-space:nowrap;cursor:pointer;border-radius:0!important;
-        &:hover{color:var(--md-ink);background:rgba(0,0,0,.03)}
+        &:hover{color:var(--md-ink);background:var(--md-hover)}
         &[aria-selected=true]{color:var(--md-ink);font-weight:600}
         &[aria-selected=true]:after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--md-ink);border-radius:1px}
     }
@@ -290,7 +287,7 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
     }
     .md-combo-options{
         position:fixed!important;inset:auto!important;top:var(--md-list-top)!important;left:var(--md-list-left)!important;
-        margin:0!important;max-height:var(--md-list-height)!important;padding:5px!important;box-sizing:border-box;z-index:1600!important;
+        margin:0!important;max-height:var(--md-list-height)!important;padding:5px!important;box-sizing:border-box;z-index:var(--md-z-popover,1020)!important;
         >li>a{
             position:relative;display:block;height:32px!important;line-height:32px!important;
             padding:0 28px 0 9px!important;color:var(--md-ink)!important;border-radius:6px!important;

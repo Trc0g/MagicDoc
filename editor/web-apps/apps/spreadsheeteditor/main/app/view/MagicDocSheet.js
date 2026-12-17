@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocRibbonCore','spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(RibbonCore,Surface,Colors){
+define(['common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocPopover','spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(RibbonCore,Popover,Surface,Colors){
     'use strict';
     const formats=[
         ['常规','General'],['文本','@'],null,
@@ -138,6 +138,8 @@ define(['common/main/lib/component/MagicDocRibbonCore','spreadsheeteditor/main/a
         function open(anchor){
             if(trigger===anchor){close(true);return;}close();trigger=anchor;anchor.setAttribute('aria-expanded','true');
             menu=document.createElement('div');menu.className='md-sheet-menu';menu.setAttribute('oo_editor_input','true');menu.setAttribute('role','menu');menu.setAttribute('aria-label',anchor.dataset.sheetMenu==='文件'?'菜单':anchor.dataset.sheetMenu);
+            if(anchor.dataset.sheetMenu==='数字格式')menu.dataset.mdMenuKind='format';
+            else if(anchor.dataset.sheetMenu==='文件')menu.dataset.mdMenuKind='file';
             let list=menu;
             function row(label,run,available=true,example='',selected=false){
                 const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('oo_editor_input','true');b.setAttribute('aria-label',label);b.disabled=!available;b.setAttribute('role','menuitem');
@@ -290,8 +292,8 @@ define(['common/main/lib/component/MagicDocRibbonCore','spreadsheeteditor/main/a
                     row(tab.dataset.title||tab.textContent,()=>groupMenu(id,anchor));
                 }
             }
-            document.body.append(menu);const r=anchor.getBoundingClientRect();
-            menu.style.left=Math.max(5,Math.min(innerWidth-menu.offsetWidth-5,r.left))+'px';menu.style.top=Math.max(5,Math.min(r.bottom+4,innerHeight-menu.offsetHeight-5))+'px';
+            document.body.append(menu);
+            Popover.place(menu,anchor,{gap:4,margin:5});
             menu.tabIndex=-1;menu.focus({preventScroll:true});
         }
         home.querySelector('[data-yuan]').onclick=()=>{

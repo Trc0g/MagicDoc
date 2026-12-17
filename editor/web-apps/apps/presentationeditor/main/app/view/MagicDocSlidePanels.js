@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([],function(){
+define(['common/main/lib/component/MagicDocPopover'],function(Popover){
     'use strict';
     // Six accent colors in OOXML order, followed by the background and foreground.
     const themes = [
@@ -12,7 +12,6 @@ define([],function(){
     ];
     function mount(view,ctl,layoutName){
         let panel,anchor,body,title,frame,api,lastState;
-        const root=document.documentElement;
         const props=()=>view.api?.getSelectedElements().find(item=>item.get_ObjectType()===Asc.c_oAscTypeSelectElement.Slide)?.get_ObjectValue();
         function el(tag,parent,text){const n=document.createElement(tag);if(text)n.textContent=text;parent.append(n);return n;}
         function section(text){
@@ -91,17 +90,12 @@ define([],function(){
         function schedule(force){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>render(force===true));}
         function position(){
             if(!panel||!anchor)return;
-            const r=anchor.getBoundingClientRect(),w=panel.offsetWidth||268;
-            panel.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';
-            panel.style.top=Math.min(innerHeight-80,r.bottom+5)+'px';
-            panel.style.maxHeight=Math.max(120,innerHeight-r.bottom-16)+'px';
+            Popover.place(panel,anchor,{gap:5,margin:8,width:panel.offsetWidth||268,clampHeight:true,minHeight:120});
         }
         function close(focus){
-            if(!panel)return;panel.remove();panel=body=null;root.classList.remove('md-slide-panel-open');anchor?.setAttribute('aria-expanded','false');
+            if(!panel)return;panel.remove();panel=body=null;anchor?.setAttribute('aria-expanded','false');
             if(focus)anchor?.focus();cancelAnimationFrame(frame);
         }
-        const outside=e=>{if(panel&&!panel.contains(e.target)&&!anchor?.contains(e.target))close();};
-        const escape=e=>{if(e.key==='Escape'&&panel&&!Common.Utils.ModalWindow.isVisible()){e.preventDefault();close(true);}};
         function open(name,b){
             if(panel&&anchor===b){close(true);return;}close();anchor=b;title=name;
             api=view.api;if(!api)return;
@@ -112,8 +106,13 @@ define([],function(){
         let subscribed;
         const ready=()=>{api=view.api;if(api&&subscribed!==api){subscribed=api;api.asc_registerCallback('asc_onFocusObject',schedule);}};
         Common.NotificationCenter.on('app:ready',ready);if(view.api)ready();
-        document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape);window.addEventListener('resize',close);
-        return {open,close,destroy(){close();api?.asc_unregisterCallback('asc_onFocusObject',schedule);Common.NotificationCenter.off('app:ready',ready);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);}};
+        const releaseDismiss=Popover.bindDismiss({
+            isOpen:()=>!!panel,
+            inside:target=>panel?.contains(target)||anchor?.contains(target),
+            onClose:focus=>close(focus),
+            ignoreEscape:()=>Common.Utils.ModalWindow.isVisible()
+        });
+        return {open,close,destroy(){close();api?.asc_unregisterCallback('asc_onFocusObject',schedule);Common.NotificationCenter.off('app:ready',ready);releaseDismiss();}};
     }
     return {mount};
 });

@@ -29,12 +29,11 @@ for entry in (directory / app / "main" / filename
     anchor = b'<div id="viewport"'
     if html.count(anchor) != 1:
         raise ValueError(f"Unexpected desktop editor viewport: {entry}")
-    surface = b'<link rel="stylesheet" href="/studio/writing-surface.css">' if word else b''
     html, count = re.subn(rb"(<head(?:\s[^>]*)?>)", rb'\1<script data-office src="/studio/appearance.js"></script>', html, count=1, flags=re.I)
     if count != 1:
         raise ValueError(f"Missing editor head: {entry}")
     style += (assets / "magicdoc-appearance.css").read_bytes()
-    entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", surface + b'<style id="magicdoc-first-paint">\n'
+    entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", b'<style id="magicdoc-first-paint">\n'
                                    + style + b"\n</style>\n</head>"))
     # Never serve a precompressed copy of an older entry.
     for suffix in (".gz", ".br"):

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([], function () {
+define(['common/main/lib/component/MagicDocIcons'], function (Icons) {
     'use strict';
 
     function labelDrawPen(slot) {
@@ -211,7 +211,9 @@ define([], function () {
             toggleBtn.hidden = true;
             toggleBtn.setAttribute('aria-pressed', 'false');
             toggleBtn.title = '展开或收起右侧属性面板（填充、边框、阴影等）';
-            toggleBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg><span>属性</span>';
+            const toggleLabel = document.createElement('span');
+            toggleLabel.textContent = '属性';
+            toggleBtn.append(Icons.createSvg('sliders'), toggleLabel);
             toggleBtn.onclick = () => {
                 if (isPanelOpen()) closePanel();
                 else openBestPanel();
@@ -300,6 +302,9 @@ define([], function () {
             cancelAnimationFrame(raf);
             observer.disconnect();
             toggleBtn?.remove();
+            if (window.Common?.UI?.openMagicDocRightPanel === openBestPanel) {
+                delete Common.UI.openMagicDocRightPanel;
+            }
         };
     }
 
@@ -309,5 +314,5 @@ define([], function () {
         else app?.getController?.('LeftMenu')?.leftMenu?.showMenu?.('comments');
     }
 
-    return { createSlotClaimer, bindTabKeyboard, fireTabActive, mountRightPanel, toggleCommentsPanel };
+    return { labelDrawPen, createSlotClaimer, bindTabKeyboard, fireTabActive, mountRightPanel, toggleCommentsPanel };
 });

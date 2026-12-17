@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (MagicDocCombo,RibbonCore,pickers,colorMenu) {
+define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocPopover','common/main/lib/component/MagicDocIcons','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (MagicDocCombo,RibbonCore,Popover,Icons,pickers,colorMenu) {
     'use strict';
     const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['view','视图']];
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
@@ -60,10 +60,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             if(refocus){if(trigger?.id==='id_target_cursor')document.getElementById('area_id')?.focus();else trigger?.focus();}sub=popup=trigger=owner=null;}
         function position(panel,anchor,side=false){
             const target=anchor.closest?.('.md-point')||anchor;
-            const a=target.getBoundingClientRect(),r=panel.getBoundingClientRect(),m=6;
-            let x=side?a.right+3:a.left, y=side?a.top:a.bottom+5;
-            if(x+r.width>innerWidth-m)x=side?a.left-r.width-3:innerWidth-r.width-m;
-            panel.style.left=Math.max(m,x)+'px';panel.style.top=Math.max(m,Math.min(y,innerHeight-r.height-m))+'px';
+            Popover.place(panel,target,{side,gap:side?3:5,margin:6});
         }
         const focusFirst=el=>el?.querySelector('button:not(:disabled)')?.focus();
         const useStyle=rec=>{api.put_Style(rec);complete();};
@@ -89,8 +86,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             const p=node('div','md-fly');p.setAttribute('role','menu');
             p.addEventListener('mousedown',e=>e.preventDefault());
             p.onkeydown=e=>{if(e.key==='Escape'||(e.key==='ArrowLeft'&&isSub)){e.preventDefault();if(isSub){sub.remove();sub=null;owner?.focus();owner?.setAttribute('aria-expanded','false');owner=null;}else close(true);return;}
-                const all=[...p.querySelectorAll('button:not(:disabled)')],i=all.indexOf(document.activeElement);
-                if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();all[e.key==='Home'?0:e.key==='End'?all.length-1:(i+(e.key==='ArrowUp'?-1:1)+all.length)%all.length]?.focus();}
+                if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();Popover.rovingFocus(p,e.key);}
                 if(e.key==='Tab')close();};
             document.body.append(p);if(typeof entries==='function')entries(p);else for(const item of entries)entry(p,item,trigger);return p;
         }
@@ -122,7 +118,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         Common.NotificationCenter.on('fonts:change',syncType);
         api.asc_registerCallback('asc_onFontSize',syncType);
         api.asc_registerCallback('asc_onFocusObject',syncType);
-        window.addEventListener('pagehide',()=>{typeObserver.disconnect();Common.NotificationCenter.off('fonts:change',syncType);},{once:true});
+        window.addEventListener('pagehide',()=>{typeObserver.disconnect();Common.NotificationCenter.off('fonts:change',syncType);api.asc_unregisterCallback?.('asc_onFontSize',syncType);api.asc_unregisterCallback?.('asc_onFocusObject',syncType);},{once:true});
         function setSize(n){if(n>=1&&n<=300&&!view.cmbFontSize.isDisabled()){ctl.onFontSizeSelect(view.cmbFontSize,{value:n});sizeInput.value=String(n);}}
         function typeMenu(anchor,kind,focus=false){
             const current=typography(),font=current?.get_FontFamily()?.get_Name(),size=current?.get_FontSize(),base=defaultFont();
@@ -138,7 +134,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
                     const family=n=>{if(!view.cmbFontName.isDisabled()){ctl.onFontNameSelect(view.cmbFontName,{name:n});syncType();}};
                     option('默认',font===base,()=>family(base));
                     const fonts=new Set(view.cmbFontName.store.pluck('name').filter(Boolean));if(font)fonts.add(font);
-                    const prefer=['Noto Sans SC','宋体','SimSun','微软雅黑','Microsoft YaHei','华文宋体','黑体','SimHei','Arial','文泉驛正黑','AR PL UKai CN','Liberation Sans'];
+                    const prefer=[...MagicDocCombo.PREFERRED_FONTS,'宋体','SimSun','微软雅黑','Microsoft YaHei','华文宋体','黑体','SimHei','Arial'];
                     for(const n of new Set([...prefer.filter(n=>fonts.has(n)),...fonts]))option(fontLabel(n),n!==base&&n===font,()=>family(n));
                 }else if(kind==='size'){
                     const sizes=new Set([9,10,11,12,14,16,18,20,22,24,26,28,36,42,48,72]);if(size)sizes.add(size);
@@ -194,7 +190,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             }
             if(gi===1){
                 const cb=node('button','md-word-cmd');cb.type='button';cb.dataset.writingAction='comment';cb.title='添加批注';
-                cb.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4zM8 8h8M8 12h6"/></svg><span>批注</span>';
+                cb.append(Icons.createSvg('comment','md-line-icon'),node('span','','批注'));
                 insPane.append(cb);
             }
         });
@@ -204,18 +200,19 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         // Populate View pane with Outline trigger + native view slots
         const viewPane=tabPanes.view;
         const outlineBtn=node('button','md-word-cmd');outlineBtn.type='button';outlineBtn.title='文档大纲';
-        outlineBtn.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h14"/></svg><span>大纲</span>';
+        outlineBtn.append(Icons.createSvg('outline','md-line-icon'),node('span','','大纲'));
         outlineBtn.onmousedown=e=>e.preventDefault();
         outlineBtn.onclick=()=>{close();left.leftMenu.showMenu('navigation');};
         const commentsPanelBtn=node('button','md-word-cmd');commentsPanelBtn.type='button';commentsPanelBtn.title='批注列表';
-        commentsPanelBtn.innerHTML='<svg class="md-line-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v13H9l-5 4zM8 8h8M8 12h6"/></svg><span>批注</span>';
+        commentsPanelBtn.append(Icons.createSvg('comment','md-line-icon'),node('span','','批注'));
         commentsPanelBtn.onmousedown=e=>e.preventDefault();
         commentsPanelBtn.onclick=()=>{close();RibbonCore.toggleCommentsPanel(DE);};
         viewPane.append(outlineBtn,commentsPanelBtn,node('span','md-word-sep'));
         const viewNative=node('div','md-word-native-group md-word-view-native');
         viewPane.append(viewNative);
 
-        api.asc_registerCallback('asc_onParaStyleName',name=>{if(!name)return;currentStyle=name;const sn=home.querySelector('[data-style-name]');if(sn)sn.textContent=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;});
+        const onParaStyle=name=>{if(!name)return;currentStyle=name;const sn=home.querySelector('[data-style-name]');if(sn)sn.textContent=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;};
+        api.asc_registerCallback('asc_onParaStyleName',onParaStyle);
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);
         function tab(key){close();if(tabPanes[key]){selectWordTab(key);return;}view.requestToolbarTab(key);api.Resize();}
@@ -371,13 +368,15 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             show(caret, [...items, literal], true);
         }
         window.addEventListener('keydown',quickInsert,true);
-        const outside=e=>{if((popup||commandPanel)&&!popup?.contains(e.target)&&!sub?.contains(e.target)&&!trigger?.contains(e.target)&&!commandPanel?.contains(e.target)&&!(commandPanel&&e.target.closest('.dropdown-menu,.asc-window,.modals-mask')))close();};
-        const dismiss=e=>{if((popup||commandPanel)&&e.key==='Escape'&&!(commandPanel&&(commandPanel.querySelector('.open')||Common.Utils.ModalWindow.isVisible()))){e.preventDefault();e.stopImmediatePropagation();close(true);}};
-        window.addEventListener('keydown',dismiss,true);
-        const onResize=()=>close();
-        document.addEventListener('pointerdown',outside,true);window.addEventListener('resize',onResize);window.addEventListener('blur',onResize);
+        const releaseDismiss=Popover.bindDismiss({
+            isOpen:()=>!!(popup||commandPanel),
+            inside:target=>popup?.contains(target)||sub?.contains(target)||trigger?.contains(target)||commandPanel?.contains(target)||(commandPanel&&!!target.closest('.dropdown-menu,.asc-window,.modals-mask')),
+            onClose:focus=>close(focus),
+            ignoreEscape:()=>!!(commandPanel&&(commandPanel.querySelector('.open')||Common.Utils.ModalWindow.isVisible())),
+            captureKey:true
+        });
         const releaseRightPanel=RibbonCore.mountRightPanel(DE,()=>api);
-        window.addEventListener('pagehide',()=>{releaseRightPanel();window.removeEventListener('keydown',quickInsert,true);close();slotClaimer.restore();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);window.removeEventListener('keydown',dismiss,true);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',onResize);window.removeEventListener('blur',onResize);},{once:true});
+        window.addEventListener('pagehide',()=>{releaseRightPanel();releaseDismiss();window.removeEventListener('keydown',quickInsert,true);close();slotClaimer.restore();locks.disconnect();pendingList=null;Common.NotificationCenter.off('document:ready',deliverList);Common.NotificationCenter.off('document:ready',updateActions);api.asc_unregisterCallback?.('asc_onParaStyleName',onParaStyle);api.asc_unregisterCallback?.('asc_onFocusObject',updateActions);delete fileMenu.showRibbonMenu;window.removeEventListener('message',titleMenu);},{once:true});
         layout(mode,false);
         root.classList.add('md-word-ribbon-ready');
     }

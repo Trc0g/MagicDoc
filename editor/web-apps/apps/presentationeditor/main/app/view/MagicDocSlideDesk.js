@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons'],function(MagicDocCombo,RibbonCore,Panels,Media,Icons){
+define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocIcons','presentationeditor/main/app/view/MagicDocSlidePanels','presentationeditor/main/app/view/MagicDocSlideMedia','presentationeditor/main/app/view/MagicDocSlideIcons','presentationeditor/main/app/view/MagicDocSlideSkin'],function(MagicDocCombo,RibbonCore,IconsHelper,Panels,Media,Icons,SlideSkin){
     'use strict';
     const paths={
-        undo:'M9 5 3 11l6 5M4 11h10a6 6 0 0 1 6 6',
-        redo:'m15 5 6 6-6 5m5-5H10a6 6 0 0 0-6 6',
+        undo:IconsHelper.PATHS.undo,
+        redo:IconsHelper.PATHS.redo,
         text:'M3 5h18m-9 0v15m-4 0h8',
         shape:'M3 3h12v12H3z M16 10a6 6 0 1 1-6 6',
         line:'M3 4h7v13h10m-4-4 4 4-4 4',
@@ -32,9 +32,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         const source=s=>host.querySelector(s);
         const allowed=s=>{const b=source(s);return !!b&&!b.disabled&&!b.closest('.disabled');};
         const glyph=(b,id)=>{
-            const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
-            svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
-            path.setAttribute('d',paths[id]);svg.append(path);b.prepend(svg);
+            b.prepend(IconsHelper.createSvg(paths[id]));
         };
         const sep=parent=>{const s=document.createElement('span');s.className='md-slide-sep';s.setAttribute('aria-hidden','true');parent.append(s);};
 
@@ -69,13 +67,10 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
                 layoutName(layout),()=>ctl.onAddSlide(layout.get('data').idx),allowed('#slot-addslide button'),layout.get('imageUrl')
             ]);
-            pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button')]],'md-slide-layouts');
+            pop(anchor,[...layouts,['复制当前页',()=>ctl.onDuplicateSlide(),allowed('#slot-addslide button'),null,'md-slide-layout-action']],'md-slide-layouts');
         },quick);
         addOpts.className='md-slide-add-opts';addOpts.setAttribute('aria-label','幻灯片操作');addOpts.setAttribute('aria-haspopup','menu');
-        const caret=document.createElementNS('http://www.w3.org/2000/svg','svg');
-        caret.setAttribute('viewBox','0 0 12 12');caret.setAttribute('aria-hidden','true');
-        const caretPath=document.createElementNS(caret.namespaceURI,'path');
-        caretPath.setAttribute('d','M3 4.5 6 7.5 9 4.5');caret.append(caretPath);addOpts.append(caret);
+        addOpts.append(IconsHelper.createSvg('caretDown',null,'0 0 12 12'));
         bindings.push([addOpts,'#slot-addslide button']);
         sep(quick);
         for(const [label,id] of [['撤销','undo'],['重做','redo']]){
@@ -213,19 +208,10 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         }
         selectTab('home');
 
-        function surface(){
-            if(!view.api?.WordControl||document.body.classList.contains('theme-type-dark'))return;
-            Object.assign(AscCommon.GlobalSkin,{BackgroundColor:'#f4f5f4',BackgroundColorThumbnails:'#ffffff',BackgroundColorThumbnailsActive:'#ffffff',ThumbnailsPageOutlineActive:'#1a1a1a',ThumbnailsPageOutlineHover:'#b8b8b8',ThumbnailsPageNumberTextActive:'#1a1a1a'});
-            view.api.updateSkin();
-        }
-        const start=(fromCurrent=false)=>{if(view.api?.getCountPages()>0){
-            window.focus();PE.getController('Statusbar').onPreview(fromCurrent?view.api.getCurrentPage():0,false,fromCurrent);
-        }};
-        const message=e=>{
-            if(e.origin!==location.origin||e.source!==top)return;
-            if(e.data?.type==='magicdoc:start-slides')start(e.data.fromCurrent===true);
-            else if(e.data?.type==='magicdoc:end-slides'&&PE.getController('Viewport')?.previewPanel?.isVisible())view.api?.EndDemonstration?.();
-        };
+        const getApi=()=>view.api;
+        const surface=()=>SlideSkin.syncSlideSkin(getApi);
+        const start=(fromCurrent=false)=>SlideSkin.startSlideshow(getApi,fromCurrent);
+        const releaseIPC=SlideSkin.bindSlideshowIPC(getApi);
         const ready=()=>{
             surface();hydrateLazy(activeTab);sync();
             const w=view.api?.WordControl,split=w?.splitters?.[0];
@@ -237,15 +223,14 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         Common.NotificationCenter.on('app:ready',ready);Common.NotificationCenter.on('uitheme:changed',surface);
         if(PE.getController('Main')._isDocReady)ready();
         if(top===parent)button('开始演示',()=>start(),tabRow).className='md-slide-play';
-        const releaseRightPanel=RibbonCore.mountRightPanel(PE,()=>view.api,{showTabs:false});
-        window.addEventListener('message',message);
+        const releaseRightPanel=RibbonCore.mountRightPanel(PE,getApi,{showTabs:false});
         return ()=>{
             destroyCombos();
             releaseRightPanel();
+            releaseIPC();
             slotClaimer.restore();
             panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');
             Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);
-            window.removeEventListener('message',message);
         };
     }
     return {mount};
