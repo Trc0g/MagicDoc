@@ -1349,7 +1349,7 @@ html[data-theme=dark] :is(.table-grip, .table-add, .table-float, .table-header-m
 .rich-code-copy[data-copied=true] { color: var(--studio-accent); font-weight: 500; }
 
 .rich-code-body { display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: thin; }
-.rich-code-gutter {
+.rich-canvas .rich-code-block .rich-code-gutter {
   flex: none;
   min-width: 34px;
   padding: 12px 10px 12px 8px;
@@ -1421,29 +1421,7 @@ html[data-theme=dark] .rich-canvas .rich-code-block .token:is(.regex, .important
   outline-offset: 1px;
 }
 
-.rich-file-badge {
-  --badge-tone: var(--studio-muted);
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--studio-radius-md);
-  background: color-mix(in srgb, var(--badge-tone) 12%, var(--studio-surface));
-  color: var(--badge-tone);
-  font: 700 10px/1 system-ui, sans-serif;
-  letter-spacing: .3px;
-}
-.rich-file-badge[data-ext=docx], .rich-file-badge[data-ext=doc] { --badge-tone: #3287ff; }
-.rich-file-badge[data-ext=xlsx], .rich-file-badge[data-ext=xls] { --badge-tone: #09b87c; }
-.rich-file-badge[data-ext=pptx], .rich-file-badge[data-ext=ppt] { --badge-tone: #ff7843; }
-.rich-file-badge[data-ext=pdf] { --badge-tone: #fa5365; }
-.rich-file-badge[data-ext=rich] { --badge-tone: #07c160; }
-
-html[data-theme=dark] .rich-file-badge {
-  background: color-mix(in srgb, var(--badge-tone) 22%, var(--studio-surface));
-  color: color-mix(in srgb, var(--badge-tone) 70%, white);
-}
+.rich-file-badge { display: flex; flex: none; }
 
 .rich-file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rich-file-name { font: 500 14px/1.35 var(--studio-font-sans); color: var(--studio-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

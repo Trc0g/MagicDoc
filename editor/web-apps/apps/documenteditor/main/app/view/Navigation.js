@@ -182,14 +182,17 @@ define([
                     },
                     {
                         caption     : this.txtHeadingBefore,
+                        iconCls     : 'menu__icon btn-arrow-up',
                         value: 'before'
                     },
                     {
                         caption     : this.txtHeadingAfter,
+                        iconCls     : 'menu__icon btn-arrow-down',
                         value: 'after'
                     },
                     {
                         caption     : this.txtNewHeading,
+                        iconCls     : 'menu__icon btn-add-text',
                         value: 'new'
                     },
                     {

@@ -1100,7 +1100,7 @@ define([
                                     value: Asc.c_oAscDropCap.Margin
                                 },
                                 {caption: '--'},
-                                this.mnuDropCapAdvanced = new Common.UI.MenuItem({caption: this.mniEditDropCap})
+                                this.mnuDropCapAdvanced = new Common.UI.MenuItem({caption: this.mniEditDropCap, iconCls: 'menu__icon btn-settings'})
                             ]
                         }),
                         action: 'insert-dropcap',
@@ -1136,22 +1136,22 @@ define([
                                 },
                                 {
                                     caption: this.textComboboxControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-combo-box',
                                     value: 'combobox'
                                 },
                                 {
                                     caption: this.textDropdownControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-dropdown',
                                     value: 'dropdown'
                                 },
                                 {
                                     caption: this.textDateControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-date',
                                     value: 'date'
                                 },
                                 {
                                     caption: this.textCheckboxControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-checkbox',
                                     value: 'checkbox'
                                 },
                                 {caption: '--'},
@@ -1163,10 +1163,12 @@ define([
                                 {caption: '--'},
                                 {
                                     caption: this.mniEditControls,
+                                    iconCls: 'menu__icon btn-settings',
                                     value: 'settings'
                                 },
                                 {
                                     caption: this.mniHighlightControls,
+                                    iconCls: 'menu__icon btn-paracolor',
                                     value: 'highlight',
                                     menu: this.mnuHighlightControls = new Common.UI.Menu({
                                         menuAlign   : 'tl-tr',
@@ -1248,7 +1250,7 @@ define([
                                     value: 4
                                 },
                                 {caption: '--'},
-                                {caption: this.textColumnsCustom, value: 'advanced'}
+                                {caption: this.textColumnsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                             ]
                         }),
                         action: 'insert-columns',
@@ -2611,6 +2613,7 @@ define([
                             { caption: '--' },
                             {
                                 caption     : _holder_view.textEditWrapBoundary,
+                                iconCls     : 'menu__icon btn-edit-points',
                                 wrapType    : 'edit'
                             }
                         ]

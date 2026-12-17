@@ -1133,7 +1133,8 @@ define([
                     eyeDropper: true,
                     additionalItemsAfter: config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
                         me.mnuFormatCellFill = new Common.UI.MenuItem({
-                            caption: me.textFormatCellFill
+                            caption: me.textFormatCellFill,
+                            iconCls: 'menu__icon btn-paracolor'
                         })],
                     dataHint: '1',
                     dataHintDirection: 'bottom',
@@ -1344,7 +1345,7 @@ define([
                             }
                         ].concat(config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
                             {caption: '--'},
-                            {caption: this.textCellAlign, value: 'options'}
+                            {caption: this.textCellAlign, iconCls: 'menu__icon btn-menu-cell', value: 'options'}
                         ])
                     }),
                     action: 'text-orientation',
@@ -2934,7 +2935,7 @@ define([
                             })
                         })
                     ].concat(this.mode.isEditOle || this.mode.canBrandingExt && this.mode.customization && this.mode.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
-                        {caption: this.textMoreBorders, value: 'options'}
+                        {caption: this.textMoreBorders, iconCls: 'menu__icon btn-settings', value: 'options'}
                     ])
                 }));
                 this.mnuBorderColorPicker = new Common.UI.ThemeColorPalette({
@@ -3357,14 +3358,17 @@ define([
                         {caption: '--'},
                         {
                             caption     : this.textRenameSheet,
+                            iconCls     : 'menu__icon btn-rename',
                             value       : 'renameSheet'
                         },
                         {
                             caption     : this.textMoveCopySheet,
+                            iconCls     : 'menu__icon btn-copy',
                             value       : 'moveCopySheet'
                         },
                         this.mnuTabColorToolbar = new Common.UI.MenuItem({
                             caption     : this.textTabColor,
+                            iconCls     : 'menu__icon btn-paracolor',
                             value       : 'fillColor',
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -3381,6 +3385,7 @@ define([
                         }),
                         {
                             caption     : this.textProtectSheet,
+                            iconCls     : 'menu__icon btn-protect-sheet',
                             value       : 'protectSheet'
                         },
                         {caption: '--'},

@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { FILE_KINDS } from './utils';
 import { Editor, Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -165,6 +167,15 @@ function Document({ id, initial, notify }) {
     const instance = new Editor({
       editable: !readOnly,
       element: canvas.current,
+      mountFileGlyph(container, ext) {
+        const kind = ['doc', 'xls', 'ppt'].includes(ext) ? ext + 'x' : ext;
+        const root = createRoot(container);
+        root.render(<Glyph kind={Object.hasOwn(FILE_KINDS, kind) ? kind : 'file'} small />);
+        return {
+          label: FILE_KINDS[kind]?.label,
+          destroy: () => queueMicrotask(() => root.unmount()),
+        };
+      },
       extensions: [...extensions, collaboration],
       content: initial.content,
       editorProps: {

@@ -536,7 +536,7 @@ define([
                             { caption: me.textAddHGuides, iconCls: 'menu__icon btn-horizontal-guide', value: 'add-hor' },
                             { caption: '--'},
                             { caption: me.textSmartGuides, value: 'smart', checkable: true },
-                            { caption: me.textClearGuides, value: 'clear' }
+                            { caption: me.textClearGuides, iconCls: 'menu__icon btn-eraser', value: 'clear' }
                         ]
                     }));
 

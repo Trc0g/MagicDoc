@@ -288,18 +288,6 @@ export const EnhancedCodeBlock = Node.create({
   },
 });
 
-const FILE_KINDS = {
-  docx: ['DOCX', 'Word 文档'],
-  doc: ['DOC', 'Word 文档'],
-  xlsx: ['XLSX', 'Excel 表格'],
-  xls: ['XLS', 'Excel 表格'],
-  pptx: ['PPTX', 'PPT 演示'],
-  ppt: ['PPT', 'PPT 演示'],
-  pdf: ['PDF', 'PDF 文档'],
-  md: ['MD', 'Markdown 文档'],
-  rich: ['DOC', '在线文档'],
-};
-
 function formatBytes(bytes) {
   const n = Number(bytes) || 0;
   if (n <= 0) return '';
@@ -342,14 +330,13 @@ export const FileCard = Node.create({
       dom.contentEditable = 'false';
 
       const ext = (node.attrs.ext || (node.attrs.name || '').match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
-      const [badgeText, kindLabel] = FILE_KINDS[ext] || [(ext || 'FILE').toUpperCase().slice(0, 4), '附件文件'];
       const url = safeHref(node.attrs.href);
       const sizeText = formatBytes(node.attrs.size);
 
       const badge = document.createElement('span');
       badge.className = 'rich-file-badge';
-      badge.dataset.ext = ext || 'file';
-      badge.textContent = badgeText;
+      const glyph = editor.options.mountFileGlyph?.(badge, ext);
+      const kindLabel = glyph?.label || '附件文件';
 
       const info = document.createElement('div');
       info.className = 'rich-file-info';
@@ -393,13 +380,14 @@ export const FileCard = Node.create({
         actions.append(del);
       }
 
-      dom.append(badge, info, actions);
+      if (glyph) dom.append(badge);
+      dom.append(info, actions);
       dom.addEventListener('click', e => {
         if (e.target.closest('a,button') || !url) return;
         window.open(url, '_blank', 'noopener,noreferrer');
       });
 
-      return {dom, stopEvent: () => true, ignoreMutation: () => true};
+      return {dom, destroy: glyph?.destroy, stopEvent: () => true, ignoreMutation: () => true};
     };
   },
 });
