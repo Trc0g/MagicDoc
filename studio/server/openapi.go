@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"io"
@@ -37,16 +38,29 @@ func (c *request) decodeAPI(dst any) {
 func (c *request) openAPI() {
 	c.w.Header().Set("X-Request-Id", id())
 	found(c.auth != nil && os.Getenv("MAGICDOC_OPENAPI") == "1")
+	leave := c.auth.gate.enter()
+	defer leave()
 	d := c.delegatedToken()
+	ctx, cancel := context.WithDeadline(c.r.Context(), time.UnixMilli(min(time.Now().Add(time.Minute).UnixMilli(), d.ExpiresAt.UnixMilli())))
+	defer cancel()
+	if limit, ok := ctx.Deadline(); ok {
+		controller := http.NewResponseController(c.w)
+		_ = controller.SetReadDeadline(limit)
+		_ = controller.SetWriteDeadline(limit)
+	}
+	c.r = c.r.WithContext(ctx)
 	r := c.r
+	r.Header.Del("Authorization")
+	r.Header.Del("DPoP")
 	r.Header.Del("Cookie")
 	r.Header.Del("X-MagicDoc-Office-Client")
 	c.post = r.Method != "GET" && r.URL.Path != "/openapi/v1/permissions/check"
-	if c.auth.lease(r.Context(), c.identity) == 0 {
-		fail(401, "invalid_token")
-	}
+	c.authorizeDelegation()
 	// First API use may precede browser login. Never overwrite an existing profile.
 	c.begin()
+	if !c.liveSession() {
+		c.authorizeDelegation()
+	}
 	c.uid = c.apiUser(d.Subject)
 	if c.post {
 		c.actor()
@@ -122,11 +136,7 @@ func (c *request) openAPI() {
 		// Successful reads are audited without creating a webhook.
 		c.exec("INSERT INTO activity(request_id,actor,event_type,resource) VALUES($1,$2,$3,$4)", c.w.Header().Get("X-Request-Id"), c.uid, "api."+r.Method, r.URL.Path)
 	}
-	if download != nil {
-		c.refreshAPI()
-	} else {
-		c.checkAccess()
-	}
+	c.refreshAPI()
 	if !time.Now().Before(d.ExpiresAt.Time) {
 		fail(401, "invalid_token")
 	}
@@ -164,15 +174,15 @@ func (c *request) apiUser(sub string) string {
 func (c *request) replay(b any) string {
 	key := c.r.Header.Get("Idempotency-Key")
 	valid(len(key) > 0 && len(key) <= 128 && strings.TrimSpace(key) == key)
-	c.exec("SELECT pg_advisory_xact_lock(hashtext($1))", c.uid+c.r.URL.Path+key)
+	c.exec("SELECT pg_advisory_xact_lock(hashtext($1))", c.uid+c.sourceClient+c.r.URL.Path+key)
 	var fingerprint, k string
-	if exists(c.row("SELECT fingerprint,resource FROM api_creations WHERE actor=$1 AND endpoint=$2 AND operation=$3", c.uid, c.r.URL.Path, key).Scan(&fingerprint, &k)) && fingerprint != digest(encode(b)) {
+	if exists(c.row("SELECT fingerprint,resource FROM api_creations WHERE actor=$1 AND endpoint=$2 AND operation=$3", c.uid, c.sourceClient+"|"+c.r.URL.Path, key).Scan(&fingerprint, &k)) && fingerprint != digest(encode(b)) {
 		fail(409, "idempotency_conflict")
 	}
 	return k
 }
 func (c *request) recordCreation(b any, k string) {
-	c.exec("INSERT INTO api_creations VALUES($1,$2,$3,$4,$5)", c.uid, c.r.URL.Path, c.r.Header.Get("Idempotency-Key"), digest(encode(b)), k)
+	c.exec("INSERT INTO api_creations VALUES($1,$2,$3,$4,$5)", c.uid, c.sourceClient+"|"+c.r.URL.Path, c.r.Header.Get("Idempotency-Key"), digest(encode(b)), k)
 	c.status = 201
 }
 func (c *request) apiFolder(k string) string {

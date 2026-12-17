@@ -1,6 +1,6 @@
 # 即应主站调用 MagicDoc 的 OAuth Scope 指南
 
-**v1 对接草案 · 2026-12-17**　适用于即应后端代表已登录用户调用 MagicDoc。下文定义双方拟采用的权限名称和校验规则，接口路径用于说明权限边界。已实现的路由、限制和请求示例见 [OpenAPI 联调说明](magicdoc-openapi.md)。
+**v1 委托接入 · 2026-12-17**　适用于即应后端代表已登录用户调用 MagicDoc。下文定义双方采用的权限名称和校验规则，接口路径用于说明权限边界。已实现的路由、限制和请求示例见 [OpenAPI 联调说明](magicdoc-openapi.md)。
 
 ## 先看一个例子
 
@@ -70,19 +70,20 @@
 
 ## 令牌如何传递
 
-1. 即应从当前已认证的主站会话确定操作人。业务后端按动作选择权限，签发模块校验调用应用、目标服务和获批清单。拒绝空集合、未知或未获批的 Scope。前端不能自行指定签发范围。
-2. 即应使用现有 OIDC 模块的 [RegisterParent](https://github.com/dhsifss/MagicChat/blob/9cd98bc94373f252c1721ebe644ad29b8bc34d48/server/internal/application/oidcprovider/authorize.go#L294) 为目标客户端 `magicdoc` 登记父会话，取得该客户端的 `sid`。新增内部委托签发方法，复用现有签名密钥及 JWKS。无需用户再次走授权码流程。
-3. 主站后端通过 HTTPS 发送 `Authorization: Bearer <access_token>`。MagicDoc 验证签名、签发方、受众、令牌类型、调用应用、有效期和会话，再检查 Scope 及资源权限。不要把令牌放进打开地址、聊天卡片或日志。
+1. 管理员配置来源与目标服务的定向策略、来源 DPoP 公钥和业务权限。来源服务通过标准 OIDC 用户授权建立快照，扩大授权后需要重新授权。仅登录即应不会自动创建此快照。
+2. 来源后端通过即应 Token Exchange 获取绑定来源公钥的专用委托 JWT。目标 audience 为 magicdoc-api，client_id 为获批来源。sid 是独立委托标识。
+3. 后端经 HTTPS 同时提交 Authorization 和 DPoP。MagicDoc 校验委托专用 JWT、逐请求证明和重放记录，再核验在线授权、Scope 及资源权限。详见[委托接入及示例](magicdoc-openapi.md#来源后端接入)。
 
 ### 创建空白表格并授予群编辑权的示例
 
-JWT 头使用 `typ=at+jwt`、`alg=RS256` 和当前签名密钥的 `kid`。下方为示例载荷，时间和标识仅作说明。正式签发时，`iss` 与部署环境的 OIDC Issuer 完全一致，`sub` 与 MagicDoc 登录用户标识一致，`sid` 使用登记返回值，`jti` 每次生成唯一值。有效期建议不超过 300 秒，且不超过父会话剩余期限。
+JWT 头使用 `typ=at+jwt`、`alg=RS256` 和当前签名密钥的 `kid`。下方为示例载荷，时间和标识仅作说明。正式签发时，`iss` 与部署环境的 OIDC Issuer 完全一致，`sub` 与 MagicDoc 登录用户标识一致，`sid` 使用委托目标的 64 位小写十六进制值，`jti` 每次生成唯一值。有效期不超过 300 秒，且不超过父会话剩余期限。
 
 ```json
 {
   "iss": "https://chat.example.com",
   "aud": "magicdoc-api",
   "client_id": "magicchat",
+  "cnf": {"jkt":"<来源公钥指纹>"},
   "sub": "9cb25161-8a3e-43c6-8e7d-7d1160e54f07",
   "sid": "4f23d681921644fb835abf68de703d334f23d681921644fb835abf68de703d33",
   "scope": "magicdoc.documents.create magicdoc.permissions.write",
@@ -97,7 +98,8 @@ JWT 头使用 `typ=at+jwt`、`alg=RS256` 和当前签名密钥的 `kid`。下方
 ```http
 POST /openapi/v1/documents HTTP/1.1
 Host: docs.example.com
-Authorization: Bearer <access_token>
+Authorization: DPoP <access_token>
+DPoP: <proof_jwt>
 Content-Type: application/json
 Idempotency-Key: 8e5625b7-15c2-47ac-91af-4ad78b24c995
 
@@ -117,13 +119,13 @@ Idempotency-Key: 8e5625b7-15c2-47ac-91af-4ad78b24c995
 
 | 测试 | 预期结果 |
 |---|---|
-| 用户仅登录即应，首次从主站建文档 | 父会话登记后，MagicDoc 可通过现有会话检查识别同一用户，创建人正确 |
+| 用户已完成来源授权，首次从主站建文档 | 交换委托令牌后，MagicDoc 可通过现有会话检查识别同一用户，创建人正确 |
 | 令牌只有创建权限，在有权目录新建空白文档 | 成功，按目录默认权限创建 |
 | 同一令牌附带群授权 | 返回 `403 insufficient_scope`，指出缺少 `magicdoc.permissions.write`，无新增文档 |
 | 有成员管理 Scope，用户本人仅可查看目标文档 | 返回 `403 permission_denied`，权限保持不变 |
 | 只有元数据读取 Scope，尝试读取正文或导出 | 返回 `403 insufficient_scope` |
 | 签发请求含未知名称、通配符或未经批准的权限 | 主站拒绝签发，不能自动扩大权限 |
 | 提交 ID Token、其他受众的令牌或过期令牌 | 返回 `401 invalid_token` |
-| 主站退出后，旧令牌仍在有效期内 | 验证退出通知和会话检查联动，失效确认后返回 `401 invalid_token`，记录实际失效延迟 |
+| 主站退出后，旧令牌仍在有效期内 | 验证委托在线检查，失效确认后返回 `401 invalid_token`，记录实际失效延迟 |
 
 联调时用 `request_id` 关联双方日志。遇到 `insufficient_scope` 检查业务动作及签发清单。遇到 `permission_denied` 检查用户的目录和文档权限，避免通过追加 Scope 绕过资源授权。

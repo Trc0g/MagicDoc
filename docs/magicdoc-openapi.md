@@ -6,7 +6,47 @@
 
 部署包含本次源码的 Studio 服务、模板和 Nginx 配置。使用 OIDC Compose 覆盖文件时设置 `MAGICDOC_OPENAPI=1`。默认关闭，未启用 OIDC 时也返回 404。群授权还需 `MAGICDOC_OIDC_DIRECTORY=1`。仅通过受信任的 HTTPS 后端连接调用。
 
-请求前缀为 `/openapi/v1`。传入 `Authorization: Bearer <JWT>`，写请求使用 `Content-Type: application/json`。签发方按 Scope 指南提供 RS256、at+jwt、kid、唯一 jti、iat 和不超过 300 秒的 exp，aud 仅为 magicdoc-api，client_id 为 magicchat。sub 使用小写 UUID，sid 使用 RegisterParent 为 magicdoc 登记的 64 位小写十六进制值。主站应限制签发范围，服务端根据本人会话和资源权限再次检查。禁止把令牌交给前端或记录到日志。
+请求前缀为 `/openapi/v1`。仅接受即应委托 JWT 和每次新签的 DPoP 证明。写请求使用 `Content-Type: application/json`。普通 OIDC 登录及 MagicDoc 到即应的机器授权继续使用原有流程。
+
+### 来源后端接入
+
+1. 参考 [即应委托协议](https://github.com/dhsifss/MagicChat/blob/60dbd2e383e336b4dcf9b0c143205d92ed75afe5/docs/server/oidc-service-delegation.md)。管理员为来源客户端登记 ES256 公钥指纹，批准到目标客户端 magicdoc 的定向策略及目标资源 magicdoc-api。群业务还须在策略与授权快照中包含 `groups.membership`。MagicDoc 的机器授权仍需 identity.sessions.check 和 directory.memberships.check。
+2. 使用来源客户端的标准用户授权建立委托快照。来源服务持有用户 Access Token、来源凭据和 DPoP 私钥，经 /oidc/token 的 Token Exchange 换取短期委托令牌。nonce 挑战由来源服务与即应处理。MagicDoc 作为资源端无需持有来源私钥。
+3. 在 MagicDoc 配置 `MAGICDOC_DELEGATION_CLIENTS`，按逗号列出允许调用的来源 Client ID，默认仅 magicchat。配置 `MAGICDOC_OIDC_ORIGIN` 为外部访问的 HTTPS origin。网关需保留路径编码和两个请求头，不应记录凭据。仅支持根路径部署，不从 Host 或转发头拼接证明 URL。
+4. 每次请求都签发新的 ES256 proof，包括网络重试和幂等重试。创建重试复用原 Idempotency-Key。不要将令牌、证明或私钥发送给浏览器。
+
+```http
+GET /openapi/v1/documents?limit=20 HTTP/1.1
+Host: docs.example.com
+Authorization: DPoP <access_token>
+DPoP: <proof_jwt>
+```
+
+证明头为 typ=dpop+jwt、alg=ES256 和仅含公钥的 P-256 jwk。公钥 SHA-256 指纹按 RFC 7638 计算，必须与 access_token 中的 cnf.jkt 相同。以下为证明载荷示意，时间和随机值每次重新生成。
+
+```json
+{
+  "jti": "f78bf4e8-0721-4270-a476-b82c2b2e871d",
+  "htm": "GET",
+  "htu": "https://docs.example.com/openapi/v1/documents",
+  "iat": 1800000000,
+  "ath": "<base64url(SHA256(ASCII(access_token)))>"
+}
+```
+
+htu 使用规范化外部路径，排除查询和片段。ath 无 Base64 填充。证明 jti 使用至少 128 位随机性，长度 22–128 个可见 ASCII 字符。证明有效窗口为过去 60 秒到未来 5 秒。两个 JWT 分别限 8 KiB。JWT 必须使用委托专用 RS256、typ=at+jwt、kid，单一 aud=magicdoc-api，有效时间最多 300 秒。签名验证只信固定 issuer 的 `/oidc/jwks?purpose=delegation`。服务按需读取 `/.well-known/openid-configuration` 中的 magicchat_delegation v1，能力不足时拒绝请求。公钥缓存最多一分钟，未知 kid 触发的刷新最多每秒一次。
+
+在线检查在原 sessions/check、memberships/check 每项中附加委托 JWT 的 jti 作为 token_id。普通登录及委托分批，每批最多 100 项。授权租约上限 5 秒，含排队和传输。校验来源、受众、权限、到期时间以及密钥指纹。定向撤销由来源服务向即应 /oidc/revoke 发起，MagicDoc 经在线检查停止准入。不会将单令牌撤销转换为工作台退出。
+
+### 防重放与恢复
+
+所有实例使用同一持久化 PostgreSQL 主库和共享故障标记目录。默认目录为 `/var/lib/euro-office/documentserver/markdown/dpop`，进程可用 MAGICDOC_DPOP_STATE_DIR 覆盖。数据库账号须可读取 pg_control_system() 与 pg_control_checkpoint()。要求 fsync 开启、synchronous_commit 为 on 或 remote_apply。固定单主部署，不自动推断切换安全。高可用场景要求已确认写入不丢失的同步复制和受控选主。
+
+每次调用先在独立事务登记证明指纹和 jti 摘要，保留至少两分钟。重复证明返回 401。存储异常、提交未知或主库身份变化触发 503 replay_store_unavailable，在数据库外留下 fault 文件，普通登录不受此锁影响。若标记写入失败，立即在网关隔离全部实例。禁止通过自动删除文件来恢复。
+
+恢复时先停收全部验证实例的 OpenAPI 请求、停止任务处理并隔离旧写入方，核验数据库系统标识、时间线、数据库 OID、持久化及可靠时间。确认所有副本停收后至少等待 90 秒。期间如发生切换或时间异常，重新计时。确认历史完整后由运维备份并移除 fault，主库确实变更时同步重新核准 primary 标记，再逐台重启验收。授权历史出现回退时还须由即应重新激活委托、使旧绑定失效并重新授权。
+
+单进程初始限制为 12 个并发请求、每秒补充 120 个请求额度、突发上限 240 个。429 或 503 时遵守 Retry-After 并更换 proof。同步请求使用一分钟及 JWT 到期时间中的更早截止。该限制是本地保护配置，不代表吞吐量承诺。
 
 ## 基础路由
 
@@ -72,7 +112,7 @@ Content-Type: application/json
 {"name":"研发群"}
 ```
 
-首次创建需要 spaces.create、spaces.read、当前群成员资格及签名 JWT 中的 **admin_group_id**，其值等于目标群 UUID。主站须先核实群管理资格再签发该声明。此项为新增对接约定。群主变更后，主站可代表新管理者调用 PUT /spaces/{id}/manager。请求必须具备 spaces.manage，携带目标群的 admin_group_id 声明并通过在群校验。接管人固定为令牌的 sub，无需请求体。重复调用幂等，只交接空间根目录管理权，子目录与文档所有者保持不变。群成员默认可编辑，所有访问均要求当前群成员身份，包括创建人。群外用户不能通过分享链接绕过群边界。归档空间或回收目录后，整个子树暂时不可访问，恢复后沿用原有授权。
+首次创建需要 spaces.create、spaces.read、当前群成员资格及签名 JWT 中的 **admin_group_id**，其值等于目标群 UUID。主站须先核实群管理资格再签发该声明。即应 60dbd2e 尚未签发此项，首次建群空间和接管管理权会被拒绝。群主变更后，主站可代表新管理者调用 PUT /spaces/{id}/manager。请求必须具备 spaces.manage，携带目标群的 admin_group_id 声明并通过在群校验。接管人固定为令牌的 sub，无需请求体。重复调用幂等，只交接空间根目录管理权，子目录与文档所有者保持不变。群成员默认可编辑，所有访问均要求当前群成员身份，包括创建人。群外用户不能通过分享链接绕过群边界。归档空间或回收目录后，整个子树暂时不可访问，恢复后沿用原有授权。
 
 目录与空间成员接口使用 /resources/folder/{id}/permissions 和 /resources/space/{id}/permissions。返回直接授权。文档与目录支持 PATCH 设置 permission_mode，inherit 合并直接和上级授权，editor 优先于 viewer。restricted 截断普通继承，保留自身所有者及直接授权。撤销直接授权后仍可能有继承权限。创建文档时可指定 restricted，需 permissions.write。空间本身的群成员默认编辑权限不受单独 viewer 授权降级。
 
@@ -170,7 +210,7 @@ POST /documents/{id}/export 要求 documents.export 及下载权限。省略 for
 
 目录复制或指定 format 的导出可附加 async=true 和 Idempotency-Key。202 返回 task_id、status。GET /tasks/{id} 查询状态、completed、total、result 和 error。仅发起人可访问，复制任务需 folders.read，导出任务需 documents.export。POST /tasks/{id}/cancel 可取消 pending 或 running 的任务，已开始的转换可能继续计算至提交前，取消后不发布结果。completed 后复制结果见 result，转换结果通过 GET /tasks/{id}/download 获取，重新检查下载权限，文件保留一小时。
 
-后台保存发起人和会话标识，不保存委托令牌。执行时复核登录、群关系和资源权限。单次执行限时 15 分钟，临时错误最多尝试 3 次。运行进程中断后，其他工作进程可在该次领取满 16 分钟后重新执行。目录复制使用单个事务，失败整体回滚。
+后台保存发起人、来源客户端、委托 sid、token_id、到期时间和校验摘要，不保存完整令牌。执行和提交时复核委托状态，任务只能在原委托有效期内执行，最多五分钟。临时错误最多尝试三次。进程中断后任务领取满六分钟时检查过期并关闭，禁止自动借用其他会话继续。超时后先核对资源结果，确认任务失败后再用新委托和新幂等键提交。旧版缺少委托元数据的待执行任务不会放行。目录复制使用单个事务，失败整体回滚。
 
 GET 或 PATCH /resources/document/{id}/policy 读取或设置复制、打印、下载、转分享及访问申请策略。GET、PUT 或 DELETE /documents/{id}/link 管理链接。PATCH 策略和 PUT 链接前先读取最新 revision，二者共享版本。expires 为 Unix 毫秒，0 表示永久。password 省略保留，空字符串解除保护，rotate=true 更换链接。禁止把含链接令牌的 URL 记录到日志。
 

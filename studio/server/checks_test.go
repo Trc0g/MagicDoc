@@ -190,7 +190,7 @@ func TestMembershipOutage(t *testing.T) {
 			w.WriteHeader(503)
 		}
 	})
-	ks := []checkKey{{"u", "s", "a"}, {"u", "s", "b"}, {"u", "s", "c"}}
+	ks := []checkKey{{"u", "s", "a", ""}, {"u", "s", "b", ""}, {"u", "s", "c", ""}}
 	q := &p.memberships
 	m := q.lookup(t.Context(), p, ks)
 	if len(m) != 2 || m[ks[2]].allowed || !m[ks[0]].allowed {
@@ -223,7 +223,7 @@ func TestActiveRenewal(t *testing.T) {
 		respond(w, 200, reply)
 	})
 	q := &p.memberships
-	keys := []checkKey{{"u", "sid", "hot"}, {"u", "sid", "idle"}}
+	keys := []checkKey{{"u", "sid", "hot", ""}, {"u", "sid", "idle", ""}}
 	q.lookup(t.Context(), p, keys)
 	q.mu.Lock()
 	for _, k := range keys {

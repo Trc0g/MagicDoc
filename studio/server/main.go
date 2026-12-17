@@ -41,6 +41,8 @@ type request struct {
 	uid, name, avatar, session string
 	groups                     map[string]M
 	identity                   checkKey
+	sourceClient, tokenBinding string
+	delegationExp              int64
 	verified                   map[string]checkKey
 	prepared                   string
 	body                       M
@@ -304,7 +306,10 @@ func main() {
 	if auth != nil {
 		go a.refreshLoop()
 		if os.Getenv("MAGICDOC_OPENAPI") == "1" {
-			go a.jobLoop()
+			auth.replay.init(db, env("MAGICDOC_DPOP_STATE_DIR", "/var/lib/euro-office/documentserver/markdown/dpop"))
+			if auth.replay.ready() {
+				go a.jobLoop()
+			}
 		}
 		if h := configuredHook(); h != nil {
 			go h.run(db)

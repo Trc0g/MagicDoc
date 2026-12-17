@@ -2,11 +2,12 @@ openapi: 3.1.0
 info:
   title: MagicDoc 委托访问 API
   version: 1.0.0
-  description: 使用即应签发的短期 JWT。x-required-scopes 列出基础权限，资源权限仍须单独校验。
+  description: 使用即应签发的委托 JWT 和每次重新签名的 ES256 DPoP proof。x-required-scopes 列出基础权限，资源权限仍须单独校验。
 servers:
 - url: /openapi/v1
 security:
-- Bearer: []
+- Delegation: []
+  DPoPProof: []
 paths:
   /documents:
     get:
@@ -1659,10 +1660,15 @@ webhooks:
           description: 已接收
 components:
   securitySchemes:
-    Bearer:
+    Delegation:
       type: http
-      scheme: bearer
-      bearerFormat: JWT
+      scheme: DPoP
+      description: Authorization 头使用 DPoP 后跟空格和委托 JWT。
+    DPoPProof:
+      type: apiKey
+      in: header
+      name: DPoP
+      description: 每次请求使用新的 ES256 证明，包含 htu、htm、iat、jti 和 ath。
   schemas:
     Folder:
       type: object

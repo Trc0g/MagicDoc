@@ -109,7 +109,15 @@ func (c *request) verifyGroups(ids []string) {
 	if c.verified == nil {
 		c.verified = map[string]checkKey{}
 	}
-	for k, r := range c.auth.memberships.lookup(c.r.Context(), c.auth, keys) {
+	matches := c.groupQueue().lookup(c.r.Context(), c.auth, keys)
+	if c.identity.TokenID != "" {
+		for _, k := range keys {
+			if _, ok := matches[k]; !ok {
+				fail(503, "delegation_unavailable")
+			}
+		}
+	}
+	for k, r := range matches {
 		if r.allowed {
 			c.verified["group:"+c.auth.issuer+"|"+k.Group] = k
 		}
@@ -122,11 +130,11 @@ func (c *request) checkAccess() {
 	if c.uid == "" || c.auth == nil {
 		return
 	}
-	if !c.auth.sessions.current(c.identity) {
+	if !c.liveSession() {
 		fail(503, "登录状态已变化，请重试")
 	}
 	for _, k := range c.verified {
-		if !c.auth.memberships.current(k) {
+		if !c.groupQueue().current(k) {
 			fail(503, "群权限已变化，请重试")
 		}
 	}
@@ -135,5 +143,5 @@ func (q *checkQueue) current(k checkKey) bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	e := q.entries[k]
-	return e != nil && e.allowed && e.until > now()
+	return e != nil && e.allowed && e.fresh(now())
 }

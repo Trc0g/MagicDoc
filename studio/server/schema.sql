@@ -143,3 +143,13 @@ CREATE TABLE IF NOT EXISTS api_jobs(
  ready timestamptz NOT NULL DEFAULT now(),result jsonb,error text,download bytea,filename text,
  UNIQUE(actor,operation,source,request_key));
 CREATE INDEX IF NOT EXISTS job_ready ON api_jobs(ready) WHERE state IN ('pending','running');
+
+CREATE TABLE IF NOT EXISTS dpop_replays(
+ verifier text NOT NULL,jkt text NOT NULL,proof_id text NOT NULL,
+ recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(verifier,jkt,proof_id));
+CREATE INDEX IF NOT EXISTS dpop_cleanup ON dpop_replays(recorded_at);
+ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS token_id text;
+ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS token_binding text;
+ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS token_exp bigint;
+ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS source_client text;

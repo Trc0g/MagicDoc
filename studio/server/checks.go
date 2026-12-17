@@ -13,6 +13,7 @@ type checkKey struct {
 	Subject string `json:"subject"`
 	SID     string `json:"sid"`
 	Group   string `json:"group_id,omitempty"`
+	TokenID string `json:"token_id,omitempty"`
 }
 
 type serviceToken struct {
@@ -48,11 +49,19 @@ func (s *serviceToken) reject(token string) {
 }
 
 type leaseResult struct {
-	allowed bool
-	until   int64
+	deadline time.Time
+	binding  string
+	allowed  bool
+	until    int64
 }
+
+func (r leaseResult) fresh(t int64) bool {
+	return r.until > t && (r.deadline.IsZero() || time.Now().Before(r.deadline))
+}
+
 type leaseEntry struct {
-	key checkKey
+	queued time.Time
+	key    checkKey
 	leaseResult
 	ready                 chan struct{}
 	renew, touched, retry int64
@@ -71,6 +80,7 @@ const batchSize = 100
 const maxEntries = 100000
 
 func (q *checkQueue) enqueue(p *provider, e *leaseEntry) {
+	e.queued = time.Now()
 	e.ready = make(chan struct{})
 	q.pending = append(q.pending, e)
 	if len(q.pending) >= batchSize {
@@ -108,7 +118,7 @@ func (q *checkQueue) sweep(p *provider) {
 		if e.ready != nil {
 			continue
 		}
-		if t >= max(e.until, e.retry) {
+		if !e.fresh(t) && t >= e.retry {
 			delete(q.entries, k)
 			continue
 		}
@@ -149,7 +159,7 @@ func (q *checkQueue) lookup(ctx context.Context, p *provider, keys []checkKey) m
 		}
 		e.touched = t
 		entries = append(entries, e)
-		if e.until <= t {
+		if !e.fresh(t) {
 			if e.ready == nil && e.retry <= t {
 				q.enqueue(p, e)
 			}
@@ -182,7 +192,7 @@ func (q *checkQueue) lookup(ctx context.Context, p *provider, keys []checkKey) m
 	defer q.mu.Unlock()
 	t = now()
 	for _, e := range entries {
-		if q.entries[e.key] == e && e.until > t {
+		if q.entries[e.key] == e && e.fresh(t) {
 			result[e.key] = e.leaseResult
 		}
 	}
@@ -206,7 +216,12 @@ func (q *checkQueue) send(p *provider, batch []*leaseEntry) {
 	defer q.mu.Unlock()
 	t := now()
 	for _, e := range batch {
-		if r, ok := results[e.key]; ok && r.until > t {
+		r, ok := results[e.key]
+		if ok && r.allowed {
+			r.deadline = e.queued.Add(5 * time.Second)
+			r.until = min(r.until, e.queued.UnixMilli()+5000)
+		}
+		if ok && r.fresh(t) {
 			e.leaseResult = r
 			e.renew = r.until - min((r.until-t)/2, 800+rand.Int64N(401))
 			e.retry = 0
@@ -222,18 +237,37 @@ func (q *checkQueue) send(p *provider, batch []*leaseEntry) {
 }
 
 func (q *checkQueue) fetch(p *provider, batch []*leaseEntry) map[checkKey]leaseResult {
-	groups := q == &p.memberships
+	groups := q == &p.memberships || q == &p.apiMemberships
+	delegated := q == &p.apiSessions || q == &p.apiMemberships
 	scope, path, input, output := "identity.sessions.check", "/integrations/v1/sessions/check", "sessions", "sessions"
 	if groups {
 		scope, path, input, output = "directory.memberships.check", "/integrations/v1/memberships/check", "checks", "items"
 	}
 	keys := make([]checkKey, len(batch))
 	for i, e := range batch {
+		valid((e.key.TokenID != "") == delegated)
 		keys[i] = e.key
 	}
-	bearer := q.token.get(p, scope)
-	start := now()
-	reply := p.call(path, bearer, M{input: keys})
+	var reply M
+	var start int64
+	for attempt := 0; attempt < 2; attempt++ {
+		bearer := q.token.get(p, scope)
+		start = now()
+		func() {
+			defer func() {
+				if v := recover(); v != nil {
+					if f, ok := v.(failure); ok && f.message == "service_unauthorized" && attempt == 0 {
+						return
+					}
+					panic(v)
+				}
+			}()
+			reply = p.call(path, bearer, M{input: keys})
+		}()
+		if reply != nil {
+			break
+		}
+	}
 	deadline := start + 5000
 	if v, ok := reply["valid_until"]; ok || !groups {
 		deadline = min(deadline, parseDeadline(v))
@@ -245,7 +279,10 @@ func (q *checkQueue) fetch(p *provider, batch []*leaseEntry) map[checkKey]leaseR
 		if !ok {
 			continue
 		}
-		k := checkKey{str(m["subject"]), str(m["sid"]), str(m["group_id"])}
+		k := checkKey{Subject: str(m["subject"]), SID: str(m["sid"]), Group: str(m["group_id"]), TokenID: str(m["token_id"])}
+		if delegated != (k.TokenID != "") {
+			continue
+		}
 		if seen[k] {
 			delete(results, k)
 			continue
@@ -256,7 +293,27 @@ func (q *checkQueue) fetch(p *provider, batch []*leaseEntry) map[checkKey]leaseR
 			if !ok || k.Group == "" {
 				continue
 			}
-			results[k] = leaseResult{member, min(deadline, parseDeadline(m["valid_until"]))}
+			if !member {
+				// Denials from the issuer already expire at check start.
+				// They must supersede an earlier positive lease immediately.
+				results[k] = leaseResult{until: now() + 500}
+			} else {
+				results[k] = leaseResult{allowed: true, until: min(deadline, parseDeadline(m["valid_until"]))}
+			}
+			continue
+		}
+		if delegated {
+			if m["active"] == false || m["delegation_active"] == false {
+				results[k] = leaseResult{until: now() + 1000}
+				continue
+			}
+			if m["active"] != true || m["delegation_active"] != true || m["audience"] != apiAudience {
+				results[k] = leaseResult{until: now() + 500}
+				continue
+			}
+			exp := parseDeadline(m["token_expires_at"])
+			binding := delegationBinding(str(m["client_id"]), str(m["scope"]), str(m["dpop_jkt"]), exp/1000)
+			results[k] = leaseResult{allowed: true, until: min(deadline, exp, parseDeadline(m["valid_until"])), binding: binding}
 			continue
 		}
 		active, a := m["active"].(bool)
@@ -268,12 +325,12 @@ func (q *checkQueue) fetch(p *provider, batch []*leaseEntry) map[checkKey]leaseR
 		}
 		// An explicit denial may carry an already expired parent deadline.
 		if !(active && account && parent && approved) {
-			results[k] = leaseResult{false, now() + 1000}
+			results[k] = leaseResult{until: now() + 1000}
 			continue
 		}
 		until := min(deadline, parseDeadline(m["valid_until"]))
 		until = min(until, parseDeadline(m["parent_valid_until"]))
-		results[k] = leaseResult{true, until}
+		results[k] = leaseResult{allowed: true, until: until}
 	}
 	return results
 }
@@ -286,6 +343,7 @@ func parseDeadline(v any) int64 {
 }
 
 func (p *provider) lease(ctx context.Context, k checkKey) int64 {
+	valid(k.TokenID == "")
 	r, ok := p.sessions.lookup(ctx, p, []checkKey{k})[k]
 	if !ok {
 		fail(503, "登录验证暂不可用")
@@ -294,4 +352,37 @@ func (p *provider) lease(ctx context.Context, k checkKey) int64 {
 		return 0
 	}
 	return r.until
+}
+
+func (c *request) groupQueue() *checkQueue {
+	if c.identity.TokenID != "" {
+		return &c.auth.apiMemberships
+	}
+	return &c.auth.memberships
+}
+func (c *request) liveSession() bool {
+	if c.identity.TokenID == "" {
+		return c.auth.sessions.current(c.identity)
+	}
+	q := &c.auth.apiSessions
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	e := q.entries[c.identity]
+	return e != nil && e.allowed && e.fresh(now()) && e.binding == c.tokenBinding && c.delegationExp > time.Now().Unix()
+}
+func (c *request) authorizeDelegation() {
+	if !c.auth.replay.ready() {
+		fail(503, "replay_store_unavailable")
+	}
+	valid(c.identity.TokenID != "" && c.tokenBinding != "")
+	if c.delegationExp <= time.Now().Unix() || !approvedSource(c.sourceClient) {
+		fail(401, "invalid_token")
+	}
+	r, ok := c.auth.apiSessions.lookup(c.r.Context(), c.auth, []checkKey{c.identity})[c.identity]
+	if !ok {
+		fail(503, "delegation_unavailable")
+	}
+	if !r.allowed || r.binding != c.tokenBinding {
+		fail(401, "invalid_token")
+	}
 }

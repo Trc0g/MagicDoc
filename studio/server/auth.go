@@ -24,11 +24,14 @@ import (
 )
 
 type provider struct {
+	replay                                 replayGuard
+	gate                                   admissionGate
 	apiKeys                                signingKeys
 	issuer, client, origin, secret, cookie string
 	http                                   *http.Client
 	mu                                     sync.Mutex
 	sessions, memberships                  checkQueue
+	apiSessions, apiMemberships            checkQueue
 	directory                              bool
 	cards                                  bool
 	nextDirectoryGC                        int64
@@ -117,8 +120,12 @@ func (p *provider) call(path, bearer string, data any) M {
 		switch path {
 		case "/integrations/v1/sessions/check":
 			p.sessions.token.reject(bearer)
+			p.apiSessions.token.reject(bearer)
+			fail(503, "service_unauthorized")
 		case "/integrations/v1/memberships/check":
 			p.memberships.token.reject(bearer)
+			p.apiMemberships.token.reject(bearer)
+			fail(503, "service_unauthorized")
 		}
 	}
 	if res.StatusCode != 200 {
@@ -157,6 +164,7 @@ func signingKey(t *jwt.Token, keys []any) *rsa.PublicKey {
 
 func (p *provider) verify(s string) M {
 	t, e := jwt.Parse(s, func(t *jwt.Token) (any, error) {
+		valid(!strings.EqualFold(str(t.Header["typ"]), "at+jwt"))
 		return signingKey(t, arr(p.call("/oidc/jwks", "", nil)["keys"])), nil
 	}, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(p.issuer), jwt.WithAudience(p.client), jwt.WithExpirationRequired(), jwt.WithIssuedAt(), jwt.WithLeeway(30*time.Second))
 	valid(e == nil && t.Valid)
@@ -187,6 +195,8 @@ func (p *provider) invalidate(k checkKey) {
 	delete(p.sessions.entries, k)
 	p.sessions.mu.Unlock()
 	p.memberships.invalidate(k.Subject, k.SID)
+	p.apiSessions.invalidate(k.Subject, k.SID)
+	p.apiMemberships.invalidate(k.Subject, k.SID)
 }
 func (c *request) logout() {
 	_, e := c.db.Exec("DELETE FROM oidc_sessions WHERE digest=$1", c.session)

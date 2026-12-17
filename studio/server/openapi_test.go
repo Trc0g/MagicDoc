@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -24,30 +25,60 @@ func TestOpenAPI(t *testing.T) {
 	const owner = "00000000-0000-4000-8000-000000000001"
 	const other = "00000000-0000-4000-8000-000000000002"
 	const group = "00000000-0000-4000-8000-000000000003"
+	source := newSource()
+	var issued sync.Map
+	t.Setenv("MAGICDOC_DELEGATION_CLIENTS", "magicchat")
 	var revoked, left atomic.Bool
 	mock := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case "/.well-known/openid-configuration":
+			respond(w, 200, mockDiscovery("https://"+r.Host))
 		case "/oidc/jwks":
+			if r.URL.RequestURI() != delegationKeys {
+				t.Error("unexpected signing purpose")
+			}
 			respond(w, 200, M{"keys": []M{{"kid": "test", "kty": "RSA", "n": raw(key.N.Bytes()), "e": "AQAB"}}})
 		case "/oidc/token":
 			respond(w, 200, M{"access_token": r.FormValue("scope"), "expires_in": 300})
 		case "/integrations/v1/sessions/check":
-			if revoked.Load() {
-				respond(w, 200, M{"valid_until": time.Now().Add(time.Second), "sessions": []M{{"subject": owner, "sid": strings.Repeat("a", 64), "active": false, "parent_active": false, "account_active": true, "client_approved": true}}})
-				return
+			var req struct{ Sessions []checkKey }
+			check(json.NewDecoder(r.Body).Decode(&req))
+			var items []M
+			for _, k := range req.Sessions {
+				if (req.Sessions[0].TokenID == "") != (k.TokenID == "") {
+					t.Error("mixed check modes")
+				}
+				until := time.Now().Add(5 * time.Second)
+				if k.TokenID == "" {
+					items = append(items, M{"subject": k.Subject, "sid": k.SID, "active": true, "account_active": true, "parent_active": true, "client_approved": true, "parent_valid_until": until, "valid_until": until})
+					continue
+				}
+				claims, known := issued.Load(k.TokenID)
+				active := known && !revoked.Load()
+				m := M{"subject": k.Subject, "sid": k.SID, "token_id": k.TokenID, "active": active, "delegation_active": active, "valid_until": until}
+				if active {
+					x := claims.(jwt.MapClaims)
+					m["scope"] = x["scope"]
+					m["client_id"] = x["client_id"]
+					m["audience"] = x["aud"]
+					m["dpop_jkt"] = source.thumb
+					m["token_expires_at"] = time.Unix(x["exp"].(int64), 0)
+				}
+				items = append(items, m)
 			}
-			mockSessions(w, r)
+			respond(w, 200, M{"sessions": items, "valid_until": time.Now().Add(5 * time.Second)})
 		case "/integrations/v1/memberships/check":
 			var req struct{ Checks []checkKey }
 			check(json.NewDecoder(r.Body).Decode(&req))
 			k := req.Checks[0]
-			respond(w, 200, M{"items": []M{{"subject": k.Subject, "sid": k.SID, "group_id": k.Group, "member": k.Group == group && !left.Load(), "valid_until": time.Now().Add(5 * time.Second)}}})
+			respond(w, 200, M{"items": []M{{"subject": k.Subject, "sid": k.SID, "token_id": k.TokenID, "group_id": k.Group, "member": k.Group == group && !left.Load(), "valid_until": time.Now().Add(5 * time.Second)}}})
 		default:
 			t.Errorf("unexpected %s", r.URL.Path)
 		}
 	}))
 	defer mock.Close()
 	p := &provider{cookie: "test", client: "magicdoc", issuer: mock.URL, http: mock.Client(), origin: "https://doc.invalid", directory: true}
+	p.replay.init(db, t.TempDir())
 	a := &app{db, p}
 	root := t.TempDir()
 	t.Setenv("STUDIO_OFFICE_ROOT", root)
@@ -56,6 +87,9 @@ func TestOpenAPI(t *testing.T) {
 	sign := func(sub, scope, typ, aud string, ttl int64) string {
 		n := time.Now().Unix()
 		tok := jwt.NewWithClaims(jwt.SigningMethodRS256, jwt.MapClaims{"iss": mock.URL, "aud": aud, "sub": sub, "client_id": "magicchat", "sid": strings.Repeat("a", 64), "iat": n, "exp": n + ttl, "admin_group_id": adminGroup, "jti": id(), "scope": scope})
+		claims := tok.Claims.(jwt.MapClaims)
+		claims["cnf"] = M{"jkt": source.thumb}
+		issued.Store(claims["jti"], claims)
 		tok.Header["kid"] = "test"
 		tok.Header["typ"] = typ
 		v, e := tok.SignedString(key)
@@ -66,7 +100,8 @@ func TestOpenAPI(t *testing.T) {
 		t.Helper()
 		r := httptest.NewRequest(method, "https://doc.invalid/openapi/v1/"+path, strings.NewReader(encode(b)))
 		r.Header.Set("Content-Type", "application/json")
-		r.Header.Set("Authorization", "Bearer "+bearer)
+		r.Header.Set("Authorization", "DPoP "+bearer)
+		r.Header.Set("DPoP", source.proof(method, p.origin+r.URL.EscapedPath(), bearer, nil))
 		r.Header.Set("Idempotency-Key", op)
 		w := httptest.NewRecorder()
 		a.ServeHTTP(w, r)
@@ -88,6 +123,19 @@ func TestOpenAPI(t *testing.T) {
 	t.Setenv("MAGICDOC_OPENAPI", "1")
 	for _, s := range []string{"bad", sign(owner, scope, "JWT", "magicdoc-api", 300), sign(owner, scope, "at+jwt", "magicdoc", 300), sign(owner, scope, "at+jwt", "magicdoc-api", -1), sign(owner, scope, "at+jwt", "magicdoc-api", 301)} {
 		call(401, "GET", "folders/default", s, "", nil)
+	}
+	// A successful request must spend this proof. A second request
+	// using another valid proof may reuse the same access token.
+	proof := source.proof("GET", p.origin+"/openapi/v1/folders/default", alice, nil)
+	for _, status := range []int{200, 401} {
+		r := httptest.NewRequest("GET", p.origin+"/openapi/v1/folders/default", nil)
+		r.Header.Set("Authorization", "DPoP "+alice)
+		r.Header.Set("DPoP", proof)
+		w := httptest.NewRecorder()
+		a.ServeHTTP(w, r)
+		if w.Code != status {
+			t.Fatalf("proof replay: %d", w.Code)
+		}
 	}
 	folder := str(call(201, "POST", "folders", alice, "folder", M{"name": "个人"})["id"])
 	call(404, "GET", "folders/"+folder, bob, "", nil)
@@ -334,6 +382,12 @@ func TestOpenAPI(t *testing.T) {
 	call(200, "POST", "tasks/"+task+"/cancel", alice, "", nil)
 	if a.runJob() {
 		t.Fatal("cancelled task executed")
+	}
+	expired := str(call(202, "POST", dp+"/export?format=md&async=true", alice, "expire-job", nil)["task_id"])
+	_, err = db.Exec("UPDATE api_jobs SET token_exp=1 WHERE id=$1", expired)
+	check(err)
+	if a.runJob() || call(200, "GET", "tasks/"+expired, alice, "", nil)["status"] != "failed" {
+		t.Fatal("expired delegation executed")
 	}
 	left.Store(true)
 	p.invalidate(checkKey{Subject: other, SID: strings.Repeat("a", 64)})
