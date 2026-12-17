@@ -108,7 +108,9 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         const fontLabel=n=>MagicDocCombo.fontLabel(n);
         function syncType(){
             const prop=typography(),font=prop?.get_FontFamily()?.get_Name();
-            fontBtn.firstChild.textContent=font===defaultFont()?'默认':fontLabel(font)||'—';
+            const label=font===defaultFont()?'默认':fontLabel(font)||'—';
+            fontBtn.firstChild.textContent=label;
+            fontBtn.title='字体：'+label;
             if(document.activeElement!==sizeInput)sizeInput.value=prop?.get_FontSize()??'';
         }
         function locksType(){fontBtn.disabled=view.cmbFontName.isDisabled();sizeBtn.disabled=sizeInput.disabled=view.cmbFontSize.isDisabled();}
@@ -211,7 +213,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         const viewNative=node('div','md-word-native-group md-word-view-native');
         viewPane.append(viewNative);
 
-        const onParaStyle=name=>{if(!name)return;currentStyle=name;const sn=home.querySelector('[data-style-name]');if(sn)sn.textContent=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;};
+        const onParaStyle=name=>{if(!name)return;currentStyle=name;const sn=home.querySelector('[data-style-name]');if(sn){const label=styles.find(s=>s[0]===name)?.[1]||({'Body Text':'正文','First Paragraph':'首段','Source Code':'代码','Block Text':'引用'}[name])||name;sn.textContent=label;if(sn.parentElement)sn.parentElement.title='段落样式：'+label;}};
         api.asc_registerCallback('asc_onParaStyleName',onParaStyle);
         const strip=node('div','md-pro-tabs');strip.setAttribute('role','tablist');strip.setAttribute('aria-label','文字工具');toolbar.prepend(strip);
         const fileButton=node('button','md-file-trigger','文件');fileButton.setAttribute('aria-haspopup','menu');strip.append(fileButton);

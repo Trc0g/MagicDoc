@@ -34,6 +34,40 @@
   white-space: nowrap;
 }
 
+/* Fixed widths for dynamic-value triggers so the centered toolbar never jumps when switching font, heading, or size. */
+.rich-toolbar button[data-toolbar-field] {
+  box-sizing: border-box;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 6px 0 8px;
+}
+
+.rich-toolbar button[data-toolbar-field] .rich-menu-caption {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
+
+.rich-toolbar button[data-toolbar-field] > svg:last-child {
+  flex: none;
+}
+
+.rich-toolbar button[data-toolbar-field="font"] {
+  width: 96px;
+}
+
+.rich-toolbar button[data-toolbar-field="heading"] {
+  width: 74px;
+}
+
+.rich-toolbar button[data-toolbar-field="size"] {
+  width: 50px;
+  font-variant-numeric: tabular-nums;
+}
+
 .rich-toolbar button:hover,
 .rich-toolbar button[data-state=open] {
   background: var(--studio-hover);

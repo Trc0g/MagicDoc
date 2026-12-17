@@ -44,8 +44,9 @@
         button[data-indent] { display:grid; place-items:center; padding:0; width:26px; height:26px; border:0; border-radius:6px; box-shadow:none; background:none; color:var(--md-ink); }
         button[data-indent]:hover:not(:disabled) { background:var(--md-hover); }
         button[data-indent] svg,.md-sheet-pill svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.6; }
-        .md-sheet-pill { display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 7px; white-space:nowrap; }
-        .md-sheet-pill:after { content:''; width:0; height:0; border:3.5px solid transparent; border-bottom:0; border-top-color:var(--md-caret); margin-left:2px; }
+        .md-sheet-pill { box-sizing:border-box; flex:none; width:calc(4em + 46px); display:inline-flex; align-items:center; gap:4px; height:28px; padding:0 7px; white-space:nowrap; }
+        .md-sheet-pill>span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; text-align:start; }
+        .md-sheet-pill:after { content:''; flex:none; width:0; height:0; border:3.5px solid transparent; border-bottom:0; border-top-color:var(--md-caret); margin-left:2px; }
         .md-sheet-merge {
             display:inline-flex; align-items:center; height:28px; border-radius:6px;
             #slot-btn-merge { display:inline-flex; align-items:center; }

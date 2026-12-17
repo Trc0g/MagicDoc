@@ -4,7 +4,7 @@ import {DocumentMenu} from './document-menu';
 import {InsertMenu} from './insert-menu';
 import {bulletStyles,numberStyles} from './blocks';
 
-function ToolbarMenu({Popup, label, caption, icon: Icon, children, disabled, columns=1}) {
+function ToolbarMenu({Popup, label, caption, icon: Icon, children, disabled, columns=1, field}) {
   const trigger=useRef(null),pointer=useRef(false),escape=useRef(false);
   const [open,setOpen]=useState(false);
   function navigate(event){
@@ -18,6 +18,7 @@ function ToolbarMenu({Popup, label, caption, icon: Icon, children, disabled, col
     else return;
     event.preventDefault();items[next]?.focus();
   }
+  const hasCaption=caption!==undefined&&caption!==null;
   return <Popup open={open} onOpenChange={setOpen} sideOffset={5} className="word-popover rich-dropdown"
     onKeyDown={navigate} onEscapeKeyDown={()=>{escape.current=true}}
     onCloseAutoFocus={e=>{e.preventDefault();if(escape.current){escape.current=false;trigger.current?.focus()}}}
@@ -26,10 +27,10 @@ function ToolbarMenu({Popup, label, caption, icon: Icon, children, disabled, col
       const target=pointer.current?panel:(panel.querySelector('[data-selected=true]')||panel.querySelector('button:not(:disabled)'));
       target?.focus({preventScroll:true});
     }}
-    trigger={<button ref={trigger} onPointerDown={()=>{pointer.current=true}} onKeyDown={e=>{
+    trigger={<button ref={trigger} data-toolbar-field={field} onPointerDown={()=>{pointer.current=true}} onKeyDown={e=>{
       pointer.current=false;if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();setOpen(true)}
-    }} disabled={disabled} aria-label={label} title={label} onMouseDown={e=>e.preventDefault()}>
-    {Icon && <Icon size={16}/>} {caption} <ChevronDown size={12}/>
+    }} disabled={disabled} aria-label={label} title={hasCaption?`${label}：${caption}`:label} onMouseDown={e=>e.preventDefault()}>
+    {Icon && <Icon size={16}/>}{hasCaption && <span className="rich-menu-caption">{caption}</span>}<ChevronDown size={12}/>
   </button>}>{children}</Popup>;
 }
 function Choice({Action, label, checked, select, style}) {
@@ -127,9 +128,9 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
     <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>
     <Tool label="格式刷（双击连续使用）" icon={PaintRoller} active={!!brush} disabled={disabled} onClick={startBrush}/>
     <Tool label="清除格式" icon={Eraser} disabled={disabled} onClick={()=>run().unsetAllMarks().clearNodes().resetAttributes('paragraph',['indent','firstLine','rightIndent','spaceBefore','spaceAfter','spacing','textAlign']).run()}/><i/>
-    <ToolbarMenu Popup={Popup} label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice Action={Action} key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</ToolbarMenu>
-    <ToolbarMenu Popup={Popup} label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice Action={Action} key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</ToolbarMenu>
-    <ToolbarMenu Popup={Popup} label="字号" caption={currentSize} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice Action={Action} key={n} label={n} checked={n===currentSize} select={()=>run().setFontSize(n+'pt').run()}/>)}</ToolbarMenu><i/>
+    <ToolbarMenu Popup={Popup} field="font" label="字体" caption={style.fontFamily || '默认'} disabled={disabled}>{['默认','宋体','黑体','微软雅黑','Arial','Times New Roman'].map(f=><Choice Action={Action} key={f} label={f} style={{fontFamily:f}} checked={(style.fontFamily || '默认')===f} select={()=>f==='默认'?run().unsetFontFamily().run():run().setFontFamily(f).run()}/>)}</ToolbarMenu>
+    <ToolbarMenu Popup={Popup} field="heading" label="段落样式" caption={level?'标题 '+level:'正文'} disabled={disabled}>{Array.from({length:7},(_,i)=><Choice Action={Action} key={i} label={i?'标题 '+i:'正文'} checked={level===i} style={i?{fontSize:22-i,fontWeight:600}:undefined} select={()=>i?run().setHeading({level:i}).run():run().setParagraph().run()}/>)}</ToolbarMenu>
+    <ToolbarMenu Popup={Popup} field="size" label="字号" caption={currentSize} disabled={disabled}>{[9,10,11,12,14,16,18,20,24,28,32,36,48].map(n=><Choice Action={Action} key={n} label={n} checked={n===currentSize} select={()=>run().setFontSize(n+'pt').run()}/>)}</ToolbarMenu><i/>
     {toggle('加粗',Bold,'bold','toggleBold')}{toggle('斜体',Italic,'italic','toggleItalic')}{toggle('下划线',Underline,'underline','toggleUnderline')}{toggle('删除线',Strikethrough,'strike','toggleStrike')}
     <Tool label="上标" icon={Superscript} disabled={disabled} active={editor.isActive('sup')} aria-pressed={editor.isActive('sup')} onClick={()=>run().toggleMark('sup').run()}/>
     <Tool label="下标" icon={Subscript} disabled={disabled} active={editor.isActive('sub')} aria-pressed={editor.isActive('sub')} onClick={()=>run().toggleMark('sub').run()}/>
