@@ -1,3 +1,5 @@
+import {useRights} from './link-access';
+import {guest,trackDraft,waitForSession} from './session';
 import React,{useEffect,useRef,useState} from 'react';
 import {Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,Pencil,Columns2,Eye,Copy} from 'lucide-react';
 import {Action,Dropdown,PRODUCT_NAME} from './ui';
@@ -20,6 +22,8 @@ export default function MarkdownEditor({id,notify}){
  const key='md:'+id,source=useRef(null),preview=useRef(null),canvas=useRef(null);
  const [status,setStatus]=useState('正在打开…'),[error,setError]=useState('');
  const [{name,updatedAt},setMetadata]=useState({name:'Markdown',updatedAt:null});
+ const [rights,setRights]=useState(null),allowed=useRights(rights);
+ const [viewer,setViewer]=useState(false);
  const [mode,setMode]=useState(()=>innerWidth>=740?'split':'source');
  const [tools,setTools]=useState({level:0,undo:false,redo:false});
  const [copying,setCopying]=useState(false);
@@ -37,7 +41,7 @@ export default function MarkdownEditor({id,notify}){
     }).catch(()=>{});
     return ()=>ctrl.abort();
  },[]);
- const editable=!!canvas.current&&mode!=='preview';
+ const editable=!viewer&&!!canvas.current&&mode!=='preview';
  useEffect(()=>{document.title=name+' · '+PRODUCT_NAME},[name]);
  function receiveMetadata(result){
     setMetadata(current=>{
@@ -55,21 +59,24 @@ export default function MarkdownEditor({id,notify}){
  }
  function onToolbar(next){setTools(old=>old.level===next.level&&old.undo===next.undo&&old.redo===next.redo?old:next);}
  useEffect(()=>{
-    const c=new AbortController();let handle;
+    const c=new AbortController();let handle,untrack;
     (async()=>{
         if(!/^[a-f0-9]{32}$/.test(id))throw Error('无效的文档链接');
         const initial=await markdownAPI(id,undefined,c.signal);if(c.signal.aborted)return;
+        setRights(initial.rights);setViewer(initial.role==='viewer');
         setMetadata({name:initial.name,updatedAt:initial.updatedAt ?? null});
         update(key,{opened:Date.now()});
         const exchange=async (version,updates,signal,cursor)=>{
+          await waitForSession();
+          if(signal.aborted)return;
           const result=await markdownAPI(id,{version,updates,cursor},signal);
-          if(!signal.aborted)receiveMetadata(result);
+          if(!signal.aborted){receiveMetadata(result);setRights(result.rights);setViewer(result.role==='viewer');handle?.setViewer(result.role==='viewer')}
           return result;
         };
-        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current);canvas.current=handle;
+        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current);canvas.current=handle;untrack=trackDraft(handle.dirty);
         handle.cursorVisible(currentMode.current!=='preview');
     })().catch(e=>{if(!c.signal.aborted){setError(e.message);setStatus('打开失败');}});
-    return ()=>{c.abort();handle?.destroy();canvas.current=null;};
+    return ()=>{c.abort();untrack?.();handle?.destroy();canvas.current=null;};
  },[id,key]);
  function download(){if(!canvas.current)return;const url=URL.createObjectURL(new Blob([canvas.current.text()],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function copy(){
@@ -84,11 +91,11 @@ export default function MarkdownEditor({id,notify}){
  function commandGroup(group){return <div className="mdx-group" key={group[0][0]}>{group.map(([id,label,Icon])=><button key={id} type="button" aria-label={label} title={label} disabled={!editable||(['undo','redo'].includes(id)&&!tools[id])} onMouseDown={e=>e.preventDefault()} onClick={()=>canvas.current?.command(id)}><Icon/></button>)}</div>;}
  return <main className="edit-page markdown-page">
    <DocumentHeader fileKey={key} name={name} displayName={name.replace(/\.md$/i,'')} notify={notify} leftTitle
-      renameLimit={180} onRename={canvas.current?rename:undefined}
-      updatedAt={updatedAt} downloads={canvas.current?[{label:'下载原文件',run:download}]:[]}
-      onPrint={canvas.current?()=>window.print():undefined}
-      status={status} state={/^(未保存|正在重连|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
-      {canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
+      renameLimit={180} onRename={!viewer&&canvas.current?rename:undefined}
+      updatedAt={updatedAt} downloads={allowed.download&&canvas.current?[{label:'下载原文件',run:download}]:[]}
+      onPrint={allowed.print&&canvas.current?()=>window.print():undefined}
+      status={viewer?'只读':status} state={viewer?'readonly':/^(未保存|正在重连|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
+      {!guest&&allowed.copy&&canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
    </DocumentHeader>
    <nav className="mdx-bar" aria-label="Markdown 工具栏"><div className="mdx-edit-tools">
      {commandGroup(groups[0])}

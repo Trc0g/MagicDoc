@@ -4,7 +4,14 @@ services:
     image: ${MAGICDOC_IMAGE:-magicdoc/editor:local}
     pull_policy: never
     ports: ["127.0.0.1:8084:80"]
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      DB_HOST: postgres
+      DB_USER: magicdoc
+      DB_NAME: magicdoc
+      DB_PWD: ${MAGICDOC_DB_PASSWORD:?Run sh deploy/init-env.sh first}
       EXAMPLE_ENABLED: "true"
       JWT_ENABLED: "true"
       ALLOW_PRIVATE_IP_ADDRESS: "true"
@@ -17,7 +24,19 @@ services:
       interval: 4s
       timeout: 3s
       retries: 30
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: magicdoc
+      POSTGRES_USER: magicdoc
+      POSTGRES_PASSWORD: ${MAGICDOC_DB_PASSWORD:?Run sh deploy/init-env.sh first}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "magicdoc"]
+      interval: 5s
+      retries: 20
 volumes:
+  pgdata:
   data:
   state:
   examples:

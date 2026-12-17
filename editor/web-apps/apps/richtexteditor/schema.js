@@ -1,3 +1,4 @@
+import {Diagrams} from './diagram';
 import {Plugin} from '@tiptap/pm/state';
 import {Decoration, DecorationSet} from '@tiptap/pm/view';
 import {Extension, Mark} from '@tiptap/core';
@@ -43,7 +44,7 @@ const tableCaretHint = Extension.create({
 });
 
 export const extensions = [
-  tableCaretHint,
+  tableCaretHint, Diagrams,
   ...verticalMarks, ParagraphLayout, Formula, Callout, Contents, PageDivider, LayoutColumns, LayoutColumn, TaskList, TaskItem.configure({nested:true}),
   StarterKit.configure({link: {openOnClick: false}, trailingNode: false}),
   TextStyleKit, Highlight.configure({multicolor: true}),

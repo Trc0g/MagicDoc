@@ -1,0 +1,414 @@
+package main
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+
+	"database/sql"
+	"encoding/json"
+
+	"github.com/golang-jwt/jwt/v5"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestCodeMirrorUTF16(t *testing.T) {
+	if apply("文🙂档", []any{float64(3), []any{float64(1), "字", "a"}}) != "文🙂字\na" {
+		t.Fatal("UTF-16 offsets lost")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("split surrogate accepted")
+		}
+	}()
+	apply("🙂", []any{float64(1), []any{float64(1)}})
+}
+
+type browser struct {
+	t       *testing.T
+	a       *app
+	cookies map[string]*http.Cookie
+}
+
+func (b browser) send(path string, data any, status int) *httptest.ResponseRecorder {
+	method, content, payload := "GET", "", ""
+	if data != nil {
+		method = "POST"
+		if f, ok := data.(url.Values); ok {
+			payload = f.Encode()
+			content = "application/x-www-form-urlencoded"
+		} else {
+			payload = encode(data)
+			content = "application/json"
+		}
+	}
+	r := httptest.NewRequest(method, b.a.auth.origin+path, strings.NewReader(payload))
+	r.Header.Set("Origin", b.a.auth.origin)
+	r.Header.Set("Content-Type", content)
+	for _, cookie := range b.cookies {
+		r.AddCookie(cookie)
+	}
+	w := httptest.NewRecorder()
+	b.a.ServeHTTP(w, r)
+	if w.Code != status {
+		b.t.Fatalf("%s %s: got %d expected %d", method, strings.Split(path, "?")[0], w.Code, status)
+	}
+	for _, v := range w.Result().Cookies() {
+		b.cookies[v.Name] = v
+	}
+	return w
+}
+func (b browser) api(path string, data any, status int) M {
+	w := b.send(path, data, status)
+	var result M
+	check(json.Unmarshal(w.Body.Bytes(), &result))
+	return result
+}
+func testDatabase(t *testing.T) *sql.DB {
+	if os.Getenv("STUDIO_TEST_DATABASE") == "" {
+		t.Skip("set STUDIO_TEST_DATABASE to an isolated PostgreSQL database")
+	}
+	t.Setenv("DB_NAME", os.Getenv("STUDIO_TEST_DATABASE"))
+	db := connect()
+	t.Cleanup(func() { db.Close() })
+	return db
+}
+func TestSharing(t *testing.T) {
+	db := testDatabase(t)
+	server := httptest.NewServer(http.HandlerFunc(mockSessions))
+	defer server.Close()
+	issuer := server.URL
+	a := &app{db, &provider{issuer: issuer, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}}
+	member := func() (browser, string) {
+		uid, code := id(), token()
+		_, e := db.Exec("INSERT INTO workspace_users VALUES($1,$2)", uid, uid)
+		check(e)
+		_, e = db.Exec("INSERT INTO oidc_users VALUES($1,$2,$2)", issuer, uid)
+		check(e)
+		_, e = db.Exec("INSERT INTO oidc_sessions VALUES($1,$2,'unit',$3,'test',$3,'',$4,$4)", digest(a.auth.origin+"|"+code), issuer, uid, time.Now().Unix()+120)
+		check(e)
+		return browser{t, a, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}, uid
+	}
+	owner, _ := member()
+	writer, uid := member()
+	reader, other := member()
+	guest := browser{t, a, map[string]*http.Cookie{}}
+	doc := str(owner.api("/rich/", M{"name": "测试", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+	route, share, link := "/rich/"+doc, "/personal/share/rich:"+doc, "/links/"+doc
+	writer.api(route, nil, 403)
+	writer.api(link, M{"action": "request", "role": "editor"}, 200)
+	if len(arr(owner.api(share, nil, 200)["pending"])) != 1 {
+		t.Fatal("request missing")
+	}
+	owner.api(share, M{"ids": []string{uid}, "role": "editor"}, 200)
+	grant := M{"ids": []string{other}, "role": "viewer"}
+	writer.api(share, grant, 403)
+	p := obj(owner.api(share, nil, 200)["policy"])
+	p["scope"] = "public"
+	p["protected"] = true
+	p["copy"] = "owner"
+	p["reshare"] = true
+	save := func() M {
+		m := owner.api(share, M{"action": "settings", "policy": p, "password": "secret123"}, 200)
+		p = obj(m["policy"])
+		return m
+	}
+	settings := save()
+	writer.api(share, grant, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 403)
+	if obj(reader.api(route, nil, 200)["rights"])["copy"] != false {
+		t.Fatal("copy allowed")
+	}
+	reader.api(route, M{"sync": true, "version": 0, "client": strings.Repeat("a", 36), "meta": M{"name": "x"}}, 403)
+	guest.api(link, M{"token": settings["token"], "password": "bad"}, 403)
+	guest.api(link, M{"token": settings["token"], "password": "secret123"}, 200)
+	guest.api(route, nil, 200)
+	guest.api("/knowledge/", nil, 401)
+	guest.api(route, M{"version": 0}, 403)
+	p["scope"] = "orgEdit"
+	p["protected"] = false
+	settings = save()
+	guest.api(route, nil, 403)
+	if guest.api(link, M{"token": settings["token"]}, 200)["login"] != true {
+		t.Fatal("organization link accepted guest")
+	}
+	reader.api(link, M{"token": settings["token"]}, 200)
+	if reader.api(route, nil, 200)["role"] != "editor" {
+		t.Fatal("link role missing")
+	}
+	_, e := db.Exec("UPDATE policies SET expires=1 WHERE file_key=$1", "rich:"+doc)
+	check(e)
+	if reader.api(route, nil, 200)["role"] != "viewer" {
+		t.Fatal("expired link overrode direct grant")
+	}
+	reader.api(link, M{"token": settings["token"]}, 410)
+	owner.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	reader.api(route, nil, 403)
+	p["scope"] = "private"
+	p["requests"] = false
+	save()
+	reader.api(link, M{"action": "request", "role": "editor"}, 403)
+	writer.api("/knowledge/", M{"action": "trash-file", "key": "rich:" + doc}, 403)
+	owner.api("/knowledge/", M{"action": "trash-file", "key": "rich:" + doc}, 200)
+	writer.api(route, nil, 404)
+	owner.api("/knowledge/", M{"action": "restore-file", "key": "rich:" + doc}, 200)
+	writer.api(route, nil, 200)
+}
+func TestOIDC(t *testing.T) {
+	db := testDatabase(t)
+	key, e := rsa.GenerateKey(rand.Reader, 2048)
+	check(e)
+	p := &provider{cookie: "test", client: "doc", secret: "local-test", origin: "https://doc.invalid"}
+	nonce := ""
+	sign := func(m jwt.MapClaims) string {
+		for k, v := range (M{"sub": "member", "sid": "session", "iss": p.issuer, "aud": p.client, "iat": time.Now().Unix(), "exp": time.Now().Unix() + 120}) {
+			m[k] = v
+		}
+		tok := jwt.NewWithClaims(jwt.SigningMethodRS256, m)
+		tok.Header["kid"] = "test"
+		value, e := tok.SignedString(key)
+		check(e)
+		return value
+	}
+	mock := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var reply M
+		switch r.URL.Path {
+		case "/oidc/jwks":
+			reply = M{"keys": []M{{"kid": "test", "kty": "RSA", "n": raw(key.N.Bytes()), "e": "AQAB"}}}
+		case "/oidc/token":
+			cl, sec, ok := r.BasicAuth()
+			if !ok || cl != "doc" || sec != p.secret {
+				t.Error("missing client credentials")
+			}
+			reply = M{"access_token": "test", "expires_in": 60, "id_token": sign(jwt.MapClaims{"nonce": nonce})}
+		case "/oidc/userinfo":
+			reply = M{"name": "用户", "sub": "member"}
+		case "/integrations/v1/sessions/check":
+			reply = M{"valid_until": time.Now().Add(5 * time.Second), "sessions": []M{{"parent_valid_until": time.Now().Add(time.Minute), "subject": "member", "sid": "session", "active": true, "client_approved": true, "parent_active": true, "account_active": true, "valid_until": time.Now().Add(time.Minute)}}}
+		default:
+			t.Errorf("unexpected endpoint %s", r.URL.Path)
+		}
+		respond(w, 200, reply)
+	}))
+	defer mock.Close()
+	p.directory = true
+	p.issuer = mock.URL
+	p.http = mock.Client()
+	b := browser{t, &app{db, p}, map[string]*http.Cookie{}}
+	u, e := url.Parse(b.send("/auth/login?next=//evil.invalid", nil, 303).Header().Get("Location"))
+	check(e)
+	q := u.Query()
+	if q.Get("scope") != "openid profile directory.users.read directory.groups.read" {
+		t.Fatal("unexpected permissions")
+	}
+	nonce = q.Get("nonce")
+	if q.Get("code_challenge_method") != "S256" || nonce == "" {
+		t.Fatal("missing PKCE or nonce")
+	}
+	callback := "/auth/callback?code=testing&state=" + q.Get("state")
+	if b.send(callback, nil, 303).Header().Get("Location") != "/studio/" {
+		t.Fatal("unsafe return target")
+	}
+	b.send(callback, nil, 400)
+	if obj(b.api("/auth/session", nil, 200)["user"])["name"] != "用户" {
+		t.Fatal("profile missing")
+	}
+	b.send("/auth/backchannel", url.Values{"logout_token": {"invalid"}}, 400)
+	logout := sign(jwt.MapClaims{"jti": id(), "events": M{"http://schemas.openid.net/event/backchannel-logout": M{}}})
+	for i := 0; i < 2; i++ {
+		b.send("/auth/backchannel", url.Values{"logout_token": {logout}}, 200)
+	}
+	if b.api("/auth/session", nil, 200)["user"] != nil {
+		t.Fatal("backchannel failed")
+	}
+}
+
+func TestGroupsAndCards(t *testing.T) {
+	db := testDatabase(t)
+	var removed, unavailable atomic.Bool
+	var calls, lists atomic.Int32
+	var card M
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/oidc/token":
+			respond(w, 200, M{"access_token": r.FormValue("scope"), "expires_in": 300})
+			return
+		case "/integrations/v1/sessions/check":
+			mockSessions(w, r)
+			return
+		case "/integrations/v1/memberships/check":
+			calls.Add(1)
+			if r.Header.Get("Authorization") != "Bearer directory.memberships.check" {
+				t.Error("invalid service token")
+			}
+			var req struct{ Checks []checkKey }
+			check(json.NewDecoder(r.Body).Decode(&req))
+			k := req.Checks[0]
+			respond(w, 200, M{"items": []M{{"subject": k.Subject, "sid": k.SID, "group_id": k.Group, "member": !removed.Load(), "valid_until": time.Now().Add(5 * time.Second)}}})
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer fake" {
+			t.Error("missing directory bearer")
+		}
+		switch r.URL.Path {
+		case "/integrations/v1/groups":
+			lists.Add(1)
+			respond(w, 200, M{"items": []M{{"id": "g", "name": "群聊", "member": true, "can_share": true, "can_notify": true}}})
+		case "/integrations/v1/users":
+			respond(w, 200, M{"items": []M{{"sub": "contact", "name": "通讯录成员"}}})
+		case "/integrations/v1/notifications":
+			if unavailable.Load() {
+				w.WriteHeader(503)
+				return
+			}
+			if r.Method != "POST" || r.Header.Get("Idempotency-Key") != "" {
+				t.Error("wrong notification request")
+			}
+			card = nil
+			check(json.NewDecoder(r.Body).Decode(&card))
+			if len(arr(card["targets"])) == 2 {
+				respond(w, 200, M{"sent": 1, "results": []M{{"type": "user", "id": "contact", "status": "sent", "message_id": "m1"}, {"type": "group", "id": "g", "status": "failed", "code": "group_muted", "retryable": false}}})
+				return
+			}
+			respond(w, 200, M{"sent": 1})
+		default:
+			t.Error("unknown directory call")
+		}
+	}))
+	defer mock.Close()
+	p := &provider{issuer: mock.URL, origin: "https://docs.invalid", client: "test", cookie: "unit", directory: true, http: mock.Client(), cards: true, secret: "test-secret", groupCache: map[string]*directorySession{}}
+	a := &app{db, p}
+	member := func() browser {
+		uid, code := id(), token()
+		sk := digest(p.origin + "|" + code)
+		_, e := db.Exec("INSERT INTO workspace_users VALUES($1,$2)", uid, uid)
+		check(e)
+		_, e = db.Exec("INSERT INTO oidc_users VALUES($1,$2,$2)", p.issuer, uid)
+		check(e)
+		_, e = db.Exec("INSERT INTO oidc_sessions VALUES($1,$2,'test',$3,'test',$3,'',$4,$4)", sk, p.issuer, uid, time.Now().Unix()+120)
+		check(e)
+		tx, e := db.Begin()
+		check(e)
+		p.remember(tx, sk, M{"access_token": "fake", "expires_in": float64(300)})
+		check(tx.Commit())
+		return browser{t, a, map[string]*http.Cookie{"unit": {Name: "unit", Value: code}}}
+	}
+	owner, reader := member(), member()
+	name := id() + ".md"
+	doc := str(owner.api("/", M{"name": name, "text": "🙂"}, 201)["id"])
+	route := "/personal/share/md:" + doc
+	listing := owner.api(route, nil, 200)
+	if listing["directory"] != true || len(arr(listing["targets"])) != 2 {
+		t.Fatal("directory failed")
+	}
+	recipient := "contact:" + digest("contact")
+	sent := owner.api(route, M{"ids": []string{recipient}, "role": "viewer", "notify": true}, 200)
+	if number(sent["sent"]) != 1 || obj(arr(card["targets"])[0])["id"] != "contact" || obj(arr(card["targets"])[0])["type"] != "user" {
+		t.Fatal("wrong direct notification")
+	}
+	owner.api(route, M{"ids": []string{"group:" + mock.URL + "|g"}, "role": "editor", "notify": true}, 200)
+	if card["integration_id"] != p.client || card["title"] != name || card["format"] != "markdown" || card["message_type"] != "document" || str(card["operation_key"]) == "" || card["url"] != nil || card["resource_id"] != doc || obj(arr(card["targets"])[0])["id"] != "g" {
+		t.Fatal("wrong notification")
+	}
+	var contactID string
+	check(db.QueryRow("SELECT user_id FROM oidc_users WHERE issuer=$1 AND subject='contact'", mock.URL).Scan(&contactID))
+	owner.api(route, M{"action": "notify", "ids": []string{"unknown"}}, 403)
+	resend := owner.api(route, M{"action": "notify", "ids": []string{contactID}}, 200)
+	var preserved string
+	check(db.QueryRow("SELECT role FROM file_grants WHERE file_key=$1 AND principal=$2", "md:"+doc, contactID).Scan(&preserved))
+	if number(resend["sent"]) != 1 || preserved != "viewer" {
+		t.Fatal("card only changed ACL")
+	}
+	lastKey := card["operation_key"]
+	partial := owner.api(route, M{"ids": []string{contactID, "group:" + mock.URL + "|g"}, "role": "editor", "notify": true}, 200)
+	if card["operation_key"] == lastKey || number(partial["sent"]) != 1 || len(arr(partial["results"])) != 2 {
+		t.Fatal("invalid partial notification result")
+	}
+	unavailable.Store(true)
+	failure := owner.api(route, M{"ids": []string{contactID}, "role": "viewer", "notify": true}, 200)
+	var role string
+	check(db.QueryRow("SELECT role FROM file_grants WHERE file_key=$1 AND principal=$2", "md:"+doc, contactID).Scan(&role))
+	if role != "viewer" || failure["sent"] != nil {
+		t.Fatal("notification outage changed authorization or reported delivery")
+	}
+	sessionKey := digest(p.origin + "|" + owner.cookies["unit"].Value)
+	blob, _, _ := p.seal(sessionKey, M{"access_token": "fake", "expires_in": float64(300)}, false)
+	_, err := db.Exec("UPDATE oauth_tokens SET sealed=$1 WHERE digest=$2", blob, sessionKey)
+	check(err)
+	legacy := owner.api(route, M{"action": "notify", "ids": []string{contactID}}, 200)
+	if legacy["cards"] != false || legacy["notificationError"] != "reauthorize" {
+		t.Fatal("old login must request consent")
+	}
+	result := reader.api("/"+doc, M{"version": 0, "updates": []M{{"clientID": strings.Repeat("a", 36), "changes": []any{2, []any{0, "!"}}}}}, 200)
+	if number(result["version"]) != 1 || owner.api("/"+doc, nil, 200)["text"] != "🙂!" {
+		t.Fatal("group edit failed")
+	}
+	reader.api("/"+doc, nil, 200)
+	if calls.Load() != 1 || lists.Load() != 1 {
+		t.Fatal("single document requested directory or repeated check", calls.Load(), lists.Load())
+	}
+	reader.send("/", nil, 200)
+	if calls.Load() != 1 || lists.Load() != 2 {
+		t.Fatal("list did not reuse memberships")
+	}
+	removed.Store(true)
+	p.memberships.mu.Lock()
+	for _, entry := range p.memberships.entries {
+		entry.until = 0
+	}
+	p.memberships.mu.Unlock()
+	reader.api("/"+doc, nil, 403)
+	if strings.Contains(reader.send("/", nil, 200).Body.String(), doc) {
+		t.Fatal("stale directory exposed file")
+	}
+	uid := str(obj(reader.api("/auth/session", nil, 200)["user"])["id"])
+	_, err = db.Exec("INSERT INTO file_grants VALUES($1,$2,'viewer')", "md:"+doc, uid)
+	check(err)
+	if reader.api("/"+doc, nil, 200)["role"] != "viewer" {
+		t.Fatal("direct grant lost after group removal")
+	}
+	reader.api("/"+doc, M{"rename": "blocked"}, 403)
+	_, err = db.Exec("UPDATE file_grants SET role='editor' WHERE file_key=$1 AND principal=$2", "md:"+doc, uid)
+	check(err)
+	before := calls.Load()
+	p.memberships.mu.Lock()
+	for _, entry := range p.memberships.entries {
+		entry.until = 0
+	}
+	p.memberships.mu.Unlock()
+	reader.api("/"+doc, M{"rename": id()}, 200)
+	if calls.Load() != before {
+		t.Fatal("unnecessary group check for direct editor")
+	}
+}
+
+func mockSessions(w http.ResponseWriter, r *http.Request) {
+	var body struct{ Sessions []checkKey }
+	check(json.NewDecoder(r.Body).Decode(&body))
+	var items []M
+	for _, k := range body.Sessions {
+		items = append(items, M{"subject": k.Subject, "sid": k.SID, "active": true, "account_active": true, "parent_active": true, "client_approved": true, "parent_valid_until": time.Now().Add(time.Minute), "valid_until": time.Now().Add(5 * time.Second)})
+	}
+	respond(w, 200, M{"sessions": items, "valid_until": time.Now().Add(5 * time.Second)})
+}
+
+func TestDocumentNotificationMetadata(t *testing.T) {
+	for _, tc := range []struct{ kind, storage, want string }{
+		{"rich", "", "document"}, {"md", "", "markdown"}, {"office", "a.docx", "document"},
+		{"office", "a.XLSX", "spreadsheet"}, {"office", "a.pptx", "presentation"},
+		{"office", "a.pdf", "pdf"}, {"office", "a.vsdx", "diagram"},
+	} {
+		if got := notificationFormat(&file{kind: tc.kind, storage: tc.storage}); got != tc.want {
+			t.Errorf("%s %s: %s", tc.kind, tc.storage, got)
+		}
+	}
+	if notificationTitle(" \t\n") != "无标题文档" || notificationTitle(" A\nB ") != "A B" || size(notificationTitle(strings.Repeat("文", 501))) != 500 {
+		t.Fatal("invalid title")
+	}
+}

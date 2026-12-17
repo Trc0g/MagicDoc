@@ -1,3 +1,5 @@
+import {useRights} from './link-access';
+import {guest,trackDraft} from './session';
 import {DocumentOpening} from './document-opening';
 import React,{useEffect,useRef,useState} from 'react';
 import {Printer,Pencil,Eye,ChevronDown,Info,History,MonitorPlay,PanelsTopLeft,FileText,Copy} from 'lucide-react';
@@ -13,20 +15,21 @@ export function Editor({id,notify}){
  if(error)return <DocumentOpening error={error}/>;
  return file?<OfficeEditor file={file} setFile={setFile} notify={notify}/>:<DocumentOpening/>;
 }
-function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
+function OfficeEditor({file:{id,name,storageName,updatedAt,role,rights},setFile,notify}){
+ const allowed=useRights(rights);
  const fileKey='office:'+id;
  const word=['docx','doc','docm','dotx','dotm','odt','ott','rtf','txt'].includes(extOf(name));
  const sheet=['xlsx','xls','xlsm','xlsb','xltx','xltm','ods','ots','csv'].includes(extOf(name));
  const slides=['pptx','ppt','pptm','pps','ppsx','odp'].includes(extOf(name));
  const queryMode=new URLSearchParams(location.search).get('mode');
- const mode=queryMode==='edit'?'edit':word&&queryMode==='review'?'review':'view';
+ const mode=role==='viewer'?'view':queryMode==='edit'?'edit':word&&queryMode==='review'?'review':'view';
  const editorURL=nativeURL(storageName,mode);
  const [hosted,setHosted]=useState(null);
  const hostedEditor=useRef(null), originalDownload=useRef(null);
  const [details,setDetails]=useState(null);
  const [pendingMode,setPendingMode]=useState(null);
  const [copying,setCopying]=useState(false),[pendingCopy,setPendingCopy]=useState(false);
- const canCopy=['docx','xlsx','pptx','pdf'].includes(extOf(name));
+ const canCopy=!guest&&allowed.copy&&allowed.download&&['docx','xlsx','pptx','pdf'].includes(extOf(name));
  function navigateMode(next){
     const url=new URL(location.href);
     if(next==='view')url.searchParams.delete('mode');else url.searchParams.set('mode',next);
@@ -70,8 +73,8 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
           const file=await getOfficeFile(id,{signal:controller.signal,checkStorage:false});
           if(!controller.signal.aborted)setFile(current=>current.id===id&&
              (file.updatedAt??0)>=(current.updatedAt??0)&&
-             (file.name!==current.name||file.updatedAt!==current.updatedAt)?file:current);
-       }catch{}
+             (file.name!==current.name||file.updatedAt!==current.updatedAt||file.role!==current.role||JSON.stringify(file.rights)!==JSON.stringify(current.rights))?file:current);
+       }catch(e){if(!controller.signal.aborted&&[403,404].includes(e.status))location.reload()}
     }
     const timer=setInterval(refresh,2500);
     return()=>{controller.abort();clearInterval(timer)};
@@ -148,6 +151,7 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  },[name,storageName,notify]);
  const renderAction=(e,label)=>{if(!e)return null;const Icon=icons[e.id];return <Action key={e.id} disabled={e.disabled} onClick={()=>run(e.id)}>{Icon&&<Icon/>}{label||e.label}{e.ext&&<small>{e.ext}</small>}</Action>};
  const action=(id,label)=>renderAction(entries.find(e=>e.id===id),label);
+ useEffect(()=>trackDraft(()=>['editing','unsaved','offline'].includes(state)),[state]);
  const status={ready:'已保存',editing:'正在保存',unsaved:'未保存',offline:'正在重连',readonly:hosted?(hosted.canSwitchMode?'预览':'只读'):''}[state];
  const wordExportExts=new Set(['DOCX','PDF','MD','HTML','JPG','PNG','DOCM']);
  const exportLabels={DOCX:'Word 文档 (.docx)',MD:'Markdown (.md)',HTML:'HTML 网页 (.html)',XLSX:'Excel 表格 (.xlsx)',PDF:'PDF 文档 (.pdf)',CSV:'CSV 数据 (.csv)',PPTX:'PowerPoint (.pptx)',PNG:'PNG 图片 (.png)',JPG:'JPEG 图片 (.jpg)'};
@@ -162,10 +166,10 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
  ];
  return <main className="edit-page">
   <DocumentHeader fileKey={fileKey} sheet={sheet} name={name} displayName={name.replace(/\.[^.]+$/,'')} details={details} onRename={mode==='edit'&&hosted?.canRename&&(!word||details?.canRename)?rename:undefined} renameLimit={255} word={word} onFind={word&&!isPreview&&sync?()=>request('run','查找'):undefined} leftTitle state={state==='unsaved'?'offline':state} notify={notify}
-    updatedAt={word?undefined:updatedAt} status={status} downloads={downloadItems}
-    onPrint={hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
+    updatedAt={word?undefined:updatedAt} status={status} downloads={allowed.download?downloadItems:[]}
+    onPrint={allowed.print&&hosted?.canPrint?()=>{setMenuOpen(false);hostedCommand('print')}:undefined}
     menuOpen={menuOpen} onMenuChange={setMenuOpen}
-    extra={<>{hosted?.canSwitchMode&&(isPreview
+    extra={<>{role!=='viewer'&&hosted?.canSwitchMode&&(isPreview
       ?<button type="button" className="doc-edit-btn" disabled={!!pendingMode} onClick={()=>changeMode('edit')}><Pencil size={14}/><span>编辑</span></button>
       :<button type="button" className="doc-share" disabled={!!pendingMode} onClick={()=>changeMode('view')}><Eye size={14}/><span>{pendingMode==='view'?'正在保存…':'退出编辑'}</span></button>
     )}{slides&&slideFrame&&<div className="slide-play-controls">
@@ -182,6 +186,6 @@ function OfficeEditor({file:{id,name,storageName,updatedAt},setFile,notify}){
       <section>{action('文档信息')}{action('历史记录')}{toolbarHidden&&<Action onClick={()=>run('layout:compact')}><PanelsTopLeft/>显示工具栏</Action>}</section>
     </div>:canCopy&&<Action disabled={copying||pendingCopy} onClick={copyFile}><Copy/>{copying||pendingCopy?'正在创建副本…':'创建副本'}</Action>}
   </DocumentHeader>
-  <div className="editor-host"><iframe ref={host} title="Office 编辑器" src={editorURL}/></div>
+  <div className="editor-host"><iframe key={JSON.stringify([role,rights])} ref={host} title="Office 编辑器" src={editorURL}/></div>
  </main>
 }

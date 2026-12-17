@@ -1,5 +1,14 @@
 services:
+  prepare-go:
+    image: golang:1.25-bookworm
+    entrypoint: ["/bin/sh", "/source/deploy/prepare-go.sh"]
+    volumes:
+      - .:/source:ro
+      - ./magicdoc-assets:/assets
   prepare:
+    depends_on:
+      prepare-go:
+        condition: service_completed_successfully
     image: node:24-bookworm
     restart: "no"
     entrypoint: ["/bin/sh", "/source/deploy/prepare.sh"]

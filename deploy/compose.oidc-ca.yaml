@@ -1,0 +1,11 @@
+# Optional trust anchor for an issuer using an internal certificate authority.
+services:
+  editor:
+    environment:
+      MAGICDOC_OIDC_CA_FILE: /run/configs/magicdoc-issuer-ca.pem
+    configs:
+      - source: magicdoc_issuer_ca
+        target: /run/configs/magicdoc-issuer-ca.pem
+configs:
+  magicdoc_issuer_ca:
+    file: ${MAGICDOC_OIDC_CA_CERT:?Set path to issuer root CA certificate}

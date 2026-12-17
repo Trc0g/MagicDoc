@@ -10,7 +10,7 @@
 studio/                        工作台（React）
 ├── src/                       文件列表、新建入口、标题栏和编辑器容器
 ├── public/templates/          新建文件时使用的 Office 模板
-├── templates.py               生成文字、表格和演示模板
+├── server/                    Go 服务、PostgreSQL 表结构、登录、授权、协作与迁移
 └── nginx.conf                 工作台路由、示例宿主代理和错误页
 editor/                        编辑器源码与镜像
 ├── web-apps/apps/             各编辑器前端及共享组件
@@ -36,22 +36,25 @@ compose.deploy.yaml            服务器部署、重启策略、持久化卷和�
 
 ## 本机运行
 
-需要 Git、Node.js 24、npm、Python 3、`zip`，以及带 Compose 的 Docker 环境。
+需要 Git、Go 1.25.5 或更新版本、Node.js 24、npm、Python 3、`zip`，以及带 Compose 的 Docker 环境。
 
 ```sh
 git clone git@github.com:chaitin/MagicDoc.git
 cd MagicDoc
+sh deploy/init-env.sh
 sh scripts/build-image.sh
 docker compose up -d --wait
 ```
 
 启动后打开 [即应文档工作台](http://localhost:8084/studio/)。[`scripts/build-image.sh`](scripts/build-image.sh) 从**已提交的 `HEAD`** 编译工作台和五种桌面前端，生成 `magicdoc/editor:local` 镜像。修改源码后，要让改动进入本机服务，先提交，再重新运行构建和启动命令。
 
-本机服务仅监听 `127.0.0.1:8084`。上传和新建的文件保存在 Compose 的 `examples` 卷；星标和最近打开状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。当前分享功能复制本机编辑链接，尚未接入账号、跨设备邀请或文件权限管理。
+本机服务仅监听 `127.0.0.1:8084`。Office 文件保存在 Compose 的 `examples` 卷，原生文档和工作台元数据保存在 PostgreSQL 的 `studio` schema；星标和最近打开状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。默认匿名模式使用共享链接。需要账号和文件授权时请启用下方的即应登录。
 
 ## 用 Docker Compose 部署到服务器
 
-服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。部署启动四个常驻服务：`editor` 运行工作台、Nginx、编辑和转换服务；`postgres`、`rabbitmq`、`redis` 分别使用 Docker 官方镜像并独立持久化。仅工作台端口映射到宿主机。PostgreSQL 保存转换任务和编辑记录，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
+服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。部署启动四个常驻服务：`editor` 运行工作台、Nginx、编辑和转换服务；`postgres`、`rabbitmq`、`redis` 分别使用 Docker 官方镜像并独立持久化。仅工作台端口映射到宿主机。PostgreSQL 的独立 `studio` schema 保存工作台内容、身份、权限和协作记录，DocumentServer 继续使用原有表，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
+
+**旧版升级**：原工作台如有 SQLite 数据，请先按照[迁移步骤](studio/README.md#迁移旧工作台)备份和导入。检测到未导入的旧库时 Go 服务会停止启动，防止误用空库。
 
 **使用完整部署包**：将部署包解压到服务器，在包含 `compose.deploy.yaml` 的目录运行：
 
@@ -69,7 +72,7 @@ sh deploy/init-env.sh
 docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --wait
 ```
 
-首次启动时，`prepare` 使用 Docker 官方 `node:24-bookworm` 镜像从当前已提交的 HEAD 编译资源，完成后退出。服务器需要能下载 Docker 镜像和构建依赖。再次运行会复用相同提交的编译结果。更新代码后，运行 `docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --force-recreate --wait` 以启用新版本。编译完成后可运行 `sh scripts/package-deploy.sh /tmp/magicdoc-deploy.tar.gz` 生成可上传到服务器的完整包。编译产物保存在部署目录的 `magicdoc-assets/`，更新基础镜像时需同步核对 `editor/upstream.env` 和 Compose 中的摘要。
+首次启动时，`prepare-go` 使用官方 `golang:1.25-bookworm` 镜像构建 amd64 和 arm64 的 Go 服务，`prepare` 使用 Docker 官方 `node:24-bookworm` 镜像从当前已提交的 HEAD 编译资源，完成后退出。服务器需要能下载 Docker 镜像和构建依赖。再次运行会复用相同提交的编译结果。更新代码后，运行 `docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --force-recreate --wait` 以启用新版本。编译完成后可运行 `sh scripts/package-deploy.sh /tmp/magicdoc-deploy.tar.gz` 生成可上传到服务器的完整包。编译产物保存在部署目录的 `magicdoc-assets/`，更新基础镜像时需同步核对 `editor/upstream.env` 和 Compose 中的摘要。
 
 若从旧版单容器部署迁移，保留原卷并先备份数据。三个外部服务使用新的数据卷；需要保留原有后台状态时，应先将 PostgreSQL 的数据库导出、恢复到新实例，并处理未完成的队列任务。
 
@@ -80,7 +83,7 @@ MAGICDOC_BIND=192.168.1.20
 MAGICDOC_PORT=8084
 ```
 
-上述示例对应 `http://192.168.1.20:8084/studio/`。使用同机反向代理时可保留回环监听。工作台没有用户登录和文件权限管理，公网部署需在反向代理上配置 HTTPS 和访问控制，并转发整个站点及 WebSocket 连接。
+上述示例对应 `http://192.168.1.20:8084/studio/`。使用同机反向代理时可保留回环监听。默认允许匿名访问，可选接入下方的即应登录。工作台仍是共享空间，反向代理需配置 HTTPS 和访问控制，并转发整个站点及 WebSocket 连接。
 
 ```sh
 docker compose -f compose.deploy.yaml ps -a
@@ -88,6 +91,44 @@ curl -fsS http://127.0.0.1:8084/healthcheck  # 使用默认绑定时返回 true
 ```
 
 部署项目名为 `magicdoc`。Office 文件、工作台数据库、编辑器状态、JWT 密钥和后台服务数据均使用命名卷，普通 `down` 会保留数据，`down -v` 会删除这些卷。升级已打包的部署时，沿用项目名和数据卷，解压新包后执行 `docker compose -f compose.deploy.yaml up --force-recreate -d --wait`。
+
+## 即应单点登录（可选，联调用）
+
+启用后，打开工作台或文档链接会跳转即应主站，登录后返回原页面。「我的文档」只列出当前账号创建的文件。「共享给我」列出获授权的文件。登录后新建的文件默认私有，所有者可在「分享」中授权其他已登录过本工作台的即应用户查看、编辑或撤销授权。默认链接仅供指定成员使用。所有者可开启组织内查看、组织内编辑或任何人只读，并设置有效期、密码和复制、下载、打印权限。将 `STUDIO_PUBLIC_LINKS=0` 写入 .env 并重建 editor 可关闭匿名链接。组织范围以同一个即应 issuer 为边界。收藏和最近打开记录按账号同步。
+
+**历史数据与部署边界**：没有创建人记录的旧文件继续在「全部」中共享，未自动指定所有者。保留 OIDC 配置及入口访问限制。工作台检查 Office 编辑器入口与原文件下载权限，独立 DocumentServer 的附件直链、版本和已建立的协作连接还没有统一的权限撤销机制。Office 原文件仍存放在示例服务的数据卷中，跨设备访问由工作台按已注册的存储名定位目录。请在受控网络使用。可选的即应通讯录、群聊和卡片接口见 [工作台说明](studio/README.md)。
+
+1. 为即应和文档站分别配置稳定的 HTTPS 地址，确保文档容器能验证即应的 TLS 证书，主站能访问退出通知地址。外层代理应保留请求来源并关闭对 `/studio/auth/` 的查询串日志。
+2. 在即应管理后台「设置 → OIDC 身份服务」启用服务并添加客户端，填写名称、Client ID 和集成 ID，按实际域名配置下表。保存后立即保管主站一次性展示的 Client Secret。使用旧公钥登记的客户端需在后台「重置 Secret」，此操作会使旧凭据和已有授权失效。
+
+| 配置项 | 示例 |
+| --- | --- |
+| 登录回调 | `https://docs.example.com/studio/auth/callback` |
+| Back-Channel Logout | `https://docs.example.com/studio/auth/backchannel` |
+| 用户范围 | `openid profile` |
+| 服务范围 | `identity.sessions.check` |
+
+3. 在现有部署目录的 `.env` 追加以下配置。Issuer 按主站后台显示的值填写，文档地址不带 `/studio/`。将占位值替换为主站提供的 Secret，限制 `.env` 读取权限，勿提交到版本库。Compose 将该值作为 secret 提供给后端。
+
+```dotenv
+MAGICDOC_OIDC_ISSUER=https://chat.example.com
+MAGICDOC_OIDC_CLIENT_ID=magicdoc
+MAGICDOC_OIDC_ORIGIN=https://docs.example.com
+MAGICDOC_OIDC_CLIENT_SECRET='替换为主站提供的值'
+```
+
+4. 启动和升级时都要加载 OIDC 配置。使用包含该功能的已提交源码时执行以下命令，使用预构建部署包时去掉 `-f deploy/compose.source.yaml`。
+
+```sh
+docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml -f deploy/compose.oidc.yaml up -d --wait
+curl -fsS https://docs.example.com/studio/auth/session
+```
+
+若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。该证书仅供 OIDC 客户端验证主站。
+
+仅在受控内网联调时，可将 `MAGICDOC_OIDC_LAN_HTTP_ORIGIN` 和 `MAGICDOC_OIDC_ORIGIN` 设为同一个已登记的 HTTP 私网 IPv4 地址（必须含端口）。此模式下文档请求和会话 Cookie 未加密，主站仍须使用 HTTPS。切回 HTTPS 时移除该例外。
+
+匿名检查应返回 `{"enabled": true, "user": null}`。用浏览器打开文档链接验证登录和回跳。工作台的「退出即应文档」仅结束本地会话，主站仍在线时可再次免密登录。主站退出会触发签名通知，文档端还会在受保护请求时复核会话，缓存最长 5 秒。复核失败时拒绝访问。本地会话最长 24 小时。
 
 ## 维护与许可
 

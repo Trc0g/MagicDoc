@@ -1,5 +1,6 @@
+import {workspaceFetch} from './session';
 export async function knowledgeAPI(body) {
-  const response = await fetch('/studio/api/knowledge/', body ? {
+  const response = await workspaceFetch('/studio/api/knowledge/', body ? {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
   } : {cache: 'no-store'});
   const data = await response.json().catch(() => ({}));

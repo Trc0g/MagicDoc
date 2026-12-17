@@ -1,3 +1,4 @@
+import {trackDraft,waitForSession} from './session';
 import {sendableSteps, receiveTransaction} from 'prosemirror-collab';
 import {Step} from '@tiptap/pm/transform';
 import {paintCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
@@ -6,11 +7,11 @@ import {loadCurrentUser} from './im-bridge';
 
 // The server orders batches. ProseMirror maps unsent local steps and the selection
 // over each remote batch, including changes that arrive while a request is in flight.
-export function connectDocument({editor, id, client, version, onMeta, onStatus, onOnline, onConflict}) {
+export function connectDocument({editor, id, client, version, onMeta, onStatus, onOnline, onRole, onConflict}) {
   const pendingMeta = {};
   const controller = new AbortController();
   // Collaborators are always signed-in Jiying users; cursors show their account name.
-  let nickname = '', lastPeers = '';
+  let nickname = '', lastPeers = '', lastPeople = '';
   loadCurrentUser(controller.signal).then(user => {
     if (controller.signal.aborted) return;
     const value = String(user?.name || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 24);
@@ -28,6 +29,8 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
     let delay = 800;
     try {
       do {
+        await waitForSession();
+        if (controller.signal.aborted) return false;
         const pending = sendableSteps(editor.state);
         // Retain the original request on transport failure. If it was already
         // committed, the server returns our batch at the original version.
@@ -51,8 +54,10 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
           version++;
         }
         retry = null;
-        onMeta({name:result.name, icon:result.icon, updatedAt:result.updatedAt, ...pendingMeta});
-        onOnline(result.online);
+        onMeta({rights:result.rights,name:result.name, icon:result.icon, updatedAt:result.updatedAt, ...pendingMeta});
+        const people=JSON.stringify(result.people||[]);
+        if(people!==lastPeople){lastPeople=people;onOnline(result.people||[])}
+        onRole(result.role);
         if (version === result.version) {
           const signature = JSON.stringify([version,result.peers]);
           if (signature !== lastPeers) {paintCursors(editor,result.peers);lastPeers=signature;}
@@ -64,7 +69,11 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
     } catch (error) {
       if (controller.signal.aborted) return false;
       delay = 2000;
-      if (error.status === 409) {
+      if (error.status === 403 || error.status === 404) {
+        halted = true;
+        if(!dirty())location.reload();
+        else {onRole('viewer');onConflict('文档已删除或权限已变更，当前修改尚未保存。')}
+      } else if (error.status === 409) {
         halted = true;
         if (dirty()) onConflict();
         else location.reload();
@@ -83,6 +92,7 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
     if (!running) running = exchange().finally(()=>{running=null});
     return running;
   }
+  const untrack = trackDraft(dirty);
   schedule(0);
   return {
     flush, dirty,
@@ -91,6 +101,6 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
       onStatus('正在保存');
       schedule(120);
     },
-    destroy() {clearTimeout(timer);controller.abort()},
+    destroy() {untrack();clearTimeout(timer);controller.abort()},
   };
 }

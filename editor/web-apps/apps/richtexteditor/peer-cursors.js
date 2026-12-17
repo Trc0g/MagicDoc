@@ -23,12 +23,16 @@ export function paintCursors(editor, peers) {
     marks.push(Decoration.widget(pos, ()=>{
       const cursor = document.createElement('span'), label = document.createElement('span');
       cursor.className = 'rich-peer-caret';
-      cursor.style.setProperty('--peer', 'hsl('+parseInt(peer.client.slice(0,4),16)%360+' 54% 42%)');
+      cursor.style.setProperty('--peer', 'hsl('+parseInt((peer.id||peer.client).slice(0,4),16)%360+' 54% 42%)');
       label.textContent = peer.name;
+      if(peer.avatar){
+        const image=document.createElement('img');
+        image.src=peer.avatar;image.alt='';image.referrerPolicy='no-referrer';label.prepend(image);
+      }
       cursor.append(label);
       cursor.setAttribute('aria-label',peer.name+'的光标');
       return cursor;
-    },{key:peer.client+peer.name,side:-1}));
+    },{key:peer.client+peer.name+(peer.avatar||""),side:-1}));
   }
   editor.view.dispatch(editor.state.tr.setMeta(key, DecorationSet.create(doc, marks)).setMeta('addToHistory',false));
 }

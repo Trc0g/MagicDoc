@@ -1,6 +1,6 @@
 # 即应主站调用 MagicDoc 的 OAuth Scope 指南
 
-**v1 对接草案 · 2026-12-17**　适用于即应后端代表已登录用户调用 MagicDoc。下文定义双方拟采用的权限名称和校验规则，接口路径用于说明权限边界，尚未上线。
+**v1 对接草案 · 2026-12-17**　适用于即应后端代表已登录用户调用 MagicDoc。下文定义双方拟采用的权限名称和校验规则，接口路径用于说明权限边界。已实现的路由、限制和请求示例见 [OpenAPI 联调说明](magicdoc-openapi.md)。
 
 ## 先看一个例子
 
@@ -26,8 +26,8 @@
 | `magicdoc.documents.create` | `POST /documents` | 在有创建权的目录新建空白文档、表格、幻灯片或 Markdown，使用默认权限 |
 | `magicdoc.documents.write` | `PATCH /documents/{id}`、移动 | 修改标题等属性，移动时检查源和目标目录权限 |
 | `magicdoc.documents.delete` | `DELETE /documents/{id}`、恢复 | 移入回收站或恢复，不含永久删除 |
-| `magicdoc.content.read` | `GET /documents/{id}/content` | 读取正文、表格数据等内容 |
-| `magicdoc.content.write` | 创建时写入初始正文、更新正文 | 不含创建文件和修改成员权限 |
+| `magicdoc.content.read` | `GET /documents/{id}/content` | 读取正文、Markdown 和版本对应的章节索引、表格数据等内容 |
+| `magicdoc.content.write` | 创建时写入初始正文、全量替换、追加、插入和章节替换 | 不含创建文件和修改成员权限 |
 | `magicdoc.documents.export` | `POST /documents/{id}/export`、下载原件 | 仍受文档下载及导出策略限制 |
 
 ### 空间和目录

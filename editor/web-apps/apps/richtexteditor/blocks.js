@@ -18,6 +18,7 @@ export const ParagraphLayout = Extension.create({
     return [
       {types:['doc'],attributes:{paperMargin:{default:null},orientation:{default:null},baseFontSize:{default:null},paragraphGap:{default:null}}},
       {types:['paragraph','heading'],attributes:{
+        mdKind:{default:null,renderHTML:a=>a.mdKind?{'data-md-kind':a.mdKind}:{}},
         indent:{default:0,parseHTML:el=>Math.max(0,parseFloat(el.style.marginLeft)/2||0),
           renderHTML:a=>a.indent?{style:'margin-left:'+a.indent*2+'em'}:{}},
         firstLine:paragraphDistance('firstLine','text-indent'),
@@ -38,19 +39,20 @@ export function formulaML(source) {
 }
 export const Formula = Node.create({
   name:'formula',group:'inline',inline:true,atom:true,selectable:true,
-  addAttributes(){return {latex:{default:'',parseHTML:el=>el.dataset.latex,renderHTML:a=>({'data-latex':a.latex})}}},
+  addAttributes(){return {display:{default:false,renderHTML:()=>({})},latex:{default:'',parseHTML:el=>el.dataset.latex,renderHTML:a=>({'data-latex':a.latex})}}},
   parseHTML(){return [{tag:'span[data-latex]'}]},
   renderHTML({node,HTMLAttributes}){
     const dom=document.createElement('span');
-    dom.className='rich-equation';dom.dataset.latex=HTMLAttributes['data-latex'];dom.title=node.attrs.latex;
+    dom.className=node.attrs.display?'rich-equation rich-display-equation':'rich-equation';dom.dataset.latex=HTMLAttributes['data-latex'];dom.title=node.attrs.latex;
     try {dom.innerHTML=formulaML(node.attrs.latex)} catch {dom.textContent=node.attrs.latex}
     return dom;
   }
 });
 export const Callout = Node.create({
   name:'callout',group:'block',content:'block+',defining:true,
+  addAttributes(){return {kind:{default:'NOTE',parseHTML:el=>el.dataset.callout||'NOTE'}}},
   parseHTML(){return [{tag:'div[data-callout]'}]},
-  renderHTML(){return ['div',{'data-callout':'','class':'rich-callout'},0]}
+  renderHTML({node}){return ['div',{'data-callout':node.attrs.kind,'class':'rich-callout'},0]}
 });
 export const PageDivider = Node.create({
   name:'pageDivider',group:'block',atom:true,

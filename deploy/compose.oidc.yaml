@@ -1,0 +1,21 @@
+services:
+  editor:
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true && curl -fsS -o /dev/null http://localhost/studio/ && curl -fsS http://localhost/studio/auth/session | grep -Eq '\"enabled\": *true'"]
+    environment:
+      MAGICDOC_OIDC_ISSUER: ${MAGICDOC_OIDC_ISSUER:?Set MagicChat HTTPS issuer}
+      MAGICDOC_OIDC_CLIENT_ID: ${MAGICDOC_OIDC_CLIENT_ID:?Set registered client ID}
+      MAGICDOC_OIDC_ORIGIN: ${MAGICDOC_OIDC_ORIGIN:?Set MagicDoc public HTTPS origin}
+      MAGICDOC_OIDC_LAN_HTTP_ORIGIN: ${MAGICDOC_OIDC_LAN_HTTP_ORIGIN:-}
+      MAGICDOC_OIDC_DIRECTORY: ${MAGICDOC_OIDC_DIRECTORY:-0}
+      MAGICDOC_WEBHOOK_URL: ${MAGICDOC_WEBHOOK_URL:-}
+      MAGICDOC_WEBHOOK_SECRET: ${MAGICDOC_WEBHOOK_SECRET:-}
+      MAGICDOC_MARKDOWN_IMAGE_ORIGINS: ${MAGICDOC_MARKDOWN_IMAGE_ORIGINS:-}
+      MAGICDOC_OPENAPI: ${MAGICDOC_OPENAPI:-0}
+      MAGICDOC_OIDC_CARDS: ${MAGICDOC_OIDC_CARDS:-0}
+      MAGICDOC_OIDC_CLIENT_SECRET_FILE: /run/magicdoc-oidc/client-secret
+    secrets:
+      - magicdoc_oidc_secret
+secrets:
+  magicdoc_oidc_secret:
+    environment: MAGICDOC_OIDC_CLIENT_SECRET

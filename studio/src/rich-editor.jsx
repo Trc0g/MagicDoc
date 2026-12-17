@@ -1,3 +1,5 @@
+import {useRights} from './link-access';
+import {guest} from './session';
 import {DocumentOpening} from './document-opening';
 import React, {useEffect, useRef, useState} from 'react';
 import {Editor, Extension} from '@tiptap/core';
@@ -40,11 +42,12 @@ export default function RichEditor({id, notify}) {
 }
 
 function Document({id, initial, notify}) {
+  const [rights,setRights]=useState(initial.rights),allowed=useRights(rights);
   const canvas = useRef(null), titleInput = useRef(null);
   const [editor,setEditor] = useState(null), [,render] = useState(0);
   const [name,setName] = useState(initial.name), [icon,setIcon] = useState(initial.icon);
   const [insertOpen,setInsertOpen] = useState(false);
-  const readOnly = false;
+  const [readOnly,setReadOnly]=useState(initial.role==='viewer');
   const [status,setStatus] = useState('已保存'), [conflict,setConflict] = useState(false), [titleFocus,setTitleFocus] = useState(false);
   const [templatesClosed,setTemplatesClosed]=useState(false),[templateQuery,setTemplateQuery]=useState(''),[loadingTemplate,setLoadingTemplate]=useState(false);
   async function useTemplate(key,label){
@@ -63,7 +66,7 @@ function Document({id, initial, notify}) {
   const [finding,setFinding] = useState(false), [query,setQuery] = useState(''), [hitIndex,setHitIndex] = useState(-1);
   const draft = useRef({name:initial.name,icon:initial.icon,content:initial.content});
   const sync = useRef(null), leaving = useRef(false);
-  const [online,setOnline] = useState(1);
+  const [online,setOnline] = useState([]);
   // Show who created the document (recorded server-side), not whoever is viewing it.
   const author = typeof initial.creator==='string' && initial.creator.trim() ? initial.creator.trim() : '';
   const [updatedAt,setUpdatedAt] = useState(initial.updatedAt);
@@ -93,7 +96,7 @@ function Document({id, initial, notify}) {
   useEffect(()=>{
     const client=newClientID();
     const collaboration=Extension.create({name:"documentCollaboration",addProseMirrorPlugins:()=>[collab({clientID:client}),peerCursors,findHighlight]});
-    const instance=new Editor({element:canvas.current,extensions:[...extensions,collaboration],content:initial.content,
+    const instance=new Editor({editable:!readOnly,element:canvas.current,extensions:[...extensions,collaboration],content:initial.content,
       editorProps:{attributes:{role:'textbox','aria-label':'文档正文','aria-multiline':'true'},
         handleKeyDown(view,e){if(view.editable && e.key==='/' && !e.metaKey && !e.ctrlKey && !view.state.selection.$from.parent.type.spec.code && !view.state.selection.$from.parent.content.size && !e.isComposing){e.preventDefault();setInsertOpen('caret');return true}return false}},
       onTransaction:()=>render(n=>n+1), onUpdate:({editor,transaction})=>{
@@ -101,8 +104,8 @@ function Document({id, initial, notify}) {
         if(!transaction.getMeta('remoteSync'))sync.current?.changed();
       }});
     sync.current=connectDocument({editor:instance,id,client,version:initial.version,
-      onMeta:({name,icon,updatedAt})=>{Object.assign(draft.current,{name,icon});setName(name);setIcon(icon);if(updatedAt)setUpdatedAt(updatedAt)},
-      onStatus:setStatus,onOnline:setOnline,onConflict:()=>{setConflict(true);setStatus('版本冲突')}});
+      onMeta:({name,icon,updatedAt,rights})=>{setRights(rights);Object.assign(draft.current,{name,icon});setName(name);setIcon(icon);if(updatedAt)setUpdatedAt(updatedAt)},
+      onStatus:setStatus,onOnline:setOnline,onRole:role=>{const locked=role==='viewer';if(instance.isEditable===locked)instance.setEditable(!locked,false);setReadOnly(locked)},onConflict:message=>{setConflict(message||'另一窗口已保存修改。');setStatus(message?'未保存':'版本冲突')}});
     setEditor(instance);
     update(fileKey,{opened:Date.now()});
     if(sessionStorage.getItem('magicdoc.new-title')===fileKey){sessionStorage.removeItem('magicdoc.new-title');titleInput.current.focus()}
@@ -177,12 +180,12 @@ function Document({id, initial, notify}) {
         if(!trimmed){notify('请输入文档名称');return false;}
         rename(trimmed);
         return flush();
-      }} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={[{label:'导出 Word (.docx)',run:exportWord}]} onPrint={()=>window.print()} presence={online>1&&<span className="doc-presence">{online} 人在线</span>} notify={notify} findActive={finding} onFind={()=>setFinding(value=>!value)}>
-      <Action onClick={copy}><Copy/>创建副本</Action>
+      }} status={readOnly?'只读':status} state={readOnly?'readonly':status==='已保存'?'ready':status.includes('未保存')||status==='正在重连'||conflict?'offline':'editing'} downloads={allowed.download?[{label:'导出 Word (.docx)',run:exportWord}]:[]} onPrint={allowed.print?()=>window.print():undefined} presence={online.length>1&&<span className="doc-presence peer-faces" aria-label={online.map(p=>p.name).join('、')}>{online.slice(0,4).map(p=><span key={p.id} title={p.name} style={{'--peer':'hsl('+parseInt(p.id.slice(0,4),16)%360+' 54% 42%)'}}>{p.avatar?<img src={p.avatar} alt={p.name}/>:Array.from(p.name)[0]}</span>)}{online.length} 人在线</span>} notify={notify} findActive={finding} onFind={()=>setFinding(value=>!value)}>
+      {!guest&&allowed.copy&&<Action onClick={copy}><Copy/>创建副本</Action>}
     </DocumentHeader>
-    {editor && <RichToolbar actions={{view,changeView}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
-    {conflict && <div className="rich-notice" role="status">另一窗口已保存修改。<button onClick={copy}>为当前编辑创建副本</button></div>}
-    {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button><button onClick={exportWord}>导出当前内容</button></div>}
+    {editor && !readOnly && <RichToolbar actions={{view,changeView}} notify={notify} editor={editor} enabled={!readOnly&&!titleFocus} insertOpen={insertOpen} setInsertOpen={setInsertOpen}/>}
+    {conflict && <div className="rich-notice" role="status">{conflict}{allowed.copy&&<button onClick={copy}>为当前编辑创建副本</button>}</div>}
+    {!conflict && status.includes('未保存') && <div className="rich-notice" role="status">{status}<button onClick={flush}>重试保存</button>{allowed.download&&<button onClick={exportWord}>导出当前内容</button>}</div>}
     <div className="rich-stage">
       {finding && <form className="rich-find" role="search" aria-label="查找正文" onSubmit={e=>{e.preventDefault();findMatch(1)}} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();closeFind()}}}>
         <Search size={14} className="rich-find-icon" aria-hidden="true"/>

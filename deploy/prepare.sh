@@ -21,6 +21,9 @@ if [ ! -d "/assets/$revision" ]; then
         apt-get update
         apt-get install -y --no-install-recommends zip
     fi
+    export STUDIO_PREBUILT_DIR="/assets/.go-$revision"
+    test -s "$STUDIO_PREBUILT_DIR/studio-amd64"
+    test -s "$STUDIO_PREBUILT_DIR/studio-arm64"
     sh "$scratch/MagicDoc/scripts/compile-editor-assets.sh" "$staging"
     mv "$scratch/source.tar.gz" "$staging/studio/magicdoc-source.tar.gz"
     chmod 755 "$staging"

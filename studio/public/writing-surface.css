@@ -9,3 +9,10 @@
   --writing-line:#e5e5e5;
   --writing-hover:#f2f2f2;
 }
+
+.tiptap .rich-diagram {display:block;width:100%;height:72px;border:0;background:white;border-radius:6px;margin-block:12px}
+.tiptap .rich-display-equation {display:block;text-align:center;padding:12px;overflow-x:auto}
+.tiptap [data-md-kind="term"] {font-weight:600}
+.tiptap [data-md-kind="definition"] {padding-inline-start:1.5em}
+.tiptap .rich-callout[data-callout="WARNING"],.tiptap .rich-callout[data-callout="CAUTION"] {border-inline-start:3px solid #d98d1b;background:rgb(220 150 35 / 10%)}
+.tiptap .rich-callout[data-callout="TIP"] {border-inline-start:3px solid #20966f;background:rgb(32 150 111 / 9%)}

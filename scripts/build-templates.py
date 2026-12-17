@@ -13,7 +13,7 @@ from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from lxml import etree
 
-root = Path(__file__).parent / "public/templates"
+root = Path(__file__).resolve().parents[1] / "studio/public/templates"
 def word_styles(data):
     data = data.replace(b'<w:rFonts w:asciiTheme="minorHAnsi" w:eastAsiaTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi" w:cstheme="minorBidi"/>',
                         b'<w:rFonts w:ascii="Noto Sans SC" w:hAnsi="Noto Sans SC" w:eastAsia="Noto Sans SC" w:cs="Noto Sans SC"/>', 1)

@@ -41,3 +41,29 @@
 @media (prefers-reduced-motion:reduce) {
   .document-opening-track::after {animation:none;transform:translateX(17px)}
 }
+
+dialog.session-expired {
+  position:fixed;
+  inset:0;
+  margin:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  border:0;
+  padding:0;
+  background:var(--studio-surface,#fff);
+}
+.session-expired::backdrop {background:var(--studio-surface,#fff)}
+.session-expired h1 {margin:20px 0 0;font-size:20px;font-weight:600}
+.session-expired .document-opening-content p {margin:8px 0 22px;max-width:24em;text-wrap:pretty}
+.session-expired .document-opening-content a {
+  padding:10px 24px;
+  font-size:14px;
+  font-weight:500;
+  border-radius:8px;
+  background:var(--studio-ink,#1a1a1a);
+  color:var(--studio-surface,#fff);
+  text-decoration:none;
+}
+.session-expired a:focus-visible {outline:2px solid var(--studio-link,#576b95);outline-offset:4px}

@@ -1,6 +1,8 @@
+import {guest,account} from './session';
+import {MemberShare} from './sharing';
 import {SharePopover} from './share-dialog';
 import React,{useState,useSyncExternalStore} from 'react';
-import {Search,Home,Share,MoreVertical,Star,Download,Printer,ChevronRight} from 'lucide-react';
+import {Search,Home,Share as ShareIcon,MoreVertical,Star,Download,Printer,ChevronRight} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,subscribeFileMeta,update} from './files';
 import './editor-header.css';
@@ -13,10 +15,11 @@ function formatModified(date){
 }
 
 export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
+ const Share=account?MemberShare:SharePopover;
  const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
- function toggleFavorite(){
+ async function toggleFavorite(){
    const star=!meta()[fileKey]?.star;
-   try{update(fileKey,{star});notify(star?'已添加收藏':'已取消收藏')}
+   try{await update(fileKey,{star});notify(star?'已添加收藏':'已取消收藏')}
    catch {notify('无法保存收藏状态')}
  }
  const [draft,setDraft]=useState(''),[editing,setEditing]=useState(false),[original,setOriginal]=useState('');
@@ -55,9 +58,9 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
     {!leftTitle&&title}
     <div className="doc-actions title-end">
       {presence}
-      <SharePopover title={displayName} notify={notify} trigger={<button type="button" className="doc-share" aria-label="分享"><Share size={14}/>分享</button>}/>
+      {!guest&&<Share fileKey={fileKey} title={displayName} notify={notify} trigger={<button type="button" className="doc-share" aria-label="分享"><ShareIcon size={14}/>分享</button>}/>}
       {extra}
-      <Popup align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
+      {(!guest||!!downloads?.length||!!onPrint)&&<Popup align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
         {(downloads?.length>0||onPrint)&&<section>
           {downloads?.length===1&&<Action onClick={downloads[0].run}><Download/>{downloads[0].label}</Action>}
           {downloads?.length>1&&<Popup side="left" className="doc-download-menu" trigger={<button type="button" className="action"><Download/>下载到本地<ChevronRight/></button>}>
@@ -66,8 +69,8 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
           {onPrint&&<Action onClick={onPrint}><Printer/>打印</Action>}
         </section>}
         {children}
-        <Action onClick={toggleFavorite}><Star/>{starred?'取消收藏':'添加收藏'}</Action>
-      </Popup>
+        {!guest&&<Action onClick={toggleFavorite}><Star/>{starred?'取消收藏':'添加收藏'}</Action>}
+      </Popup>}
       {word&&onFind&&<Tool label="查找" icon={Search} active={findActive} aria-pressed={findActive||undefined} onClick={onFind}/>}
     </div>
  </header>;

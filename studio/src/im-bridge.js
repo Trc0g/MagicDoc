@@ -1,3 +1,4 @@
+import {account} from './session';
 import {newClientID} from './client-id';
 
 const PREVIEW_TARGETS = [
@@ -100,6 +101,7 @@ export async function sendDocumentCard(targets, doc) {
 }
 
 export async function loadCurrentUser(signal) {
+  if (account) return account;
   if (typeof window.magicdocIM?.getCurrentUser === 'function') {
     const user = await window.magicdocIM.getCurrentUser({signal});
     const name = String(user?.nickname || user?.name || '').trim();

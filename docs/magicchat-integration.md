@@ -1,24 +1,24 @@
 # 即应与 MagicDoc 接口交付清单
 
-供即应后端、客户端和 MagicDoc 联调。基线为 [MagicChat 设计文档 e2adb6a](https://github.com/dhsifss/MagicChat/blob/e2adb6a8c5e870f828d84643db6e8283f15af036/docs/documents/oidc-design.md) 和 [OIDC 路由](https://github.com/dhsifss/MagicChat/blob/e2adb6a8c5e870f828d84643db6e8283f15af036/server/internal/api/http/oidc/routes.go)。下面的路径和凭据沿用主站设计。新增字段、批量格式、默认值和上限为建议联调合同，尚未上线。
+接口以 [MagicChat 9cd98bc 的集成协议](https://github.com/dhsifss/MagicChat/blob/9cd98bc94373f252c1721ebe644ad29b8bc34d48/docs/documents/integration-api.md) 和 [OIDC 路由](https://github.com/dhsifss/MagicChat/blob/9cd98bc94373f252c1721ebe644ad29b8bc34d48/server/internal/api/http/oidc/routes.go) 为准。下文压测目标供双方联调验收。
 
-## 本次请主站交付
+## 接口与授权
 
-四个新增接口统一使用前缀 `/integrations/v1`，校验 Bearer Token 的 audience 为 `magicchat-integrations`，校验当前客户端授权范围、集成状态及调用者资格。主站提供账号、群关系和消息投递结果，MagicDoc 计算文档权限。
+四个业务接口统一使用前缀 `/integrations/v1`，校验 Bearer Token 的 audience 为 `magicchat-integrations`，校验当前客户端授权范围、集成状态及调用者资格。主站提供账号、群关系和消息投递结果，MagicDoc 计算文档权限。
 
 | 方法和路径 | 凭据 | 新增 scope |
 |---|---|---|
 | GET /users | 用户 | directory.users.read |
 | GET /groups | 用户 | directory.groups.read |
 | POST /memberships/check | 服务 | directory.memberships.check |
-| POST /document-notifications | 用户 | messages.documents.send |
+| POST /notifications | 用户 | messages.documents.send |
 
 请同步开放后台客户端审批、授权码签发、刷新、服务令牌签发和各路由的 scope 校验。用户授权仍包含 openid profile。服务通过已有 POST /oidc/token 的 client_credentials 获取获批 scope，允许与 identity.sessions.check 一并申请，或分别签发。凭据由后端持有。各接口不得混用两类令牌。
 
 ### 1 和 2　人员及群聊
 
 - `GET /users?query=张&cursor=&limit=50` 返回调用者可见、集成可使用的用户。支持姓名或账号搜索。sub 必须与此客户端登录时的 OIDC sub 一致，稳定且不复用。
-- `GET /groups?query=研发&cursor=&limit=50` 返回调用者加入且集成已启用的群，包括禁止分享或禁言的群。群 id 稳定且不复用。退群、被移除或解散后从列表移除。
+- `GET /groups?query=研发&cursor=&limit=50` 返回调用者当前加入的有效群，包括禁止分享或禁言的群。群 id 稳定且不复用。退群、被移除或解散后从列表移除。
 - 两者都支持可选的精确过滤，重复参数 `ids=u1&ids=u2`，最多 100 个，用户按 sub、群按 id。用于回显已授权对象、批量复核分享目标。不可见项直接省略，未返回的目标不能据此新增授权。此过滤与 query 互斥。
 - 游标不透明，绑定调用者、筛选及排序条件。默认 50，最大 100，末页 next_cursor 为空。稳定排序，重名按 ID 区分。头像可选。建议 groups 支持 `fields=id,member` 轻量分页，供工作台枚举候选群，沿用相同可见性规则。
 
@@ -46,26 +46,26 @@ can_share 控制新增授权，can_notify 控制可否通知。不能发言的�
 {"items":[{"subject":"u1","sid":"s1","group_id":"g1","member":true,"valid_until":"2026-12-16T10:00:05Z"},{"subject":"u2","sid":"s2","group_id":"g1","member":false,"valid_until":"2026-12-16T10:00:05Z"}]}
 ```
 
-- 每项按三元组对应，不依赖顺序。只在成员有效且群和集成有效时返回 true。未知、无权查询、已退出或解散统一返回 false，不泄露额外状态。批量查询应合并数据库读取。
+- 每项按三元组对应，不依赖顺序。仅在会话有效、群有效且用户仍在群内时返回 true。未知、无权查询、已退出或解散统一返回 false，不泄露额外状态。批量查询应合并数据库读取。
 - valid_until 为 UTC RFC3339 时间，最长 5 秒，示例假定检查时间为 10:00:00Z。主站从权威状态计算，不能对过期缓存重新计时。超时、漏项、重复冲突或过期均不能作为允许依据。主站不可用时保留独立有效的个人权限。
 - MagicDoc 合并同一集成、会话和群的并发校验。实际使用期限取会话、成员关系和本地策略中最早失效时间，调用耗时算在内。已打开的协作、下载和导出也要在交付边界重查。双端按 10 秒内停止新增受限操作验收。
 
 ### 4　发送文档卡片
 
-`POST /document-notifications` 使用用户委托，由已登记应用发送，操作者从令牌取得。建议保留 targets 数组和 sent 兼容字段，最多 100 个去重目标。
+`POST /notifications` 使用用户委托，以当前登录用户身份发送文档卡片，使用 messages.documents.send。targets 包含 1～100 个目标，用户和群聊 ID 均为 UUID，以下为缩写示例。
 
 ```json
-{"integration_id":"magicdoc","resource_id":"d1","operation_key":"share-01","targets":[{"type":"user","id":"u1"},{"type":"group","id":"g1"}]}
+{"integration_id":"magicdoc","message_type":"document","title":"需求说明","format":"document","resource_id":"d1","operation_key":"share-01","targets":[{"type":"user","id":"u1"},{"type":"group","id":"g1"}]}
 ```
 
 ```json
 {"sent":1,"results":[{"type":"user","id":"u1","status":"sent","message_id":"m1"},{"type":"group","id":"g1","status":"failed","code":"group_muted","retryable":false}]}
 ```
 
-- integration_id 为登记值，示例仅为占位。主站核对客户端绑定、发送资格、群发言和个人接收策略。每个目标返回成功消息 ID 或失败原因及是否可重试。sent 统计成功入库目标数，不承诺对方已读。
-- 同一集成、操作者、operation_key 绑定规范化请求摘要。同键不同内容返回 409。超时后原样重试，成功目标返回原 message_id，永久失败保持原结果，只重试临时失败目标。逐目标去重记录至少覆盖双方约定的重试窗口，建议 7 天。用户主动发起新分享才使用新键。
-- 主站保存前通过 MagicDoc 的受限 access-check 复核操作者权限，取可信标题和格式。卡片使用已登记的 integration_id 和 resource_id 生成入口 `/documents/external/:integration_id/:resource_id`。不采信任意 url，不靠卡片授予权限。请同时交付私聊、群聊、转发和点击打开的客户端支持。
-- MagicDoc 负责反向服务认证、access-check、打开时重新鉴权和通知任务。授权事务成功后才投递。重试前核对授权仍有效且目标未变化，委托失效则暂停。已授权但发送失败要单独显示结果。反向协议未联调前不开放正式发送。
+- integration_id 等于 OIDC Client ID，message_type 固定为 document。MagicDoc 从文档记录生成 title 和 format，支持 document、markdown、spreadsheet、presentation、pdf、diagram。请求不携带自定义 URL、content 或发送人。
+- MagicDoc 先校验分享资格和目标，提交文档授权后才发送。主站直接检查用户令牌、发送范围、群发言及个人接收策略，无需独立通知应用、应用入群或权限回调。主站生成 `/documents/external/:integration_id/:resource_id`，打开或转发时仍由 MagicDoc 判断访问权限。
+- operation_key 放在 JSON 正文中。相同客户端、操作者和操作键绑定同一请求摘要，内容变化返回 409。主站至少保留 30 天回执，原样重试时已成功目标复用原消息 ID。仅临时失败目标可重试，重试前应重新核对授权。工作台当前每次主动分享提交一次，不自动重发。
+- sent 为成功入库的目标数，results 返回逐目标状态。消息失败不回滚授权，超时未取得回执时不能断言未送达。
 
 ## 复用和确认
 

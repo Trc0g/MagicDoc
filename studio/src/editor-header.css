@@ -98,3 +98,10 @@
 .slide-play-controls .slide-play-options:hover,.slide-play-controls .slide-play-options[data-state=open]{color:var(--studio-ink,#1a1a1a)}
 .slide-play-menu{min-width:128px;padding:4px}
 .slide-play-menu .action{min-height:30px;padding:5px 10px}
+
+.doc-presence.peer-faces{display:inline-flex;align-items:center;white-space:nowrap;gap:0}
+.peer-faces>span{display:inline-grid;place-items:center;overflow:hidden;margin-left:-5px;border-radius:50%;height:24px;width:24px;border:2px solid var(--studio-surface,#fff);font-size:11px;background:var(--peer);color:white}
+.peer-faces>span:last-child{margin-right:5px}
+.peer-faces img{width:100%;height:100%;object-fit:cover}
+.rich-peer-caret img,.md-peer-name img{display:inline-block;width:15px;height:15px;object-fit:cover;border-radius:50%;margin-right:4px;vertical-align:middle}
+@media(max-width:680px){.doc-presence.peer-faces{display:none}}

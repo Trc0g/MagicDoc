@@ -14,6 +14,7 @@ RUN python3 /tmp/magicdoc-entry/build-editor-entry.py \
     /var/www/euro-office/documentserver/web-apps/apps /tmp/magicdoc-entry && rm -r /tmp/magicdoc-entry
 COPY studio/ /srv/studio/
 COPY nginx.conf /etc/nginx/includes/ds-studio.conf
-COPY markdown/*.py /srv/magicdoc/markdown/
-COPY markdown/supervisor.conf /etc/supervisor/conf.d/magicdoc-markdown.conf
+ARG TARGETARCH
+COPY server/studio-${TARGETARCH} /usr/local/bin/magicdoc-studio
+COPY server/supervisor.conf /etc/supervisor/conf.d/magicdoc-studio.conf
 COPY noto-sans-sc/ /var/www/euro-office/documentserver/core-fonts/noto-sans-sc/

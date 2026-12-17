@@ -22,7 +22,7 @@ function canonicalShareURL(){
   return url.href;
 }
 
-async function copyText(text){
+export async function copyText(text){
   if(navigator.clipboard?.writeText){
     try{await navigator.clipboard.writeText(text);return true}catch{}
   }
@@ -39,7 +39,7 @@ async function copyText(text){
   }catch{return false}
 }
 
-export function SharePopover({trigger,title,notify}){
+export function SharePopover({trigger,title,notify,fileKey}){
   const fallbackInput=useRef(null),copiedTimer=useRef(null);
   const [open,setOpen]=useState(false);
   const [targets,setTargets]=useState([]),[mode,setMode]=useState('loading'),[notice,setNotice]=useState('');
@@ -55,7 +55,7 @@ export function SharePopover({trigger,title,notify}){
       .then(res=>{if(!ctrl.signal.aborted){setMode(res.mode);setTargets(res.targets);setNotice(res.message||'')}})
       .catch(err=>{if(!ctrl.signal.aborted){setMode('error');setTargets([]);setNotice(err?.message||'加载用户和群聊失败')}});
     return ()=>ctrl.abort();
-  },[open]);
+  },[open,fileKey]);
 
   useEffect(()=>()=>clearTimeout(copiedTimer.current),[]);
 
@@ -143,7 +143,6 @@ export function SharePopover({trigger,title,notify}){
           {filterTabs.map(([key,label])=><button key={key} type="button" role="tab" aria-selected={tab===key} onClick={()=>setTab(key)}>{label}</button>)}
         </div>
       </div>
-
       {selectedTargets.length>0&&<div className="share-selected" aria-label="已选择的接收对象">
         {selectedTargets.map(item=><span key={item.id} className="share-chip">
           <span>{item.name}</span>

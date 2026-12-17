@@ -14,6 +14,9 @@ services:
     ports:
       - "${MAGICDOC_BIND:-127.0.0.1}:${MAGICDOC_PORT:-8084}:80"
     environment:
+      # Keep a configured issuer visible even if the OIDC overlay is accidentally omitted.
+      MAGICDOC_OIDC_ISSUER: ${MAGICDOC_OIDC_ISSUER:-}
+      STUDIO_PUBLIC_LINKS: ${STUDIO_PUBLIC_LINKS:-1}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: magicdoc
@@ -35,7 +38,7 @@ services:
       - state:/var/lib/euro-office/documentserver
       - documents:/var/lib/euro-office/documentserver-example/files
     healthcheck:
-      test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true && curl -fsS -o /dev/null http://localhost/studio/"]
+      test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true && curl -fsS -o /dev/null http://localhost/studio/ && curl -fsS -o /dev/null http://localhost/studio/auth/session"]
       interval: 10s
       timeout: 5s
       start_period: 60s

@@ -1,0 +1,2367 @@
+openapi: 3.1.0
+info:
+  title: MagicDoc 委托访问 API
+  version: 1.0.0
+  description: 使用即应签发的短期 JWT。x-required-scopes 列出基础权限，资源权限仍须单独校验。
+servers:
+- url: /openapi/v1
+security:
+- Bearer: []
+paths:
+  /documents:
+    get:
+      summary: 搜索可见文档
+      operationId: getDocuments
+      x-required-scopes:
+      - magicdoc.documents.read
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: ids
+        in: query
+        description: 最多 100 个逗号分隔的文档 ID，仅返回可见项
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documents'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 创建文档。设置 grants 或 restricted 需额外 permissions.write，写初始正文需 content.write
+      operationId: postDocuments
+      x-required-scopes:
+      - magicdoc.documents.create
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewDocument'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+  /documents/{id}:
+    get:
+      summary: 文档详情
+      operationId: getDocumentsId
+      x-required-scopes:
+      - magicdoc.documents.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 修改标题
+      operationId: patchDocumentsId
+      x-required-scopes:
+      - magicdoc.documents.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Title'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 移入回收站
+      operationId: deleteDocumentsId
+      x-required-scopes:
+      - magicdoc.documents.delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/move:
+    post:
+      summary: 移动文档
+      operationId: postDocumentsIdMove
+      x-required-scopes:
+      - magicdoc.documents.write
+      - magicdoc.permissions.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Move'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/copy:
+    post:
+      summary: 复制文档
+      operationId: postDocumentsIdCopy
+      x-required-scopes:
+      - magicdoc.documents.read
+      - magicdoc.documents.create
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Copy'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+  /documents/{id}/restore:
+    post:
+      summary: 恢复文档
+      operationId: postDocumentsIdRestore
+      x-required-scopes:
+      - magicdoc.documents.delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/content:
+    get:
+      summary: 读取在线文档或 Markdown
+      operationId: getDocumentsIdContent
+      x-required-scopes:
+      - magicdoc.content.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - markdown
+          - tiptap
+        description: 在线文档默认 tiptap，Markdown 文件仅支持 markdown。显式指定 markdown 时还返回章节索引及长度。
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Content'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 按版本全量替换正文
+      operationId: putDocumentsIdContent
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentChange'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/export:
+    post:
+      summary: 下载原始文件或按格式导出。异步转换须同时提供 format 和 Idempotency-Key
+      operationId: postDocumentsIdExport
+      x-required-scopes:
+      - magicdoc.documents.export
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: async
+        in: query
+        schema:
+          type: boolean
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - pdf
+          - html
+          - md
+          - txt
+          - docx
+          - ods
+          - csv
+          - json
+          - odp
+          - png
+      - name: Idempotency-Key
+        in: header
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '202':
+          description: 任务已登记
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+  /documents/{id}/link:
+    get:
+      summary: 查询分享链接
+      operationId: getDocumentsIdLink
+      x-required-scopes:
+      - magicdoc.links.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 配置分享链接
+      operationId: putDocumentsIdLink
+      x-required-scopes:
+      - magicdoc.links.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkChange'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 关闭分享链接
+      operationId: deleteDocumentsIdLink
+      x-required-scopes:
+      - magicdoc.links.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /folders:
+    post:
+      summary: 创建目录
+      operationId: postFolders
+      x-required-scopes:
+      - magicdoc.folders.create
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewFolder'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+  /folders/{id}:
+    get:
+      summary: 目录详情
+      operationId: getFoldersId
+      x-required-scopes:
+      - magicdoc.folders.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 重命名目录
+      operationId: patchFoldersId
+      x-required-scopes:
+      - magicdoc.folders.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Name'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 回收目录
+      operationId: deleteFoldersId
+      x-required-scopes:
+      - magicdoc.folders.delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /folders/{id}/children:
+    get:
+      summary: 列出子目录和文档
+      operationId: getFoldersIdChildren
+      x-required-scopes:
+      - magicdoc.folders.read
+      - magicdoc.documents.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Children'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /folders/{id}/copy:
+    post:
+      summary: 复制可见子树，超过 100 项自动异步执行
+      operationId: postFoldersIdCopy
+      x-required-scopes:
+      - magicdoc.folders.read
+      - magicdoc.folders.create
+      - magicdoc.documents.read
+      - magicdoc.documents.create
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: async
+        in: query
+        schema:
+          type: boolean
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewFolder'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        '202':
+          description: 任务已登记
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+  /folders/{id}/move:
+    post:
+      summary: 移动目录
+      operationId: postFoldersIdMove
+      x-required-scopes:
+      - magicdoc.folders.write
+      - magicdoc.permissions.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Parent'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /folders/{id}/restore:
+    post:
+      summary: 恢复目录
+      operationId: postFoldersIdRestore
+      x-required-scopes:
+      - magicdoc.folders.delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /spaces:
+    get:
+      summary: 列出空间
+      operationId: getSpaces
+      x-required-scopes:
+      - magicdoc.spaces.read
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Spaces'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: cursor
+        in: query
+        schema:
+          type: string
+    post:
+      summary: 按群 ID 创建或查询空间
+      operationId: postSpaces
+      x-required-scopes:
+      - magicdoc.spaces.create
+      - magicdoc.spaces.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Space'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+  /spaces/{id}:
+    get:
+      summary: 空间详情
+      operationId: getSpacesId
+      x-required-scopes:
+      - magicdoc.spaces.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 重命名空间
+      operationId: patchSpacesId
+      x-required-scopes:
+      - magicdoc.spaces.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Name'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /spaces/by-external/group/{group_id}:
+    put:
+      summary: 绑定群空间或返回原空间
+      operationId: putSpacesByExternalGroupGroupId
+      x-required-scopes:
+      - magicdoc.spaces.create
+      - magicdoc.spaces.read
+      parameters:
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Name'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+  /spaces/{id}/archive:
+    post:
+      summary: 归档空间
+      operationId: postSpacesIdArchive
+      x-required-scopes:
+      - magicdoc.spaces.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /spaces/{id}/restore:
+    post:
+      summary: 恢复空间
+      operationId: postSpacesIdRestore
+      x-required-scopes:
+      - magicdoc.spaces.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '201':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+  /permissions/check:
+    post:
+      summary: 批量查询文档权限
+      operationId: postPermissionsCheck
+      x-required-scopes:
+      - magicdoc.permissions.check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /resources/{kind}/{id}/permissions:
+    get:
+      summary: 读取直接授权与继承模式
+      operationId: getResourcesKindIdPermissions
+      x-required-scopes:
+      - magicdoc.permissions.read
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - document
+          - folder
+          - space
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Permissions'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 设置直接授权与继承模式
+      operationId: patchResourcesKindIdPermissions
+      x-required-scopes:
+      - magicdoc.permissions.write
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - document
+          - folder
+          - space
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PermissionChange'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /resources/document/{id}/policy:
+    get:
+      summary: 读取高级权限
+      operationId: getResourcesDocumentIdPolicy
+      x-required-scopes:
+      - magicdoc.permissions.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 设置高级权限
+      operationId: patchResourcesDocumentIdPolicy
+      x-required-scopes:
+      - magicdoc.permissions.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Policy'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Policy'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /spaces/{id}/manager:
+    put:
+      summary: 由持有对应 admin_group_id 声明的在群用户接管空间
+      operationId: putSpacesIdManager
+      x-required-scopes:
+      - magicdoc.spaces.manage
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/sheets:
+    get:
+      summary: 工作表名称
+      operationId: getDocumentsIdSheets
+      x-required-scopes:
+      - magicdoc.content.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/sheets/{name}/values:
+    get:
+      summary: 工作表区域
+      operationId: getDocumentsIdSheetsNameValues
+      x-required-scopes:
+      - magicdoc.content.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: range
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 按版本写入矩形区域，最多一万格
+      operationId: putDocumentsIdSheetsNameValues
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Cells'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/word:
+    get:
+      summary: 提取正文段落与表格
+      operationId: getDocumentsIdWord
+      x-required-scopes:
+      - magicdoc.content.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: 全量替换 Word 正文
+      operationId: putDocumentsIdWord
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Word'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/slides:
+    get:
+      summary: 列出幻灯片
+      operationId: getDocumentsIdSlides
+      x-required-scopes:
+      - magicdoc.content.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 添加一页
+      operationId: postDocumentsIdSlides
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlideAdd'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/slides/{slide_id}:
+    get:
+      summary: 读取一页
+      operationId: getDocumentsIdSlidesSlideId
+      x-required-scopes:
+      - magicdoc.content.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: slide_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      summary: 修改文字或图片
+      operationId: patchDocumentsIdSlidesSlideId
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: slide_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlidePatch'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 删除一页
+      operationId: deleteDocumentsIdSlidesSlideId
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: slide_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Version'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Office'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tasks/{id}:
+    get:
+      summary: 查询本人任务
+      operationId: getTasksId
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-scopes-by-operation:
+        copy:
+        - magicdoc.folders.read
+        export:
+        - magicdoc.documents.export
+  /tasks/{id}/cancel:
+    post:
+      summary: 取消本人任务
+      operationId: postTasksIdCancel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-scopes-by-operation:
+        copy:
+        - magicdoc.folders.read
+        export:
+        - magicdoc.documents.export
+  /tasks/{id}/download:
+    get:
+      summary: 下载本人任务
+      operationId: getTasksIdDownload
+      x-required-scopes:
+      - magicdoc.documents.export
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /folders/{id}/path:
+    get:
+      summary: 从可见祖先到当前目录的路径
+      operationId: getFoldersIdPath
+      x-required-scopes:
+      - magicdoc.folders.read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FolderPath'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/content/append:
+    post:
+      summary: 按版本追加 Markdown
+      operationId: postDocumentsIdContentAppend
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentChange'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/content/insert:
+    post:
+      summary: 在指定位置之前插入。在线文档按顶层块计数，Markdown 源文档按行计数，从 0 开始
+      operationId: postDocumentsIdContentInsert
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InsertContent'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /documents/{id}/content/sections/{section_id}:
+    patch:
+      summary: 按版本替换整个章节，含标题和子章节
+      operationId: patchDocumentsIdContentSectionsSectionId
+      x-required-scopes:
+      - magicdoc.content.write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: section_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentChange'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        default:
+          description: 请求错误、权限不足、版本冲突或依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+webhooks:
+  activity:
+    post:
+      security: []
+      summary: 资源变更通知，按联调指南验证 HMAC
+      parameters:
+      - name: X-MagicDoc-Timestamp
+        in: header
+        required: true
+        schema:
+          type: string
+      - name: X-MagicDoc-Signature
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Event'
+      responses:
+        '204':
+          description: 已接收
+components:
+  securitySchemes:
+    Bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Folder:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parent_id:
+          type:
+          - string
+          - 'null'
+        group_id:
+          type: string
+      required:
+      - id
+    Document:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        folder_id:
+          type: string
+        type:
+          type: string
+        web_url:
+          type: string
+      required:
+      - id
+    Resource:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+      required:
+      - id
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        event_id:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        event_type:
+          type: string
+        resource:
+          $ref: '#/components/schemas/Resource'
+      required:
+      - event_id
+      - occurred_at
+      - event_type
+      - resource
+    Grant:
+      type: object
+      additionalProperties: false
+      properties:
+        principal_type:
+          type: string
+          enum:
+          - user
+          - group
+        principal_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+          - viewer
+          - editor
+        action:
+          type: string
+          enum:
+          - grant
+          - revoke
+      required:
+      - principal_type
+      - principal_id
+    Markdown:
+      type: object
+      additionalProperties: false
+      properties:
+        format:
+          type: string
+          enum:
+          - markdown
+        value:
+          type: string
+      required:
+      - format
+      - value
+    NewDocument:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+          enum:
+          - sheet
+          - slide
+          - markdown
+          - rich
+          - word
+        folder_id:
+          type: string
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+        content:
+          $ref: '#/components/schemas/Markdown'
+        permission_mode:
+          type: string
+          enum:
+          - inherit
+          - restricted
+      required:
+      - type
+      - title
+    Policy:
+      type: object
+      additionalProperties: false
+      properties:
+        revision:
+          type: integer
+          minimum: 0
+        copy:
+          type: string
+          enum:
+          - owner
+          - editor
+          - viewer
+        print:
+          type: string
+          enum:
+          - owner
+          - editor
+          - viewer
+        download:
+          type: string
+          enum:
+          - owner
+          - editor
+          - viewer
+        reshare:
+          type: boolean
+        requests:
+          type: boolean
+      required:
+      - revision
+    Link:
+      type: object
+      additionalProperties: false
+      properties:
+        scope:
+          type: string
+          enum:
+          - private
+          - public
+          - orgView
+          - orgEdit
+        revision:
+          type: integer
+          minimum: 0
+        expires:
+          type: integer
+          minimum: 0
+        protected:
+          type: boolean
+        url:
+          type: string
+      required:
+      - scope
+      - revision
+    LinkChange:
+      type: object
+      additionalProperties: false
+      properties:
+        scope:
+          type: string
+          enum:
+          - private
+          - public
+          - orgView
+          - orgEdit
+        revision:
+          type: integer
+          minimum: 0
+        expires:
+          type: integer
+          minimum: 0
+        password:
+          type: string
+          writeOnly: true
+        rotate:
+          type: boolean
+      required:
+      - scope
+      - revision
+    Permissions:
+      type: object
+      additionalProperties: false
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+        permission_mode:
+          type: string
+          enum:
+          - inherit
+          - restricted
+      required:
+      - grants
+      - permission_mode
+    PermissionChange:
+      type: object
+      additionalProperties: false
+      properties:
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+          maxItems: 100
+        permission_mode:
+          type: string
+          enum:
+          - inherit
+          - restricted
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        request_id:
+          type: string
+        required_scope:
+          type: string
+      required:
+      - code
+      - request_id
+    Result:
+      type: object
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        updated:
+          type: integer
+          minimum: 0
+        id:
+          type: string
+        archived:
+          type: boolean
+        version:
+          type: integer
+          minimum: 0
+    Check:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+          - document
+        id:
+          type: string
+        actions:
+          type: array
+          items:
+            type: string
+            enum:
+            - view
+            - edit
+            - share
+            - manage
+      required:
+      - type
+      - id
+      - actions
+    Documents:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: string
+      required:
+      - items
+    Title:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+      required:
+      - title
+    Move:
+      type: object
+      additionalProperties: false
+      properties:
+        folder_id:
+          type: string
+      required:
+      - folder_id
+    Copy:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+        folder_id:
+          type: string
+      required:
+      - title
+    Content:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        format:
+          type: string
+          enum:
+          - markdown
+          - tiptap
+        value:
+          type:
+          - object
+          - string
+        length:
+          type: integer
+          minimum: 0
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+      required:
+      - version
+      - format
+      - value
+    ContentChange:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        content:
+          $ref: '#/components/schemas/Markdown'
+      required:
+      - version
+      - content
+    Name:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+      required:
+      - name
+    NewFolder:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        parent_id:
+          type: string
+      required:
+      - name
+    Children:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parent_id:
+          type:
+          - string
+          - 'null'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: string
+      required:
+      - items
+      - id
+    Parent:
+      type: object
+      additionalProperties: false
+      properties:
+        parent_id:
+          type: string
+      required:
+      - parent_id
+    Spaces:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Folder'
+        has_more:
+          type: boolean
+        next_cursor:
+          type: string
+      required:
+      - items
+    Space:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        group_id:
+          type: string
+      required:
+      - name
+      - group_id
+    Decision:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        allowed:
+          type: object
+          additionalProperties:
+            type: boolean
+      required:
+      - id
+    Results:
+      type: object
+      additionalProperties: false
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Decision'
+      required:
+      - results
+    Batch:
+      type: object
+      additionalProperties: false
+      properties:
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Check'
+          minItems: 1
+          maxItems: 100
+      required:
+      - checks
+    Slide:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        texts:
+          type: array
+          items:
+            type: string
+        image_count:
+          type: integer
+          minimum: 0
+      required:
+      - id
+    Office:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        id:
+          type: string
+        sheets:
+          type: array
+          items:
+            type: string
+        values:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+        tables:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+        slides:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slide'
+        slide_id:
+          type: string
+      required:
+      - version
+    Formula:
+      type: object
+      additionalProperties: false
+      properties:
+        formula:
+          type: string
+      required:
+      - formula
+    Cells:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        range:
+          type: string
+        values:
+          type: array
+          items:
+            type: array
+            items:
+              oneOf:
+              - type:
+                - number
+                - string
+                - boolean
+                - 'null'
+              - $ref: '#/components/schemas/Formula'
+      required:
+      - version
+      - range
+      - values
+    Word:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        paragraphs:
+          type: array
+          items:
+            type: string
+        tables:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+      required:
+      - version
+    SlideAdd:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        texts:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 12
+      required:
+      - version
+      - texts
+    SlidePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        texts:
+          type: array
+          items:
+            type: string
+        image:
+          type: string
+        image_index:
+          type: integer
+          minimum: 0
+      required:
+      - version
+    Version:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+      required:
+      - version
+    Task:
+      type: object
+      additionalProperties: false
+      properties:
+        task_id:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - running
+          - completed
+          - cancelled
+          - failed
+        operation:
+          type: string
+          enum:
+          - copy
+          - export
+        total:
+          type: integer
+          minimum: 0
+        completed:
+          type: integer
+          minimum: 0
+        error:
+          type: string
+        result:
+          type:
+          - object
+          - 'null'
+      required:
+      - task_id
+      - status
+    FolderPath:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Folder'
+      required:
+      - items
+    Section:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        level:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - title
+      - level
+    InsertContent:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        index:
+          type: integer
+          minimum: 0
+        content:
+          $ref: '#/components/schemas/Markdown'
+      required:
+      - version
+      - index
+      - content

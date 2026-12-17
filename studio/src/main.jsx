@@ -1,11 +1,13 @@
+import {LinkReader,AccessRequest} from './link-access';
 import {DocumentOpening} from './document-opening';
 import {AppearancePicker} from './appearance';
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound,Copy} from 'lucide-react';
+import {Search,House,Star,Upload,ChevronDown,ChevronLeft,Ellipsis,Files,PanelLeftOpen,LayoutGrid,List,ArrowUp,ArrowDown,ArrowUpDown,Plus,Info,X,FilePlus2,Filter,Loader2,UserRound,Copy,LogOut,LockKeyhole} from 'lucide-react';
 import {Editor} from './editor';
 import {Brand,Glyph,Popup,Action,MenuSeparator,Dropdown,Toast} from './ui';
-import {convertOfficeDocument,copyFile,create,extOf,fileURL,formats,listFiles,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
+import {convertOfficeDocument,copyFile,create,extOf,fileURL,formats,listFiles,startMeta,meta,renameFile,resolveDocument,showTemplates,subscribeFileMeta,tiles,update,upload} from './files';
+import {account,startSession,loginURL,logout} from './session';
 import {loadCurrentUser} from './im-bridge';
 import './studio.css';
 import './appearance.css';
@@ -16,13 +18,17 @@ import {BookOpen,Folder,Pencil,Trash2} from 'lucide-react';
 const RichEditor=React.lazy(()=>import('./rich-editor'));
 const MarkdownEditor=React.lazy(()=>import('./markdown-editor'));
 const fileTypes=[['全部类型','全部类型'],...Object.entries(formats).map(([key,[label]])=>[key,label])];
+function fileLabel(name,kind){
+ if(kind==='rich')return name;
+ return name.replace(/\.(xlsx|pptx?|md)$/i,'')||name;
+}
 const qs=new URLSearchParams(location.search);
 function Workspace({notify}){
  const [rows,R]=useState([]),[loading,L]=useState(true),[busy,B]=useState(false),[view,V]=useState(['收藏','星标'].includes(qs.get('view'))?'收藏':'最近'),[q,Q]=useState(''),[grid,G]=useState(false),[filter,H]=useState('全部类型'),[order,O]=useState('recent'),[,setMetaRevision]=useState(0),[mobile,M]=useState(false),[newOpen,N]=useState(qs.has('new'));
  const wordImport=useRef(null),pick=useRef(null),input=useRef(null),navToggle=useRef(null),focusSearch=useRef(false);
  const [catalog,C]=useState(null),[node,D]=useState(qs.get('knowledge')),[dialog,J]=useState(null);
  const [trashView,showTrash]=useState(qs.get('view')==='trash'&&!qs.get('knowledge')),[pendingDelete,F]=useState(null);
- const [currentUser,setCurrentUser]=useState({name:'本机用户',avatar:''});
+ const [currentUser,setCurrentUser]=useState(account || {name:'本机用户',avatar:''});
  useEffect(()=>{const ctrl=new AbortController();loadCurrentUser(ctrl.signal).then(u=>{if(!ctrl.signal.aborted)setCurrentUser(u)}).catch(()=>{});return ()=>ctrl.abort()},[]);
  const confirmDelete=useRef(null);
  useEffect(()=>{if(pendingDelete)confirmDelete.current.showModal()},[pendingDelete]);
@@ -57,7 +63,7 @@ function Workspace({notify}){
  const choose=(id,trash=false)=>{D(id);showTrash(trash);M(false);Q('');N(false);const url=new URL(location.href);url.searchParams.delete('new');if(trash)url.searchParams.set('view','trash');else if(url.searchParams.get('view')==='trash')url.searchParams.delete('view');if(id)url.searchParams.set('knowledge',id);else url.searchParams.delete('knowledge');history.replaceState(null,'',url)};
  const refresh=()=>{L(true);knowledgeAPI().then(C).catch(e=>notify(e.message));listFiles().then(R).catch(e=>notify(e.message)).finally(()=>L(false))};
  useEffect(()=>subscribeFileMeta(()=>setMetaRevision(value=>value+1)),[]);
- useEffect(()=>{refresh();window.addEventListener('pageshow',refresh);const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();if(getComputedStyle(input.current).visibility==='hidden'){focusSearch.current=true;M(true)}else input.current.focus()}};window.addEventListener('keydown',key);return()=>{window.removeEventListener('pageshow',refresh);window.removeEventListener('keydown',key)}},[]);
+ useEffect(()=>{refresh();window.addEventListener('pageshow',refresh);window.addEventListener('focus',refresh);const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();if(getComputedStyle(input.current).visibility==='hidden'){focusSearch.current=true;M(true)}else input.current.focus()}};window.addEventListener('keydown',key);return()=>{window.removeEventListener('pageshow',refresh);window.removeEventListener('focus',refresh);window.removeEventListener('keydown',key)}},[]);
  useEffect(()=>{if(mobile&&focusSearch.current){focusSearch.current=false;input.current?.focus()}},[mobile]);
  const recordOpen=key=>{update(key,{opened:Date.now()})};
  const open=key=>{recordOpen(key);window.open(fileURL(key),'_blank','noopener')};
@@ -84,12 +90,21 @@ function Workspace({notify}){
    ? dialog.name.match(/\.[^.]+$/)?.[0]||''
    : '';
  const saveKnowledge=async e=>{e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);B(true);try{if(dialog.manage){const {id}=dialog.knowledge;if(dialog.manage==='rename'){const n=await knowledgeAPI({action:'rename',node:id,name:form.get('name')});C(old=>({...old,nodes:old.nodes.map(item=>item.id===id?n:item)}));notify('知识库已重命名')}else{await knowledgeAPI({action:'delete',node:id});C(old=>({...old,nodes:old.nodes.filter(item=>item.id!==id)}));if(node===id)choose(null);notify('知识库已删除')}}else if(dialog.rename){const file=await renameFile(dialog.key,form.get('name').trim()+renameExtension);R(old=>old.map(row=>row.key===dialog.key?{...row,name:file.name}:row));notify('文件已重命名')}else if(dialog.key){const target=form.get('target');await place(dialog.key,target);C(old=>({...old,files:{...old.files,[dialog.key]:target}}));notify('文件归属已更新')}else{const n=await knowledgeAPI({action:'create',name:form.get('name'),parent:dialog.parent});C(old=>({files:{},...old,nodes:[...(old?.nodes||[]),n]}));choose(n.id)}J(null)}catch(err){notify(err.message)}finally{B(false)}};
- const mark=(n,b)=>{update(n,b)};
+ const mark=async(n,b)=>{try{await update(n,b)}catch{notify('收藏同步失败')}};
  const home=!node&&!trashView;
  const terms=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
  const matchesQuery=fields=>{if(!terms.length)return true;const text=fields.filter(Boolean).join(' ').toLowerCase();return terms.every(term=>text.includes(term))};
  const trashed=(catalog?.trash||[]).filter(file=>matchesQuery([file.name])).sort((a,b)=>b.deletedAt-a.deletedAt);
- const md=meta(),shown=rows.filter(({name,key,kind,creator})=>{let m=md[key]||{};return (node?locations[key]===node:(view!=='收藏'||m.star))&&matchesQuery([name,creator,trail(locations[key])[0]?.name])&&(filter==='全部类型'||(kind||extOf(name))===filter)}).sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'zh'):(md[b.key]?.opened||0)-(md[a.key]?.opened||0));
+ const roleOf=key=>catalog?.roles?.[key]||'legacy';
+ const canManage=key=>['owner','legacy'].includes(roleOf(key));
+ const visibleHere=(key,m)=>{
+    if(!account)return node?locations[key]===node:view!=='收藏'||m.star;
+    if(node==='default')return roleOf(key)==='owner';
+    if(node)return locations[key]===node;
+    if(view==='共享给我')return ['viewer','editor'].includes(roleOf(key));
+    return view==='全部'||(view==='收藏'?m.star:m.opened);
+ };
+ const md=meta(),shown=rows.filter(({name,key,kind,creator})=>{let m=md[key]||{};return visibleHere(key,m)&&matchesQuery([name,creator,trail(locations[key])[0]?.name])&&(filter==='全部类型'||(kind||extOf(name))===filter)}).sort((a,b)=>order==='name'?a.name.localeCompare(b.name,'zh'):(md[b.key]?.opened||0)-(md[a.key]?.opened||0));
  const when=t=>{if(!t)return '—';const d=new Date(t),pad=n=>String(n).padStart(2,'0'),md=`${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;return d.getFullYear()===new Date().getFullYear()?md:`${d.getFullYear()}-${md}`};
  const shortcutHint=/Mac|iPhone|iPad/i.test(navigator.platform||'')?'⌘F':'Ctrl F';
  const sortHeader=(key,label)=>{const active=order===key,Icon=active?(key==='name'?ArrowUp:ArrowDown):ArrowUpDown;return <button type="button" className="list-sort" aria-label={'按'+label+'排序'} aria-pressed={active} onClick={()=>O(key)}>{label}<Icon size={12} aria-hidden="true"/></button>};
@@ -107,6 +122,9 @@ function Workspace({notify}){
      <span className="workspace-user-name">{currentUser.name}</span>
    </div>
    <div className="workspace-footer-actions">
+     {account && <form action="/studio/auth/logout" method="post" onSubmit={e=>{e.preventDefault();logout().catch(()=>notify("退出失败，请重试"))}}>
+       <button className="workspace-trash-link" aria-label="退出即应文档" title="退出即应文档"><LogOut size={16}/></button>
+     </form>}
      <button type="button" className="workspace-trash-link" aria-label="回收站" title={(catalog?.trash?.length||0)>0?`回收站（${catalog.trash.length}）`:'回收站'} aria-current={trashView?'page':undefined} onClick={()=>choose(null,true)}><Trash2 size={16} strokeWidth={1.75}/></button>
      <AppearancePicker side="top" align="end" menuClassName="workspace-menu"/>
    </div>
@@ -127,7 +145,7 @@ function Workspace({notify}){
            return <div className="file-row" role="row" key={file.key}>
              <div className="file-id" role="cell">
                <span aria-hidden="true"><Glyph kind={kind} small/></span>
-               <span className="file-name" title={file.name}>{file.name}</span>
+               <span className="file-name" title={file.name}>{fileLabel(file.name,kind)}</span>
              </div>
              <span className="file-time" role="cell">{when(file.deletedAt)}</span>
              <div className="trash-action" role="cell">
@@ -143,7 +161,7 @@ function Workspace({notify}){
    </div>
  ):<>{current?.parent&&<div className="knowledge-back"><button onClick={()=>choose(current.parent)}><ChevronLeft size={16}/>返回上级</button></div>}
  <div className="list-tools">
- {home&&<div className="home-tabs" aria-label="首页视图">{['最近','收藏'].map(t=><button key={t} aria-pressed={view===t} onClick={()=>go(t)}>{t}</button>)}</div>}
+ {home&&<div className="home-tabs" aria-label="首页视图">{(account?['最近','收藏','共享给我','全部']:['最近','收藏']).map(t=><button key={t} aria-pressed={view===t} onClick={()=>go(t)}>{t}</button>)}</div>}
  <div className="list-actions">{showTemplates&&<Popup open={templates} onOpenChange={T} align="end" className="workspace-menu template-menu" trigger={<button disabled={busy}><span>模板</span><ChevronDown size={14}/></button>}>{tiles.filter(t=>t[2]!=='blank').map(createAction)}</Popup>}
  <Dropdown label={filter==='全部类型'?'筛选文件类型':'筛选文件类型：'+fileTypes.find(([key])=>key===filter)?.[1]} value={filter} onChange={H} options={fileTypes} icon={Filter} align="end" menuClassName="workspace-menu"/>
  <button title={grid?'列表视图':'网格视图'} aria-label={grid?'列表视图':'网格视图'} onClick={()=>G(!grid)}>{grid?<List size={17}/>:<LayoutGrid size={16}/>}</button>
@@ -152,10 +170,11 @@ function Workspace({notify}){
  <div className={grid?undefined:home?'file-list file-list-home':'file-list'}>
  {!grid&&<div className="colhead">{sortHeader('name','名称')}{home&&<span className="file-kind">所在知识库</span>}<span className="file-creator">创建人</span>{sortHeader('recent','最近打开')}<span/></div>}
  {current&&<div className="knowledge-folders">{nodes.filter(n=>n.parent===current.id&&matchesQuery([n.name])).map(n=><button key={n.id} onClick={()=>choose(n.id)}><Folder size={18}/><span>{n.name}</span></button>)}</div>}
- <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{name}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}<Action onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名</Action>{(!key.startsWith('office:')||['docx','xlsx','pptx','pdf'].includes(ext))&&<Action disabled={busy} onClick={()=>duplicateFile(key,name)}><Copy aria-hidden="true"/>创建副本</Action>}{catalog&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><MenuSeparator/><Action danger disabled={busy||!catalog} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
+ <div className={grid?'cards':'rows'}>{shown.map(({name,key,kind,creator})=>{const m=md[key]||{},ext=kind||extOf(name);
+   return <div key={key} className="file-row"><button className="file-id" onClick={()=>open(key)}><Glyph kind={ext} small/><span className="file-name" title={name}>{fileLabel(name,ext)}</span>{m.star&&<Star size={13} fill="#efb54a" color="#efb54a"/>}</button>{home&&<span className="file-kind">{trail(locations[key])[0]?.name||'—'}</span>}{!grid&&<span className="file-creator" title={creator||undefined}>{creator||'—'}</span>}<span className="file-time">{when(m.opened)}</span><Popup align="end" className="workspace-menu" trigger={<button className="tool more" aria-label={'操作 '+name}><Ellipsis size={16}/></button>}>{catalog?.rights?.[key]?.download!==false&&catalog?.rights?.[key]?.copy!==false&&ext==='docx'&&<Action disabled={busy} onClick={()=>act(node=>convertOfficeDocument(key,node))}><FilePlus2/>转为在线文档</Action>}<Action disabled={roleOf(key)==='viewer'} onClick={()=>J({key,name,rename:true})}><Pencil aria-hidden="true"/>重命名</Action>{catalog?.rights?.[key]?.copy!==false&&(!key.startsWith('office:')||catalog?.rights?.[key]?.download!==false)&&(!key.startsWith('office:')||['docx','xlsx','pptx','pdf'].includes(ext))&&<Action disabled={busy} onClick={()=>duplicateFile(key,name)}><Copy aria-hidden="true"/>创建副本</Action>}{catalog&&canManage(key)&&<Action onClick={()=>J({key,name})}><Folder/>调整知识库归属</Action>}<Action onClick={()=>mark(key,{star:!m.star})}><Star/>{m.star?'取消收藏':'添加收藏'}</Action><MenuSeparator/><Action danger disabled={busy||!catalog||!canManage(key)} onClick={()=>F({key,name})}><Trash2/>删除</Action></Popup></div>})}</div>
  {!shown.length&&!nodes.some(n=>current&&n.parent===current.id&&matchesQuery([n.name]))&&(loading
    ?<div className="empty empty-loading" role="status"><Loader2 size={18} className="empty-spin" aria-hidden="true"/><span>正在加载文件…</span></div>
-   :<div className="empty"><span className="empty-icon" aria-hidden="true">{q||filter!=='全部类型'?<Search size={22}/>:home&&view==='收藏'?<Star size={22}/>:<Files size={22}/>}</span><strong>{q||filter!=='全部类型'?'没有匹配的文件':home&&view==='收藏'?'还没有收藏的文件':'暂无文件'}</strong><p>{q||filter!=='全部类型'?'尝试更换关键词或切换类型筛选':home&&view==='收藏'?'在文件菜单中点击「添加收藏」即可快速访问':'点击右上角「新建」创建文档或上传文件'}</p></div>)}
+   :<div className="empty"><span className="empty-icon" aria-hidden="true">{q||filter!=='全部类型'?<Search size={22}/>:home&&view==='收藏'?<Star size={22}/>:<Files size={22}/>}</span><strong>{q||filter!=='全部类型'?'没有匹配的文件':home&&view==='收藏'?'还没有收藏的文件':'暂无文件'}</strong><p>{q||filter!=='全部类型'?'尝试更换关键词或切换类型筛选':home&&view==='收藏'?'在文件菜单中点击「添加收藏」即可快速访问':account&&home&&view==='最近'?'打开过的文件会显示在这里，可在「全部」中查找已有文件':account&&home&&view==='共享给我'?'其他人授权给你的文件会显示在这里':'点击右上角「新建」创建文档或上传文件'}</p></div>)}
  </div>
  </>}</main></section>
  {pendingDelete&&<dialog ref={confirmDelete} className="knowledge-dialog workspace-menu" aria-labelledby="delete-file-title" onCancel={e=>{e.preventDefault();if(!busy)F(null)}}><form onSubmit={e=>{e.preventDefault();changeTrash(pendingDelete.key)}}><h2 id="delete-file-title">删除文件</h2><p>将「{pendingDelete.name}」移入回收站？之后可以恢复。</p><div className="dialog-footer"><button type="button" className="dialog-cancel" autoFocus disabled={busy} onClick={()=>F(null)}>取消</button><button className="knowledge-delete" disabled={busy}>{busy?'处理中…':'删除'}</button></div></form></dialog>}
@@ -177,13 +196,39 @@ function DocumentRoute({id,notify}){
  const [kind,setKind]=useState(null),[error,setError]=useState('');
  useEffect(()=>{
    const controller=new AbortController();
-   resolveDocument(id,controller.signal).then(setKind).catch(e=>{if(!controller.signal.aborted)setError(e.message)});
+   resolveDocument(id,controller.signal).then(setKind).catch(e=>{if(!controller.signal.aborted)setError(e)});
    return()=>controller.abort();
  },[id]);
- if(error)return <DocumentOpening error={error}/>;
+ if(error)return error.status===403?<AccessRequest id={id} message={error.message}/>:<DocumentOpening error={error.message}/>;
  const View={rich:RichEditor,md:MarkdownEditor,office:Editor}[kind];
  const loading=<DocumentOpening/>;
  return View?<React.Suspense fallback={loading}><View id={id} notify={notify}/></React.Suspense>:loading;
 }
-function App(){const [toast,setToast]=useState(null),tm=useRef(null);const notify=(message,tone)=>{setToast({message,tone});clearTimeout(tm.current);tm.current=setTimeout(()=>setToast(null),3200)};return <>{documentId?<DocumentRoute id={documentId} notify={notify}/>:qs.has('doc')||qs.has('md')||qs.has('file')?<p role="alert">此链接已停用，请从 <a href="/studio/">工作台</a> 重新打开文档。</p>:<Workspace notify={notify}/>}{toast&&<Toast message={toast.message} tone={toast.tone}/>}</>}
-createRoot(document.getElementById('root')).render(<App/>);
+function App(){const [toast,setToast]=useState(null),tm=useRef(null);const notify=(message,tone)=>{setToast({message,tone});clearTimeout(tm.current);tm.current=setTimeout(()=>setToast(null),3200)};return <>{documentId?<LinkReader id={documentId}><DocumentRoute id={documentId} notify={notify}/></LinkReader>:qs.has('doc')||qs.has('md')||qs.has('file')?<p role="alert">此链接已停用，请从 <a href="/studio/">工作台</a> 重新打开文档。</p>:<Workspace notify={notify}/>}{toast&&<Toast message={toast.message} tone={toast.tone}/>}</>}
+function SessionExpired({draft}){
+ const dialog=useRef(null);
+ React.useLayoutEffect(()=>{
+   const el=dialog.current, title=document.title;
+   document.title='登录已失效 · 即应文档';
+   el.showModal();
+   return ()=>{el.close();document.title=title};
+ },[]);
+ return <dialog className="session-expired" ref={dialog} aria-labelledby="expired-title" onCancel={e=>e.preventDefault()}>
+   <div className="document-opening">
+     <div className="document-opening-content">
+       <span className="document-opening-icon"><LockKeyhole size={26} aria-hidden="true"/></span>
+       <h1 id="expired-title">登录已失效</h1>
+       <p>{draft?'有未保存的修改，请保留此标签页。在新标签页登录原账号后，返回这里继续编辑。':'请重新登录即应，继续访问'+(documentId?'这份文档。':'工作台。')}</p>
+       <a href={draft?loginURL('/studio/'):loginURL()} target={draft?'_blank':'_self'} rel="noopener">重新登录</a>
+     </div>
+   </div>
+ </dialog>;
+}
+const root=createRoot(document.getElementById('root'));
+function renderSession(lock){
+  root.render(<>{(!lock||lock.draft)&&<App/>}{lock&&<SessionExpired draft={lock.draft}/>}</>);
+}
+if(documentId) root.render(<DocumentOpening/>);
+startSession(renderSession).then(ready=>{
+  if(ready){startMeta();renderSession(null)}
+}).catch(()=>root.render(<DocumentOpening error="暂时无法验证即应登录，请稍后重试"/>));

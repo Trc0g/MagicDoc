@@ -1,0 +1,393 @@
+package main
+
+import (
+	"database/sql"
+	"fmt"
+	"net"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+)
+
+type policy struct {
+	Scope       string `json:"scope"`
+	Expires     int64  `json:"expires"`
+	Reshare     bool   `json:"reshare"`
+	Requests    bool   `json:"requests"`
+	Copy        string `json:"copy"`
+	Download    string `json:"download"`
+	Print       string `json:"print"`
+	Revision    int64  `json:"revision"`
+	Protected   bool   `json:"protected"`
+	token, hash string
+}
+
+type file struct {
+	id, kind, key, name, icon, storage, owner, creator, node, role, issuer, created string
+	version, updated, deleted                                                       int64
+	policy
+}
+
+func (f *file) manage() bool   { return f.role == "owner" || f.role == "legacy" }
+func (f *file) editable() bool { return f.manage() || f.role == "editor" }
+func (f *file) perm(level string) bool {
+	return f.manage() || f.role == "editor" && (level == "editor" || level == "viewer") || f.role == "viewer" && level == "viewer"
+}
+func (f *file) rights() M {
+	return M{"copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.role == "owner" || f.role == "editor" && f.Reshare}
+}
+func (f *file) meta() M {
+	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
+	if f.kind == "office" {
+		m["storageName"] = f.storage
+	}
+	if f.kind == "rich" {
+		m["icon"] = f.icon
+		m["created"] = f.created
+	}
+	return m
+}
+
+var storageRE = regexp.MustCompile(`^[a-f0-9]{32}\.(docx|xlsx|pptx|pdf|vsdx)$`)
+
+func (c *request) available(storage string) bool {
+	if !storageRE.MatchString(storage) {
+		return false
+	}
+	bucket := c.r.Header.Get("X-MagicDoc-Office-Client")
+	if bucket == "" || strings.ContainsAny(bucket, "/\\") || bucket == ".." {
+		return false
+	}
+	info, e := os.Stat(filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), bucket, storage))
+	return e == nil && info.Mode().IsRegular()
+}
+
+// Registered Office files keep their original example-service storage bucket,
+// even if an authorized collaborator comes from a different device.
+func (c *request) officeBucket(name string) string {
+	if c.available(name) {
+		return c.r.Header.Get("X-MagicDoc-Office-Client")
+	}
+	if c.auth == nil || !storageRE.MatchString(name) {
+		return ""
+	}
+	paths, _ := filepath.Glob(filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), "*", name))
+	if len(paths) != 1 {
+		return ""
+	}
+	ip := filepath.Base(filepath.Dir(paths[0]))
+	if net.ParseIP(ip) == nil {
+		return ""
+	}
+	return ip
+}
+func (c *request) principals() []string {
+	p := []string{c.uid}
+	for g := range c.verified {
+		p = append(p, g)
+	}
+	return p
+}
+
+// Lists deliberately exclude link-only access so a forwarded link cannot enumerate files.
+func (c *request) files(key, kind string) []*file {
+	if key == "" {
+		c.listAccess()
+	}
+	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(o.issuer,''),
+ COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0)
+ FROM files f LEFT JOIN workspace_users u ON u.id=f.owner_id LEFT JOIN oidc_users o ON o.user_id=u.id LEFT JOIN policies p ON p.file_key=f.file_key
+ WHERE NOT EXISTS(SELECT FROM hidden_nodes WHERE node=f.node)
+ AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($1)))
+ AND ($2='' OR f.id=$2) AND ($3='' OR f.kind=$3)
+ AND ($2<>'' OR f.owner_id IS NULL OR f.owner_id=$4 OR f.file_key IN
+ (SELECT file_key FROM effective_grants WHERE principal=ANY($1)))
+ ORDER BY f.updated_at DESC`
+	result := []*file{}
+	c.each(q, func(r *sql.Rows) {
+		f := new(file)
+		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.creator, &f.issuer, &f.role, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision))
+		f.Protected = f.hash != ""
+		switch {
+		case c.auth != nil && c.uid == "":
+			f.role = ""
+		case f.owner == "":
+			f.role = "legacy"
+		case f.owner == c.uid:
+			f.role = "owner"
+		}
+		if key != "" || f.role != "" {
+			result = append(result, f)
+		}
+	}, c.principals(), key, kind, c.uid)
+	return result
+}
+func (c *request) file(key string, trash bool) *file {
+	valid(docID.MatchString(key))
+	c.documentAccess(key)
+	if c.post {
+		// Serialize ACL checks with writes, but allow simultaneous read-only polling.
+		mode := "UPDATE"
+		meta, _ := c.body["meta"].(M)
+		updates, isBatch := c.body["updates"].([]any)
+		richPoll := strings.HasPrefix(c.r.URL.Path, "/rich/") && c.body["sync"] == true && c.body["steps"] == nil && len(meta) == 0
+		mdPoll := docID.MatchString(strings.TrimPrefix(c.r.URL.Path, "/")) && isBatch && len(updates) == 0 && c.body["rename"] == nil
+		if richPoll || mdPoll {
+			mode = "SHARE"
+		}
+		c.exec("SELECT id FROM files WHERE id=$1 FOR "+mode, key)
+	}
+	fs := c.files(key, "")
+	found(len(fs) == 1)
+	f := fs[0]
+	found(trash || f.deleted == 0)
+	if c.auth != nil && f.owner != "" && !f.editable() && f.active() && (f.Scope == "public" || c.uid != "" && c.auth.issuer == f.issuer) {
+		ticket := c.cookie("mdlink-" + key)
+		if ticket != "" {
+			var ok bool
+			check(c.row("SELECT EXISTS(SELECT 1 FROM link_visits WHERE digest=$1 AND file_key=$2 AND actor=$3 AND revision=$4 AND expires>$5)", digest(ticket), f.key, c.uid, f.Revision, now()).Scan(&ok))
+			if ok {
+				f.role = "viewer"
+				if f.Scope == "orgEdit" {
+					f.role = "editor"
+				}
+			}
+		}
+	}
+	return f
+}
+func (c *request) byKey(key string, trash bool) *file {
+	_, s, ok := strings.Cut(key, ":")
+	valid(ok)
+	f := c.file(s, trash)
+	found(key == f.key)
+	return f
+}
+func (c *request) list(kind string) []M {
+	out := []M{}
+	for _, f := range c.files("", kind) {
+		if f.deleted != 0 || kind == "office" && c.officeBucket(f.storage) == "" {
+			continue
+		}
+		m := f.meta()
+		if f.name == "" {
+			m["name"] = "无标题文档"
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+var badName = regexp.MustCompile(`[/\\\x00-\x1f\x7f]`)
+
+func title(name string, n int) string {
+	name = strings.TrimSpace(name)
+	valid(name != "" && size(name) <= n && !badName.MatchString(name))
+	return name
+}
+func (c *request) node(v any) string {
+	node := "default"
+	if v != nil {
+		node = stringOf(v)
+	}
+	if node != "default" && c.managed(node) {
+		c.folderRole(node, true)
+		return node
+	}
+	var ok bool
+	check(c.row("SELECT EXISTS(SELECT 1 FROM knowledge_nodes n LEFT JOIN folder_owners o ON o.node=n.id WHERE n.id=$1 AND (o.owner_id IS NULL OR o.owner_id=$2))", node, c.uid).Scan(&ok))
+	found(ok)
+	return node
+}
+func (c *request) create(kind string) M {
+	b := c.body
+	k := id()
+	name := stringOf(b["name"])
+	icon, content := "", ""
+	var storage any
+	switch kind {
+	case "md":
+		name = title(name, 180)
+		valid(size(name) > 3 && strings.HasSuffix(strings.ToLower(name), ".md"))
+		content = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(stringOf(b["text"]))
+		valid(len(content) <= 2<<20)
+		c.exec("SELECT pg_advisory_xact_lock(53469211)")
+		base := name[:len(name)-3]
+		for i := 2; ; i++ {
+			var taken bool
+			check(c.row("SELECT EXISTS(SELECT 1 FROM files WHERE kind='md' AND name=$1)", name).Scan(&taken))
+			if !taken {
+				break
+			}
+			name = fmt.Sprintf("%s (%d).md", base, i)
+		}
+	case "rich":
+		icon = str(b["icon"])
+		valid(size(icon) <= 16 && size(name) <= 160)
+		content = snapshot(b["content"])
+	case "office":
+		s := stringOf(b["storageName"])
+		found(c.available(s))
+		name = title(name, 255)
+		valid(strings.EqualFold(filepath.Ext(name), filepath.Ext(s)) && len(name) > len(filepath.Ext(s)))
+		storage = s
+		var prior string
+		if exists(c.row("SELECT id FROM files WHERE storage_name=$1", s).Scan(&prior)) {
+			f := c.file(prior, false)
+			allow(f.manage())
+			return f.meta()
+		}
+	}
+	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''))", k, kind, name, icon, content, storage, time.Now().UTC().Format(time.RFC3339Nano), now(), c.node(b["node"]), c.uid)
+	if kind == "office" && strings.HasPrefix(c.r.URL.Path, "/openapi/") {
+		c.exec("INSERT INTO office_drafts VALUES($1)", k)
+	}
+	c.status = 201
+	return c.file(k, false).meta()
+}
+func (c *request) rename(f *file, name string) {
+	allow(f.editable())
+	if name == f.name {
+		return
+	}
+	f.name = name
+	f.updated = max(now(), f.updated+1)
+	c.exec("UPDATE files SET name=$1,updated_at=$2 WHERE id=$3", name, f.updated, f.id)
+}
+func (c *request) office(f *file) M {
+	bucket := c.officeBucket(f.storage)
+	found(bucket != "")
+	if stat, e := os.Stat(filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), bucket, f.storage)); e == nil {
+		f.updated = max(f.updated, stat.ModTime().UnixMilli())
+	}
+	if c.post {
+		n := title(str(c.body["name"]), 255)
+		ext := filepath.Ext(f.storage)
+		if !strings.HasSuffix(strings.ToLower(n), ext) {
+			n += ext
+		}
+		valid(size(n) <= 255 && len(n) > len(ext))
+		c.rename(f, n)
+	}
+	return f.meta()
+}
+func (c *request) knowledge() M {
+	if !c.post {
+		nodes, trash := []M{}, []M{}
+		locations, roles, rights := M{}, M{}, M{}
+		c.listAccess()
+		c.each("SELECT id,name,parent FROM knowledge_nodes n LEFT JOIN folder_owners o ON o.node=n.id WHERE o.owner_id IS NULL OR ("+visibleFolder+") ORDER BY name,id", func(r *sql.Rows) {
+			var i, n string
+			var p *string
+			check(r.Scan(&i, &n, &p))
+			nodes = append(nodes, M{"id": i, "name": n, "parent": p})
+		}, c.principals())
+		for _, f := range c.files("", "") {
+			if f.kind == "office" && c.officeBucket(f.storage) == "" {
+				continue
+			}
+			if f.deleted > 0 {
+				if f.manage() {
+					trash = append(trash, M{"key": f.key, "name": f.name, "deletedAt": f.deleted})
+				}
+				continue
+			}
+			roles[f.key] = f.role
+			rights[f.key] = f.rights()
+			locations[f.key] = f.node
+		}
+		return M{"files": locations, "nodes": nodes, "roles": roles, "rights": rights, "trash": trash}
+	}
+	b := c.body
+	action := str(b["action"])
+	n := str(b["node"])
+	switch action {
+	case "move", "trash-file", "restore-file":
+		f := c.byKey(str(b["key"]), action == "restore-file")
+		allow(f.manage())
+		if action == "move" {
+			valid(n != "")
+			c.compatibleMove(f.node, n)
+			c.exec("UPDATE files SET node=$1 WHERE id=$2", c.node(n), f.id)
+		} else {
+			var deleted any
+			if action == "trash-file" {
+				deleted = now()
+				c.exec("UPDATE policies SET token=NULL,scope='private',revision=revision+1 WHERE file_key=$1", f.key)
+			}
+			c.exec("UPDATE files SET deleted_at=$1 WHERE id=$2", deleted, f.id)
+		}
+	case "create":
+		k := id()
+		name := title(str(b["name"]), 100)
+		parent := b["parent"]
+		if parent != nil {
+			c.node(parent)
+		}
+		c.exec("INSERT INTO knowledge_nodes VALUES($1,$2,$3)", k, name, parent)
+		if parent != nil {
+			c.exec("INSERT INTO folder_owners SELECT $1,$3 FROM folder_owners WHERE node=$2", k, parent, c.uid)
+		}
+		c.status = 201
+		return M{"id": k, "name": name, "parent": parent}
+	case "rename", "delete":
+		allow(n != "default")
+		allow(!c.managed(n))
+		c.node(n)
+		if action == "rename" {
+			name := title(str(b["name"]), 100)
+			found(c.exec("UPDATE knowledge_nodes SET name=$1 WHERE id=$2 AND parent IS NULL", name, n) > 0)
+			return M{"id": n, "name": name, "parent": nil}
+		}
+		if c.exec("DELETE FROM knowledge_nodes WHERE id=$1 AND parent IS NULL AND NOT EXISTS(SELECT 1 FROM files WHERE node=$1) AND NOT EXISTS(SELECT 1 FROM knowledge_nodes WHERE parent=$1)", n) == 0 {
+			fail(409, "只能删除空知识库")
+		}
+	default:
+		valid(false)
+	}
+	return M{"ok": true}
+}
+func (c *request) state() M {
+	if c.post {
+		b := c.body
+		if raw, ok := b["import"]; ok {
+			entries := obj(raw)
+			valid(len(entries) <= 5000)
+			if c.exec("INSERT INTO state_imports VALUES($1) ON CONFLICT DO NOTHING", c.uid) > 0 {
+				for _, f := range c.files("", "") {
+					if entry, ok := entries[f.key].(M); ok {
+						var t int64
+						if x, ok := entry["opened"].(float64); ok && x > 0 && x <= float64(now()) {
+							t = int64(x)
+						}
+						c.exec("INSERT INTO user_file_state VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", c.uid, f.key, entry["star"] == true, t)
+					}
+				}
+			}
+		} else {
+			f := c.byKey(str(b["key"]), false)
+			allow(f.role != "")
+			star := b["star"]
+			if star != nil {
+				_, ok := star.(bool)
+				valid(ok)
+			}
+			var t int64
+			if b["opened"] == true {
+				t = now()
+			}
+			c.exec(`INSERT INTO user_file_state VALUES($1,$2,coalesce($3::boolean,false),$4) ON CONFLICT(user_id,file_key) DO UPDATE SET favorite=coalesce($3,user_file_state.favorite),opened=greatest($4,user_file_state.opened)`, c.uid, f.key, star, t)
+		}
+	}
+	out := M{}
+	c.each(`SELECT s.file_key,s.favorite,s.opened FROM user_file_state s JOIN files f USING(file_key) WHERE s.user_id=$1 AND deleted_at IS NULL AND (owner_id IS NULL OR owner_id=$1 OR EXISTS(SELECT FROM effective_grants g WHERE g.file_key=s.file_key AND principal=ANY($2)))`, func(r *sql.Rows) {
+		var key string
+		var star bool
+		var t int64
+		check(r.Scan(&key, &star, &t))
+		out[key] = M{"star": star, "opened": t}
+	}, c.uid, c.principals())
+	return out
+}
