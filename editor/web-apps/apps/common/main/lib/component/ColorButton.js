@@ -125,7 +125,8 @@ define([
                         ]).concat(options.hideColorsSeparator ? [] : {caption: '--'}).concat(eyedropper).concat([
                         {
                             id: id + '-color-new',
-                            template: _.template('<a tabindex="-1" type="menuitem" style="">' + this.textNewColor + '</a>')
+                            caption: this.textNewColor,
+                            iconCls: 'menu__icon btn-colorschemas'
                         }
                     ]).concat(options.additionalItemsAfter ? options.additionalItemsAfter : [])
                 });

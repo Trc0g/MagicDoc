@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, Copy, Eye, FileText, MonitorPlay, PanelsTopLeft, Pencil, Printer } from 'lucide-react';
+import { ChevronDown, Copy, Eye, FileText, Info, MonitorPlay, PanelsTopLeft, Pencil, Printer } from 'lucide-react';
 import { useRights } from './link-access';
 import { guest } from './session';
+import { DocumentInfoDialog } from './DocumentInfoDialog';
+import { formatTimestamp } from './utils';
 import { DocumentOpening } from './document-opening';
 import { DocumentHeader } from './document-header';
 import { Action, Popup, PRODUCT_NAME } from './ui';
@@ -51,7 +53,7 @@ export function Editor({ id, notify }) {
   return file ? <OfficeEditor file={file} setFile={setFile} notify={notify} /> : <DocumentOpening />;
 }
 
-function OfficeEditor({ file: { id, name, storageName, updatedAt, role, rights }, setFile, notify }) {
+function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, creator, role, rights }, setFile, notify }) {
   const allowed = useRights(rights);
   const fileKey = 'office:' + id;
   const ext = extOf(name);
@@ -64,6 +66,7 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, role, rights }
   const editorURL = nativeURL(storageName, mode);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const {
     host,
@@ -285,7 +288,27 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, role, rights }
             </Action>
           )
         )}
+        <Action onClick={() => {
+          setInfoOpen(true);
+          if (word) hostedCommand('document-info');
+        }}>
+          <Info />
+          文档信息
+        </Action>
       </DocumentHeader>
+      <DocumentInfoDialog
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        title={name}
+        author={creator}
+        createdAt={createdAt}
+        updatedAt={updatedAt}
+        edited={updatedAt != null && updatedAt !== createdAt}
+        formatDate={formatTimestamp}
+        stats={hosted?.wordStats}
+        count={word ? hosted?.wordStats?.pages : hosted?.pageCount}
+        countLabel={sheet ? '工作表数' : slides ? '幻灯片数' : '页数'}
+      />
       <div className="editor-host">
         <iframe ref={host} title="Office 编辑器" src={editorURL} />
       </div>

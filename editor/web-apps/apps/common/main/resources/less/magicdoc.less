@@ -244,6 +244,30 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
     &:not(.x-huge)>.btn-toolbar.dropdown-toggle{min-width:14px!important;width:14px!important;padding:0 3px 0 1px!important;border-radius:0 6px 6px 0!important}
 }
 
+.dropdown-menu li > a,
+.dropdown-menu .theme-colorpalette .palette-color-caption {
+    font-family: var(--md-font-sans);
+    font-size: var(--md-menu-font-size);
+}
+
+.dropdown-menu.color-menu > li > a:has(> svg.menu-item-icon:is(.btn-eyedropper, .btn-colorschemas)) {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 0 6px;
+    gap: 2px;
+
+    > svg.menu-item-icon {
+        flex: none;
+        float: none;
+        width: 24px;
+        height: 24px;
+        margin: 0;
+        pointer-events: none;
+    }
+}
+
 /* Unified toolbar pill comboboxes, spinners, and fixed dropdown menus across Excel and PPT */
 #toolbar :is(.md-sheet,.md-slide-native-group) {
     #slot-field-fontname{width:112px!important;position:relative}
@@ -291,7 +315,7 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
         >li>a{
             position:relative;display:block;height:32px!important;line-height:32px!important;
             padding:0 28px 0 9px!important;color:var(--md-ink)!important;border-radius:6px!important;
-            font:13px/32px var(--md-font-sans)!important;white-space:nowrap;
+            font:var(--md-menu-font-size)/32px var(--md-font-sans)!important;white-space:nowrap;
         }
         >li.md-current>a{background:var(--md-active)!important;color:var(--md-ink)!important;font-weight:500}
         >li.md-current>a:after{content:"✓";position:absolute;inset-block:0;inset-inline-end:9px;display:flex;align-items:center;color:var(--md-ink)}
@@ -299,8 +323,8 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
         a.font-item[data-font-name] canvas{display:none}
     }
     #slot-field-fontname .md-combo-options{min-width:0!important;width:224px!important}
-    #slot-field-fontname .md-combo-options:before{content:'字体列表';display:block;padding:4px 9px 6px;color:var(--md-muted);font-size:12px}
-    #slot-field-fontname .md-combo-options>li>a{height:36px!important;line-height:36px!important;font-size:14px!important}
+    #slot-field-fontname .md-combo-options:before{content:'字体列表';display:block;padding:4px 9px 6px;color:var(--md-muted);font-size:var(--md-menu-font-size)}
+    #slot-field-fontname .md-combo-options>li>a{height:36px!important;line-height:36px!important}
     #slot-field-fontsize .md-combo-options{min-width:0!important;width:112px!important}
     #slot-btn-format .md-combo-options{min-width:0!important;width:208px!important}
     #slot-btn-format .md-combo-options .display-value{font:inherit}

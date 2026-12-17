@@ -46,6 +46,9 @@ func (f *file) rights() M {
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
+	if t, e := time.Parse(time.RFC3339Nano, f.created); e == nil {
+		m["createdAt"] = t.UnixMilli()
+	}
 	if f.kind == "office" {
 		m["storageName"] = f.storage
 	}
@@ -259,7 +262,8 @@ func (c *request) createAt(kind, node string) M {
 	if node == "" {
 		node = c.node(b["node"])
 	}
-	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, time.Now().UTC().Format(time.RFC3339Nano), now(), node, c.uid)
+	created := time.Now().UTC()
+	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, created.Format(time.RFC3339Nano), created.UnixMilli(), node, c.uid)
 	if kind == "office" && strings.HasPrefix(c.r.URL.Path, "/openapi/") {
 		c.exec("INSERT INTO office_drafts VALUES($1)", k)
 	}

@@ -1,5 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import './document-info.css';
+
+export function documentStats(text) {
+  const chars = Array.from(text.replace(/\s/gu, '')).length;
+  let words = 0;
+  if (Intl.Segmenter) {
+    const segments = new Intl.Segmenter('zh', { granularity: 'word' }).segment(text);
+    for (const segment of segments) if (segment.isWordLike) words++;
+  } else {
+    words = text.match(/\p{Script=Han}|[\p{L}\p{N}]+/gu)?.length ?? 0;
+  }
+  return { chars, words };
+}
 
 export function DocumentInfoDialog({
   open,
@@ -10,6 +23,8 @@ export function DocumentInfoDialog({
   updatedAt,
   edited,
   stats,
+  count,
+  countLabel,
   formatDate,
 }) {
   const dialogRef = useRef(null);
@@ -51,7 +66,7 @@ export function DocumentInfoDialog({
         )}
         <div>
           <dt>创建时间</dt>
-          <dd>{formatDate(createdAt)}</dd>
+          <dd>{createdAt == null ? '未知' : formatDate(createdAt)}</dd>
         </div>
         {edited && (
           <div>
@@ -59,8 +74,14 @@ export function DocumentInfoDialog({
             <dd>{formatDate(updatedAt)}</dd>
           </div>
         )}
+        {Number.isInteger(count) && count >= 0 && (
+          <div>
+            <dt>{countLabel}</dt>
+            <dd>{count.toLocaleString('zh-CN')}</dd>
+          </div>
+        )}
       </dl>
-      <div className="rich-info-stats">
+      {stats && <div className="rich-info-stats">
         <div>
           <strong>{stats.chars.toLocaleString('zh-CN')}</strong>
           <span>字数</span>
@@ -73,7 +94,7 @@ export function DocumentInfoDialog({
           <strong>{stats.chars > 0 ? Math.max(1, Math.ceil(stats.chars / 350)) + ' 分钟' : '< 1 分钟'}</strong>
           <span>预计阅读</span>
         </div>
-      </div>
+      </div>}
     </dialog>
   );
 }

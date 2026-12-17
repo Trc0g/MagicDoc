@@ -1843,6 +1843,7 @@ define([
                                     },
                                     {
                                         caption: this.textMoreColors,
+                                        iconCls: 'menu__icon btn-colorschemas',
                                         value: 2
                                     },
                                 ]

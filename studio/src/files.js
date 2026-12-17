@@ -9,9 +9,17 @@ export const formats = Object.fromEntries(
 );
 // Keep template galleries and insert commands hidden until the template workflow is revisited.
 export const showTemplates = false;
-export const tiles = [
-  ['文档','rich','blank','无标题文档'],['表格','xlsx','blank','无标题表格'],['幻灯片','pptx','blank','空白演示'],
-  ['Markdown','md','blank','空白 Markdown'],['会议纪要','rich','meeting','会议纪要'],['项目简报','rich','brief','项目简报'],['任务清单','xlsx','tasks','任务清单'],['预算表','xlsx','budget','预算表'],
+export const onlineTiles = [
+  ['在线文档','rich','blank','无标题文档'],
+  ['Markdown','md','blank','空白 Markdown'],
+];
+export const officeTiles = [
+  ['Office 文档','docx','blank','无标题文档'],
+  ['Office 表格','xlsx','blank','无标题表格'],
+  ['Office 幻灯片','pptx','blank','空白演示'],
+];
+export const templateTiles = [
+  ['会议纪要','rich','meeting','会议纪要'],['项目简报','rich','brief','项目简报'],['任务清单','xlsx','tasks','任务清单'],['预算表','xlsx','budget','预算表'],
 ];
 const fileMetaKey = () => account ? 'yunpage.files.v1.' + account.id : 'yunpage.files.v1';
 const fileMetaChanged = 'magicdoc:file-meta-changed';

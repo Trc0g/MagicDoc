@@ -5,6 +5,8 @@ define([], function () {
     const FONT_LABELS = {
         'Noto Sans SC': '思源黑体（Noto Sans SC）',
         '文泉驛正黑': '文泉驿正黑',
+        '文泉驛等寬正黑': '文泉驿等宽正黑',
+        '文泉驛點陣正黑': '文泉驿点阵正黑',
         'AR PL UKai CN': '文鼎楷体（简体）',
         'AR PL UKai HK': '文鼎楷体（香港）',
         'AR PL UKai TW': '文鼎楷体（台湾）'

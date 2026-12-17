@@ -1,0 +1,61 @@
+/* Document Info Dialog (base modal shell from primitives.css) */
+.rich-info-dialog {
+  width: min(380px, calc(100vw - 32px));
+  padding: 20px 22px 22px;
+}
+
+.rich-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.rich-info-head h2 {
+  margin: 0;
+  font: 600 16px/1.3 var(--studio-font-sans);
+}
+
+.rich-info-close {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--studio-radius-md);
+  background: transparent;
+  color: var(--studio-muted);
+  cursor: pointer;
+}
+
+.rich-info-close:hover {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.rich-info-list { display: grid; gap: 10px; margin: 0 0 18px; padding: 0; }
+.rich-info-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 13px; line-height: 1.45; }
+.rich-info-list dt { flex: none; color: var(--studio-muted); }
+.rich-info-list dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--studio-ink); font-weight: 500; }
+
+.rich-info-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--studio-line);
+}
+
+.rich-info-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-panel);
+}
+
+.rich-info-stats strong { font: 600 15px/1.2 var(--studio-font-sans); color: var(--studio-ink); }
+.rich-info-stats span { font: 12px/1 var(--studio-font-sans); color: var(--studio-muted); }

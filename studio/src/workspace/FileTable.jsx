@@ -21,7 +21,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { Action, Dropdown, Glyph, MenuSeparator, Popup } from '../ui';
-import { extOf, formats, showTemplates, tiles } from '../files';
+import { extOf, formats, officeTiles, onlineTiles, showTemplates, templateTiles } from '../files';
 import { formatTimestamp } from '../utils';
 
 const FILE_TYPES = [['全部类型', '全部类型'], ...Object.entries(formats).map(([key, [label]]) => [key, label])];
@@ -168,8 +168,11 @@ export function FileTable({
 
   const newActions = (
     <>
-      <div className="new-group" role="group" aria-label="空白文件">
-        {tiles.filter(t => t[2] === 'blank').map(renderCreateAction)}
+      <div className="new-group" role="group" aria-label="在线文件">
+        {onlineTiles.map(renderCreateAction)}
+      </div>
+      <div className="new-group" role="group" aria-label="Office 文件">
+        {officeTiles.map(renderCreateAction)}
       </div>
       {current && (
         <div className="new-group" role="group" aria-label="文件夹">
@@ -218,7 +221,7 @@ export function FileTable({
                 </button>
               }
             >
-              {tiles.filter(t => t[2] !== 'blank').map(renderCreateAction)}
+              {templateTiles.map(renderCreateAction)}
             </Popup>
           )}
           <Dropdown

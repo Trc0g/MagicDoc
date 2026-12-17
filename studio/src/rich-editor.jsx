@@ -20,7 +20,7 @@ import { documentAPI, newDocument } from './rich-api';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
 import { FindBar } from './rich/FindBar';
 import { OutlinePanel } from './rich/OutlinePanel';
-import { DocumentInfoDialog } from './rich/DocumentInfoDialog';
+import { DocumentInfoDialog, documentStats } from './DocumentInfoDialog';
 import './rich-editor.css';
 
 const TOOLBAR_UI = { Popup, Action, Tool, Glyph };
@@ -136,10 +136,7 @@ function Document({ id, initial, notify }) {
     if (!editor || editor.isDestroyed) return;
     const timer = setTimeout(() => {
       const text = editor.getText({ blockSeparator: '\n' });
-      const chars = Array.from(text.replace(/\s/gu, '')).length;
-      const words = Array.from(new Intl.Segmenter('zh', { granularity: 'word' }).segment(text)).filter(
-        s => s.isWordLike,
-      ).length;
+      const { chars, words } = documentStats(text);
       setStats(old => (old.chars === chars && old.words === words ? old : { chars, words }));
     }, 300);
     return () => clearTimeout(timer);
