@@ -126,6 +126,8 @@ curl -fsS https://docs.example.com/studio/auth/session
 
 若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。该证书仅供 OIDC 客户端验证主站。
 
+工作台也需要启用 HTTPS 时，见[局域网自签 CA 与 HTTPS 切换步骤](docs/lan-https.md)。
+
 仅在受控内网联调时，可将 `MAGICDOC_OIDC_LAN_HTTP_ORIGIN` 和 `MAGICDOC_OIDC_ORIGIN` 设为同一个已登记的 HTTP 私网 IPv4 地址（必须含端口）。此模式下文档请求和会话 Cookie 未加密，主站仍须使用 HTTPS。切回 HTTPS 时移除该例外。
 
 匿名检查应返回 `{"enabled": true, "user": null}`。用浏览器打开文档链接验证登录和回跳。工作台的「退出即应文档」仅结束本地会话，主站仍在线时可再次免密登录。主站退出会触发签名通知，文档端还会在受保护请求时复核会话，缓存最长 5 秒。复核失败时拒绝访问。本地会话最长 24 小时。

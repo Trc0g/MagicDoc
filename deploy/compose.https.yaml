@@ -1,0 +1,24 @@
+# Append after compose.oidc.yaml. Requires Compose 2.24.4 or newer.
+services:
+  editor:
+    ports: !override
+      - "${MAGICDOC_BIND:-127.0.0.1}:${MAGICDOC_PORT:-8084}:443"
+    environment:
+      SSL_CERTIFICATE_PATH: /run/magicdoc-tls/server.crt
+      SSL_KEY_PATH: /run/magicdoc-tls/server.key
+      ONLYOFFICE_HTTPS_HSTS_ENABLED: "false"
+      MAGICDOC_OIDC_ORIGIN: https://${MAGICDOC_TLS_IP:?Set LAN IPv4}:${MAGICDOC_PORT:-8084}
+      MAGICDOC_OIDC_LAN_HTTP_ORIGIN: ""
+    volumes:
+      - ./.env.magicdoc-tls/server.crt:/run/magicdoc-tls/server.crt:ro
+      - ./.env.magicdoc-tls/server.key:/run/magicdoc-tls/server.key:ro
+      - ./.env.magicdoc-tls/ca.crt:/run/magicdoc-tls/ca.crt:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          probe() { curl --noproxy '*' --cacert /run/magicdoc-tls/ca.crt
+          --connect-to '::127.0.0.1:443' -fsS "$${MAGICDOC_OIDC_ORIGIN}$$1"; };
+          test "$$(probe /healthcheck)" = true &&
+          probe /studio/ >/dev/null &&
+          probe /studio/auth/session | grep -Eq '"enabled": *true'
