@@ -1,13 +1,16 @@
 html:root .workspace .workspace-nav-items{grid-template-columns:minmax(0,1fr);align-content:start;overflow-x:hidden}
-html:root .workspace nav .branch{gap:0;height:35px;min-width:0}
+html:root .workspace aside nav .workspace-nav-items > button{height:36px;padding:0 10px;gap:9px}
+html:root .workspace nav .branch{gap:2px;height:36px;min-width:0;cursor:pointer}
 html:root .workspace nav .branch :is(button,.fold){height:32px;display:flex;justify-content:center;align-items:center;padding:0}
-html:root .workspace nav .branch .fold{width:21px;flex:none;color:var(--studio-muted)}
+html:root .workspace nav .branch .knowledge-link{flex:0 1 auto;min-width:0;height:36px;padding:0 2px 0 10px;gap:9px;justify-content:flex-start}
+html:root .workspace nav .branch .fold{width:22px;height:22px;flex:none;border-radius:5px;color:var(--studio-muted)}
+html:root .workspace aside nav .branch .fold:hover{background:color-mix(in srgb,var(--studio-ink) 8%,transparent);color:var(--studio-ink)}
 .branch .fold svg{transition:transform .15s}
 .branch .fold[aria-expanded=true] svg{transform:rotate(90deg)}
-html:root .workspace nav .branch .knowledge-link{gap:7px;justify-content:flex-start}
 .branch svg{flex:none}
 .branch .knowledge-link span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-html:root .workspace nav .branch .knowledge-more{width:26px;margin-right:3px;color:var(--studio-muted)}
+html:root .workspace nav .branch .knowledge-more{margin-inline-start:auto;width:26px;height:26px;margin-right:3px;border-radius:5px;color:var(--studio-muted)}
+html:root .workspace aside nav .branch .knowledge-more:hover{background:color-mix(in srgb,var(--studio-ink) 8%,transparent);color:var(--studio-ink)}
 html:root .workspace nav .branch[data-active=true]{background:var(--studio-hover)}
 html:root .workspace nav .branch[data-active=true] .knowledge-more{opacity:1}
 html:root .workspace nav .knowledge-nav-heading{margin-top:9px;padding-top:8px;border-top:1px solid var(--studio-line)}

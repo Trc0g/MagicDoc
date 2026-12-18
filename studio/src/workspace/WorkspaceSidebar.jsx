@@ -96,7 +96,7 @@ export function WorkspaceSidebar({
       <nav aria-label="工作台导航">
         <div className="workspace-nav-items">
           <button aria-current={home ? 'page' : undefined} onClick={onGoHome}>
-            <House size={17} />
+            <House size={16} />
             首页
           </button>
           <FolderTree

@@ -27,10 +27,11 @@ export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify
  const row=(n,depth=0)=>{
    const list=children.get(n.id)||[],personal=n.id==='default',open=expanded[n.id]??(!depth&&!personal);
    const Icon=personal?Files:n.parent?(open&&list.length?FolderOpen:Folder):BookOpen;
+   const select=()=>{choose(n.id);setExpanded({...expanded,[n.id]:true})};
    return <React.Fragment key={n.id}>
-    <div className="knowledge-row branch" data-active={selected?.id===n.id} style={{paddingLeft:Math.min(depth,5)*14}} onContextMenu={e=>show(e,n)}>
-     {list.length?<button className="fold" aria-expanded={open} aria-label={(open?'折叠':'展开')+n.name} onClick={()=>setExpanded({...expanded,[n.id]:!open})}><ChevronRight size={14}/></button>:<span className="fold"/>}
-     <button className="knowledge-link" title={n.name} aria-current={node===n.id?'page':undefined} onClick={()=>{choose(n.id);setExpanded({...expanded,[n.id]:true})}}><Icon size={16}/><span>{n.name}</span>{n.restricted&&<LockKeyhole size={12} aria-label="已限制继承"/>}</button>
+    <div className="knowledge-row branch" data-personal={personal||undefined} data-active={selected?.id===n.id} style={depth?{paddingLeft:Math.min(depth,5)*16}:undefined} onContextMenu={e=>show(e,n)} onClick={e=>{if(!e.target.closest('button'))select()}}>
+     <button className="knowledge-link" title={n.name} aria-current={node===n.id?'page':undefined} onClick={select}><Icon size={16}/><span>{n.name}</span>{n.restricted&&<LockKeyhole size={12} aria-label="已限制继承"/>}</button>
+     {list.length>0&&<button className="fold" aria-expanded={open} aria-label={(open?'折叠':'展开')+n.name} onClick={()=>setExpanded({...expanded,[n.id]:!open})}><ChevronRight size={14}/></button>}
      <button className="knowledge-more" aria-label={'管理'+n.name} disabled={busy} onClick={e=>show(e,n)}><Ellipsis size={16}/></button>
     </div>
     {open&&list.map(item=>row(item,depth+1))}
