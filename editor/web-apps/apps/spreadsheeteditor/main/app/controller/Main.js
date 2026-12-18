@@ -1650,6 +1650,7 @@ define([
 //                this.getStatusInfo().setDisabled(false);
 //                this.getCellInfo().setMode(this.appOptions);
                 app.getController('Toolbar').setMode(this.appOptions);
+                statusbarView && statusbarView.updateTabbarBorders();
                 app.getController('DocumentHolder').setMode(this.appOptions);
 
                 viewport && viewport.applyCommonMode();
