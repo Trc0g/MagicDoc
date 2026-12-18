@@ -19,6 +19,21 @@ define([], function () {
         svg.setAttribute('viewBox', viewBox || '0 0 24 24');
         svg.setAttribute('aria-hidden', 'true');
         if (cls) svg.setAttribute('class', cls);
+        if (pathOrName === 'endnote') {
+            const brackets = document.createElementNS(NS, 'path');
+            brackets.setAttribute('d', 'M9.5 6.5h-3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h3M18.5 6.5h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-3');
+            brackets.setAttribute('class', 'icon-stroke-gray-primary');
+            const stem = document.createElementNS(NS, 'path');
+            stem.setAttribute('d', 'M12.5 13H14v7.5m-2 0h4');
+            stem.setAttribute('class', 'icon-stroke-blue-primary');
+            const dot = document.createElementNS(NS, 'circle');
+            dot.setAttribute('cx', '14');
+            dot.setAttribute('cy', '9.2');
+            dot.setAttribute('r', '1.15');
+            dot.setAttribute('class', 'icon-fill-blue-primary');
+            svg.append(brackets, stem, dot);
+            return svg;
+        }
         const d = PATHS[pathOrName] || pathOrName;
         if (d) {
             const path = document.createElementNS(NS, 'path');

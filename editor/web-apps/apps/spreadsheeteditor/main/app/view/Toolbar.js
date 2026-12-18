@@ -2037,7 +2037,7 @@ define([
                     caption: me.capBtnPageOrient,
                     lock        : [_set.docPropsLock, _set.lostConnect, _set.coAuth, _set.editCell, _set.selRangeEdit],
                     menu: new Common.UI.Menu({
-                        cls: 'ppm-toolbar',
+                        cls: 'ppm-toolbar shifted-right',
                         items: [
                             {
                                 caption: me.textPortrait,
@@ -2079,7 +2079,7 @@ define([
                     caption: me.capBtnMargins,
                     lock        : [_set.docPropsLock, _set.lostConnect, _set.coAuth, _set.editCell, _set.selRangeEdit],
                     menu: new Common.UI.Menu({
-                        cls: 'menu-margins',
+                        cls: 'menu-margins shifted-right',
                         items: [
                             {
                                 caption: me.textMarginsLast,
@@ -2109,7 +2109,7 @@ define([
                                 value: [25.4, 25.4, 25.4, 25.4]
                             },
                             {caption: '--'},
-                            {caption: me.textPageMarginsCustom, value: 'advanced'}
+                            {caption: me.textPageMarginsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                         ]
                     }),
                     action: 'page-margins',
@@ -2255,19 +2255,22 @@ define([
                     caption: me.capBtnPrintArea,
                     lock        : [_set.selChart, _set.selChartText, _set.selShape, _set.selShapeText, _set.selImage, _set.selSlicer, _set.editCell, _set.selRangeEdit, _set.printAreaLock, _set.lostConnect, _set.coAuth],
                     menu: new Common.UI.Menu({
-                        cls: 'ppm-toolbar',
+                        cls: 'ppm-toolbar shifted-right',
                         items: [
                             {
                                 caption: me.textSetPrintArea,
+                                iconCls: 'menu__icon btn-print-area',
                                 lock: [_set.namedRangeLock],
                                 value: Asc.c_oAscChangePrintAreaType.set
                             },
                             {
                                 caption: me.textClearPrintArea,
+                                iconCls: 'menu__icon btn-cc-remove',
                                 value: Asc.c_oAscChangePrintAreaType.clear
                             },
                             {
                                 caption: me.textAddPrintArea,
+                                iconCls: 'menu__icon btn-addcell',
                                 lock: [_set.namedRangeLock],
                                 value: Asc.c_oAscChangePrintAreaType.add
                             }
@@ -3797,14 +3800,18 @@ define([
 
             me.btnPageBreak.updateHint(me.tipPageBreak);
             me.btnPageBreak.setMenu(new Common.UI.Menu({
+                cls: 'shifted-right',
                 items: [{
                     caption : me.textInsPageBreak,
+                    iconCls : 'menu__icon btn-pagebreak',
                     value: 'ins'
                 }, {
                     caption : me.textDelPageBreak,
+                    iconCls : 'menu__icon btn-cc-remove',
                     value: 'del'
                 }, {
                     caption : me.textResetPageBreak,
+                    iconCls : 'menu__icon btn-reset',
                     value: 'reset'
                 }]
             }));

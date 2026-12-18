@@ -83,12 +83,14 @@ define([
                 button.menu.on('item:click', function (menu, item, e) {
                     me.fireEvent('links:notes', [item.value]);
                 });
-                button.on('click', function (b, e) {
-                    me.fireEvent('links:notes', ['ins_footnote']);
+                var convertItem = _.find(button.menu.items, function (item) {
+                    return item && item.value === 'convert';
                 });
-                button.menu.items[7].menu.on('item:click', function (menu, item, e) {//convert
-                    me.fireEvent('links:notes', [item.value]);
-                });
+                if (convertItem && convertItem.menu) {
+                    convertItem.menu.on('item:click', function (menu, item, e) {//convert
+                        me.fireEvent('links:notes', [item.value]);
+                    });
+                }
             });
 
             this.btnsPrevNote.forEach(function(button) {
@@ -162,9 +164,9 @@ define([
                 this.btnsContents = Common.Utils.injectButtons($host.find('.btn-slot.btn-contents'), '', 'toolbar__icon btn-big-contents', me.capBtnInsContents,
                     [_set.inHeader, _set.richEditLock, _set.plainEditLock, _set.richDelLock, _set.plainDelLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                     true, true, undefined, '1', 'bottom', 'small', undefined, 'table-of-contents');
-                this.btnsNotes = Common.Utils.injectButtons($host.find('.btn-slot.slot-notes'), '', 'toolbar__icon btn-notes', me.capBtnInsFootnote,
+                this.btnsNotes = Common.Utils.injectButtons($host.find('.btn-slot.slot-notes'), '', 'toolbar__icon btn-settings', me.capBtnManageNotes || me.capBtnInsFootnote,
                     [_set.paragraphLock, _set.inEquation, _set.inImage, _set.inHeader, _set.controlPlain, _set.richEditLock, _set.plainEditLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
-                    true, true, undefined, '1', 'bottom', 'small', undefined, 'notes');
+                    false, true, undefined, '1', 'bottom', 'small', undefined, 'notes');
                 this.btnsHyperlink = Common.Utils.injectButtons($host.find('.btn-slot.slot-inshyperlink'), '', 'toolbar__icon btn-big-inserthyperlink', me.capBtnInsLink,
                     [_set.paragraphLock, _set.headerLock, _set.imageLock, _set.hyperlinkLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                     undefined, undefined, undefined, '1', 'bottom', 'small');
@@ -281,8 +283,8 @@ define([
                             items: [
                                 {template: contentsTemplate, offsety: 0, value: 0, previewId: 'id-toolbar-toc-0'},
                                 {template: contentsTemplate, offsety: 72, value: 1, previewId: 'id-toolbar-toc-1'},
-                                {caption: me.textContentsSettings, value: 'settings'},
-                                {caption: me.textContentsRemove, value: 'remove'}
+                                {caption: me.textContentsSettings, cls: 'shifted-right', iconCls: 'menu__icon btn-settings', value: 'settings'},
+                                {caption: me.textContentsRemove, cls: 'shifted-right', iconCls: 'menu__icon btn-cc-remove', value: 'remove'}
                             ]
                         });
 
@@ -294,25 +296,27 @@ define([
                         items: [
                             {template: contentsTemplate, offsety: 0, value: 0, previewId: 'id-toolbar-toc-menu-0'},
                             {template: contentsTemplate, offsety: 72, value: 1, previewId: 'id-toolbar-toc-menu-1'},
-                            {caption: me.textContentsSettings, value: 'settings'},
-                            {caption: me.textContentsRemove, value: 'remove'}
+                            {caption: me.textContentsSettings, cls: 'shifted-right', iconCls: 'menu__icon btn-settings', value: 'settings'},
+                            {caption: me.textContentsRemove, cls: 'shifted-right', iconCls: 'menu__icon btn-cc-remove', value: 'remove'}
                         ]
                     });
 
                     me.btnContentsUpdate.updateHint([me.textUpdateAll, me.tipContentsUpdate]);
                     me.btnContentsUpdate.setMenu(new Common.UI.Menu({
+                        cls: 'shifted-right',
                         items: [
-                            {caption: me.textUpdateAll, value: 'all'},
-                            {caption: me.textUpdatePages, value: 'pages'}
+                            {caption: me.textUpdateAll, iconCls: 'menu__icon btn-update', value: 'all'},
+                            {caption: me.textUpdatePages, iconCls: 'menu__icon btn-multiple-pages', value: 'pages'}
                         ]
                     }));
 
                     me.btnAddText.updateHint(me.tipAddText);
 
                     me.contentsUpdateMenu = new Common.UI.Menu({
+                        cls: 'shifted-right',
                         items: [
-                            {caption: me.textUpdateAll, value: 'all'},
-                            {caption: me.textUpdatePages, value: 'pages'}
+                            {caption: me.textUpdateAll, iconCls: 'menu__icon btn-update', value: 'all'},
+                            {caption: me.textUpdatePages, iconCls: 'menu__icon btn-multiple-pages', value: 'pages'}
                         ]
                     });
 
@@ -320,19 +324,17 @@ define([
                         btn.updateHint( me.tipNotes );
 
                         var _menu = new Common.UI.Menu({
+                            cls: 'shifted-right',
                             items: [
-                                {caption: me.mniInsFootnote, value: 'ins_footnote'},
-                                {caption: me.mniInsEndnote, value: 'ins_endnote'},
-                                {caption: '--'},
                                 new Common.UI.MenuItem({
                                     template: !Common.UI.isRTL() ? _.template([
                                         '<div class="menu-zoom" style="height: 26px;" ',
                                         '<% if(!_.isUndefined(options.stopPropagation)) { %>',
                                         'data-stopPropagation="true"',
                                         '<% } %>', '>',
-                                        '<label class="title float-left">' + me.textGotoFootnote + '</label>',
-                                        '<button id="id-menu-goto-footnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><i class="icon menu__icon btn-nextitem">&nbsp;</i></button>',
-                                        '<button id="id-menu-goto-footnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><i class="icon menu__icon btn-previtem">&nbsp;</i></button>',
+                                        '<label class="title float-left">' + Common.UI.menuItemIconMarkup('menu__icon btn-notes') + me.textGotoFootnote + '</label>',
+                                        '<button id="id-menu-goto-footnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><svg class="icon uni-scale menu__icon btn-nextitem"><use href="#btn-nextitem"></use></svg></button>',
+                                        '<button id="id-menu-goto-footnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><svg class="icon uni-scale menu__icon btn-previtem"><use href="#btn-previtem"></use></svg></button>',
                                         '</div>'
                                     ].join('')) :
                                     _.template([
@@ -340,9 +342,9 @@ define([
                                         '<% if(!_.isUndefined(options.stopPropagation)) { %>',
                                         'data-stopPropagation="true"',
                                         '<% } %>', '>',
-                                        '<label class="title float-left">' + me.textGotoFootnote + '</label>',
-                                        '<button id="id-menu-goto-footnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><i class="icon menu__icon btn-previtem">&nbsp;</i></button>',
-                                        '<button id="id-menu-goto-footnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><i class="icon menu__icon btn-nextitem">&nbsp;</i></button>',
+                                        '<label class="title float-left">' + Common.UI.menuItemIconMarkup('menu__icon btn-notes') + me.textGotoFootnote + '</label>',
+                                        '<button id="id-menu-goto-footnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><svg class="icon uni-scale menu__icon btn-previtem"><use href="#btn-previtem"></use></svg></button>',
+                                        '<button id="id-menu-goto-footnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><svg class="icon uni-scale menu__icon btn-nextitem"><use href="#btn-nextitem"></use></svg></button>',
                                         '</div>'
                                     ].join('')),
                                     stopPropagation: true
@@ -353,9 +355,9 @@ define([
                                         '<% if(!_.isUndefined(options.stopPropagation)) { %>',
                                         'data-stopPropagation="true"',
                                         '<% } %>', '>',
-                                        '<label class="title float-left">' + me.textGotoEndnote + '</label>',
-                                        '<button id="id-menu-goto-endnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><i class="icon menu__icon btn-nextitem">&nbsp;</i></button>',
-                                        '<button id="id-menu-goto-endnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><i class="icon menu__icon btn-previtem">&nbsp;</i></button>',
+                                        '<label class="title float-left">' + Common.UI.menuItemIconMarkup('menu__icon btn-notes') + me.textGotoEndnote + '</label>',
+                                        '<button id="id-menu-goto-endnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><svg class="icon uni-scale menu__icon btn-nextitem"><use href="#btn-nextitem"></use></svg></button>',
+                                        '<button id="id-menu-goto-endnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><svg class="icon uni-scale menu__icon btn-previtem"><use href="#btn-previtem"></use></svg></button>',
                                         '</div>'
                                     ].join('')) :
                                     _.template([
@@ -363,17 +365,17 @@ define([
                                         '<% if(!_.isUndefined(options.stopPropagation)) { %>',
                                         'data-stopPropagation="true"',
                                         '<% } %>', '>',
-                                        '<label class="title float-left">' + me.textGotoEndnote + '</label>',
-                                        '<button id="id-menu-goto-endnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><i class="icon menu__icon btn-previtem">&nbsp;</i></button>',
-                                        '<button id="id-menu-goto-endnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><i class="icon menu__icon btn-nextitem">&nbsp;</i></button>',
+                                        '<label class="title float-left">' + Common.UI.menuItemIconMarkup('menu__icon btn-notes') + me.textGotoEndnote + '</label>',
+                                        '<button id="id-menu-goto-endnote-prev-' + index + '" type="button" class="btn small btn-toolbar prev float-right"><svg class="icon uni-scale menu__icon btn-previtem"><use href="#btn-previtem"></use></svg></button>',
+                                        '<button id="id-menu-goto-endnote-next-' + index + '" type="button" class="btn small btn-toolbar next float-right"><svg class="icon uni-scale menu__icon btn-nextitem"><use href="#btn-nextitem"></use></svg></button>',
                                         '</div>'
                                     ].join('')),
                                     stopPropagation: true
                                 }),
                                 {caption: '--'},
-                                {caption: me.mniDelFootnote, value: 'delele'},
+                                {caption: me.mniDelFootnote, iconCls: 'menu__icon btn-cc-remove', value: 'delele'},
                                 {
-                                    caption: me.mniConvertNote, value: 'convert',
+                                    caption: me.mniConvertNote, iconCls: 'menu__icon btn-update', value: 'convert',
                                     menu: new Common.UI.Menu({
                                         menuAlign   : 'tl-tr',
                                         items: [
@@ -383,7 +385,7 @@ define([
                                         ]
                                     })
                                 },
-                                {caption: me.mniNoteSettings, value: 'settings'}
+                                {caption: me.mniNoteSettings, iconCls: 'menu__icon btn-settings', value: 'settings'}
                             ]
                         });
                         btn.setMenu(_menu);

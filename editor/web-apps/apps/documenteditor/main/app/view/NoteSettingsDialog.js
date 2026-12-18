@@ -36,7 +36,7 @@ define([
 
     DE.Views.NoteSettingsDialog = Common.Views.AdvancedSettingsWindow.extend(_.extend({
         options: {
-            contentWidth: 310,
+            contentWidth: 344,
             id: 'window-note-settings',
             separator: false
         },

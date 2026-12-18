@@ -198,7 +198,7 @@
                 margin-left: calc(-1*@x-small-btn-icon-size - 2px);
             }
     }
-    &.shifted-right:not(:has(> li:not([style*="display: none"]):not([style*="display:none"]) > a > .menu-item-icon, > li:not([style*="display: none"]):not([style*="display:none"]) > a.checkable)) > li > a {
+    &:not(:has(> li:not([style*="display: none"]):not([style*="display:none"]) > a > .menu-item-icon, > li:not([style*="display: none"]):not([style*="display:none"]) > a.checkable, > li:not([style*="display: none"]):not([style*="display:none"]) > a.checked)) > li > a {
         padding-left: 12px;
         padding-right: 16px;
     }

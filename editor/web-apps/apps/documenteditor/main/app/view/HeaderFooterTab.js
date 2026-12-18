@@ -331,12 +331,13 @@ define([
                     button.updateHint(me.tipHeaderFooter);
 
                     var _menu = new Common.UI.Menu({
+                        cls: 'shifted-right',
                         items: [
-                            {caption: me.txtEditHeader, value: 'edit-header'},
-                            {caption: me.txtEditFooter, value: 'edit-footer'},
+                            {caption: me.txtEditHeader, iconCls: 'menu__icon btn-edit', value: 'edit-header'},
+                            {caption: me.txtEditFooter, iconCls: 'menu__icon btn-edit', value: 'edit-footer'},
                             {caption: '--'},
-                            {caption: me.txtRemoveHeader, value: 'remove-header'},
-                            {caption: me.txtRemoveFooter, value: 'remove-footer'},
+                            {caption: me.txtRemoveHeader, iconCls: 'menu__icon btn-cc-remove', value: 'remove-header'},
+                            {caption: me.txtRemoveFooter, iconCls: 'menu__icon btn-cc-remove', value: 'remove-footer'},
                         ]
                     });
                     button.setMenu(_menu); 
@@ -351,17 +352,23 @@ define([
                         items: [
                             {template: _.template(`<div id="${id}" class="menu-pageposition"></div>`)},
                             me[`mnuPageNumCurrentPos${index}`] = new Common.UI.MenuItem({
+                                cls: 'shifted-right',
+                                iconCls: 'menu__icon btn-pagenum',
                                 caption: me.capCurrentPos,
                                 lock: [_set.paragraphLock, _set.headerLock, _set.richEditLock, _set.plainEditLock, _set.inEquation],
                                 value: 'current'
                             }),
                             me[`mnuPageNumOfPages${index}`] = new Common.UI.MenuItem({
+                                cls: 'shifted-right',
+                                iconCls: 'menu__icon btn-multiple-pages',
                                 caption: me.capNumOfPages,
                                 lock: [_set.paragraphLock, _set.headerLock, _set.richEditLock, _set.plainEditLock, _set.headerFooterLock, _set.inEquation],
                                 value: 'quantity'
                             }),
                             {caption: '--'},
                             me[`mnuNumFormat${index}`] = new Common.UI.MenuItem({
+                                cls: 'shifted-right',
+                                iconCls: 'menu__icon btn-settings',
                                 caption: me.capFormatNums,
                                 lock: [_set.inHeader, _set.paragraphLock, _set.headerLock, _set.headerFooterLock],
                                 value: 'format'

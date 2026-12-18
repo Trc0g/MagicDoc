@@ -874,6 +874,7 @@ define([
                         iconCls: 'toolbar__icon btn-linespace',
                         lock: [_set.slideDeleted, _set.paragraphLock, _set.lostConnect, _set.noSlides, _set.noParagraphSelected, _set.noParagraphObject],
                         menu: new Common.UI.Menu({
+                            cls: 'shifted-right',
                             style: 'min-width: 60px;',
                             items: [
                                 {caption: '1.0', value: 1.0, checkable: true, toggleGroup: 'linesize'},
@@ -883,7 +884,7 @@ define([
                                 {caption: '2.5', value: 2.5, checkable: true, toggleGroup: 'linesize'},
                                 {caption: '3.0', value: 3.0, checkable: true, toggleGroup: 'linesize'}
                             ].concat(config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
-                                me.mnuLineSpaceOptions = new Common.UI.MenuItem({caption: me.textLineSpaceOptions, value: 'options'})
+                                me.mnuLineSpaceOptions = new Common.UI.MenuItem({caption: me.textLineSpaceOptions, iconCls: 'menu__icon btn-settings', value: 'options'})
                             ])
                         }),
                         action: 'line-space',

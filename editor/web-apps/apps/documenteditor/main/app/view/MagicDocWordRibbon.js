@@ -166,7 +166,11 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             for(const [k,pane] of Object.entries(tabPanes))pane.hidden=k!==key;
             if(key==='ins')slotClaimer.claim(tabPanes.ins.querySelector('.md-word-ins-native'),['#slot-btn-inschart','.slot-headerfooter','.slot-pagenumbers']);
             else if(key==='layout')slotClaimer.claim(tabPanes.layout,['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-columns','|','#slot-btn-watermark','#slot-btn-pagecolor','#slot-btn-colorschemas','|','#slot-btn-line-numbers','#slot-btn-hyphenation']);
-            else if(key==='links')slotClaimer.claim(tabPanes.links,['.btn-contents','#slot-btn-add-text','#slot-btn-contents-update','|','.slot-notes','#slot-btn-caption','#slot-btn-crossref']);
+            else if(key==='links'){
+                slotClaimer.claim(tabPanes.links.querySelector('.md-word-links-toc'),['.btn-contents','#slot-btn-contents-update','#slot-btn-add-text']);
+                slotClaimer.claim(tabPanes.links.querySelector('.md-word-links-notes'),['.slot-notes']);
+                slotClaimer.claim(tabPanes.links.querySelector('.md-word-links-refs'),['#slot-btn-caption','#slot-btn-tof','#slot-btn-crossref']);
+            }
             else if(key==='view')slotClaimer.claim(tabPanes.view.querySelector('.md-word-view-native'),['#slot-chk-rulers','#slot-btn-hidenchars','|','#slot-btn-zoom-100','.slot-btn-ftp','.slot-btn-ftw','#slot-btn-multiple-pages']);
             RibbonCore.fireTabActive(view,key);
         }
@@ -199,6 +203,24 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         insPane.append(node('span','md-word-sep'));
         const insNative=node('div','md-word-native-group md-word-ins-native');
         insPane.append(insNative);
+        // Populate References pane: TOC | Direct Footnote/Endnote + Manage | Captions & Refs
+        const linksPane=tabPanes.links;
+        const linksToc=node('div','md-word-native-group md-word-links-toc');
+        const linksNotes=node('div','md-word-native-group md-word-links-notes');
+        const linksRefs=node('div','md-word-native-group md-word-links-refs');
+        const linksView=links()?.view||DE.Views.Links?.prototype||{};
+        linksPane.append(linksToc,node('span','md-word-sep'));
+        for(const [label,makeIcon,noteType] of [
+            [linksView.mniInsFootnote||'插入脚注',()=>icon('btn-notes'),'ins_footnote'],
+            [linksView.mniInsEndnote||'插入尾注',()=>Icons.createSvg('endnote','icon md-cmd-icon','0 0 28 28'),'ins_endnote']
+        ]){
+            const b=node('button','md-word-cmd');b.type='button';b.title=label;
+            b.append(makeIcon(),node('span','',label));
+            b.onmousedown=e=>e.preventDefault();
+            b.onclick=()=>{if(!enabled('.slot-notes button'))return;close();links().onNotesClick(noteType);complete();};
+            linksPane.append(b);insButtons.push([b,{selector:'.slot-notes button'}]);
+        }
+        linksPane.append(linksNotes,node('span','md-word-sep'),linksRefs);
         // Populate View pane with Outline trigger + native view slots
         const viewPane=tabPanes.view;
         const outlineBtn=node('button','md-word-cmd');outlineBtn.type='button';outlineBtn.title='文档大纲';
@@ -225,6 +247,8 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         items.forEach(item=>{const btn=toolbar.querySelector(item.selector);if(btn)locks.observe(btn,{attributes:true,attributeFilter:['disabled','class']});});
         const controlsBtn=toolbar.querySelector('#slot-btn-controls button');
         if(controlsBtn)locks.observe(controlsBtn,{attributes:true,attributeFilter:['disabled','class']});
+        const notesBtn=toolbar.querySelector('.slot-notes button');
+        if(notesBtn)locks.observe(notesBtn,{attributes:true,attributeFilter:['disabled','class']});
         const left=DE.getController('LeftMenu'),fileMenu=left.leftMenu.getMenu('file');
         fileButton.onclick=()=>fileMenu.show();
         const fileAnchor=()=>tabButtons[0]||fileButton;
