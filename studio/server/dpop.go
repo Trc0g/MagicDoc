@@ -21,7 +21,9 @@ import (
 
 const delegationKeys = "/oidc/jwks?purpose=delegation"
 const exchangeGrant = "urn:ietf:params:oauth:grant-type:token-exchange"
-const apiAudience = "magicdoc-api"
+const senderJWKSPath = "/.well-known/magicchat-delegation-jwks.json"
+
+func (p *provider) audience() string { return p.client + "-api" }
 
 func supports(v any, want string) bool {
 	list, _ := v.([]any)
@@ -39,7 +41,11 @@ func (p *provider) discoverDelegation() {
 	d, _ := m["magicchat_delegation"].(M)
 	if m["issuer"] != p.issuer || !supports(m["grant_types_supported"], exchangeGrant) ||
 		!supports(m["dpop_signing_alg_values_supported"], "ES256") || !supports(m["access_token_signing_alg_values_supported"], "RS256") ||
-		d["approval_mode"] != "admin_policy" || d["dpop_key_registration_required"] != true || d["long_lived_connections_supported"] != false ||
+		d["approval_mode"] != "registered_clients" || d["dpop_key_registration_required"] != false ||
+		d["dpop_key_source"] != "callback_origin_jwks" || d["sender_jwks_path"] != senderJWKSPath ||
+		d["target_audience_suffix"] != "-api" || d["token_endpoint_nonce_required"] != true ||
+		d["revocation_endpoint_nonce_required"] != true || d["target_revocation_parameter"] != "delegation_audience" ||
+		d["target_revocation_response_field"] != "revocation_scope" || d["long_lived_connections_supported"] != false ||
 		d["version"] != float64(1) || d["jwks_uri"] != p.issuer+delegationKeys ||
 		d["sessions_check_token_id_supported"] != true || d["memberships_check_token_id_supported"] != true ||
 		d["max_check_batch_size"] != float64(batchSize) || d["max_lease_seconds"] != float64(5) ||

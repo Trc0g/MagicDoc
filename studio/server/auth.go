@@ -24,6 +24,7 @@ import (
 )
 
 type provider struct {
+	sender                                 *senderService
 	replay                                 replayGuard
 	gate                                   admissionGate
 	apiKeys                                signingKeys

@@ -85,6 +85,9 @@ func (a *app) rotate(sk string) {
 }
 func (a *app) refreshDue() {
 	p := a.auth
+	if p.sender != nil {
+		p.sender.purge("")
+	}
 	_, err := a.db.Exec("DELETE FROM oidc_sessions WHERE expires<=extract(epoch FROM now())")
 	check(err)
 	_, err = a.db.Exec("DELETE FROM oauth_tokens WHERE expires_at<$1 AND refresh_at IS NULL", now()-30000)

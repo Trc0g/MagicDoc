@@ -307,7 +307,7 @@ func (q *checkQueue) fetch(p *provider, batch []*leaseEntry) map[checkKey]leaseR
 				results[k] = leaseResult{until: now() + 1000}
 				continue
 			}
-			if m["active"] != true || m["delegation_active"] != true || m["audience"] != apiAudience {
+			if m["active"] != true || m["delegation_active"] != true || m["audience"] != p.audience() {
 				results[k] = leaseResult{until: now() + 500}
 				continue
 			}

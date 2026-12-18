@@ -8,9 +8,11 @@
 
 请求前缀为 `/openapi/v1`。仅接受即应委托 JWT 和每次新签的 DPoP 证明。写请求使用 `Content-Type: application/json`。普通 OIDC 登录及 MagicDoc 到即应的机器授权继续使用原有流程。
 
+主站更新到 registered_clients 后，旧配置需要管理员明确确认新授权模型，旧授权需重建。已登记来源可对所有启用目标申请委托，MagicDoc 仍单独核对来源白名单。接收端拒绝旧的 admin_policy 声明。若还要代表用户调用其他服务，见 [Sender 配置、轮换和验证](magicdoc-sender.md)。
+
 ### 来源后端接入
 
-1. 参考 [即应委托协议](https://github.com/dhsifss/MagicChat/blob/60dbd2e383e336b4dcf9b0c143205d92ed75afe5/docs/server/oidc-service-delegation.md)。管理员为来源客户端登记 ES256 公钥指纹，批准到目标客户端 magicdoc 的定向策略及目标资源 magicdoc-api。群业务还须在策略与授权快照中包含 `groups.membership`。MagicDoc 的机器授权仍需 identity.sessions.check 和 directory.memberships.check。
+1. 参考 [即应委托协议](https://github.com/dhsifss/MagicChat/blob/aa24f3dd73164b5eee5e94ac3fcd33a20edd616d/docs/server/oidc-service-delegation.md)。在主站登记来源 Sender，并将文档客户端设为 document 类型，启用目标资源、选择必要业务权限。主站从来源回调的 HTTPS Origin 自动同步公钥。MagicDoc 的机器授权仍需 identity.sessions.check，群授权还需在建立快照时和当前均具备 directory.memberships.check。
 2. 使用来源客户端的标准用户授权建立委托快照。来源服务持有用户 Access Token、来源凭据和 DPoP 私钥，经 /oidc/token 的 Token Exchange 换取短期委托令牌。nonce 挑战由来源服务与即应处理。MagicDoc 作为资源端无需持有来源私钥。
 3. 在 MagicDoc 配置 `MAGICDOC_DELEGATION_CLIENTS`，按逗号列出允许调用的来源 Client ID，默认仅 magicchat。配置 `MAGICDOC_OIDC_ORIGIN` 为外部访问的 HTTPS origin。网关需保留路径编码和两个请求头，不应记录凭据。仅支持根路径部署，不从 Host 或转发头拼接证明 URL。
 4. 每次请求都签发新的 ES256 proof，包括网络重试和幂等重试。创建重试复用原 Idempotency-Key。不要将令牌、证明或私钥发送给浏览器。
@@ -34,7 +36,7 @@ DPoP: <proof_jwt>
 }
 ```
 
-htu 使用规范化外部路径，排除查询和片段。ath 无 Base64 填充。证明 jti 使用至少 128 位随机性，长度 22–128 个可见 ASCII 字符。证明有效窗口为过去 60 秒到未来 5 秒。两个 JWT 分别限 8 KiB。JWT 必须使用委托专用 RS256、typ=at+jwt、kid，单一 aud=magicdoc-api，有效时间最多 300 秒。签名验证只信固定 issuer 的 `/oidc/jwks?purpose=delegation`。服务按需读取 `/.well-known/openid-configuration` 中的 magicchat_delegation v1，能力不足时拒绝请求。公钥缓存最多一分钟，未知 kid 触发的刷新最多每秒一次。
+htu 使用规范化外部路径，排除查询和片段。ath 无 Base64 填充。证明 jti 使用至少 128 位随机性，长度 22–128 个可见 ASCII 字符。证明有效窗口为过去 60 秒到未来 5 秒。两个 JWT 分别限 8 KiB。JWT 必须使用委托专用 RS256、typ=at+jwt、kid，单一 aud 为目标 Client ID 加 `-api`（默认 `magicdoc-api`），有效时间最多 300 秒。签名验证只信固定 issuer 的 `/oidc/jwks?purpose=delegation`。服务按需读取 `/.well-known/openid-configuration` 中的 magicchat_delegation v1，能力不足时拒绝请求。公钥缓存最多一分钟，未知 kid 触发的刷新最多每秒一次。
 
 在线检查在原 sessions/check、memberships/check 每项中附加委托 JWT 的 jti 作为 token_id。普通登录及委托分批，每批最多 100 项。授权租约上限 5 秒，含排队和传输。校验来源、受众、权限、到期时间以及密钥指纹。定向撤销由来源服务向即应 /oidc/revoke 发起，MagicDoc 经在线检查停止准入。不会将单令牌撤销转换为工作台退出。
 

@@ -42,7 +42,9 @@ func (s testSource) proof(method, target, access string, extra M) string {
 }
 func mockDiscovery(issuer string) M {
 	return M{"issuer": issuer, "grant_types_supported": []string{exchangeGrant}, "access_token_signing_alg_values_supported": []string{"RS256"}, "dpop_signing_alg_values_supported": []string{"ES256"}, "magicchat_delegation": M{
-		"approval_mode": "admin_policy", "dpop_key_registration_required": true, "long_lived_connections_supported": false, "version": 1, "jwks_uri": issuer + delegationKeys, "sessions_check_token_id_supported": true, "memberships_check_token_id_supported": true, "max_check_batch_size": 100, "max_lease_seconds": 5, "resource_request_profile": "bounded_http", "revocation_guarantee": "new_operation_admission"}}
+		"approval_mode": "registered_clients", "dpop_key_registration_required": false,
+		"dpop_key_source": "callback_origin_jwks", "sender_jwks_path": senderJWKSPath, "target_audience_suffix": "-api",
+		"token_endpoint_nonce_required": true, "revocation_endpoint_nonce_required": true, "target_revocation_parameter": "delegation_audience", "target_revocation_response_field": "revocation_scope", "long_lived_connections_supported": false, "version": 1, "jwks_uri": issuer + delegationKeys, "sessions_check_token_id_supported": true, "memberships_check_token_id_supported": true, "max_check_batch_size": 100, "max_lease_seconds": 5, "resource_request_profile": "bounded_http", "revocation_guarantee": "new_operation_admission"}}
 }
 func TestProofBinding(t *testing.T) {
 	s := newSource()
@@ -162,7 +164,7 @@ func TestDelegatedChecks(t *testing.T) {
 				if k.TokenID == "" {
 					t.Error("mixed batch")
 				}
-				items = append(items, M{"subject": k.Subject, "sid": k.SID, "token_id": k.TokenID, "active": true, "delegation_active": true, "audience": apiAudience, "client_id": "magicchat", "scope": "magicdoc.documents.read", "dpop_jkt": "fingerprint", "token_expires_at": time.Now().Add(time.Minute), "valid_until": time.Now().Add(time.Minute)})
+				items = append(items, M{"subject": k.Subject, "sid": k.SID, "token_id": k.TokenID, "active": true, "delegation_active": true, "audience": "custom-doc-api", "client_id": "magicchat", "scope": "magicdoc.documents.read", "dpop_jkt": "fingerprint", "token_expires_at": time.Now().Add(time.Minute), "valid_until": time.Now().Add(time.Minute)})
 			}
 			respond(w, 200, M{"valid_until": time.Now().Add(time.Minute), "sessions": items})
 		case "/integrations/v1/memberships/check":
@@ -178,6 +180,7 @@ func TestDelegatedChecks(t *testing.T) {
 			t.Errorf("unexpected %s", r.URL.Path)
 		}
 	})
+	p.client = "custom-doc"
 	for _, q := range []*checkQueue{&p.apiSessions, &p.apiMemberships} {
 		q.token.value = "old"
 		q.token.until = now() + 30000

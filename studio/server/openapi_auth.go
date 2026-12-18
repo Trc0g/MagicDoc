@@ -87,7 +87,7 @@ func (c *request) delegatedToken() *delegated {
 	only(claims, "iss", "sub", "aud", "iat", "exp", "nbf", "jti", "client_id", "sid", "scope", "cnf", "admin_group_id")
 	only(obj(claims["cnf"]), "jkt")
 	d := new(delegated)
-	t, err := jwt.ParseWithClaims(h[1], d, p.apiKey, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(p.issuer), jwt.WithAudience("magicdoc-api"), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
+	t, err := jwt.ParseWithClaims(h[1], d, p.apiKey, jwt.WithValidMethods([]string{"RS256"}), jwt.WithIssuer(p.issuer), jwt.WithAudience(p.audience()), jwt.WithExpirationRequired(), jwt.WithIssuedAt())
 	valid(err == nil && t.Valid && len(d.Audience) == 1 && approvedSource(d.Client) && d.ID != "" && len(d.ID) <= 128 && d.IssuedAt != nil && subjectID.MatchString(d.Subject) && sessionID.MatchString(d.SID))
 	ttl := d.ExpiresAt.Sub(d.IssuedAt.Time)
 	valid(ttl > 0 && ttl <= 5*time.Minute && d.Scope != "")

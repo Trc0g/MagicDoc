@@ -70,8 +70,8 @@
 
 ## 令牌如何传递
 
-1. 管理员配置来源与目标服务的定向策略、来源 DPoP 公钥和业务权限。来源服务通过标准 OIDC 用户授权建立快照，扩大授权后需要重新授权。仅登录即应不会自动创建此快照。
-2. 来源后端通过即应 Token Exchange 获取绑定来源公钥的专用委托 JWT。目标 audience 为 magicdoc-api，client_id 为获批来源。sid 是独立委托标识。
+1. 管理员登记来源、启用目标并设置目标业务权限上限。主站按来源回调地址自动同步 DPoP 公钥。来源服务通过标准 OIDC 用户授权建立快照，扩大授权后需要重新授权。仅登录即应不会自动创建此快照。
+2. 来源后端通过即应 Token Exchange 获取绑定来源公钥的专用委托 JWT。目标 audience 由 Client ID 加 `-api` 派生，默认 magicdoc-api，client_id 为获批来源。sid 是独立委托标识。
 3. 后端经 HTTPS 同时提交 Authorization 和 DPoP。MagicDoc 校验委托专用 JWT、逐请求证明和重放记录，再核验在线授权、Scope 及资源权限。详见[委托接入及示例](magicdoc-openapi.md#来源后端接入)。
 
 ### 创建空白表格并授予群编辑权的示例

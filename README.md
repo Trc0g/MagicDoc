@@ -126,6 +126,8 @@ curl -fsS https://docs.example.com/studio/auth/session
 
 若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。该证书仅供 OIDC 客户端验证主站。
 
+跨服务用户委托见 [MagicDoc 接收调用](docs/magicdoc-openapi.md) 和 [Sender 配置与轮换](docs/magicdoc-sender.md)。
+
 可信后端按 IP 白名单管理目录、文档内容、权限和归属，见[独立管理员端口](docs/admin-api.md)。
 
 工作台也需要启用 HTTPS 时，见[局域网自签 CA 与 HTTPS 切换步骤](docs/lan-https.md)。

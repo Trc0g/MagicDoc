@@ -199,3 +199,8 @@ ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS token_id text;
 ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS token_binding text;
 ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS token_exp bigint;
 ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS source_client text;
+
+-- One shared, encrypted sender key ring per OIDC registration.
+CREATE TABLE IF NOT EXISTS sender_keys (
+ registration text PRIMARY KEY, sealed bytea NOT NULL
+);

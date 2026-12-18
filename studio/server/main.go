@@ -200,6 +200,14 @@ func (a *app) serve(w http.ResponseWriter, r *http.Request, route func(*request)
 }
 func (c *request) publicRoute() {
 	r, w := c.r, c.w
+	if r.URL.Path == senderJWKSPath {
+		found(c.auth != nil && c.auth.sender != nil)
+		if r.Method != "GET" && r.Method != "HEAD" {
+			fail(405, "method_not_allowed")
+		}
+		respond(w, 200, c.auth.sender.publicKeys(r.Context()))
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/admin/") {
 		fail(404, "not_found")
 	}
@@ -222,6 +230,10 @@ func (c *request) publicRoute() {
 		valid(strings.Split(r.Header.Get("Content-Type"), ";")[0] == "application/json")
 		b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 48<<20))
 		valid(e == nil && json.Unmarshal(b, &c.body) == nil && c.body != nil)
+	}
+	if strings.HasPrefix(path, "/sender/") {
+		respond(w, 200, c.senderRoute(path))
+		return
 	}
 	c.prepareAccess(path)
 	c.begin()
@@ -309,6 +321,19 @@ func connect() *sql.DB {
 	return db
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "delegation-check" {
+		p := configure()
+		if p == nil || !optional(p.discoverDelegation) {
+			log.Fatal("Delegation discovery unavailable or incompatible")
+		}
+		fmt.Println("Discovery OK: registered_clients, callback_origin_jwks, audience", p.audience())
+		keys := arr(p.call(delegationKeys, "", nil)["keys"])
+		if len(keys) == 0 {
+			log.Fatal("No delegation signing keys published by issuer")
+		}
+		fmt.Println("Issuer delegation JWKS entries:", len(keys))
+		return
+	}
 	db := connect()
 	defer db.Close()
 	if len(os.Args) > 1 && os.Args[1] == "import" {
@@ -331,6 +356,23 @@ func main() {
 	auth := configure()
 	if auth == nil && loaded {
 		log.Fatal("OIDC must be configured for this workspace")
+	}
+	if len(os.Args) > 1 && os.Args[1] == "sender-keys" {
+		if len(os.Args) != 3 || auth == nil {
+			log.Fatal("sender-keys requires OIDC and init|prepare|activate|retire|replace-lost")
+		}
+		auth.manageKeys(db, os.Args[2])
+		return
+	}
+	if os.Getenv("MAGICDOC_SENDER") == "1" {
+		if auth == nil {
+			log.Fatal("Sender requires OIDC")
+		}
+		if !strings.HasPrefix(auth.origin, "https://") || !strings.HasPrefix(auth.issuer, "https://") {
+			log.Fatal("Sender requires HTTPS")
+		}
+		auth.manageKeys(db, "init")
+		auth.sender = newSender(auth, db)
 	}
 	a := &app{db, auth}
 	if auth != nil {

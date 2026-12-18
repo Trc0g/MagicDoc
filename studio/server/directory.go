@@ -17,7 +17,14 @@ type directorySession struct {
 	groups   map[string]M
 }
 
-func (p *provider) forget(k string) { p.mu.Lock(); defer p.mu.Unlock(); delete(p.groupCache, k) }
+func (p *provider) forget(k string) {
+	if p.sender != nil {
+		p.sender.purge(k)
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.groupCache, k)
+}
 func (c *request) directoryEntry() *directorySession {
 	p := c.auth
 	p.mu.Lock()

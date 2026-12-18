@@ -111,7 +111,7 @@ func (c *request) consumeProof(jkt, jti string) {
  consumed AS (INSERT INTO dpop_replays(verifier,jkt,proof_id)
  SELECT $1,$2,$3 FROM writer WHERE identity=$4
  ON CONFLICT DO NOTHING RETURNING 1)
- SELECT EXISTS(SELECT FROM writer WHERE identity=$4),EXISTS(SELECT FROM consumed)`, apiAudience, jkt, digest(jti), g.primary).Scan(&matching, &inserted)
+ SELECT EXISTS(SELECT FROM writer WHERE identity=$4),EXISTS(SELECT FROM consumed)`, c.auth.audience(), jkt, digest(jti), g.primary).Scan(&matching, &inserted)
 	if err != nil || !matching {
 		g.trip()
 		fail(503, "replay_store_unavailable")
