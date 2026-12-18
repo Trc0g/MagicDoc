@@ -24,6 +24,7 @@ import (
 )
 
 type provider struct {
+	policyConfig                           sessionPolicy
 	sender                                 *senderService
 	replay                                 replayGuard
 	gate                                   admissionGate
@@ -68,6 +69,11 @@ func configure() *provider {
 	if p.client == "" || p.secret == "" {
 		log.Fatal("Missing OIDC credentials")
 	}
+	policy, err := sessionConfig()
+	if err != nil {
+		log.Fatal(err)
+	}
+	p.policyConfig = policy
 	p.validateOrigins()
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConnsPerHost = 80
@@ -187,7 +193,11 @@ func (c *request) loadSession() {
 		return
 	}
 	c.session = digest(p.origin + "|" + s)
-	if !exists(c.db.QueryRowContext(c.r.Context(), `SELECT s.user_id,u.display_name,s.avatar,s.subject,s.sid FROM oidc_sessions s JOIN workspace_users u ON u.id=s.user_id WHERE digest=$1 AND issuer=$2 AND client=$3 AND expires>extract(epoch from now())`, c.session, p.issuer, p.client).Scan(&c.uid, &c.name, &c.avatar, &c.identity.Subject, &c.identity.SID)) {
+	if !exists(c.db.QueryRowContext(c.r.Context(), `SELECT s.user_id,u.display_name,s.avatar,s.subject,s.sid,
+ floor(least(s.expires,s.issued_at+$4))::bigint,
+ s.authorized_at<=extract(epoch from now())-82800,
+ CASE WHEN $5 THEN NOT EXISTS(SELECT 1 FROM oauth_tokens WHERE digest=$1 AND expires_at>$6) ELSE false END
+ FROM oidc_sessions s JOIN workspace_users u ON u.id=s.user_id WHERE digest=$1 AND issuer=$2 AND client=$3 AND expires>extract(epoch from now()) AND issued_at+$4>extract(epoch from now())`, c.session, p.issuer, p.client, p.policy().maximum, c.r.URL.Path == "/auth/session", now()).Scan(&c.uid, &c.name, &c.avatar, &c.identity.Subject, &c.identity.SID, &c.deadline, &c.grantDue, &c.grantExpired)) {
 		return
 	}
 	if p.lease(c.r.Context(), c.identity) == 0 {
@@ -233,7 +243,17 @@ func (c *request) login(callback bool) {
 		}
 		_, e := c.db.Exec("DELETE FROM oidc_login WHERE expires<=extract(epoch from now())")
 		check(e)
-		_, e = c.db.Exec("INSERT INTO oidc_login VALUES($1,$2,$3,$4,$5)", key(state, binding), v, nonce, target, time.Now().Unix()+600)
+		renew, silentCookie, expected := c.session, "", ""
+		if c.r.URL.Path == "/auth/silent" {
+			// Bind the login attempt to the cookie present at initiation, even if expired.
+			renew = ""
+			silentCookie = digest(p.origin + "|" + c.cookie(p.cookie))
+			expected = c.r.Header.Get("X-MagicDoc-Account")
+			valid(expected == "" || docID.MatchString(expected))
+		}
+		_, e = c.db.Exec(`INSERT INTO oidc_login
+   (digest,verifier,nonce,destination,expires,renew_session,silent_cookie,expected_user)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, key(state, binding), v, nonce, target, time.Now().Unix()+600, renew, silentCookie, expected)
 		check(e)
 		scope := "openid profile"
 		if p.directory {
@@ -244,14 +264,31 @@ func (c *request) login(callback bool) {
 		}
 		params := url.Values{"response_type": {"code"}, "client_id": {p.client}, "redirect_uri": {redirect}, "state": {state}, "nonce": {nonce}, "scope": {scope}, "code_challenge": {digest(v)}, "code_challenge_method": {"S256"}}
 		c.setCookie(p.cookie+"-"+state, binding, 600)
+		if renew != "" || silentCookie != "" {
+			params.Set("prompt", "none")
+			respond(c.w, 200, M{"url": p.issuer + "/oidc/authorize?" + params.Encode()})
+			return
+		}
 		c.redirect(p.issuer + "/oidc/authorize?" + params.Encode())
 		return
 	}
 	state := q.Get("state")
 	valid(len(q["state"]) == 1 && opaque.MatchString(state) && (!q.Has("iss") || len(q["iss"]) == 1 && q.Get("iss") == p.issuer))
 	name := p.cookie + "-" + state
-	var verifier, nonce, dest string
-	valid(exists(c.db.QueryRow("DELETE FROM oidc_login WHERE digest=$1 AND expires>extract(epoch from now()) RETURNING verifier,nonce,destination", key(state, c.cookie(name))).Scan(&verifier, &nonce, &dest)) && !q.Has("error") && len(q["code"]) == 1)
+	var verifier, nonce, dest, renew, silentCookie, expected string
+	valid(exists(c.db.QueryRow("DELETE FROM oidc_login WHERE digest=$1 AND expires>extract(epoch from now()) RETURNING verifier,nonce,destination,renew_session,silent_cookie,expected_user", key(state, c.cookie(name))).Scan(&verifier, &nonce, &dest, &renew, &silentCookie, &expected)))
+	c.setCookie(name, "", -1)
+	if renew != "" {
+		valid(c.cookie(p.cookie) != "" && digest(p.origin+"|"+c.cookie(p.cookie)) == renew)
+	}
+	if silentCookie != "" {
+		valid(digest(p.origin+"|"+c.cookie(p.cookie)) == silentCookie)
+		if q.Has("error") {
+			c.silentComplete()
+			return
+		}
+	}
+	valid(!q.Has("error") && len(q["code"]) == 1)
 	t := p.exchange(url.Values{"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {redirect}, "code_verifier": {verifier}})
 	claims := p.verify(stringOf(t["id_token"]))
 	access := stringOf(t["access_token"])
@@ -266,17 +303,41 @@ func (c *request) login(callback bool) {
 	lease := p.lease(c.r.Context(), checkKey{Subject: sub, SID: sid})
 	valid(lease > 0)
 	c.begin()
+	if renew != "" {
+		// A silent grant is bound to the original browser and parent login.
+		// A concurrent logout must win, and neither local deadline may move.
+		valid(c.exec(`UPDATE oidc_sessions SET authorized_at=extract(epoch FROM now()),retry_after=0
+ WHERE digest=$1 AND issuer=$2 AND client=$3 AND subject=$4 AND sid=$5
+ AND least(expires,issued_at+$6)>extract(epoch FROM now())`, renew, p.issuer, p.client, sub, sid, p.policy().maximum) == 1)
+		c.exec("DELETE FROM oauth_tokens WHERE digest=$1", renew)
+		p.remember(c.tx, renew, t)
+		check(c.tx.Commit())
+		c.tx = nil
+		p.forget(renew)
+		c.silentComplete()
+		return
+	}
 	uid, avatar := c.ensureUser(sub, user)
+	valid(expected == "" || expected == uid)
 	c.exec("DELETE FROM oidc_sessions WHERE expires<=extract(epoch from now()) OR digest=$1", digest(p.origin+"|"+c.cookie(p.cookie)))
 	s := token()
 	sk := digest(p.origin + "|" + s)
-	c.exec("INSERT INTO oidc_sessions VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)", sk, p.issuer, p.client, sub, sid, uid, avatar, time.Now().Unix()+86400, float64(lease)/1000)
+	c.exec("INSERT INTO oidc_sessions VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)", sk, p.issuer, p.client, sub, sid, uid, avatar, time.Now().Unix()+p.policy().ttl, float64(lease)/1000)
 	p.remember(c.tx, sk, t)
 	check(c.tx.Commit())
 	c.tx = nil
-	c.setCookie(name, "", -1)
-	c.setCookie(p.cookie, s, 86400)
+	c.setCookie(p.cookie, s, int(p.policy().ttl))
+	if silentCookie != "" {
+		c.silentComplete()
+		return
+	}
 	c.redirect(dest)
+}
+
+// Never navigate a hidden frame to the workspace. The parent checks /auth/session.
+func (c *request) silentComplete() {
+	c.w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	io.WriteString(c.w, "<!doctype html><title>即应文档</title>")
 }
 func (c *request) ensureUser(sub string, m M) (string, string) {
 	p := c.auth
@@ -357,12 +418,26 @@ func (c *request) authenticate(path string) bool {
 		return true
 	}
 	c.loadSession()
+	if c.post && path == "/auth/silent" {
+		if c.uid != "" {
+			respond(c.w, 200, M{})
+		} else {
+			c.login(false)
+		}
+		return true
+	}
 	if path == "/auth/session" {
 		var user any
 		if c.uid != "" {
 			user = M{"id": c.uid, "name": c.name, "avatar": c.avatar, "authenticated": true}
 		}
-		respond(c.w, 200, M{"enabled": true, "user": user})
+		info := M{"enabled": true, "user": user}
+		if c.uid != "" {
+			info["renewGrant"] = c.grantDue || c.grantExpired
+			info["grantExpired"] = c.grantExpired
+			info["activitySeconds"] = max(int64(1), min(int64(60), p.policy().before/2))
+		}
+		respond(c.w, 200, info)
 		return true
 	}
 	if c.post && path == "/auth/logout" {
@@ -373,6 +448,17 @@ func (c *request) authenticate(path string) bool {
 	}
 	if account := c.r.Header.Get("X-MagicDoc-Account"); account != "" && account != c.uid {
 		fail(401, "账号已变更")
+	}
+	if c.post && (path == "/auth/activity" || path == "/auth/renew") {
+		if c.uid == "" || c.r.Header.Get("X-MagicDoc-Account") != c.uid {
+			fail(401, "请重新登录")
+		}
+		if path == "/auth/activity" {
+			c.activity()
+		} else {
+			c.renewGrant()
+		}
+		return true
 	}
 	if c.uid == "" {
 		if strings.HasPrefix(path, "/links/") {

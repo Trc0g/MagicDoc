@@ -2,6 +2,7 @@ import React,{useState,useRef,useEffect} from 'react';
 import {BookOpen,ChevronRight,Ellipsis,Files,FilePlus2,Folder,FolderOpen,FolderPlus,FolderInput,LockKeyhole,Plus,Pencil,Trash2,UserRound,Users,UserRoundCog,Link2,UserPlus,ShieldCheck,Check,Search,TriangleAlert,X,Loader2} from 'lucide-react';
 import {Popup,Action,MenuSeparator,Dropdown} from './ui';
 import {knowledgeAPI} from './knowledge-api';
+import {loginURL} from './session';
 import './folder-tree.css';
 
 export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify,menu,setMenu}){
@@ -99,7 +100,7 @@ export function FolderSettings({dialog,nodes,trail,onClose,onChange}){
      <p>{!n.parent?'移动后，知识库将变为普通目录，并移除管理员身份。':''}{target==='root'?'你将成为新知识库的所有者。':outOfLibrary?'移出知识库后，此目录及其内容将归你所有。':destination?.library?'此目录及其内容将由目标知识库统一管理。':'移动后，继承权限将按新位置计算。'}</p>
    </section>:data?<>
      {!transfer&&!adding?<AccessList {...{data,n,grant,choices,selectProps,busy,save}} invite={()=>setAdding(true)}/>:<>
-     {data.unavailable&&<p>部分通讯录暂不可用，请稍后重试。</p>}
+     {data.unavailable&&<p>部分通讯录暂不可用，请稍后重试或<a href={loginURL('/studio/')} target="_blank" rel="noopener">重新授权</a>。</p>}
      <label className="folder-search">{transfer?'新所有者':'添加协作者'}
        <span><Search size={16}/><input type="search" disabled={busy} placeholder={transfer?'搜索成员':'搜索成员或群聊'} value={query} onChange={e=>{search(e.target.value);pick('');setRole('viewer')}}/></span>
      </label>

@@ -63,7 +63,7 @@ func importData(db *sql.DB, r io.Reader) {
 	_, e = tx.Exec(`INSERT INTO changes SELECT s.* FROM staged_changes s JOIN files f ON s.doc=f.id;
     INSERT INTO archived_changes SELECT s.* FROM staged_changes s WHERE NOT EXISTS(SELECT FROM files f WHERE f.id=s.doc)`)
 	check(e)
-	_, e = tx.Exec("INSERT INTO migrations(name) VALUES('workspace-v1'); UPDATE oidc_sessions SET checked_until=0")
+	_, e = tx.Exec("INSERT INTO migrations(name) VALUES('workspace-v1'); UPDATE oidc_sessions SET checked_until=0,issued_at=expires-86400,authorized_at=expires-86400,retry_after=0")
 	check(e)
 	check(tx.Commit())
 }

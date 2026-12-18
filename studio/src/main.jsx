@@ -36,7 +36,13 @@ import { DeleteFileDialog, KnowledgeDialog } from './workspace/KnowledgeDialog';
 const RichEditor = React.lazy(() => import('./rich-editor'));
 const MarkdownEditor = React.lazy(() => import('./markdown-editor'));
 const qs = new URLSearchParams(location.search);
-const embedded = window.self !== window.top;
+// 即应桌面端也可能使用顶层 WebContentsView。
+const embedded = window.self !== window.top
+  || typeof window.documentHost?.setDirty === 'function'
+  || (/\bElectron\//i.test(navigator.userAgent) && (
+    /\b(?:jiying-desktop-next|jiying|magicchat)\//i.test(navigator.userAgent)
+    || (typeof window.desktop?.openHomepage === 'function' && typeof window.desktop?.openWebLink === 'function')
+  ));
 const documentId = location.pathname.match(/^\/studio\/docs\/([a-f0-9]{32})$/)?.[1];
 
 function Workspace({ notify }) {
@@ -573,36 +579,40 @@ function App() {
   );
 }
 
-function SessionExpired({ draft }) {
+function SessionExpired({ draft, restoring }) {
+  const framed = window.self !== window.top;
+  const heading = restoring ? '正在连接即应' : framed ? '请在即应中登录' : '登录已失效';
   const dialog = useRef(null);
   React.useLayoutEffect(() => {
     const el = dialog.current;
     const title = document.title;
-    document.title = '登录已失效 · 即应文档';
+    document.title = heading + ' · 即应文档';
     el.showModal();
     return () => {
       el.close();
       document.title = title;
     };
-  }, []);
+  }, [heading]);
   return (
-    <dialog className="session-expired" ref={dialog} aria-labelledby="expired-title" onCancel={e => e.preventDefault()}>
-      <div className="document-opening">
-        <div className="document-opening-content">
-          <span className="document-opening-icon">
-            <LockKeyhole size={26} aria-hidden="true" />
-          </span>
-          <h1 id="expired-title">登录已失效</h1>
-          <p>
-            {draft
-              ? '有未保存的修改，请保留此标签页。在新标签页登录原账号后，返回这里继续编辑。'
-              : '请重新登录即应，继续访问' + (documentId ? '这份文档。' : '工作台。')}
-          </p>
-          <a href={draft ? loginURL('/studio/') : loginURL()} target={draft ? '_blank' : '_self'} rel="noopener">
-            重新登录
-          </a>
+    <dialog className="session-expired" ref={dialog} aria-label={heading} onCancel={e => e.preventDefault()}>
+      {restoring ? <DocumentOpening message="正在连接即应…" /> : (
+        <div className="document-opening">
+          <div className="document-opening-content">
+            <span className="document-opening-icon">
+              <LockKeyhole size={26} aria-hidden="true" />
+            </span>
+            <h1>{heading}</h1>
+            <p>
+              {draft
+                ? '有未保存的修改，请保留此标签页。在新标签页登录原账号后，返回这里继续编辑。'
+                : framed ? '登录后可返回这里继续访问。' : '请重新登录即应，继续访问' + (documentId ? '这份文档。' : '工作台。')}
+            </p>
+            <a href={draft ? loginURL('/studio/') : loginURL()} target={draft ? '_blank' : '_self'} rel="noopener">
+              {framed ? '登录即应' : '重新登录'}
+            </a>
+          </div>
         </div>
-      </div>
+      )}
     </dialog>
   );
 }
@@ -613,7 +623,7 @@ function renderSession(lock) {
   root.render(
     <>
       {(!lock || lock.draft) && <App />}
-      {lock && <SessionExpired draft={lock.draft} />}
+      {lock && <SessionExpired {...lock} />}
     </>,
   );
 }

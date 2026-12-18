@@ -88,7 +88,7 @@ func (a *app) refreshDue() {
 	if p.sender != nil {
 		p.sender.purge("")
 	}
-	_, err := a.db.Exec("DELETE FROM oidc_sessions WHERE expires<=extract(epoch FROM now())")
+	_, err := a.db.Exec("DELETE FROM oidc_sessions WHERE expires<=extract(epoch FROM now()) OR (issuer=$1 AND client=$2 AND issued_at+$3<=extract(epoch FROM now()))", p.issuer, p.client, p.policy().maximum)
 	check(err)
 	_, err = a.db.Exec("DELETE FROM oauth_tokens WHERE expires_at<$1 AND refresh_at IS NULL", now()-30000)
 	check(err)

@@ -37,6 +37,9 @@ type browser struct {
 }
 
 func (b browser) send(path string, data any, status int) *httptest.ResponseRecorder {
+	return b.sendAs(path, data, status, "")
+}
+func (b browser) sendAs(path string, data any, status int, account string) *httptest.ResponseRecorder {
 	method, content, payload := "GET", "", ""
 	if data != nil {
 		method = "POST"
@@ -50,6 +53,9 @@ func (b browser) send(path string, data any, status int) *httptest.ResponseRecor
 	}
 	r := httptest.NewRequest(method, b.a.auth.origin+path, strings.NewReader(payload))
 	r.Header.Set("Origin", b.a.auth.origin)
+	if account != "" {
+		r.Header.Set("X-MagicDoc-Account", account)
+	}
 	r.Header.Set("Content-Type", content)
 	for _, cookie := range b.cookies {
 		r.AddCookie(cookie)
@@ -352,6 +358,111 @@ func TestOIDC(t *testing.T) {
 	if obj(b.api("/auth/session", nil, 200)["user"])["name"] != "用户" {
 		t.Fatal("profile missing")
 	}
+	uid := str(obj(b.api("/auth/session", nil, 200)["user"])["id"])
+	cookie := b.cookies[p.cookie]
+	if cookie.MaxAge != 604800 || !cookie.HttpOnly || !cookie.Secure {
+		t.Fatal("initial cookie")
+	}
+	sk := digest(p.origin + "|" + cookie.Value)
+	update := func(q string) { _, err := db.Exec("UPDATE oidc_sessions SET "+q+" WHERE digest=$1", sk); check(err) }
+	activity := func() *http.Cookie {
+		w := b.sendAs("/auth/activity", M{}, 200, uid)
+		for _, cookie := range w.Result().Cookies() {
+			if cookie.Name == p.cookie {
+				return cookie
+			}
+		}
+		return nil
+	}
+	if activity() != nil {
+		t.Fatal("renewed early")
+	}
+	update("expires=extract(epoch FROM now())+60")
+	b.sendAs("/auth/activity", M{}, 401, "wrong")
+	b.send("/auth/activity", M{}, 401)
+	if len(b.send("/auth/session", nil, 200).Result().Cookies()) > 0 {
+		t.Fatal("idle renewal")
+	}
+	p.policyConfig = defaultSession
+	p.policyConfig.sliding = false
+	if activity() != nil {
+		t.Fatal("renewed fixed session")
+	}
+	p.policyConfig.sliding = true
+	if v := activity(); v == nil || v.MaxAge != 604800 || v.Value != cookie.Value {
+		t.Fatal("activity failed")
+	}
+	update("issued_at=extract(epoch FROM now())-2592000+300,expires=extract(epoch FROM now())+60")
+	if v := activity(); v == nil || v.MaxAge < 298 || v.MaxAge > 301 {
+		t.Fatal("hard cap failed")
+	}
+	renew := func() string {
+		var m M
+		check(json.Unmarshal(b.sendAs("/auth/renew", M{}, 200, uid).Body.Bytes(), &m))
+		return str(m["url"])
+	}
+	if renew() != "" {
+		t.Fatal("renewed valid grant")
+	}
+	_, e = db.Exec("DELETE FROM oauth_tokens WHERE digest=$1", sk)
+	check(e)
+	if b.api("/auth/session", nil, 200)["grantExpired"] != true {
+		t.Fatal("missing credentials")
+	}
+	silent := func() string {
+		u, err := url.Parse(renew())
+		check(err)
+		if u.Query().Get("prompt") != "none" || renew() != "" {
+			t.Fatal("silent flow or cooldown")
+		}
+		nonce = u.Query().Get("nonce")
+		return "/auth/callback?code=testing&state=" + u.Query().Get("state")
+	}
+	cb := silent()
+	b.send(cb, nil, 200)
+	b.send(cb, nil, 400)
+	if b.api("/auth/session", nil, 200)["renewGrant"] != false || b.cookies[p.cookie].MaxAge > 301 {
+		t.Fatal("grant recovery or deadline")
+	}
+	if b.api("/auth/silent", M{}, 200)["url"] != nil {
+		t.Fatal("replaced active session")
+	}
+	startSilent := func(expected string) string {
+		var m M
+		check(json.Unmarshal(b.sendAs("/auth/silent", M{}, 200, expected).Body.Bytes(), &m))
+		u, err := url.Parse(str(m["url"]))
+		check(err)
+		if u.Query().Get("prompt") != "none" {
+			t.Fatal("interactive iframe")
+		}
+		nonce = u.Query().Get("nonce")
+		return "/auth/callback?state=" + u.Query().Get("state")
+	}
+	update("expires=0")
+	b.send(startSilent(uid)+"&error=login_required", nil, 200)
+	b.send(startSilent(id())+"&code=testing", nil, 400)
+	if b.api("/auth/session", nil, 200)["user"] != nil {
+		t.Fatal("switched account")
+	}
+	stale := startSilent(uid)
+	b.cookies[p.cookie] = &http.Cookie{Name: p.cookie, Value: token()}
+	b.send(stale+"&code=testing", nil, 400)
+	for _, expected := range []string{"", uid} {
+		result := b.send(startSilent(expected)+"&code=testing", nil, 200)
+		if result.Header().Get("Location") != "" || obj(b.api("/auth/session", nil, 200)["user"])["id"] != uid {
+			t.Fatal("iframe login failed")
+		}
+		sk = digest(p.origin + "|" + b.cookies[p.cookie].Value)
+		if expected == "" {
+			update("expires=0")
+		}
+	}
+	update("authorized_at=extract(epoch FROM now())-83000")
+	cb = silent()
+	update("sid='changed'")
+	b.send(cb, nil, 400)
+	update("sid='session',retry_after=0")
+	cb = silent()
 	b.send("/auth/backchannel", url.Values{"logout_token": {"invalid"}}, 400)
 	logout := sign(jwt.MapClaims{"jti": id(), "events": M{"http://schemas.openid.net/event/backchannel-logout": M{}}})
 	for i := 0; i < 2; i++ {
@@ -359,6 +470,10 @@ func TestOIDC(t *testing.T) {
 	}
 	if b.api("/auth/session", nil, 200)["user"] != nil {
 		t.Fatal("backchannel failed")
+	}
+	b.send(cb, nil, 400)
+	if b.api("/auth/session", nil, 200)["user"] != nil {
+		t.Fatal("revived revoked session")
 	}
 }
 
@@ -522,6 +637,10 @@ func TestGroupsAndCards(t *testing.T) {
 }
 
 func mockSessions(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/oidc/authorize" {
+		http.Error(w, "login_required", 401)
+		return
+	}
 	var body struct{ Sessions []checkKey }
 	check(json.NewDecoder(r.Body).Decode(&body))
 	var items []M
@@ -543,5 +662,23 @@ func TestDocumentNotificationMetadata(t *testing.T) {
 	}
 	if notificationTitle(" \t\n") != "无标题文档" || notificationTitle(" A\nB ") != "A B" || size(notificationTitle(strings.Repeat("文", 501))) != 500 {
 		t.Fatal("invalid title")
+	}
+}
+
+func TestSessionConfig(t *testing.T) {
+	t.Setenv("MAGICDOC_SESSION_TTL", "12h")
+	t.Setenv("MAGICDOC_SESSION_RENEW_BEFORE", "45m")
+	t.Setenv("MAGICDOC_SESSION_MAX_AGE", "48h")
+	t.Setenv("MAGICDOC_SESSION_SLIDING", "1")
+	if s, e := sessionConfig(); e != nil || s != (sessionPolicy{43200, 2700, 172800, true}) {
+		t.Fatal(s, e)
+	}
+	for key, bad := range map[string]string{"TTL": "72h", "MAX_AGE": "1h", "RENEW_BEFORE": "12h", "SLIDING": "unknown"} {
+		t.Run(key, func(t *testing.T) {
+			t.Setenv("MAGICDOC_SESSION_"+key, bad)
+			if _, e := sessionConfig(); e == nil {
+				t.Fatal("accepted invalid policy")
+			}
+		})
 	}
 }

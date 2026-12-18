@@ -33,7 +33,9 @@ type app struct {
 	auth *provider
 }
 type request struct {
-	job string
+	deadline               int64
+	grantDue, grantExpired bool
+	job                    string
 	*app
 	w                          http.ResponseWriter
 	r                          *http.Request

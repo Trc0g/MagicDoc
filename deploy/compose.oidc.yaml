@@ -3,6 +3,10 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "test \"$$(curl -fsS http://localhost/healthcheck)\" = true && curl -fsS -o /dev/null http://localhost/studio/ && curl -fsS http://localhost/studio/auth/session | grep -Eq '\"enabled\": *true'"]
     environment:
+      MAGICDOC_SESSION_TTL: ${MAGICDOC_SESSION_TTL:-168h}
+      MAGICDOC_SESSION_RENEW_BEFORE: ${MAGICDOC_SESSION_RENEW_BEFORE:-72h}
+      MAGICDOC_SESSION_MAX_AGE: ${MAGICDOC_SESSION_MAX_AGE:-720h}
+      MAGICDOC_SESSION_SLIDING: ${MAGICDOC_SESSION_SLIDING:-1}
       MAGICDOC_OIDC_ISSUER: ${MAGICDOC_OIDC_ISSUER:?Set MagicChat HTTPS issuer}
       MAGICDOC_OIDC_CLIENT_ID: ${MAGICDOC_OIDC_CLIENT_ID:?Set registered client ID}
       MAGICDOC_OIDC_ORIGIN: ${MAGICDOC_OIDC_ORIGIN:?Set MagicDoc public HTTPS origin}

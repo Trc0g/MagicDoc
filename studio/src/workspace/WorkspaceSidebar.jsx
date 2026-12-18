@@ -140,7 +140,7 @@ export function WorkspaceSidebar({
           >
             <Trash2 size={16} strokeWidth={1.75} />
           </button>
-          <AppearancePicker side="top" align="end" menuClassName="workspace-menu" />
+          {!embedded && <AppearancePicker side="top" align="end" menuClassName="workspace-menu" />}
         </div>
       </div>
     </aside>

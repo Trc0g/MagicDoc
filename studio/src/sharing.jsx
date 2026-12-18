@@ -344,7 +344,7 @@ function Panel({ fileKey, notify, close }) {
             {data.reauthorize && ['main', 'add'].includes(page) && (
               <div className="share-note">
                 发送卡片需要重新授权。
-                <a href={loginURL()} target="_blank" rel="noopener">
+                <a href={loginURL('/studio/')} target="_blank" rel="noopener">
                   重新登录即应
                 </a>{' '}
                 后重新打开分享面板。
@@ -476,7 +476,7 @@ function Panel({ fileKey, notify, close }) {
                     {(!data.usersAvailable || !data.groupsAvailable) && (
                       <div className="share-note">
                         {!data.usersAvailable && !data.groupsAvailable
-                          ? '通讯录暂不可用，请检查主站连接或重新登录。'
+                          ? <>通讯录暂不可用，请稍后重试或<a href={loginURL('/studio/')} target="_blank" rel="noopener">重新授权</a>。</>
                           : !data.usersAvailable
                             ? '用户列表暂不可用'
                             : '群聊列表暂不可用'}

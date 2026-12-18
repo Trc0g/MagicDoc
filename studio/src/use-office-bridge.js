@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { copyOfficeFile, extOf, fileNode, fileURL, getOfficeFile, officeBlob } from './files';
-import { trackDraft } from './session';
+import { reportActivity, trackDraft } from './session';
 
 function navigateMode(next) {
   const url = new URL(location.href);
@@ -127,6 +127,9 @@ export function useOfficeBridge({
   const isPreview = hosted?.inPlaceMode ? hosted.state === 'readonly' : mode === 'view';
   const state = mode === 'view' ? 'readonly' : hosted?.state ?? sync;
 
+  useEffect(() => {
+    if (state === 'editing') reportActivity();
+  }, [state]);
   useEffect(() => trackDraft(() => ['editing', 'unsaved', 'offline'].includes(state)), [state]);
 
   function request(req, cmdId) {

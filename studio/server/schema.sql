@@ -2,8 +2,17 @@ CREATE TABLE IF NOT EXISTS workspace_users(id text PRIMARY KEY,display_name text
 CREATE TABLE IF NOT EXISTS oidc_users(issuer text,subject text,user_id text UNIQUE REFERENCES workspace_users,PRIMARY KEY(issuer,subject));
 CREATE TABLE IF NOT EXISTS profile_photos(user_id text PRIMARY KEY REFERENCES workspace_users,avatar text NOT NULL);
 CREATE TABLE IF NOT EXISTS oidc_sessions(digest text PRIMARY KEY,issuer text,client text,subject text,sid text,user_id text REFERENCES workspace_users,avatar text,expires double precision,checked_until double precision);
+ALTER TABLE oidc_sessions ADD COLUMN IF NOT EXISTS issued_at double precision,
+ ADD COLUMN IF NOT EXISTS authorized_at double precision,
+ ADD COLUMN IF NOT EXISTS retry_after double precision DEFAULT 0;
+UPDATE oidc_sessions SET issued_at=expires-86400,authorized_at=expires-86400 WHERE issued_at IS NULL;
+ALTER TABLE oidc_sessions ALTER COLUMN issued_at SET DEFAULT extract(epoch FROM now()),
+ ALTER COLUMN authorized_at SET DEFAULT extract(epoch FROM now());
 CREATE INDEX IF NOT EXISTS oidc_sid ON oidc_sessions(issuer,client,sid);
 CREATE TABLE IF NOT EXISTS oidc_login(digest text PRIMARY KEY,verifier text,nonce text,destination text,expires double precision);
+ALTER TABLE oidc_login ADD COLUMN IF NOT EXISTS renew_session text DEFAULT '',
+ ADD COLUMN IF NOT EXISTS silent_cookie text DEFAULT '',
+ ADD COLUMN IF NOT EXISTS expected_user text DEFAULT '';
 CREATE TABLE IF NOT EXISTS oidc_logout(jti text PRIMARY KEY,expires double precision);
 
 CREATE TABLE IF NOT EXISTS knowledge_nodes(id text PRIMARY KEY,name text NOT NULL,parent text REFERENCES knowledge_nodes DEFERRABLE INITIALLY DEFERRED);

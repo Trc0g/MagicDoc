@@ -18,6 +18,11 @@ async function run(){
       const req=route.request(), u=new URL(req.url()), p=u.pathname;
       if(u.origin!==base)return route.abort();
       if(p==='/studio/auth/session')return route.fulfill(offline?{status:503}:{json:{enabled:true,user:user&&{id:user,name:'测试账号'}}});
+      if(p==='/studio/auth/activity'){
+        assert.equal(req.method(),'POST');
+        assert.ok(req.headers()['x-magicdoc-account']);
+        return route.fulfill({json:{}});
+      }
       if(p==='/example/')return route.fulfill({body:'<html></html>',contentType:'text/html'});
       if(p.startsWith('/studio/api/')){
         if(p.endsWith("/personal/state"))return route.fulfill({json:{}});
