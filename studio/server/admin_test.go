@@ -89,6 +89,14 @@ func TestAdminCreate(t *testing.T) {
 		if call(route, key, b, 200) != k {
 			t.Fatal("duplicate")
 		}
+		if route == "markdown" {
+			other := call(route, id(), b, 201)
+			var count int
+			check(db.QueryRow("SELECT count(*) FROM files WHERE id IN ($1,$2) AND name='示例.md'", k, other).Scan(&count))
+			if count != 2 {
+				t.Fatal("same title must allow distinct documents")
+			}
+		}
 		var kind, content string
 		check(db.QueryRow("SELECT kind,content FROM files f JOIN oidc_users u ON f.owner_id=u.user_id WHERE f.id=$1 AND f.node=$2 AND u.subject=$3", k, sub, owner).Scan(&kind, &content))
 		if route == "markdown" && (kind != "md" || content != "# 测试标题") || route == "documents" && (kind != "rich" || !strings.Contains(content, "heading") || !strings.Contains(content, "测试标题")) {

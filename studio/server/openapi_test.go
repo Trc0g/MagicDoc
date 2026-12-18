@@ -287,6 +287,10 @@ func TestOpenAPI(t *testing.T) {
 	call(200, "PUT", manager, alice, "", nil)
 	call(200, "GET", "spaces", bob, "", nil)
 	sheet := str(call(201, "POST", "documents", bob, "group-document", M{"title": "群纪要", "type": "markdown", "folder_id": rootID})["id"])
+	duplicate := call(201, "POST", "documents", bob, "group-document-2", M{"title": "群纪要", "type": "markdown", "folder_id": rootID})
+	if duplicate["title"] != "群纪要" || duplicate["id"] == sheet {
+		t.Fatal("same-title Markdown creation")
+	}
 	call(200, "PUT", "documents/"+sheet+"/content", alice, "", M{"version": 0, "content": M{"format": "markdown", "value": "你好"}})
 	call(200, "POST", "spaces/"+rootID+"/archive", alice, "", nil)
 	call(404, "GET", "documents/"+sheet, bob, "", nil)

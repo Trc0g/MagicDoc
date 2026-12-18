@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS files(
  name text NOT NULL,icon text NOT NULL DEFAULT '',content text NOT NULL DEFAULT '',storage_name text UNIQUE,
  version bigint NOT NULL DEFAULT 0,created text NOT NULL,updated_at bigint NOT NULL,
  node text REFERENCES knowledge_nodes NOT NULL DEFAULT 'default',deleted_at bigint,owner_id text REFERENCES workspace_users);
-CREATE UNIQUE INDEX IF NOT EXISTS markdown_name ON files(name) WHERE kind='md';
+-- Older deployments enforced globally unique Markdown titles.
+DROP INDEX IF EXISTS markdown_name;
 CREATE INDEX IF NOT EXISTS owned_files ON files(owner_id);
 CREATE TABLE IF NOT EXISTS changes(doc text REFERENCES files,version bigint,client text NOT NULL,data text NOT NULL,PRIMARY KEY(doc,version));
 CREATE TABLE IF NOT EXISTS user_file_state(user_id text REFERENCES workspace_users,file_key text REFERENCES files(file_key),favorite boolean NOT NULL DEFAULT false,opened bigint NOT NULL DEFAULT 0,PRIMARY KEY(user_id,file_key));

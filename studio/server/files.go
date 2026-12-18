@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -232,16 +231,6 @@ func (c *request) createAt(kind, node string) M {
 		valid(size(name) > 3 && strings.HasSuffix(strings.ToLower(name), ".md"))
 		content = strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(stringOf(b["text"]))
 		valid(len(content) <= 2<<20)
-		c.exec("SELECT pg_advisory_xact_lock(53469211)")
-		base := name[:len(name)-3]
-		for i := 2; ; i++ {
-			var taken bool
-			check(c.row("SELECT EXISTS(SELECT 1 FROM files WHERE kind='md' AND name=$1)", name).Scan(&taken))
-			if !taken {
-				break
-			}
-			name = fmt.Sprintf("%s (%d).md", base, i)
-		}
 	case "rich":
 		icon = str(b["icon"])
 		valid(size(icon) <= 16 && size(name) <= 160)

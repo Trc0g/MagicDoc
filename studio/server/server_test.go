@@ -85,6 +85,38 @@ func testDatabase(t *testing.T) *sql.DB {
 	t.Cleanup(func() { db.Close() })
 	return db
 }
+func TestMarkdownSameName(t *testing.T) {
+	db := testDatabase(t)
+	server := httptest.NewServer(http.HandlerFunc(mockSessions))
+	defer server.Close()
+	p := &provider{issuer: server.URL, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}
+	uid, code := id(), token()
+	_, err := db.Exec("INSERT INTO workspace_users VALUES($1,$1)", uid)
+	check(err)
+	_, err = db.Exec("INSERT INTO oidc_sessions VALUES($1,$2,'unit',$3,'test',$3,'',$4,$4)", digest(p.origin+"|"+code), p.issuer, uid, time.Now().Unix()+120)
+	check(err)
+	b := browser{t, &app{db, p}, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}
+	create := func(body string) string {
+		result := b.api("/", M{"name": "README.md", "text": body}, 201)
+		if result["name"] != "README.md" {
+			t.Fatal("title changed", result["name"])
+		}
+		return str(result["id"])
+	}
+	first, second := create("one"), create("two")
+	if first == second {
+		t.Fatal("reused document")
+	}
+	b.api("/"+second, M{"rename": "其他"}, 200)
+	b.api("/"+second, M{"rename": "README"}, 200)
+	for key, body := range map[string]string{first: "one", second: "two"} {
+		doc := b.api("/"+key, nil, 200)
+		if doc["name"] != "README.md" || doc["text"] != body {
+			t.Fatal("lost independent title or content")
+		}
+	}
+}
+
 func TestSharing(t *testing.T) {
 	db := testDatabase(t)
 	server := httptest.NewServer(http.HandlerFunc(mockSessions))
