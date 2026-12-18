@@ -35,10 +35,12 @@ define([
     'underscore',
     'backbone',
     'common/main/lib/component/ComboBox',
+    'common/main/lib/component/ComboBorderSize',
     'common/main/lib/component/MetricSpinner',
     'common/main/lib/component/CheckBox',
     'common/main/lib/component/ThemeColorPalette',
     'common/main/lib/component/ColorButton',
+    'documenteditor/main/app/view/ParagraphSettingsAdvanced',
 ], function (menuTemplate, $, _, Backbone) {
     'use strict';
 
@@ -96,7 +98,8 @@ define([
 
         render: function () {
             var $markup = $(this.template({
-                scope: this
+                scope: this,
+                labels: DE.Views.ParagraphSettingsAdvanced.prototype
             }));
 
             var me = this;
@@ -286,11 +289,8 @@ define([
             this.numIndentsRight.on('inputleave', function(){ me.fireEvent('editcomplete', me);});
             this.numSpecialBy.on('inputleave', function(){ me.fireEvent('editcomplete', me);});
 
-            this.linkAdvanced = $markup.findById('#paragraph-advanced-link');
-            this.linkAdvanced.toggleClass('disabled', this._locked);
-
-            this.$el.on('click', '#paragraph-advanced-link', this.openAdvancedSettings.bind(this));
             this.$el.html($markup);
+            this.createInlineControls();
 
             this.TextOnlySettings = $('.text-only', this.$el);
 
@@ -460,6 +460,7 @@ define([
             this.hideTextOnlySettings(this.isChart || this.isSmartArtInternal);
 
             if (prop) {
+                this.syncInlineControls(prop);
                 var Spacing = {
                     Line: prop.get_Spacing().get_Line(),
                     Before: prop.get_Spacing().get_Before(),
@@ -578,11 +579,12 @@ define([
         },
 
         updateMetricUnit: function() {
+            if (this.stopList) this.renderStops(this.stops, this.stopList.getValue());
             if (this.spinners) {
                 for (var i=0; i<this.spinners.length; i++) {
                     var spinner = this.spinners[i];
                     spinner.setDefaultUnit(Common.Utils.Metric.getCurrentMetricName());
-                    if (spinner.el.id == 'paragraphadv-spin-position' || spinner.el.id == 'paragraph-spin-spacing-before' || spinner.el.id == 'paragraph-spin-spacing-after')
+                    if (spinner.el.id == 'paragraph-text-spacing' || spinner.el.id == 'paragraph-text-position' || spinner.el.id == 'paragraph-spin-spacing-before' || spinner.el.id == 'paragraph-spin-spacing-after')
                         spinner.setStep(Common.Utils.Metric.getCurrentMetric()==Common.Utils.Metric.c_MetricUnits.pt ? 1 : 0.01);
                     else
                         spinner.setStep(Common.Utils.Metric.getCurrentMetric()==Common.Utils.Metric.c_MetricUnits.pt ? 1 : 0.1);
@@ -615,43 +617,418 @@ define([
             this.updateMetricUnit();
         },
 
-        openAdvancedSettings: function(e) {
-            if (this.linkAdvanced.hasClass('disabled')) return;
+        applyParagraph: function(change, complete) {
+            if (!this.api || this._locked || this._syncing) return;
+            var props = new Asc.asc_CParagraphProperty();
+            change(props);
+            this.api.paraApply(props);
+            if (complete !== false) this.fireEvent('editcomplete', this);
+        },
 
-            var me = this;
-            var win;
-            if (me.api && !this._locked){
-                var selectedElements = me.api.getSelectedElements();
-                if (selectedElements && selectedElements.length>0){
-                    var elType, elValue;
-                    for (var i = selectedElements.length - 1; i >= 0; i--) {
-                        elType = selectedElements[i].get_ObjectType();
-                        elValue = selectedElements[i].get_ObjectValue();
-                        if (Asc.c_oAscTypeSelectElement.Paragraph == elType) {
-                            if ( Common.Utils.checkComponentLoaded(DE.Views.ParagraphSettingsAdvanced) )
-                                (new DE.Views.ParagraphSettingsAdvanced({
-                                    tableStylerRows: 2,
-                                    tableStylerColumns: 1,
-                                    paragraphProps: elValue,
-                                    borderProps: me.borderAdvancedProps,
-                                    isChart: me.isChart,
-                                    isSmartArtInternal: me.isSmartArtInternal,
-                                    api: me.api,
-                                    handler: function(result, value) {
-                                        if (result == 'ok') {
-                                            if (me.api) {
-                                                me.borderAdvancedProps = value.borderProps;
-                                                me.api.paraApply(value.paragraphProps);
-                                            }
-                                        }
-                                        me.fireEvent('editcomplete', me);
-                                    }
-                                })).show();
+        createInlineControls: function() {
+            var me = this,
+                labels = DE.Views.ParagraphSettingsAdvanced.prototype,
+                metric = Common.Utils.Metric,
+                align = c_paragraphTextAlignment,
+                tab = Asc.c_oAscTabType,
+                leader = Asc.c_oAscTabLeader;
 
-                            break;
-                        }
-                    }
+            function combo(id, label, pairs, select, menuStyle) {
+                var control = new Common.UI.ComboBox({
+                    el: me.$('#paragraph-' + id),
+                    cls: 'input-group-nr',
+                    editable: false,
+                    disabled: me._locked,
+                    ariaLabel: label,
+                    menuStyle: menuStyle || 'min-width: 100%;',
+                    data: pairs.map(function(pair) { return { value: pair[0], displayValue: pair[1] }; })
+                });
+                if (select) control.on('selected', function(field, record) { select(record.value); });
+                me.lockedControls.push(control);
+                return control;
+            }
+
+            function spin(id, label, opts, change) {
+                var control = new Common.UI.MetricSpinner(_.extend({
+                    el: me.$('#paragraph-' + id),
+                    width: 85,
+                    step: 0.1,
+                    defaultUnit: 'cm',
+                    minValue: 0,
+                    maxValue: 55.87,
+                    value: '0 cm',
+                    disabled: me._locked,
+                    ariaLabel: label
+                }, opts));
+                if (change) {
+                    control.on('change', function(field) {
+                        var value = metric.fnRecalcToMM(field.getNumberValue());
+                        if (Number.isFinite(value)) change(value);
+                    });
+                    control.on('inputleave', function() { me.fireEvent('editcomplete', me); });
                 }
+                me.spinners.push(control);
+                me.lockedControls.push(control);
+                return control;
+            }
+
+            // Alignment, outline level, text direction
+            this.alignment = combo('alignment', labels.textAlign, [
+                [align.LEFT, labels.textTabLeft],
+                [align.CENTERED, labels.textTabCenter],
+                [align.RIGHT, labels.textTabRight],
+                [align.JUSTIFIED, labels.textJustified]
+            ], function(v) { me.applyParagraph(function(p) { p.asc_putJc(v > -1 ? v : null); }); });
+
+            var outlinePairs = [[-1, labels.textBodyText]];
+            for (var lvl = 0; lvl < 9; lvl++) outlinePairs.push([lvl, labels.textLevel + ' ' + (lvl + 1)]);
+            this.outlineLevel = combo('outline-level', labels.strIndentsOutlinelevel, outlinePairs, function(v) {
+                me.applyParagraph(function(p) { p.put_OutlineLvl(v > -1 ? v : null); });
+            });
+            this._outlineLocked = false;
+
+            this.direction = combo('direction', labels.strDirection || 'Direction', [
+                [0, labels.textDirLtr || 'Left to right'],
+                [1, labels.textDirRtl || 'Right to left']
+            ], function(v) { me.applyParagraph(function(p) { p.asc_putRtlDirection(v === 1); }); });
+
+            // Line & page breaks
+            this.lineBreakControls = {};
+            [
+                ['PageBreakBefore', 'break-before', labels.strBreakBefore],
+                ['KeepLines', 'keep-lines', labels.strKeepLines],
+                ['WidowControl', 'orphan', labels.strOrphan],
+                ['KeepNext', 'keep-next', labels.strKeepNext],
+                ['SuppressLineNumbers', 'suppress-line-numbers', labels.strSuppressLineNumbers]
+            ].forEach(function(item) {
+                var key = item[0];
+                var check = new Common.UI.CheckBox({
+                    el: me.$('#paragraph-' + item[1]),
+                    labelText: item[2],
+                    disabled: me._locked
+                });
+                check.on('change', function(field) {
+                    me.applyParagraph(function(p) { p['put_' + key](field.getValue() === 'checked'); });
+                });
+                me.lineBreakControls[key] = check;
+                me.lockedControls.push(check);
+            });
+
+            // Borders & margins
+            this._borders = new Asc.asc_CParagraphBorders();
+            this.cmbBorderSize = new Common.UI.ComboBorderSize({
+                el: me.$('#paragraph-border-size'),
+                style: 'width: 85px;',
+                disabled: me._locked
+            });
+            var defaultRec = this.cmbBorderSize.store.at(2) || this.cmbBorderSize.store.at(0);
+            this.BorderSize = defaultRec ? { ptValue: defaultRec.get('value'), pxValue: defaultRec.get('pxValue') } : { ptValue: 0.5, pxValue: 1 };
+            this.cmbBorderSize.setValue(this.BorderSize.ptValue);
+            this.cmbBorderSize.on('selected', function(field, record) {
+                me.BorderSize = { ptValue: record.value, pxValue: record.pxValue };
+                me.reapplyVisibleBorders();
+            });
+            this.lockedControls.push(this.cmbBorderSize);
+
+            this.btnBorderColor = new Common.UI.ColorButton({
+                parentEl: me.$('#paragraph-border-color'),
+                disabled: me._locked,
+                color: 'auto',
+                auto: true,
+                menu: true,
+                eyeDropper: true
+            });
+            this.btnBorderColor.on('color:select', function() { me.reapplyVisibleBorders(); });
+            this.btnBorderColor.on('auto:select', function() { me.reapplyVisibleBorders(); });
+            this.btnBorderColor.on('eyedropper:start', this.onEyedropperStart.bind(this));
+            this.btnBorderColor.on('eyedropper:end', this.onEyedropperEnd.bind(this));
+            this.lockedControls.push(this.btnBorderColor);
+
+            [
+                ['lrtb',  'btn-paragraph-borders-outer',  'outer',  labels.tipOuter],
+                ['lrtbm', 'btn-paragraph-borders-all',    'all',    labels.tipAll],
+                ['',      'btn-paragraph-borders-none',   'none',   labels.tipNone],
+                ['m',     'btn-paragraph-borders-inner',  'inner',  labels.tipInner],
+                ['t',     'btn-paragraph-borders-top',    'top',    labels.tipTop],
+                ['b',     'btn-paragraph-borders-bottom', 'bottom', labels.tipBottom],
+                ['l',     'btn-paragraph-borders-left',   'left',   labels.tipLeft],
+                ['r',     'btn-paragraph-borders-right',  'right',  labels.tipRight]
+            ].forEach(function(preset) {
+                var btn = new Common.UI.Button({
+                    parentEl: me.$('#paragraph-border-' + preset[2]),
+                    cls: 'btn-options large border-off',
+                    iconCls: 'toolbar__icon toolbar__icon-big ' + preset[1],
+                    hint: preset[3],
+                    disabled: me._locked
+                });
+                btn.on('click', function() { me.applyBorderPreset(preset[0]); });
+                me.lockedControls.push(btn);
+            });
+
+            this.marginSpinners = {};
+            [
+                ['Top', 'margin-top', labels.textTop],
+                ['Bottom', 'margin-bottom', labels.textBottom],
+                ['Left', 'margin-left', labels.textLeft],
+                ['Right', 'margin-right', labels.textRight]
+            ].forEach(function(side) {
+                var key = side[0];
+                me.marginSpinners[key] = spin(side[1], labels.strMargins + ' ' + side[2], { maxValue: 9.34, minValue: 0 }, function(mm) {
+                    me.applyMargin(key, mm);
+                });
+            });
+
+            // Font effects, character spacing, position, ligatures
+            this.effects = {};
+            [
+                ['Strikeout', 'Strike', 'DStrikeout'],
+                ['DStrikeout', 'DoubleStrike', 'Strikeout'],
+                ['Superscript', 'Superscript', 'Subscript'],
+                ['Subscript', 'Subscript', 'Superscript'],
+                ['SmallCaps', 'SmallCaps', 'AllCaps'],
+                ['AllCaps', 'AllCaps', 'SmallCaps']
+            ].forEach(function(pair) {
+                var key = pair[0], other = pair[2];
+                var check = new Common.UI.CheckBox({
+                    el: me.$('#paragraph-' + key),
+                    labelText: labels['str' + pair[1]],
+                    disabled: me._locked
+                });
+                me.effects[key] = check;
+                me.lockedControls.push(check);
+                check.on('change', function(field) {
+                    var enabled = field.getValue() === 'checked';
+                    me.applyParagraph(function(p) {
+                        p['put_' + key](enabled);
+                        if (enabled) {
+                            p['put_' + other](false);
+                            me.effects[other].setValue(false, true);
+                        }
+                    });
+                });
+            });
+
+            this.textSpacing = spin('text-spacing', labels.textSpacing, { step: 0.01, minValue: -55.87, maxValue: 55.87 }, function(v) {
+                me.applyParagraph(function(p) { p.put_TextSpacing(v); }, false);
+            });
+            this.textPosition = spin('text-position', labels.textPosition, { step: 0.01, minValue: -55.87, maxValue: 55.87 }, function(v) {
+                me.applyParagraph(function(p) { p.put_Position(v); }, false);
+            });
+
+            this.ligatures = combo('ligatures', labels.textLigatures, [
+                [Asc.LigaturesType.None, labels.textNone],
+                [Asc.LigaturesType.Standard, labels.textStandard],
+                [Asc.LigaturesType.Contextual, labels.textContext],
+                [Asc.LigaturesType.Historical, labels.textHistorical],
+                [Asc.LigaturesType.Discretional, labels.textDiscret],
+                [Asc.LigaturesType.StandardContextual, labels.textStandardContext],
+                [Asc.LigaturesType.StandardHistorical, labels.textStandardHistorical],
+                [Asc.LigaturesType.ContextualHistorical, labels.textContextHistorical],
+                [Asc.LigaturesType.StandardDiscretional, labels.textStandardDiscret],
+                [Asc.LigaturesType.ContextualDiscretional, labels.textContextDiscret],
+                [Asc.LigaturesType.HistoricalDiscretional, labels.textHistoricalDiscret],
+                [Asc.LigaturesType.StandardContextualHistorical, labels.textStandardContextHist],
+                [Asc.LigaturesType.StandardContextualDiscretional, labels.textStandardContextDiscret],
+                [Asc.LigaturesType.StandardHistoricalDiscretional, labels.textStandardHistDiscret],
+                [Asc.LigaturesType.ContextualHistoricalDiscretional, labels.textContextHistDiscret],
+                [Asc.LigaturesType.All, labels.textAll]
+            ], function(v) {
+                me.applyParagraph(function(p) { p.put_Ligatures(v); });
+            }, 'min-width: 100%; max-height: 160px;');
+
+            // Tab stops
+            this.defaultTab = spin('default-tab', labels.textDefault, { value: '1.25 cm' }, function(v) {
+                me.applyParagraph(function(p) { p.put_DefaultTab(Number(v.toFixed(1))); }, false);
+            });
+            this.stopPosition = spin('tab-stop', labels.textTabPosition, { value: '1.25 cm' });
+            this.tabAlignments = [
+                [tab.Left, labels.textTabLeft],
+                [tab.Center, labels.textTabCenter],
+                [tab.Right, labels.textTabRight]
+            ];
+            this.stopAlign = combo('tab-align', labels.textAlign, this.tabAlignments);
+            this.stopAlign.setValue(tab.Left);
+            this.tabLeaders = [
+                [leader.None, labels.textNone],
+                [leader.Dot, '..........'],
+                [leader.Hyphen, '----------'],
+                [leader.MiddleDot, '··········'],
+                [leader.Underscore, '__________']
+            ];
+            this.stopLeader = combo('tab-leader', labels.textLeader, this.tabLeaders);
+            this.stopLeader.setValue(leader.None);
+            this.stops = [];
+            this.stopList = combo('tab-stops', labels.strTabs, [], this.selectStop.bind(this));
+            this.$('[data-tab-action]').on('click', function() { me.editStops(this.dataset.tabAction); });
+            this.$('[data-tab-action]').prop('disabled', this._locked);
+            this.$('details').on('toggle', function() { me.fireEvent('updatescroller', me); });
+        },
+
+        _makeBorderStyle: function(border, visible) {
+            var next = border ? new Asc.asc_CTextBorder(border) : new Asc.asc_CTextBorder();
+            if (visible && this.BorderSize && this.BorderSize.ptValue > 0) {
+                next.put_Value(1);
+                next.put_Size(parseFloat(this.BorderSize.ptValue) * 25.4 / 72.0);
+                var color;
+                if (this.btnBorderColor.isAutoColor()) {
+                    color = new Asc.asc_CColor();
+                    color.put_auto(true);
+                } else {
+                    color = Common.Utils.ThemeColor.getRgbColor(this.btnBorderColor.color);
+                }
+                next.put_Color(color);
+            } else {
+                next.put_Color(new Asc.asc_CColor());
+                next.put_Value(0);
+            }
+            return next;
+        },
+
+        reapplyVisibleBorders: function() {
+            var me = this;
+            if (!this._borders) return;
+            var sides = ['Left', 'Top', 'Right', 'Bottom', 'Between'];
+            var hasVisible = sides.some(function(s) {
+                var e = me._borders['get_' + s]();
+                return e && e.get_Value() === 1;
+            });
+            if (!hasVisible) return;
+            this.applyParagraph(function(p) {
+                var borders = new Asc.asc_CParagraphBorders(me._borders);
+                sides.forEach(function(s) {
+                    var e = borders['get_' + s]();
+                    if (e && e.get_Value() === 1) borders['put_' + s](me._makeBorderStyle(e, true));
+                });
+                me._borders = borders;
+                p.put_Borders(borders);
+            });
+        },
+
+        applyBorderPreset: function(preset) {
+            var me = this;
+            this.applyParagraph(function(p) {
+                var borders = new Asc.asc_CParagraphBorders(me._borders);
+                borders.put_Left(me._makeBorderStyle(borders.get_Left(), preset.indexOf('l') > -1));
+                borders.put_Top(me._makeBorderStyle(borders.get_Top(), preset.indexOf('t') > -1));
+                borders.put_Right(me._makeBorderStyle(borders.get_Right(), preset.indexOf('r') > -1));
+                borders.put_Bottom(me._makeBorderStyle(borders.get_Bottom(), preset.indexOf('b') > -1));
+                borders.put_Between(me._makeBorderStyle(borders.get_Between(), preset.indexOf('m') > -1));
+                me._borders = borders;
+                p.put_Borders(borders);
+            });
+        },
+
+        applyMargin: function(side, mm) {
+            var me = this;
+            this.applyParagraph(function(p) {
+                var borders = new Asc.asc_CParagraphBorders();
+                var edge = new Asc.asc_CTextBorder(me._borders ? me._borders['get_' + side]() : null);
+                edge.put_Space(mm);
+                borders['put_' + side](edge);
+                if (side === 'Bottom') {
+                    var between = new Asc.asc_CTextBorder(me._borders ? me._borders.get_Between() : null);
+                    between.put_Space(mm);
+                    borders.put_Between(between);
+                }
+                p.put_Borders(borders);
+            }, false);
+        },
+
+        selectStop: function(index) {
+            var stop = this.stops[index];
+            if (!stop) return;
+            this.stopPosition.setValue(Common.Utils.Metric.fnRecalcFromMM(stop.pos), true);
+            this.stopAlign.setValue(stop.align);
+            this.stopLeader.setValue(stop.leader !== undefined ? stop.leader : Asc.c_oAscTabLeader.None);
+        },
+
+        editStops: function(action) {
+            if (this._locked || this._state.DisabledControls || !this.api) return;
+            var index = this.stopList.getValue(), stops = this.stops.slice();
+            if (action === 'set') {
+                var pos = Common.Utils.Metric.fnRecalcToMM(this.stopPosition.getNumberValue());
+                if (!Number.isFinite(pos)) return;
+                stops = stops.filter(function(stop) { return Math.abs(stop.pos - pos) > 0.01; });
+                stops.push({ pos: pos, align: this.stopAlign.getValue(), leader: this.stopLeader.getValue() });
+                stops.sort(function(a, b) { return a.pos - b.pos; });
+                index = stops.findIndex(function(stop) { return stop.pos === pos; });
+            } else if (action === 'remove' && stops[index]) {
+                stops.splice(index, 1);
+            } else if (action === 'clear' && stops.length) {
+                stops = [];
+            } else return;
+            this.renderStops(stops, index);
+            this.applyParagraph(function(p) {
+                var tabs = new Asc.asc_CParagraphTabs();
+                stops.forEach(function(stop) { tabs.add_Tab(new Asc.asc_CParagraphTab(stop.pos, stop.align, stop.leader)); });
+                p.put_Tabs(tabs);
+            });
+        },
+
+        renderStops: function(stops, index) {
+            var metric = Common.Utils.Metric, pairs = this.tabAlignments;
+            this.stops = stops;
+            this.stopList.setData(stops.map(function(stop, i) {
+                var pair = pairs.find(function(item) { return item[0] === stop.align; });
+                return {
+                    value: i,
+                    displayValue: Number(metric.fnRecalcFromMM(stop.pos).toFixed(2)) + ' ' +
+                        metric.getCurrentMetricName() + (pair ? ' · ' + pair[1] : '')
+                };
+            }));
+            this.stopList.setValue(stops.length ? (stops[index] ? index : 0) : '');
+            this.selectStop(this.stopList.getValue());
+            this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', this._locked || !stops.length);
+        },
+
+        syncInlineControls: function(prop) {
+            var me = this,
+                metric = Common.Utils.Metric,
+                rtl = prop.asc_getRtlDirection(),
+                tabs = prop.get_Tabs(),
+                stops = [];
+
+            function setMetric(field, value) {
+                field.setValue(value == null ? '' : metric.fnRecalcFromMM(value), true);
+            }
+
+            this._syncing = true;
+            try {
+                this.alignment.setValue(prop.get_Jc() == null ? '' : prop.get_Jc());
+                this.outlineLevel.setValue(prop.get_OutlineLvl() == null ? -1 : prop.get_OutlineLvl());
+                this._outlineLocked = !!prop.get_OutlineLvlStyle();
+                this.outlineLevel.setDisabled(this._locked || this._outlineLocked);
+                this.direction.setValue(rtl == null ? '' : Number(rtl));
+
+                _.each(this.lineBreakControls, function(field, key) {
+                    var v = prop['get_' + key]();
+                    field.setValue(v == null ? 'indeterminate' : v, true);
+                });
+
+                this._borders = new Asc.asc_CParagraphBorders(prop.get_Borders());
+                _.each(this.marginSpinners, function(field, side) {
+                    var edge = me._borders ? me._borders['get_' + side]() : null;
+                    var sp = edge && edge.get_Space();
+                    setMetric(field, sp == null ? null : sp);
+                });
+
+                _.each(this.effects, function(field, key) {
+                    var v = prop['get_' + key]();
+                    field.setValue(v == null ? 'indeterminate' : v, true);
+                });
+                setMetric(this.textSpacing, prop.get_TextSpacing());
+                setMetric(this.textPosition, prop.get_Position());
+                this.ligatures.setValue(prop.get_Ligatures() == null ? '' : prop.get_Ligatures());
+
+                var defTab = prop.get_DefaultTab();
+                setMetric(this.defaultTab, defTab == null ? null : Number(defTab.toFixed(1)));
+                for (var i = 0; tabs && i < tabs.get_Count(); i++) {
+                    var stop = tabs.get_Tab(i);
+                    stops.push({ pos: Number(stop.get_Pos().toFixed(1)), align: stop.get_Value(), leader: stop.get_Leader() });
+                }
+                if (!_.isEqual(stops, me.stops)) me.renderStops(stops);
+            } finally {
+                this._syncing = false;
             }
         },
 
@@ -661,6 +1038,13 @@ define([
                 this.mnuColorPicker = this.btnColor.getPicker();
             }
             this.mnuColorPicker.updateColors(Common.Utils.ThemeColor.getEffectColors(), Common.Utils.ThemeColor.getStandartColors());
+            if (!this.colorsBorder && this.btnBorderColor) {
+                this.btnBorderColor.setMenu();
+                this.colorsBorder = this.btnBorderColor.getPicker('auto');
+            }
+            if (this.colorsBorder) {
+                this.colorsBorder.updateColors(Common.Utils.ThemeColor.getEffectColors(), Common.Utils.ThemeColor.getStandartColors());
+            }
         },
 
         onHideMenus: function(menu, e, isFromInputControl){
@@ -677,7 +1061,9 @@ define([
                 _.each(this.lockedControls, function(item) {
                     item.setDisabled(disable);
                 });
-                this.linkAdvanced.toggleClass('disabled', disable);
+                if (this.outlineLevel && this._outlineLocked) this.outlineLevel.setDisabled(true);
+                this.$('[data-tab-action]').prop('disabled', disable);
+                if (!this.stops || !this.stops.length) this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', true);
             }
         },
 

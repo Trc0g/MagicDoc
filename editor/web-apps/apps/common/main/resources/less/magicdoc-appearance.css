@@ -75,7 +75,5 @@
   html[data-theme=dark] #right-menu .md-right-panel-head .md-right-panel-tabs button.active{color:var(--md-ink)!important}
   html[data-theme=dark] #right-menu .md-right-panel-head .md-right-panel-tabs button:not(.active){color:var(--md-muted)!important}
   html[data-theme=dark] #right-menu .md-right-panel-head button:hover{background:var(--md-hover)!important;color:var(--md-ink)!important}
-  html[data-theme=dark] #toolbar .md-props-toggle{background:var(--md-surface)!important;border-color:var(--md-border)!important;color:var(--md-ink)!important}
-  html[data-theme=dark] #toolbar .md-props-toggle[aria-pressed="true"]{background:var(--md-active)!important;border-color:var(--md-border-strong)!important}
   }
 }

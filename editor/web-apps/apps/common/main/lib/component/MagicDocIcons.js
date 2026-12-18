@@ -8,7 +8,6 @@ define([], function () {
         redo: 'm15 5 6 6-6 5m5-5H10a6 6 0 0 0-6 6',
         comment: 'M4 4h16v13H9l-5 4zM8 8h8M8 12h6',
         outline: 'M4 6h16M4 12h12M4 18h14',
-        sliders: 'M4 6h16M4 12h16M4 18h16',
         caretDown: 'M3 4.5 6 7.5 9 4.5'
     };
 
@@ -39,16 +38,6 @@ define([], function () {
             const path = document.createElementNS(NS, 'path');
             path.setAttribute('d', d);
             svg.append(path);
-        }
-        if (pathOrName === 'sliders') {
-            for (const [cx, cy] of [[9, 6], [15, 12], [10, 18]]) {
-                const circle = document.createElementNS(NS, 'circle');
-                circle.setAttribute('cx', String(cx));
-                circle.setAttribute('cy', String(cy));
-                circle.setAttribute('r', '2');
-                circle.setAttribute('fill', 'currentColor');
-                svg.append(circle);
-            }
         }
         return svg;
     }

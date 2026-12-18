@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocIcons'], function (Icons) {
+define([], function () {
     'use strict';
 
     function labelDrawPen(slot) {
@@ -107,22 +107,11 @@ define(['common/main/lib/component/MagicDocIcons'], function (Icons) {
         'id-right-menu-slide': '幻灯片',
         'id-right-menu-signature': '签名'
     };
-    const OBJECT_PANEL_TITLES = {
-        'id-right-menu-shape': '形状样式',
-        'id-right-menu-image': '图片样式',
-        'id-right-menu-chart': '图表设置',
-        'id-right-menu-textart': '艺术字样式',
-        'id-right-menu-table': '表格样式',
-        'id-right-menu-pivot': '透视表设置',
-        'id-right-menu-slicer': '切片器设置',
-        'id-right-menu-form': '表单设置'
-    };
 
     function mountRightPanel(app, getApi, {showTabs = true} = {}) {
         const rightMenu = document.getElementById('right-menu');
         const rightPanel = rightMenu?.querySelector('.right-panel');
         const btnBar = rightMenu?.querySelector('.tool-menu-btns');
-        const tabRow = document.querySelector('.md-word-tabrow, .md-sheet-tabrow');
         if (!rightMenu || !rightPanel) return () => {};
 
         const getEnabledButtons = () => {
@@ -203,72 +192,43 @@ define(['common/main/lib/component/MagicDocIcons'], function (Icons) {
             rightPanel.prepend(head);
         }
 
-        let toggleBtn = tabRow?.querySelector('.md-props-toggle');
-        if (tabRow && !toggleBtn) {
-            toggleBtn = document.createElement('button');
-            toggleBtn.type = 'button';
-            toggleBtn.className = 'md-props-toggle';
-            toggleBtn.hidden = true;
-            toggleBtn.setAttribute('aria-pressed', 'false');
-            toggleBtn.title = '展开或收起右侧属性面板（填充、边框、阴影等）';
-            const toggleLabel = document.createElement('span');
-            toggleLabel.textContent = '属性';
-            toggleBtn.append(Icons.createSvg('sliders'), toggleLabel);
-            toggleBtn.onclick = () => {
-                if (isPanelOpen()) closePanel();
-                else openBestPanel();
-            };
-            tabRow.append(toggleBtn);
-        }
-
         let lastKey = '';
         const syncUI = () => {
             if (rightPanel.style.display === 'none' && rightMenu.style.width !== '40px') {
                 rightMenu.style.width = '40px';
                 Common.NotificationCenter.trigger('layout:changed', 'rightmenu');
             }
-            const open = isPanelOpen();
             if (panelTitle) {
                 const pane = rightPanel.querySelector('.content-box > .settings-panel.active');
                 const source = pane && btnBar?.querySelector('button[content-target="' + CSS.escape(pane.id) + '"]');
                 const label = RIGHT_PANEL_LABELS[source?.id];
                 panelTitle.textContent = label ? label + '设置' : '属性设置';
             }
-            if (!toggleBtn && !tabsBox) return;
+            if (!tabsBox) return;
             const enabled = getEnabledButtons();
-            const primaryObj = enabled.find(b => OBJECT_PANEL_TITLES[b.id]);
-            if (toggleBtn) {
-                toggleBtn.hidden = !open && !primaryObj;
-                toggleBtn.setAttribute('aria-pressed', String(open));
-                toggleBtn.disabled = !open && enabled.length === 0;
-                const labelEl = toggleBtn.querySelector('span');
-                if (labelEl) labelEl.textContent = primaryObj ? OBJECT_PANEL_TITLES[primaryObj.id] : '属性';
-            }
-            if (tabsBox) {
-                const activePaneId = rightPanel.querySelector('.content-box > .settings-panel.active')?.id || '';
-                const key = enabled.map(b => b.id + (b.classList.contains('active') || b.getAttribute('content-target') === activePaneId ? '*' : '')).join('|');
-                if (key !== lastKey) {
-                    lastKey = key;
-                    tabsBox.replaceChildren();
-                    if (enabled.length <= 1) {
-                        const title = document.createElement('span');
-                        title.className = 'md-right-panel-title';
-                        title.textContent = enabled[0] ? (RIGHT_PANEL_LABELS[enabled[0].id] + '设置') : '属性设置';
-                        tabsBox.append(title);
-                    } else {
-                        for (const src of enabled) {
-                            const active = src.classList.contains('active') || src.getAttribute('content-target') === activePaneId;
-                            const tab = document.createElement('button');
-                            tab.type = 'button';
-                            tab.role = 'tab';
-                            tab.textContent = RIGHT_PANEL_LABELS[src.id];
-                            tab.setAttribute('aria-selected', String(active));
-                            if (active) tab.className = 'active';
-                            tab.onclick = () => {
-                                if (!src.classList.contains('active')) src.click();
-                            };
-                            tabsBox.append(tab);
-                        }
+            const activePaneId = rightPanel.querySelector('.content-box > .settings-panel.active')?.id || '';
+            const key = enabled.map(b => b.id + (b.classList.contains('active') || b.getAttribute('content-target') === activePaneId ? '*' : '')).join('|');
+            if (key !== lastKey) {
+                lastKey = key;
+                tabsBox.replaceChildren();
+                if (enabled.length <= 1) {
+                    const title = document.createElement('span');
+                    title.className = 'md-right-panel-title';
+                    title.textContent = enabled[0] ? (RIGHT_PANEL_LABELS[enabled[0].id] + '设置') : '属性设置';
+                    tabsBox.append(title);
+                } else {
+                    for (const src of enabled) {
+                        const active = src.classList.contains('active') || src.getAttribute('content-target') === activePaneId;
+                        const tab = document.createElement('button');
+                        tab.type = 'button';
+                        tab.role = 'tab';
+                        tab.textContent = RIGHT_PANEL_LABELS[src.id];
+                        tab.setAttribute('aria-selected', String(active));
+                        if (active) tab.className = 'active';
+                        tab.onclick = () => {
+                            if (!src.classList.contains('active')) src.click();
+                        };
+                        tabsBox.append(tab);
                     }
                 }
             }
@@ -290,7 +250,7 @@ define(['common/main/lib/component/MagicDocIcons'], function (Icons) {
         const observer = new MutationObserver(scheduleSync);
         observer.observe(rightMenu, { attributes: true, attributeFilter: ['style'] });
         observer.observe(rightPanel, { attributes: true, attributeFilter: ['style'] });
-        if (btnBar && (toggleBtn || tabsBox)) observer.observe(btnBar, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'style'] });
+        if (btnBar && tabsBox) observer.observe(btnBar, { subtree: true, attributes: true, attributeFilter: ['class', 'disabled', 'style'] });
         const contentBox = rightPanel.querySelector('.content-box');
         if (contentBox && tabsBox) observer.observe(contentBox, { subtree: true, attributes: true, attributeFilter: ['class'] });
         if (contentBox && panelTitle) {
@@ -301,7 +261,6 @@ define(['common/main/lib/component/MagicDocIcons'], function (Icons) {
         return () => {
             cancelAnimationFrame(raf);
             observer.disconnect();
-            toggleBtn?.remove();
             if (window.Common?.UI?.openMagicDocRightPanel === openBestPanel) {
                 delete Common.UI.openMagicDocRightPanel;
             }

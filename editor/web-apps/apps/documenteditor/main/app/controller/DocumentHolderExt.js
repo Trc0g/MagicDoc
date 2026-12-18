@@ -2048,44 +2048,11 @@ define([], function () {
         };
 
         dh.advancedParagraphClick = function(item, e, eOpt){
-            var win, me = this;
-            if (me.api){
-                var selectedElements = me.api.getSelectedElements();
-                if (selectedElements && _.isArray(selectedElements)){
-                    for (var i = selectedElements.length - 1; i >= 0; i--) {
-                        var elType, elValue;
-                        elType  = selectedElements[i].get_ObjectType();
-                        elValue = selectedElements[i].get_ObjectValue();
-
-                        if (Asc.c_oAscTypeSelectElement.Paragraph == elType) {
-                            win = new DE.Views.ParagraphSettingsAdvanced({
-                                tableStylerRows     : 2,
-                                tableStylerColumns  : 1,
-                                paragraphProps      : elValue,
-                                borderProps         : me.borderAdvancedProps,
-                                isChart             : (item.isChart===true),
-                                isSmartArtInternal  : (item.isSmartArtInternal===true),
-                                api             : me.api,
-                                handler: function(result, value) {
-                                    if (result == 'ok') {
-                                        if (me.api) {
-                                            me.borderAdvancedProps = value.borderProps;
-                                            me.api.paraApply(value.paragraphProps);
-                                        }
-                                    }
-                                    me.editComplete();
-                                }
-                            });
-                            break;
-                        }
-                    }
-                }
+            var rightMenu = this.getApplication().getController('RightMenu');
+            if (rightMenu && rightMenu.onRightMenuOpen) {
+                rightMenu.onRightMenuOpen(Common.Utils.documentSettingsType.Paragraph);
             }
-
-            if (win) {
-                win.show();
-                return win;
-            }
+            this.editComplete();
         };
 
         dh.advancedFrameClick = function(isFrame, item, e, eOpt){

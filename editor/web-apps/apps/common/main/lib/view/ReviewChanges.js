@@ -155,32 +155,6 @@ define([
                         Common.NotificationCenter.trigger('reviewchanges:turn', btn.pressed);
                         Common.NotificationCenter.trigger('edit:complete');
                     });
-                    !me.appConfig.isReviewOnly && button.menu.on('item:toggle', function (menu, item, state, e) {
-                        if (!!state) {
-                            if (item.value==2) // ON track changes for everyone
-                                Common.UI.warning({
-                                    title: me.textWarnTrackChangesTitle,
-                                    msg: me.textWarnTrackChanges,
-                                    maxwidth: 600,
-                                    buttons: [{
-                                        value: 'enable',
-                                        caption: me.textEnable
-                                    }, 'cancel'],
-                                    primary: 'enable',
-                                    callback: function(btn){
-                                        if (btn == 'enable') {
-                                            Common.NotificationCenter.trigger('reviewchanges:turn', item.value==0 || item.value==2, item.value>1);
-                                        } else {
-                                            var old = Common.Utils.InternalSettings.get(me.appPrefix + "track-changes");
-                                            me.turnChanges(old==0 || old==2, old>1);
-                                        }
-                                        Common.NotificationCenter.trigger('edit:complete');
-                                    }
-                                });
-                            else
-                                Common.NotificationCenter.trigger('reviewchanges:turn', item.value==0 || item.value==2, item.value>1);
-                        }
-                    });
                 });
             }
             if (this.appConfig.canViewReview) {
@@ -332,7 +306,7 @@ define([
                         iconCls: 'toolbar__icon btn-big-ic-review',
                         lock: [_set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.docLockView, _set.docLockForms, _set.docLockComments, _set.docLockReview, _set.viewMode],
                         caption: this.txtTurnon,
-                        split: !this.appConfig.isReviewOnly,
+                        split: false,
                         action: 'track-changes',
                         enableToggle: true,
                         dataHint: '1',
@@ -555,39 +529,6 @@ define([
                         '<% } %></a>');
 
                     if ( config.canReview ) {
-                        var idx = Common.Utils.InternalSettings.get(me.appPrefix + "track-changes");
-                        !config.isReviewOnly && me.btnTurnOn.setMenu(
-                            new Common.UI.Menu({items: [
-                                {
-                                    caption: me.txtOn,
-                                    value: 0,
-                                    checkable: true,
-                                    checked: idx==0,
-                                    toggleGroup: 'menuTurnReviewTlb'
-                                },
-                                {
-                                    caption: me.txtOff,
-                                    value: 1,
-                                    checkable: true,
-                                    checked: idx==1,
-                                    toggleGroup: 'menuTurnReviewTlb'
-                                },
-                                {
-                                    caption: me.txtOnGlobal,
-                                    value: 2,
-                                    checkable: true,
-                                    checked: idx==2,
-                                    toggleGroup: 'menuTurnReviewTlb'
-                                },
-                                {
-                                    caption: me.txtOffGlobal,
-                                    value: 3,
-                                    checkable: true,
-                                    checked: idx==3,
-                                    toggleGroup: 'menuTurnReviewTlb'
-                                }
-                            ]})
-                        );
                         me.btnTurnOn.updateHint(me.tipReview);
 
                         if (!me.appConfig.canUseReviewPermissions) {
@@ -840,37 +781,9 @@ define([
                         lock: [Common.enumLock.viewMode, Common.enumLock.previewReviewMode, Common.enumLock.viewFormMode, Common.enumLock.lostConnect, Common.enumLock.docLockView, Common.enumLock.docLockForms, Common.enumLock.docLockComments, Common.enumLock.docLockReview],
                         hintAnchor  : 'top',
                         hint        : this.tipReview,
-                        split       : !this.appConfig.isReviewOnly,
+                        split       : false,
                         enableToggle: true,
-                        menu: this.appConfig.isReviewOnly ? false : new Common.UI.Menu({
-                            menuAlign: 'bl-tl',
-                            style: 'margin-top:-5px;',
-                            items: [
-                            {
-                                caption: this.txtOn,
-                                value: 0,
-                                checkable: true,
-                                toggleGroup: 'menuTurnReviewStb'
-                            },
-                            {
-                                caption: this.txtOff,
-                                value: 1,
-                                checkable: true,
-                                toggleGroup: 'menuTurnReviewStb'
-                            },
-                            {
-                                caption: this.txtOnGlobal,
-                                value: 2,
-                                checkable: true,
-                                toggleGroup: 'menuTurnReviewStb'
-                            },
-                            {
-                                caption: this.txtOffGlobal,
-                                value: 3,
-                                checkable: true,
-                                toggleGroup: 'menuTurnReviewStb'
-                            }
-                        ]}),
+                        menu: false,
                         action: 'track-changes',
                         dataHint: '0',
                         dataHintDirection: 'top',
