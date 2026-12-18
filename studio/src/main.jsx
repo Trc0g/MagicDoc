@@ -24,13 +24,22 @@ function fileLabel(name,kind){
  return name.replace(/\.(xlsx|pptx?|md)$/i,'')||name;
 }
 const qs=new URLSearchParams(location.search);
+const embedded=window.self!==window.top;
+function WorkspaceUser(){
+ const [currentUser,setCurrentUser]=useState(account || {name:'本机用户',avatar:''});
+ useEffect(()=>{const ctrl=new AbortController();loadCurrentUser(ctrl.signal).then(u=>{if(!ctrl.signal.aborted)setCurrentUser(u)}).catch(()=>{});return ()=>ctrl.abort()},[]);
+ return (
+   <div className="workspace-user" title={currentUser.name}>
+     <span className="workspace-user-avatar" aria-hidden="true">{currentUser.avatar?<img src={currentUser.avatar} alt=""/>:currentUser.name&&currentUser.name!=='本机用户'?Array.from(currentUser.name)[0].toUpperCase():<UserRound size={15}/>}</span>
+     <span className="workspace-user-name">{currentUser.name}</span>
+   </div>
+ );
+}
 function Workspace({notify}){
  const [rows,R]=useState([]),[loading,L]=useState(true),[busy,B]=useState(false),[view,V]=useState(['收藏','星标'].includes(qs.get('view'))?'收藏':'最近'),[q,Q]=useState(''),[grid,G]=useState(false),[filter,H]=useState('全部类型'),[order,O]=useState('recent'),[,setMetaRevision]=useState(0),[mobile,M]=useState(false),[newOpen,N]=useState(qs.has('new'));
  const wordImport=useRef(null),pick=useRef(null),input=useRef(null),navToggle=useRef(null),focusSearch=useRef(false);
  const [catalog,C]=useState(null),[node,D]=useState(qs.get('knowledge')),[dialog,J]=useState(null);
  const [trashView,showTrash]=useState(qs.get('view')==='trash'&&!qs.get('knowledge')),[pendingDelete,F]=useState(null);
- const [currentUser,setCurrentUser]=useState(account || {name:'本机用户',avatar:''});
- useEffect(()=>{const ctrl=new AbortController();loadCurrentUser(ctrl.signal).then(u=>{if(!ctrl.signal.aborted)setCurrentUser(u)}).catch(()=>{});return ()=>ctrl.abort()},[]);
  const confirmDelete=useRef(null);
  useEffect(()=>{if(pendingDelete)confirmDelete.current.showModal()},[pendingDelete]);
  const changeTrash=async (key,restore=false)=>{
@@ -110,12 +119,9 @@ function Workspace({notify}){
  <form className="search sidebar-search" role="search" aria-label="文件搜索" onSubmit={e=>{e.preventDefault();if(mobile){M(false);navToggle.current?.focus()}}}><Search size={16}/><input ref={input} value={q} onChange={e=>Q(e.target.value)} placeholder="搜索文件" aria-label="搜索文件"/>{q?<button type="button" aria-label="清除搜索" onClick={()=>{Q('');input.current?.focus()}}><X size={14}/></button>:<kbd className="search-kbd">{shortcutHint}</kbd>}</form>
  <nav aria-label="工作台导航"><div className="workspace-nav-items"><button aria-current={home?'page':undefined} onClick={()=>go('最近')}><House size={17}/>首页</button><FolderTree {...{nodes,node,choose,trail,busy,notify,menu,setMenu}} dialog={d=>{M(false);J(d)}} createDoc={id=>act(()=>create(tiles.find(t=>t[1]==='rich'&&t[2]==='blank'),id),true)}/></div></nav>
  <div className="workspace-sidebar-footer">
-   <div className="workspace-user" title={currentUser.name}>
-     <span className="workspace-user-avatar" aria-hidden="true">{currentUser.avatar?<img src={currentUser.avatar} alt=""/>:currentUser.name&&currentUser.name!=='本机用户'?Array.from(currentUser.name)[0].toUpperCase():<UserRound size={15}/>}</span>
-     <span className="workspace-user-name">{currentUser.name}</span>
-   </div>
+   {!embedded && <WorkspaceUser/>}
    <div className="workspace-footer-actions">
-     {account && <form action="/studio/auth/logout" method="post" onSubmit={e=>{e.preventDefault();logout().catch(()=>notify("退出失败，请重试"))}}>
+     {!embedded && account && <form action="/studio/auth/logout" method="post" onSubmit={e=>{e.preventDefault();logout().catch(()=>notify("退出失败，请重试"))}}>
        <button className="workspace-trash-link" aria-label="退出即应文档" title="退出即应文档"><LogOut size={16}/></button>
      </form>}
      <button type="button" className="workspace-trash-link" aria-label="回收站" title={(catalog?.trash?.length||0)>0?`回收站（${catalog.trash.length}）`:'回收站'} aria-current={trashView?'page':undefined} onClick={()=>choose(null,true)}><Trash2 size={16} strokeWidth={1.75}/></button>
