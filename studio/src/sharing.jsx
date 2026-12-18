@@ -4,12 +4,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Globe2,
+  Info,
   Link,
   LockKeyhole,
   RefreshCw,
   Search,
   Settings,
-  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -85,7 +85,10 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
               change={v => patch({ reshare: v === 'editor' })}
             />
           </label>
-          <p className="share-note">允许继续分享时，编辑成员可以邀请他人查看，不能修改已有成员的权限。</p>
+          <p className="share-note md-setting-tip">
+            <Info size={14} aria-hidden="true" />
+            <span>允许继续分享时，编辑成员可以邀请他人查看，不能修改已有成员的权限。</span>
+          </p>
           {[
             ['copy', '谁可以复制内容'],
             ['download', '谁可以下载和导出'],
@@ -175,12 +178,15 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
                   <input type="checkbox" checked={rotate} onChange={e => reset(e.target.checked)} />
                 </label>
               )}
-              <p className="share-note">
-                {rotate
-                  ? '保存后旧链接立即失效。'
-                  : p.scope === 'public'
-                    ? '无需登录即可通过链接查看，请谨慎分享。'
-                    : '仅限在同一即应主站登录的用户。'}
+              <p className={`share-note md-setting-tip${rotate || p.scope === 'public' ? ' is-warn' : ''}`}>
+                <Info size={14} aria-hidden="true" />
+                <span>
+                  {rotate
+                    ? '保存后旧链接立即失效。'
+                    : p.scope === 'public'
+                      ? '无需登录即可通过链接查看，请谨慎分享。'
+                      : '仅限在同一即应主站登录的用户。'}
+                </span>
               </p>
             </>
           )}
@@ -243,7 +249,7 @@ function Panel({ fileKey, notify, close }) {
       const result = await request(body);
       const reauth = result.reauthorize || result.notificationError === 'reauthorize';
       set({ ...result, reauthorize: reauth, cards: result.cards && !reauth });
-      if (page !== 'members') navigate('main');
+      if (page !== 'main') navigate('main');
       const cardOnly = body.action === 'notify';
       if ((body.notify || cardOnly) && result.sent !== body.ids.length) {
         const reasons = {
@@ -295,8 +301,6 @@ function Panel({ fileKey, notify, close }) {
   );
   const expired = policy?.expires > 0 && policy.expires <= Date.now();
   const ownerItem = isOwner ? account : { name: data?.owner || '' };
-  const previewAvatars = [ownerItem, ...members].slice(0, 3);
-  const extraCount = Math.max(0, members.length + 1 - previewAvatars.length);
   const ScopeIcon = policy?.scope === 'private' ? LockKeyhole : policy?.scope === 'public' ? Globe2 : Users;
 
   const pendingBlock = data?.pending?.length > 0 && (
@@ -327,7 +331,7 @@ function Panel({ fileKey, notify, close }) {
             <button type="button" aria-label="返回" onClick={() => navigate('main')}>
               <ChevronLeft />
             </button>
-            <strong>{{ members: '权限管理', add: '添加协作者', link: '分享范围', advanced: '高级权限设置' }[page]}</strong>
+            <strong>{{ add: '添加协作者', link: '分享范围', advanced: '高级权限设置' }[page]}</strong>
             <button type="button" aria-label="关闭分享" onClick={close}>
               <X />
             </button>
@@ -337,7 +341,7 @@ function Panel({ fileKey, notify, close }) {
         {!data && !error && <div className="share-empty">正在读取分享权限…</div>}
         {data && (
           <fieldset disabled={busy}>
-            {data.reauthorize && ['main', 'members', 'add'].includes(page) && (
+            {data.reauthorize && ['main', 'add'].includes(page) && (
               <div className="share-note">
                 发送卡片需要重新授权。
                 <a href={loginURL()} target="_blank" rel="noopener">
@@ -351,45 +355,63 @@ function Panel({ fileKey, notify, close }) {
                 {data.manager ? (
                   <div className="md-section">
                     <div className="md-section-head">
-                      <strong className="md-section-title">邀请协作者</strong>
-                      <button
-                        type="button"
-                        className="md-manage-trigger"
-                        onClick={() => navigate('members')}
-                        title={'查看和管理协作者（共 ' + (members.length + 1) + ' 人）'}
-                      >
-                        <span className="md-avatar-stack" aria-hidden="true">
-                          {previewAvatars.map((item, idx) => (
-                            <Avatar key={item.id || 'owner-' + idx} item={item} />
-                          ))}
-                          {extraCount > 0 && <span className="share-avatar md-avatar-more">+{extraCount}</span>}
+                      <span className="md-section-heading">
+                        <strong className="md-section-title">协作者</strong>
+                        <span className="md-section-count">{members.length + 1}</span>
+                      </span>
+                      <button type="button" className="md-close-btn" aria-label="关闭分享" onClick={close}>
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <button type="button" className="md-invite-trigger" onClick={() => navigate('add')}>
+                      <Search size={15} />
+                      <span>{data.directory ? '搜索用户、群聊，邀请协作者' : '搜索已登录过文档的用户'}</span>
+                    </button>
+                    {pendingBlock}
+                    <div className="md-members">
+                      <div className="md-person">
+                        <Avatar item={ownerItem} />
+                        <span>
+                          {data.owner}
+                          {isOwner ? '（我）' : ''}
                         </span>
-                        <span className="md-head-sep" aria-hidden="true" />
-                        <span className="md-manage-label">
-                          权限管理
-                          {data.pending?.length > 0 && (
-                            <em className="md-pending-badge" aria-label={data.pending.length + ' 条访问申请'}>
-                              {data.pending.length}
-                            </em>
+                        <small>{data.library ? '知识库所有者' : '所有者'}</small>
+                      </div>
+                      {members.map(t => (
+                        <div className="md-person" key={t.id}>
+                          <Avatar item={t} />
+                          <span>{t.name}</span>
+                          {data.cards && t.canNotify && (
+                            <button
+                              type="button"
+                              className="md-send-card"
+                              aria-label={'向' + t.name + '发送卡片'}
+                              onClick={() => save({ action: 'notify', ids: [t.id] })}
+                            >
+                              发送卡片
+                            </button>
                           )}
-                        </span>
-                        <ChevronRight size={14} />
-                      </button>
+                          {owner ? (
+                            <ChoicePicker
+                              name={t.name + '的权限'}
+                              value={t.role}
+                              choices={t.unavailable ? { [t.role]: labels[t.role], none: '移除权限' } : labels}
+                              change={nextRole => save({ ids: [t.id], role: nextRole })}
+                            />
+                          ) : (
+                            <small>{labels[t.role]}</small>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                    <div className="md-invite-bar">
-                      <button type="button" className="md-invite-placeholder" onClick={() => navigate('add')}>
-                        {data.directory ? '搜索用户、群聊，邀请协作者' : '搜索已登录过文档的用户'}
-                      </button>
-                      <button
-                        type="button"
-                        className="md-invite-icon-btn"
-                        aria-label="添加协作者"
-                        title="添加协作者"
-                        onClick={() => navigate('add')}
-                      >
-                        <UserPlus size={16} />
-                      </button>
-                    </div>
+                    {owner && data.library && data.creator && <div className="share-note">创建人 · {data.creator}</div>}
+                    {owner && data.restricted && <div className="share-note">此文档已关闭目录权限继承</div>}
+                    {owner &&
+                      data.inherited?.map((g, i) => (
+                        <div key={i} className="share-note">
+                          {g.name} · {labels[g.role]}（来自{g.source}）
+                        </div>
+                      ))}
                   </div>
                 ) : (
                   <div className="md-section">
@@ -406,7 +428,6 @@ function Panel({ fileKey, notify, close }) {
                     </p>
                   </div>
                 )}
-                {pendingBlock}
                 {owner && (
                   <div className="md-section">
                     <strong className="md-section-title">分享范围</strong>
@@ -421,61 +442,6 @@ function Panel({ fileKey, notify, close }) {
                   </div>
                 )}
                 {fallback && <input aria-label="文档链接" readOnly value={fallback} onFocus={e => e.target.select()} />}
-              </>
-            ) : page === 'members' ? (
-              <>
-                {pendingBlock}
-                <div className="md-members-head">
-                  <span className="share-note">协作者 · {members.length + 1}</span>
-                  <button type="button" className="md-inline-add" onClick={() => navigate('add')}>
-                    <UserPlus size={14} />
-                    添加协作者
-                  </button>
-                </div>
-                <div className="md-members">
-                  <div className="md-person">
-                    <Avatar item={ownerItem} />
-                    <span>
-                      {data.owner}
-                      {isOwner ? '（我）' : ''}
-                    </span>
-                    <small>{data.library ? '知识库所有者' : '所有者'}</small>
-                  </div>
-                  {members.map(t => (
-                    <div className="md-person" key={t.id}>
-                      <Avatar item={t} />
-                      <span>{t.name}</span>
-                      {data.cards && t.canNotify && (
-                        <button
-                          type="button"
-                          className="md-send-card"
-                          aria-label={'向' + t.name + '发送卡片'}
-                          onClick={() => save({ action: 'notify', ids: [t.id] })}
-                        >
-                          发送卡片
-                        </button>
-                      )}
-                      {owner ? (
-                        <ChoicePicker
-                          name={t.name + '的权限'}
-                          value={t.role}
-                          choices={t.unavailable ? { [t.role]: labels[t.role], none: '移除权限' } : labels}
-                          change={nextRole => save({ ids: [t.id], role: nextRole })}
-                        />
-                      ) : (
-                        <small>{labels[t.role]}</small>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {owner && data.library && data.creator && <div className="share-note">创建人 · {data.creator}</div>}
-                {owner && data.restricted && <div className="share-note">此文档已关闭目录权限继承</div>}
-                {owner &&
-                  data.inherited?.map((g, i) => (
-                    <div key={i} className="share-note">
-                      {g.name} · {labels[g.role]}（来自{g.source}）
-                    </div>
-                  ))}
               </>
             ) : page === 'add' ? (
               <>
