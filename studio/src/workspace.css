@@ -69,7 +69,7 @@
 }
 
 .workspace aside nav[aria-label] :is(
-  button:not(.knowledge-link, .knowledge-more):hover,
+  button:not(.knowledge-link, .knowledge-more, .fold):hover,
   .knowledge-row:hover,
   .knowledge-row:has(.knowledge-more[data-state=open])
 ) {
@@ -382,7 +382,7 @@
   justify-content: center;
 }
 
-.workspace aside nav[aria-label] .knowledge-row > :is(.knowledge-link, .knowledge-more):hover {
+.workspace aside nav[aria-label] .knowledge-row > :is(.knowledge-link, .knowledge-more, .fold):hover {
   background: transparent;
   color: inherit;
 }

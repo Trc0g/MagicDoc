@@ -22,7 +22,7 @@ import {
   resolveDocument,
   startMeta,
   subscribeFileMeta,
-  tiles,
+  onlineTiles,
   update,
   upload,
 } from './files';
@@ -350,7 +350,7 @@ function Workspace({ notify }) {
           setMobile(false);
           setDialog(next);
         }}
-        onCreateDoc={id => act(() => create(tiles.find(t => t[1] === 'rich' && t[2] === 'blank'), id), true)}
+        onCreateDoc={id => act(() => create(onlineTiles.find(t => t[1] === 'rich' && t[2] === 'blank'), id), true)}
         onLogout={() => logout().catch(() => notify('退出失败，请重试'))}
       />
       <section className="maincol">
