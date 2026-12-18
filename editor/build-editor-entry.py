@@ -32,6 +32,20 @@ for entry in (directory / app / "main" / filename
     html, count = re.subn(rb"(<head(?:\s[^>]*)?>)", rb'\1<script data-office src="/studio/appearance.js"></script>', html, count=1, flags=re.I)
     if count != 1:
         raise ValueError(f"Missing editor head: {entry}")
+    sdk = {"spreadsheeteditor": "cell", "documenteditor": "word", "presentationeditor": "slide"}.get(entry.parent.parent.name)
+    if sdk:
+        # Resolve under the same versioned SDK path used by RequireJS.
+        hints = (
+            '<link rel="preload" as="script" href="app.js">'
+            '<link rel="preload" as="style" href="app.css">'
+            '<link rel="preload" as="script" href="../../../../sdkjs/common/AllFonts.js">'
+            '<link rel="preload" as="script" href="../../../../sdkjs/common/libfont/engine/fonts.js">'
+            '<link rel="preload" as="script" href="../../../../sdkjs/common/Charts/ChartStyles.js">'
+            f'<link rel="preload" as="script" href="../../../../sdkjs/{sdk}/sdk-all-min.js">'
+            f'<link rel="preload" as="script" href="../../../../sdkjs/{sdk}/sdk-all.js">'
+            '<link rel="preload" as="fetch" crossorigin href="../../../../sdkjs/common/libfont/engine/fonts.wasm">'
+        )
+        html = html.replace(b'<script data-office', hints.encode() + b'<script data-office', 1)
     style += (assets / "magicdoc-appearance.css").read_bytes()
     entry.write_bytes(html.replace(anchor, scene + b"\n" + anchor).replace(b"</head>", b'<style id="magicdoc-first-paint">\n'
                                    + style + b"\n</style>\n</head>"))

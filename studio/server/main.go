@@ -272,7 +272,21 @@ func (c *request) route(path string) any {
 		if f.role == "" {
 			fail(403, "你没有访问此文档的权限")
 		}
-		return M{"kind": f.kind, "rights": f.rights()}
+		result := M{"kind": f.kind, "rights": f.rights()}
+		// Read the first snapshot in the same authorized transaction as routing.
+		if !c.post && c.r.Header.Get("X-MagicDoc-Initial") == "1" {
+			switch f.kind {
+			case "office":
+				result["initial"] = c.office(f)
+			case "rich":
+				result["initial"] = c.rich(f)
+			case "md":
+				if c.r.URL.RawQuery == "" {
+					result["initial"] = c.markdown(f)
+				}
+			}
+		}
+		return result
 	}
 	kind, key := "md", strings.TrimPrefix(path, "/")
 	if strings.HasPrefix(path, "/rich/") {

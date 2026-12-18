@@ -108,11 +108,15 @@ define([], function () {
             }
         }
 
+        // Report initial capabilities as soon as the editor is usable. Keep
+        // polling for later permission, connection and save-state changes.
+        Common.NotificationCenter.on('document:ready', publish);
         const timer = setInterval(publish, 500);
         window.addEventListener('message', run);
         publish();
         view.releaseHostedFile = () => {
             wordApi?.asc_unregisterCallback('asc_onDocInfo', onDocInfo);
+            Common.NotificationCenter.off('document:ready', publish);
             clearInterval(timer);
             window.removeEventListener('message', run);
             delete view.releaseHostedFile;

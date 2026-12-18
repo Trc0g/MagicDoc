@@ -51,11 +51,12 @@ const dateStamp = new Intl.DateTimeFormat('zh-CN', {
 
 const formatDate = ms => dateStamp.format(new Date(ms));
 
-export default function RichEditor({ id, notify }) {
-  const [initial, setInitial] = useState(null);
+export default function RichEditor({ id, notify, snapshot }) {
+  const [initial, setInitial] = useState(snapshot ?? null);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (snapshot) return;
     const ctrl = new AbortController();
     documentAPI(id, undefined, ctrl.signal)
       .then(setInitial)
@@ -63,7 +64,7 @@ export default function RichEditor({ id, notify }) {
         if (!ctrl.signal.aborted) setError(e.message);
       });
     return () => ctrl.abort();
-  }, [id]);
+  }, [id, snapshot]);
 
   if (!initial) return <DocumentOpening error={error} />;
   return <Document id={id} initial={initial} notify={notify} />;

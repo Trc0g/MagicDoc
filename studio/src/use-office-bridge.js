@@ -4,8 +4,7 @@ import { reportActivity, trackDraft } from './session';
 
 function navigateMode(next) {
   const url = new URL(location.href);
-  if (next === 'view') url.searchParams.delete('mode');
-  else url.searchParams.set('mode', next);
+  url.searchParams.set('mode', next);
   location.assign(url);
 }
 

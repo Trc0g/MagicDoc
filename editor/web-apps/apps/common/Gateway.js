@@ -226,6 +226,24 @@ if (window.Common === undefined) {
 
             appReady: function() {
                 _postMessage({ event: 'onAppReady' });
+
+                // Overlap the Chinese template fonts with the document handshake.
+                // Font IDs are assigned afresh when DocumentServer starts.
+                var app = location.pathname.split('/').slice(-3)[0];
+                if (!['spreadsheeteditor', 'presentationeditor', 'documenteditor'].includes(app) ||
+                    navigator.connection?.saveData || !Array.isArray(window.__fonts_infos)) return;
+                window.__fonts_infos.forEach(function(info) {
+                    if (info[0] !== 'Droid Sans Fallback' &&
+                        !(app !== 'documenteditor' && info[0] === 'Noto Sans SC')) return;
+                    var file = window.__fonts_files?.[info[1]];
+                    if (!/^[0-9]+$/.test(file)) return;
+                    var link = document.createElement('link');
+                    link.rel = 'preload';
+                    link.as = 'fetch';
+                    link.crossOrigin = 'anonymous';
+                    link.href = '../../../../fonts/' + file;
+                    document.head.appendChild(link);
+                });
             },
 
             requestEditRights: function() {

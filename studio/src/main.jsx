@@ -520,13 +520,13 @@ function Workspace({ notify }) {
 }
 
 function DocumentRoute({ id, notify }) {
-  const [kind, setKind] = useState(null);
+  const [resolved, setResolved] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
     resolveDocument(id, controller.signal)
-      .then(setKind)
+      .then(setResolved)
       .catch(e => {
         if (!controller.signal.aborted) setError(e);
       });
@@ -540,11 +540,11 @@ function DocumentRoute({ id, notify }) {
       <DocumentOpening error={error.message} />
     );
   }
-  const View = { rich: RichEditor, md: MarkdownEditor, office: Editor }[kind];
+  const View = { rich: RichEditor, md: MarkdownEditor, office: Editor }[resolved?.kind];
   const loading = <DocumentOpening />;
   return View ? (
     <React.Suspense fallback={loading}>
-      <View id={id} notify={notify} />
+      <View id={id} notify={notify} snapshot={resolved.initial} />
     </React.Suspense>
   ) : (
     loading

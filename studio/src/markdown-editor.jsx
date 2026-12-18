@@ -21,7 +21,7 @@ const groups=[
 ];
 const modes=[['source','源码',Pencil],['split','分栏',Columns2],['preview','预览',Eye]];
 const levels=[[0,'正文'],...[1,2,3,4,5,6].map(n=>[n,'标题 '+n])];
-export default function MarkdownEditor({id,notify}){
+export default function MarkdownEditor({id,notify,snapshot}){
  const key='md:'+id,source=useRef(null),preview=useRef(null),canvas=useRef(null);
  const [status,setStatus]=useState('正在打开…'),[error,setError]=useState('');
  const [{name,updatedAt,createdAt,creator},setMetadata]=useState({name:'Markdown',updatedAt:null});
@@ -76,7 +76,7 @@ export default function MarkdownEditor({id,notify}){
     const c=new AbortController();let handle,untrack;
     (async()=>{
         if(!/^[a-f0-9]{32}$/.test(id))throw Error('无效的文档链接');
-        const initial=await markdownAPI(id,undefined,c.signal);if(c.signal.aborted)return;
+        const initial=snapshot ?? await markdownAPI(id,undefined,c.signal);if(c.signal.aborted)return;
         setRights(initial.rights);setViewer(initial.role==='viewer');
         setMetadata({name:initial.name,updatedAt:initial.updatedAt ?? null,createdAt:initial.createdAt,creator:initial.creator});
         update(key,{opened:Date.now()});
@@ -91,7 +91,7 @@ export default function MarkdownEditor({id,notify}){
         handle.cursorVisible(currentMode.current!=='preview');
     })().catch(e=>{if(!c.signal.aborted){setError(e.message);setStatus('打开失败');}});
     return ()=>{c.abort();untrack?.();handle?.destroy();canvas.current=null;};
- },[id,key]);
+ },[id,key,snapshot]);
  function download(){if(!canvas.current)return;const url=URL.createObjectURL(new Blob([canvas.current.text()],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function copy(){
     if(!canvas.current||copying)return;

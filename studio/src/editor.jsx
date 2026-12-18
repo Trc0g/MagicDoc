@@ -31,11 +31,12 @@ const EXPORT_LABELS = {
 
 // The workspace owns navigation and file identity. All editor commands,
 // selections and layout live inside the compiled web-apps frontend.
-export function Editor({ id, notify }) {
-  const [file, setFile] = useState(null);
+export function Editor({ id, notify, snapshot }) {
+  const [file, setFile] = useState(snapshot ?? null);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (snapshot) return;
     let active = true;
     getOfficeFile(id)
       .then(f => {
@@ -47,7 +48,7 @@ export function Editor({ id, notify }) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, snapshot]);
 
   if (error) return <DocumentOpening error={error} />;
   return file ? <OfficeEditor file={file} setFile={setFile} notify={notify} /> : <DocumentOpening />;
@@ -62,7 +63,11 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, cre
   const slides = SLIDE_EXTS.has(ext);
   const canCopy = !guest && allowed.copy && allowed.download && COPYABLE_EXTS.has(ext);
   const queryMode = new URLSearchParams(location.search).get('mode');
-  const mode = role === 'viewer' ? 'view' : queryMode === 'edit' ? 'edit' : word && queryMode === 'review' ? 'review' : 'view';
+  const canEdit = ['owner', 'admin', 'editor', 'legacy'].includes(role);
+  const defaultEdit = queryMode === null && (word || sheet || slides);
+  let mode = 'view';
+  if (canEdit && (defaultEdit || queryMode === 'edit')) mode = 'edit';
+  if (canEdit && word && queryMode === 'review') mode = 'review';
   const editorURL = nativeURL(storageName, mode);
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -212,7 +217,7 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, cre
         onMenuChange={setMenuOpen}
         extra={
           <>
-            {role !== 'viewer' &&
+            {canEdit &&
               hosted?.canSwitchMode &&
               (isPreview ? (
                 <button type="button" className="doc-edit-btn" disabled={!!pendingMode} onClick={() => changeMode('edit')}>

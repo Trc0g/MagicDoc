@@ -29,6 +29,9 @@ if [ "$(cat "$stamp" 2>/dev/null || true)" != "$release" ]; then
     install -m 0644 "$release/nginx.conf" /etc/nginx/includes/ds-studio.conf
     arch=$(dpkg --print-architecture)
     install -m 0755 "$release/server/studio-$arch" /usr/local/bin/magicdoc-studio
+    if [ -f "$release/precompress.py" ]; then
+        install -m 0644 "$release/precompress.py" /usr/local/bin/magicdoc-precompress.py
+    fi
     install -m 0644 "$release/server/supervisor.conf" /etc/supervisor/conf.d/magicdoc-studio.conf
     cp -a "$release/noto-sans-sc" "$root/core-fonts/"
     printf '%s\n' "$release" > "$stamp"
@@ -38,5 +41,26 @@ if [ -n "${MAGICDOC_OIDC_CLIENT_SECRET_FILE:-}" ]; then
     install -d -m 0700 -o ds -g ds /run/magicdoc-oidc
     test -s /run/secrets/magicdoc_oidc_secret || { echo "Missing OIDC client secret" >&2; exit 1; }
     install -m 0400 -o ds -g ds /run/secrets/magicdoc_oidc_secret "$MAGICDOC_OIDC_CLIENT_SECRET_FILE"
+fi
+# The official entrypoint generates http://localhost/example/ URLs for both
+# conversion and save callbacks. Its TLS template omits the example proxy on
+# the loopback HTTP server. Keep the public TLS server and its ACLs unchanged.
+if [ -n "${SSL_CERTIFICATE_PATH:-}" ] && [ -n "${SSL_KEY_PATH:-}" ]; then
+    template=/etc/euro-office/documentserver/nginx/ds-ssl.conf.tmpl
+    python3 - "$template" <<'PYTHON'
+from pathlib import Path
+import sys
+
+template = Path(sys.argv[1])
+source = template.read_text()
+anchor = '  include /etc/nginx/includes/ds-docservice.conf;'
+proxy = '\n'.join(f'  location = /example/{route} {{ proxy_pass http://example/{route}; }}'
+                  for route in ('download', 'track'))
+block = source.split(anchor, 1)[0].rsplit('server {', 1)[-1]
+if source.count(anchor) != 1 or 'listen 127.0.0.1:80;' not in block or '}' in block:
+    raise SystemExit("Unexpected DocumentServer loopback nginx configuration")
+if anchor + '\n' + proxy not in source:
+    template.write_text(source.replace(anchor, anchor + '\n' + proxy))
+PYTHON
 fi
 exec /entrypoint.sh "$@"

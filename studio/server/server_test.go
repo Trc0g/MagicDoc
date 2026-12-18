@@ -135,6 +135,29 @@ func TestSharing(t *testing.T) {
 	}
 	owner, ownerID := member()
 	writer, uid := member()
+	t.Run("InitialSnapshot", func(t *testing.T) {
+		key := str(owner.api("/", M{"name": "加载.md", "text": "private snapshot"}, 201)["id"])
+		path := "/resolve-document/" + key
+		if owner.api(path, nil, 200)["initial"] != nil {
+			t.Fatal("unexpected content without opt-in")
+		}
+		for _, b := range []browser{owner, writer} {
+			req := httptest.NewRequest("GET", a.auth.origin+path, nil)
+			req.Header.Set("X-MagicDoc-Initial", "1")
+			req.AddCookie(b.cookies["test"])
+			res := httptest.NewRecorder()
+			a.ServeHTTP(res, req)
+			if b.cookies["test"] == owner.cookies["test"] {
+				var result M
+				check(json.Unmarshal(res.Body.Bytes(), &result))
+				if res.Code != 200 || obj(result["initial"])["text"] != "private snapshot" {
+					t.Fatal("missing snapshot")
+				}
+			} else if res.Code != 403 || strings.Contains(res.Body.String(), "private snapshot") {
+				t.Fatal("unauthorized snapshot", res.Code)
+			}
+		}
+	})
 	const dir = "/knowledge/"
 	lib := str(owner.api(dir, M{"action": "create", "name": "研发"}, 201)["id"])
 	folder := str(owner.api(dir, M{"action": "create", "name": "子目录", "parent": lib}, 201)["id"])

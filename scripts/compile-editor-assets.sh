@@ -25,6 +25,6 @@ else
 fi
 cp -R "$out/editor/slide-transitions" "$context/slide-transitions"
 cp -R "$out/editor/fonts/noto-sans-sc" "$context/noto-sans-sc"
-cp "$out/editor/build-editor-entry.py" "$context/"
+cp "$out/editor/precompress.py" "$out/editor/build-editor-entry.py" "$context/"
 cp "$out/editor/web-apps/apps/documenteditor/main/resources/less/magicdoc-first-paint.css" "$context/"
 cp "$out/editor/web-apps/apps/common/main/resources/less/magicdoc-appearance.css" "$out/editor/web-apps/apps/common/main/resources/less/magicdoc-opening.css" "$out/editor/web-apps/apps/common/main/resources/less/magicdoc-loading.html" "$context/"

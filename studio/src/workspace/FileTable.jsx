@@ -1,4 +1,5 @@
 import React from 'react';
+import { cancelWarmup, warmOffice } from './office-warmup';
 import {
   ArrowDown,
   ArrowUp,
@@ -312,7 +313,17 @@ export function FileTable({
               (!key.startsWith('office:') || ['docx', 'xlsx', 'pptx', 'pdf'].includes(ext));
             return (
               <div key={key} className="file-row">
-                <button className="file-id" onClick={() => onOpenFile(key)}>
+                <button
+                  className="file-id"
+                  onPointerEnter={e => {
+                    if (e.pointerType === 'mouse' && key.startsWith('office:')) warmOffice(ext);
+                  }}
+                  onPointerLeave={cancelWarmup}
+                  onClick={() => {
+                    cancelWarmup();
+                    onOpenFile(key);
+                  }}
+                >
                   <Glyph kind={ext} small />
                   <span className="file-name" title={name}>
                     {fileLabel(name, ext)}

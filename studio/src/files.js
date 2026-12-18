@@ -86,11 +86,11 @@ export function subscribeFileMeta(listener){
 export const extOf=f=>f.split('.').pop().toLowerCase();
 export const fileURL=key=>'/studio/docs/'+encodeURIComponent(key.slice(key.indexOf(':')+1));
 export async function resolveDocument(id,signal){
- const response=await workspaceFetch('/studio/api/resolve-document/'+encodeURIComponent(id),{signal});
+ const response=await workspaceFetch('/studio/api/resolve-document/'+encodeURIComponent(id),{signal,cache:'no-store',headers:{'X-MagicDoc-Initial':'1'}});
  if(response.status===403)throw Object.assign(Error('你没有访问此文档的权限，请联系所有者申请授权'),{status:403});
  if(response.status===404)throw Error('找不到文档');
  if(!response.ok)throw Error('暂时无法打开文档');
- return (await response.json()).kind;
+ return response.json();
 }
 export const nativeURL=(name,mode='edit')=>'/example/editor?'+new URLSearchParams({fileName:name,lang:'zh',...(['view','review'].includes(mode)?{mode}:{})});
 async function officeList() {

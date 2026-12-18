@@ -16,5 +16,6 @@ COPY studio/ /srv/studio/
 COPY nginx.conf /etc/nginx/includes/ds-studio.conf
 ARG TARGETARCH
 COPY server/studio-${TARGETARCH} /usr/local/bin/magicdoc-studio
+COPY precompress.py /usr/local/bin/magicdoc-precompress.py
 COPY server/supervisor.conf /etc/supervisor/conf.d/magicdoc-studio.conf
 COPY noto-sans-sc/ /var/www/euro-office/documentserver/core-fonts/noto-sans-sc/
