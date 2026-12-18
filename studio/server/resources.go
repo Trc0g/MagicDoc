@@ -97,7 +97,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 			d.need("documents.delete")
 			restore := op == "POST restore"
 			f := c.file(k, restore)
-			allow(f.administer() && f.issuer == c.auth.issuer)
+			allow(f.issuer == c.auth.issuer && (f.administer() || !restore && f.canTrash()))
 			valid(restore == (f.deleted > 0))
 			action := "trash-file"
 			if restore {

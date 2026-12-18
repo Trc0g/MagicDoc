@@ -133,6 +133,7 @@ WITH authors AS (SELECT DISTINCT ON(resource) resource,actor FROM activity JOIN 
  WHERE event_type='folder.created' ORDER BY resource,event_id)
 UPDATE folder_owners o SET creator_id=a.actor FROM authors a WHERE o.node=a.resource AND o.creator_id IS NULL;
 UPDATE folder_owners SET creator_id=owner_id WHERE creator_id IS NULL;
+CREATE INDEX IF NOT EXISTS latest_document_trash ON activity(resource,event_id DESC) WHERE event_type='document.trashed';
 CREATE INDEX IF NOT EXISTS pending_activity ON activity(next_try) WHERE next_try IS NOT NULL;
 CREATE OR REPLACE FUNCTION studio_event() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

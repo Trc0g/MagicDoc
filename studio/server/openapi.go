@@ -381,7 +381,7 @@ func (c *request) apiChecks() M {
 	valid(len(b.Checks) > 0 && len(b.Checks) <= 100)
 	var ids, groups []string
 	for _, v := range b.Checks {
-		valid(v.Type == "document" && docID.MatchString(v.ID) && len(v.Actions) > 0 && len(v.Actions) <= 4)
+		valid(v.Type == "document" && docID.MatchString(v.ID) && len(v.Actions) > 0 && len(v.Actions) <= 5)
 		ids = append(ids, v.ID)
 	}
 	if c.auth.directory {
@@ -414,6 +414,8 @@ func (c *request) apiChecks() M {
 				actions[a] = f.role != ""
 			case "edit":
 				actions[a] = f.editable()
+			case "delete":
+				actions[a] = f.canTrash()
 			case "manage":
 				actions[a] = f.manage()
 			case "share":

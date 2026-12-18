@@ -157,7 +157,9 @@ func TestSharing(t *testing.T) {
 		if m := writer.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "editor" {
 			t.Fatal(m)
 		}
-		writer.api(dir, M{"action": "trash-file", "key": key}, 403)
+		writer.api(dir, M{"action": "trash-file", "key": key}, 200)
+		writer.api(dir, M{"action": "restore-file", "key": key}, 403)
+		owner.api(dir, M{"action": "restore-file", "key": key}, 200)
 		writer.api(dir, M{"action": "move", "key": key, "node": "default"}, 403)
 		writer.api(dir, M{"action": "relocate", "node": deep, "parent": "default"}, 403)
 		owner.api(dir, M{"action": "transfer", "node": child, "principal": uid}, 409)
@@ -256,6 +258,10 @@ func TestSharing(t *testing.T) {
 	if reader.api(route, nil, 200)["role"] != "editor" {
 		t.Fatal("link role missing")
 	}
+	if obj(reader.api(route, nil, 200)["rights"])["delete"] != false {
+		t.Fatal("link granted deletion")
+	}
+	reader.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 403)
 	_, e := db.Exec("UPDATE policies SET expires=1 WHERE file_key=$1", "rich:"+doc)
 	check(e)
 	if reader.api(route, nil, 200)["role"] != "viewer" {
@@ -268,8 +274,21 @@ func TestSharing(t *testing.T) {
 	p["requests"] = false
 	save()
 	reader.api(link, M{"action": "request", "role": "editor"}, 403)
-	writer.api("/knowledge/", M{"action": "trash-file", "key": "rich:" + doc}, 403)
-	owner.api("/knowledge/", M{"action": "trash-file", "key": "rich:" + doc}, 200)
+	if os.Getenv("STUDIO_BROWSER_TEST") == "1" {
+		checkTrashBrowser(t, a, owner, writer, uid)
+	}
+	if obj(obj(writer.api(dir, nil, 200)["rights"])["rich:"+doc])["delete"] != true {
+		t.Fatal("missing trash permission")
+	}
+	writer.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 200)
+	writer.api(dir, M{"action": "restore-file", "key": "rich:" + doc}, 403)
+	if len(arr(writer.api(dir, nil, 200)["trash"])) != 0 {
+		t.Fatal("editor can see trash")
+	}
+	trash := arr(owner.api(dir, nil, 200)["trash"])
+	if len(trash) != 1 || obj(trash[0])["deletedBy"] != uid || number(obj(trash[0])["deletedAt"]) == 0 {
+		t.Fatal(trash)
+	}
 	writer.api(route, nil, 404)
 	owner.api("/knowledge/", M{"action": "restore-file", "key": "rich:" + doc}, 200)
 	writer.api(route, nil, 200)

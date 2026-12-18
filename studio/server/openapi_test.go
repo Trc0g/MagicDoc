@@ -201,8 +201,9 @@ func TestOpenAPI(t *testing.T) {
 		t.Fatal("grants")
 	}
 	checkEdit := func(want bool) {
-		m := call(200, "POST", "permissions/check", bob, "", M{"checks": []M{{"type": "document", "id": k, "actions": []string{"edit"}}}})
-		if obj(obj(arr(m["results"])[0])["allowed"])["edit"] != want {
+		m := call(200, "POST", "permissions/check", bob, "", M{"checks": []M{{"type": "document", "id": k, "actions": []string{"view", "edit", "delete", "manage", "share"}}}})
+		actions := obj(obj(arr(m["results"])[0])["allowed"])
+		if actions["edit"] != want || actions["delete"] != want || actions["manage"] != false {
 			t.Fatal("edit")
 		}
 	}
@@ -212,8 +213,12 @@ func TestOpenAPI(t *testing.T) {
 	checkEdit(false)
 	call(200, "PATCH", path, alice, "", M{"operations": []M{{"action": "grant", "principal_type": "group", "principal_id": group, "role": "editor"}}})
 	checkEdit(true)
+	call(403, "DELETE", "documents/"+k, bob, "", nil)
 	scope += " magicdoc.documents.delete magicdoc.documents.export magicdoc.documents.write magicdoc.folders.write magicdoc.folders.delete magicdoc.content.read magicdoc.content.write magicdoc.links.read magicdoc.links.write magicdoc.spaces.create magicdoc.spaces.read magicdoc.spaces.manage"
 	alice, bob = token(owner, scope), token(other, scope)
+	call(200, "DELETE", "documents/"+k, bob, "", nil)
+	call(403, "POST", "documents/"+k+"/restore", bob, "", nil)
+	call(200, "POST", "documents/"+k+"/restore", alice, "", nil)
 	sub := str(call(201, "POST", "folders", alice, "sub", M{"name": "子目录", "parent_id": folder})["id"])
 	prefix := "folders/" + sub
 	call(200, "PATCH", prefix, alice, "", M{"name": "二级"})
@@ -251,6 +256,7 @@ func TestOpenAPI(t *testing.T) {
 	call(200, "PATCH", "resources/folder/"+folder+"/permissions", alice, "", M{"operations": []M{{"action": "grant", "principal_type": "user", "principal_id": other, "role": "viewer"}}})
 	call(200, "GET", dp, bob, "", nil)
 	call(403, "PUT", dp+"/content", bob, "", M{})
+	call(403, "DELETE", dp, bob, "", nil)
 	call(200, "PATCH", "resources/document/"+doc+"/permissions", alice, "", M{"permission_mode": "restricted"})
 	call(404, "GET", dp, bob, "", nil)
 	call(200, "PATCH", dp, alice, "", M{"title": "改名"})

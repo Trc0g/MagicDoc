@@ -27,17 +27,22 @@ type policy struct {
 type file struct {
 	id, kind, key, name, icon, storage, owner, ownerName, creator, library, node, role, issuer, created string
 	version, updated, deleted                                                                           int64
+	deletedBy                                                                                           string
+	linkEditor                                                                                          bool
 	policy
 }
 
 func (f *file) administer() bool { return f.role == "owner" || f.role == "admin" }
 func (f *file) manage() bool     { return f.administer() || f.role == "legacy" }
 func (f *file) editable() bool   { return f.manage() || f.role == "editor" }
+
+// A link ticket may upgrade a viewer for content edits only.
+func (f *file) canTrash() bool { return f.editable() && !f.linkEditor }
 func (f *file) perm(level string) bool {
 	return f.manage() || f.role == "editor" && (level == "editor" || level == "viewer") || f.role == "viewer" && level == "viewer"
 }
 func (f *file) rights() M {
-	return M{"copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.administer() || f.role == "editor" && f.Reshare}
+	return M{"delete": f.canTrash(), "copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.administer() || f.role == "editor" && f.Reshare}
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
@@ -98,7 +103,11 @@ func (c *request) files(key, kind string) []*file {
 		c.listAccess()
 	}
 	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
- COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0)
+ COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0),
+ CASE WHEN f.deleted_at IS NULL THEN '' ELSE coalesce((
+   SELECT w.display_name FROM activity a LEFT JOIN workspace_users w ON w.id=a.actor
+   WHERE a.resource=f.id AND a.event_type='document.trashed' ORDER BY a.event_id DESC LIMIT 1
+ ),'') END
  FROM file_scope f LEFT JOIN workspace_users author ON author.id=f.creator_id LEFT JOIN workspace_users u ON u.id=f.owner_id LEFT JOIN oidc_users o ON o.user_id=u.id LEFT JOIN policies p ON p.file_key=f.file_key
  WHERE NOT EXISTS(SELECT FROM hidden_nodes WHERE node=f.node)
  AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($1)))
@@ -109,7 +118,7 @@ func (c *request) files(key, kind string) []*file {
 	result := []*file{}
 	c.each(q, func(r *sql.Rows) {
 		f := new(file)
-		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision))
+		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy))
 		f.Protected = f.hash != ""
 		switch {
 		case c.auth != nil && c.uid == "":
@@ -153,6 +162,7 @@ func (c *request) file(key string, trash bool) *file {
 				f.role = "viewer"
 				if f.Scope == "orgEdit" {
 					f.role = "editor"
+					f.linkEditor = true
 				}
 			}
 		}
@@ -294,7 +304,7 @@ func (c *request) knowledge() M {
 			}
 			if f.deleted > 0 {
 				if f.manage() {
-					trash = append(trash, M{"key": f.key, "name": f.name, "deletedAt": f.deleted})
+					trash = append(trash, M{"key": f.key, "name": f.name, "deletedAt": f.deleted, "deletedBy": f.deletedBy})
 				}
 				continue
 			}
@@ -313,7 +323,11 @@ func (c *request) knowledge() M {
 	switch action {
 	case "move", "trash-file", "restore-file":
 		f := c.byKey(str(b["key"]), action == "restore-file")
-		allow(f.manage())
+		if action == "trash-file" {
+			allow(f.canTrash())
+		} else {
+			allow(f.manage())
+		}
 		if action == "move" {
 			valid(n != "")
 			c.compatibleMove(f.node, n)

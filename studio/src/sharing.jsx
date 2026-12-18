@@ -117,6 +117,7 @@ function Panel({fileKey,notify,close}){
      {data.cards&&!data.reauthorize&&<label><input type="checkbox" checked={send} onChange={e=>card(e.target.checked)}/>发送即应卡片</label>}
      {owner?<Select name="设置访问权限" value={role} choices={{viewer:'可查看',editor:'可编辑'}} change={grant}/>:<span>可查看</span>}
     </div>
+    {owner&&role==='editor'&&<div className="share-note">可编辑成员也可以将此文档移入回收站。</div>}
     <button className="share-send-btn" disabled={!ids.length} onClick={()=>save({ids,role,notify:send})}>{send?'授权并发送':'保存权限'}{ids.length>0&&`（${ids.length}）`}</button>
    </>:<Settings policy={policy} advanced={page==='advanced'} publicAllowed={data.publicAllowed} save={save}/>}
    </fieldset>}

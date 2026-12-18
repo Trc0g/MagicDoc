@@ -162,7 +162,7 @@ html:root:is([data-theme],:not([data-theme])) {
 .workspace .file-list .file-creator{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-muted);font-size:12px}
 .workspace .file-list .file-time{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .workspace .trash-list :is(.colhead,.rows .file-row) {
-  grid-template-columns: minmax(0, 1fr) minmax(86px, 13%) 52px;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 16%) minmax(110px, 15%) 52px;
 }
 .trash-list .file-id {
   display: flex;
@@ -205,6 +205,7 @@ html:root:is([data-theme],:not([data-theme])) {
   .workspace .workhead{padding:0 12px;gap:8px}
   .workspace .workbody{padding:24px 16px}
   .workspace :is(.colhead,.rows .file-row),.workspace .file-list-home :is(.colhead,.rows .file-row){padding-inline:10px;gap:8px;grid-template-columns:minmax(0,1fr) minmax(42px,16%) 86px 28px}
+  .workspace .trash-list :is(.colhead,.rows .file-row){grid-template-columns:minmax(0,1fr) minmax(44px,17%) 86px 40px}
   .workspace .file-list-home .file-kind{display:none}
   .workspace .file-list .knowledge-folders button{padding-inline:10px}
 }

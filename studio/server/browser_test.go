@@ -10,13 +10,14 @@ import (
 )
 
 // Use an isolated Studio build and two independent cookies from the mock issuer.
-func checkBrowser(t *testing.T, a *app, doc string, left, right browser) {
+func workspaceTestServer(t *testing.T, a *app) string {
 	mux := http.NewServeMux()
 	mux.Handle("/studio/", http.StripPrefix("/studio/", http.FileServer(http.Dir("../dist"))))
 	mux.HandleFunc("/studio/docs/", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "../dist/index.html") })
 	api := func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/studio"), "/api")
 		r.URL.Path = strings.Replace(r.URL.Path, "/documents/", "/rich/", 1)
+		r.URL.Path = strings.TrimPrefix(r.URL.Path, "/markdown")
 		if r.Header.Get("Origin") == "http://"+r.Host {
 			r.Header.Set("Origin", a.auth.origin)
 		}
@@ -25,7 +26,12 @@ func checkBrowser(t *testing.T, a *app, doc string, left, right browser) {
 	mux.HandleFunc("/studio/auth/", api)
 	mux.HandleFunc("/studio/api/", api)
 	srv := httptest.NewServer(mux)
-	defer srv.Close()
+	t.Cleanup(srv.Close)
+	return srv.URL
+}
+
+func checkBrowser(t *testing.T, a *app, doc string, left, right browser) {
+	root := workspaceTestServer(t, a)
 	cmd := exec.Command("node", "-e", `
 const {chromium}=require('playwright');
 (async()=>{
@@ -64,7 +70,52 @@ const {chromium}=require('playwright');
  await pages[0].locator('.tiptap .rich-equation').first().waitFor({timeout:5000})
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})`)
-	cmd.Env = append(os.Environ(), "DOC_URL="+srv.URL+"/studio/docs/"+doc, "LEFT="+left.cookies["test"].Value, "RIGHT="+right.cookies["test"].Value)
+	cmd.Env = append(os.Environ(), "DOC_URL="+root+"/studio/docs/"+doc, "LEFT="+left.cookies["test"].Value, "RIGHT="+right.cookies["test"].Value)
+	if out, e := cmd.CombinedOutput(); e != nil {
+		t.Fatalf("%v %s", e, out)
+	}
+}
+
+func checkTrashBrowser(t *testing.T, a *app, owner, editor browser, editorName string) {
+	root := workspaceTestServer(t, a)
+	cmd := exec.Command("node", "-e", `
+ const {chromium}=require('playwright'), assert=require('node:assert/strict');
+ (async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--no-proxy-server']});
+ try{
+ const url=process.env.WORKSPACE
+ const open=async(value,query='')=>{
+ const p=await browser.newPage()
+ p.setDefaultTimeout(7000)
+ await p.context().addCookies([{url,name:'test',value}])
+ await p.goto(url+'studio/'+query)
+ return p
+ }
+ const editor=await open(process.env.EDITOR_SESSION)
+ const button=(page,name)=>page.getByRole('button',{name,exact:true})
+ await button(editor,'共享给我').click()
+ await button(editor,'操作 测试').click()
+ await button(editor,'删除').click()
+ const dialog=editor.getByRole('dialog')
+ assert.match(await dialog.innerText(),/所有者或知识库管理员/)
+ await button(dialog,'删除').click()
+ await dialog.waitFor({state:'hidden'})
+ const owner=await open(process.env.OWNER_SESSION,'?view=trash')
+ const row=owner.locator('.trash-list .file-row').filter({hasText:'测试'})
+ await row.waitFor()
+ assert.equal(await row.locator('.file-creator').innerText(),process.env.EDITOR_NAME)
+ for(const width of [1280,390]){
+ await owner.setViewportSize({width,height:780})
+ assert(await row.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+ }
+ await button(row,'恢复 测试').click()
+ await row.waitFor({state:'hidden'})
+ await editor.reload()
+ await button(editor,'共享给我').click()
+ await button(editor,'操作 测试').waitFor()
+ }finally{await browser.close()}
+ })().catch(e=>{console.error(e);process.exitCode=1})`)
+	cmd.Env = append(os.Environ(), "WORKSPACE="+root+"/", "EDITOR_SESSION="+editor.cookies["test"].Value, "OWNER_SESSION="+owner.cookies["test"].Value, "EDITOR_NAME="+editorName)
 	if out, e := cmd.CombinedOutput(); e != nil {
 		t.Fatalf("%v %s", e, out)
 	}
