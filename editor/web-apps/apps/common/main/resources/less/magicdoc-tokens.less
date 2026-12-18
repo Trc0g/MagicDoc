@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Shared Office Editor Design Tokens (loaded for all 5 desktop editors: Word, Sheet, PPT, PDF, Visio) */
+:root {
+    --md-menu-font-size: 13px;
+    --md-font-sans: "MiSans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --md-surface: #ffffff;
+    --md-dialog-surface: #ffffff;
+    --md-canvas: #f4f5f4;
+    --md-paper-surround: #f4f5f4;
+    --md-field: #f5f5f5;
+    --md-hover: #f2f2f2;
+    --md-active: #efefef;
+    --md-border: #e5e5e5;
+    --md-border-subtle: #efefef;
+    --md-border-strong: #c8c8c8;
+    --md-ink: #1a1a1a;
+    --md-ink-secondary: #333333;
+    --md-muted: #666666;
+    --md-caret: #8c8c8c;
+    --md-primary: #1a1a1a;
+    --md-primary-hover: #333333;
+    --md-primary-active: #000000;
+    --md-primary-ink: #ffffff;
+    --md-accent-soft: #e8f7ef;
+    --md-accent-ink: #07c160;
+    --md-focus-ring: rgba(0, 0, 0, .22);
+    --md-shadow-popover: 0 0 0 1px rgba(0, 0, 0, .08), 0 4px 12px rgba(0, 0, 0, .08), 0 2px 4px rgba(0, 0, 0, .04);
+    --md-shadow-panel: 0 0 0 1px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .12);
+    --md-shadow-dialog: 0 12px 32px rgba(0, 0, 0, .12), 0 2px 6px rgba(0, 0, 0, .04);
+    /* Layering stays strictly below upstream @zindex-modal-background (1040) and @zindex-modal (1050). */
+    --md-z-drawer: 1010;
+    --md-z-popover: 1020;
+}
+
+html:root[data-theme=dark],
+.theme-type-dark {
+    --md-surface: #191919;
+    --md-dialog-surface: #1f1f1f;
+    --md-canvas: #111111;
+    --md-paper-surround: #111111;
+    --md-field: #262626;
+    --md-hover: #2c2c2c;
+    --md-active: #333333;
+    --md-border: #2e2e2e;
+    --md-border-subtle: #262626;
+    --md-border-strong: #444444;
+    --md-ink: #e5e5e5;
+    --md-ink-secondary: #cccccc;
+    --md-muted: #999999;
+    --md-caret: #999999;
+    --md-primary: #e5e5e5;
+    --md-primary-hover: #ffffff;
+    --md-primary-active: #cccccc;
+    --md-primary-ink: #1a1a1a;
+    --md-accent-soft: #023a1c;
+    --md-accent-ink: #20c770;
+    --md-focus-ring: rgba(255, 255, 255, .24);
+    --md-shadow-popover: 0 0 0 1px rgba(255, 255, 255, .1), 0 8px 24px rgba(0, 0, 0, .45);
+    --md-shadow-panel: 0 0 0 1px rgba(255, 255, 255, .1), 0 8px 24px rgba(0, 0, 0, .48);
+    --md-shadow-dialog: 0 12px 32px rgba(0, 0, 0, .45);
+}

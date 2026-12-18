@@ -739,6 +739,7 @@ define([
 
             if (!this.cmbChartStyle) {
                 this.cmbChartStyle = new Common.UI.ComboDataView({
+                    dropdown: true,
                     itemWidth: 50,
                     itemHeight: 50,
                     menuMaxHeight: 270,

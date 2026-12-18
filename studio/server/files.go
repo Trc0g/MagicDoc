@@ -46,6 +46,9 @@ func (f *file) rights() M {
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
+	if t, e := time.Parse(time.RFC3339Nano, f.created); e == nil {
+		m["createdAt"] = t.UnixMilli()
+	}
 	if f.kind == "office" {
 		m["storageName"] = f.storage
 	}
@@ -259,7 +262,8 @@ func (c *request) createAt(kind, node string) M {
 	if node == "" {
 		node = c.node(b["node"])
 	}
-	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, time.Now().UTC().Format(time.RFC3339Nano), now(), node, c.uid)
+	created := time.Now().UTC()
+	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, created.Format(time.RFC3339Nano), created.UnixMilli(), node, c.uid)
 	if kind == "office" && strings.HasPrefix(c.r.URL.Path, "/openapi/") {
 		c.exec("INSERT INTO office_drafts VALUES($1)", k)
 	}
@@ -357,13 +361,21 @@ func (c *request) knowledge() M {
 		allow(n != "default")
 		allow(!c.managed(n))
 		c.node(n)
+		var parent sql.NullString
+		found(exists(c.row("SELECT parent FROM knowledge_nodes WHERE id=$1", n).Scan(&parent)))
+		label := "知识库"
+		var parentVal any
+		if parent.Valid {
+			label = "文件夹"
+			parentVal = parent.String
+		}
 		if action == "rename" {
 			name := title(str(b["name"]), 100)
-			found(c.exec("UPDATE knowledge_nodes SET name=$1 WHERE id=$2 AND parent IS NULL", name, n) > 0)
-			return M{"id": n, "name": name, "parent": nil}
+			found(c.exec("UPDATE knowledge_nodes SET name=$1 WHERE id=$2", name, n) > 0)
+			return M{"id": n, "name": name, "parent": parentVal}
 		}
-		if c.exec("DELETE FROM knowledge_nodes WHERE id=$1 AND parent IS NULL AND NOT EXISTS(SELECT 1 FROM files WHERE node=$1) AND NOT EXISTS(SELECT 1 FROM knowledge_nodes WHERE parent=$1)", n) == 0 {
-			fail(409, "只能删除空知识库")
+		if c.exec("DELETE FROM knowledge_nodes WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM files WHERE node=$1) AND NOT EXISTS(SELECT 1 FROM knowledge_nodes WHERE parent=$1)", n) == 0 {
+			fail(409, "只能删除空"+label)
 		}
 	default:
 		valid(false)

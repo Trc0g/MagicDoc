@@ -237,7 +237,7 @@ define([
             var fire = function() { this.fireEvent('editcomplete', this); };
             var _isEyedropperStart = function (isStart) {this._isEyedropperStart = isStart;};
             var _updateScroller = function () {me.updateScroller();};
-            this.paragraphSettings.setApi(api).on('editcomplete', _.bind( fire, this));
+            this.paragraphSettings.setApi(api).on('editcomplete', _.bind( fire, this)).on('updatescroller', _updateScroller);
             this.slideSettings.setApi(api).on('editcomplete', _.bind( fire, this)).on('eyedropper', _.bind(_isEyedropperStart, this));
             this.imageSettings.setApi(api).on('editcomplete', _.bind( fire, this));
             this.chartSettings.setApi(api).on('editcomplete', _.bind( fire, this)).on('updatescroller', _updateScroller);

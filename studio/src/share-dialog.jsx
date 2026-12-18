@@ -2,6 +2,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {Check,Link as LinkIcon,Loader2,Search,Send,Users,X} from 'lucide-react';
 import {Popup} from './ui';
 import {loadShareTargets,sendDocumentCard} from './im-bridge';
+import {copyText} from './utils';
 import './share-dialog.css';
 
 const filterTabs = [['all','全部'],['direct','用户'],['group','群聊']];
@@ -22,22 +23,7 @@ function canonicalShareURL(){
   return url.href;
 }
 
-export async function copyText(text){
-  if(navigator.clipboard?.writeText){
-    try{await navigator.clipboard.writeText(text);return true}catch{}
-  }
-  try{
-    const area=document.createElement('textarea');
-    area.value=text;
-    area.setAttribute('readonly','');
-    area.style.cssText='position:fixed;opacity:0;pointer-events:none;left:-9999px';
-    document.body.appendChild(area);
-    area.select();
-    const ok=document.execCommand('copy');
-    area.remove();
-    return ok;
-  }catch{return false}
-}
+export {copyText};
 
 export function SharePopover({trigger,title,notify,fileKey}){
   const fallbackInput=useRef(null),copiedTimer=useRef(null);

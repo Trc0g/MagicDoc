@@ -1,5 +1,11 @@
 <table cols="2" role="presentation">
     <tr>
+        <td colspan="2" class="padding-small">
+            <label class="header"><%= labels.textAlign %></label>
+            <div id="paragraph-alignment"></div>
+        </td>
+    </tr>
+    <tr>
         <td colspan=2>
             <label class="header"><%= scope.strLineHeight %></label>
         </td>
@@ -33,8 +39,50 @@
         </td>
     </tr>
     <tr>
-        <td align="center" colspan=2>
-            <label class="link canfocused" id="paragraph-advanced-link" data-hint="1" data-hint-direction="bottom" data-hint-offset="medium"><%= scope.textAdvanced %></label>
+        <td colspan="2"><label class="header"><%= labels.strIndent %></label></td>
+    </tr>
+    <tr>
+        <td class="padding-small"><label class="input-label" id="paragraph-left-label"><%= labels.strIndentsLeftText %></label><div id="paragraph-left"></div></td>
+        <td class="padding-small"><label class="input-label" id="paragraph-right-label"><%= labels.strIndentsRightText %></label><div id="paragraph-right"></div></td>
+    </tr>
+    <tr><td colspan="2"><label class="input-label"><%= labels.strIndentsSpecial %></label></td></tr>
+    <tr>
+        <td class="padding-small"><div id="paragraph-special" style="width:85px"></div></td>
+        <td class="padding-small"><div id="paragraph-by"></div></td>
+    </tr>
+    <tr>
+        <td colspan="2" class="padding-small">
+            <label class="header"><%= labels.strDirection || 'Direction' %></label>
+            <div id="paragraph-direction"></div>
+        </td>
+    </tr>
+    <tr>
+        <td colspan="2">
+            <div class="separator horizontal"></div>
+            <details>
+                <summary style="cursor:pointer;line-height:32px;font-weight:600"><%= labels.strParagraphFont %></summary>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin-bottom:8px">
+                    <div id="paragraph-Strikeout"></div><div id="paragraph-DStrikeout"></div>
+                    <div id="paragraph-Superscript"></div><div id="paragraph-Subscript"></div>
+                    <div id="paragraph-SmallCaps"></div><div id="paragraph-AllCaps"></div>
+                    <label class="input-label"><%= labels.textCharacterSpacing %></label><div id="paragraph-tracking"></div>
+                </div>
+            </details>
+            <div class="separator horizontal"></div>
+            <details>
+                <summary style="cursor:pointer;line-height:32px;font-weight:600"><%= labels.strTabs %></summary>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin-bottom:8px">
+                    <label class="input-label"><%= labels.textDefault %></label><div id="paragraph-default"></div>
+                    <div id="paragraph-stops" style="grid-column:1/-1"></div>
+                    <div><label class="input-label"><%= labels.textTabPosition %></label><div id="paragraph-stop"></div></div>
+                    <div><label class="input-label"><%= labels.textAlign %></label><div id="paragraph-stop-align"></div></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px">
+                    <button type="button" class="btn btn-text-default" data-tab-action="set"><%= labels.textSet %></button>
+                    <button type="button" class="btn btn-text-default" data-tab-action="remove"><%= labels.textRemove %></button>
+                    <button type="button" class="btn btn-text-default" data-tab-action="clear"><%= labels.textRemoveAll %></button>
+                </div>
+            </details>
         </td>
     </tr>
     <tr class="finish-cell"></tr>

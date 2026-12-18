@@ -639,6 +639,7 @@ define([
                         action: 'line-space',
                         lock: [_set.noParagraphSelected, _set.paragraphLock, _set.headerLock, _set.richEditLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewPara, _set.docLockForms, _set.docLockCommentsPara, _set.fixedForm, _set.viewMode],
                         menu: new Common.UI.Menu({
+                            cls: 'shifted-right',
                             style: 'min-width: 60px;',
                             items: [
                                 {caption: '1.0', value: 1.0, checkable: true, toggleGroup: 'linesize'},
@@ -648,11 +649,11 @@ define([
                                 {caption: '2.5', value: 2.5, checkable: true, toggleGroup: 'linesize'},
                                 {caption: '3.0', value: 3.0, checkable: true, toggleGroup: 'linesize'}
                             ].concat(config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
-                                me.mnuLineSpaceOptions = new Common.UI.MenuItem({caption: this.textLineSpaceOptions, value: 'options'})
+                                me.mnuLineSpaceOptions = new Common.UI.MenuItem({caption: this.textLineSpaceOptions, iconCls: 'menu__icon btn-settings', value: 'options'})
                             ]).concat([
                                 {caption: '--'},
-                                me.mnuLineSpaceBefore = new Common.UI.MenuItem({caption: this.textAddSpaceBefore, value: 'before', action: 'add'}),
-                                me.mnuLineSpaceAfter = new Common.UI.MenuItem({caption: this.textAddSpaceAfter, value: 'after', action: 'add'})
+                                me.mnuLineSpaceBefore = new Common.UI.MenuItem({caption: this.textAddSpaceBefore, iconCls: 'menu__icon btn-arrow-up', value: 'before', action: 'add'}),
+                                me.mnuLineSpaceAfter = new Common.UI.MenuItem({caption: this.textAddSpaceAfter, iconCls: 'menu__icon btn-arrow-down', value: 'after', action: 'add'})
                             ])
                         }),
                         dataHint: '1',
@@ -1100,7 +1101,7 @@ define([
                                     value: Asc.c_oAscDropCap.Margin
                                 },
                                 {caption: '--'},
-                                this.mnuDropCapAdvanced = new Common.UI.MenuItem({caption: this.mniEditDropCap})
+                                this.mnuDropCapAdvanced = new Common.UI.MenuItem({caption: this.mniEditDropCap, iconCls: 'menu__icon btn-settings'})
                             ]
                         }),
                         action: 'insert-dropcap',
@@ -1136,22 +1137,22 @@ define([
                                 },
                                 {
                                     caption: this.textComboboxControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-combo-box',
                                     value: 'combobox'
                                 },
                                 {
                                     caption: this.textDropdownControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-dropdown',
                                     value: 'dropdown'
                                 },
                                 {
                                     caption: this.textDateControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-date',
                                     value: 'date'
                                 },
                                 {
                                     caption: this.textCheckboxControl,
-                                    // iconCls: 'mnu-control-rich',
+                                    iconCls: 'menu__icon btn-checkbox',
                                     value: 'checkbox'
                                 },
                                 {caption: '--'},
@@ -1163,10 +1164,12 @@ define([
                                 {caption: '--'},
                                 {
                                     caption: this.mniEditControls,
+                                    iconCls: 'menu__icon btn-settings',
                                     value: 'settings'
                                 },
                                 {
                                     caption: this.mniHighlightControls,
+                                    iconCls: 'menu__icon btn-paracolor',
                                     value: 'highlight',
                                     menu: this.mnuHighlightControls = new Common.UI.Menu({
                                         menuAlign   : 'tl-tr',
@@ -1248,7 +1251,7 @@ define([
                                     value: 4
                                 },
                                 {caption: '--'},
-                                {caption: this.textColumnsCustom, value: 'advanced'}
+                                {caption: this.textColumnsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                             ]
                         }),
                         action: 'insert-columns',
@@ -1265,7 +1268,7 @@ define([
                         lock: [_set.docPropsLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                         caption: me.capBtnPageOrient,
                         menu: new Common.UI.Menu({
-                            cls: 'ppm-toolbar',
+                            cls: 'ppm-toolbar shifted-right',
                             items: [
                                 {
                                     caption: this.textPortrait,
@@ -1309,7 +1312,7 @@ define([
                         lock: [_set.docPropsLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                         caption: me.capBtnMargins,
                         menu: new Common.UI.Menu({
-                            cls: 'menu-margins',
+                            cls: 'menu-margins shifted-right',
                             items: [
                                 {
                                     caption: this.textMarginsLast,
@@ -1346,7 +1349,7 @@ define([
                                     value: [25.4, 50.8, 25.4, 50.8]
                                 },
                                 {caption: '--'},
-                                {caption: this.textPageMarginsCustom, value: 'advanced'}
+                                {caption: this.textPageMarginsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                             ]
                         }),
                         action: 'page-margins',
@@ -1370,6 +1373,7 @@ define([
                         lock: [_set.docPropsLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                         caption: me.capBtnPageSize,
                         menu: new Common.UI.Menu({
+                            cls: 'shifted-right',
                             restoreHeight: true,
                             items: [
                                 {
@@ -1478,7 +1482,7 @@ define([
                                     value: [305, 487]
                                 },
                                 {caption: '--'},
-                                {caption: this.textPageSizeCustom, value: 'advanced'}
+                                {caption: this.textPageSizeCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                             ]
                         }),
                         action: 'page-size',
@@ -1495,7 +1499,7 @@ define([
                         lock: [_set.docPropsLock, _set.inImagePara, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                         caption: me.capBtnLineNumbers,
                         menu: new Common.UI.Menu({
-                            cls: 'ppm-toolbar',
+                            cls: 'ppm-toolbar shifted-right',
                             items: [
                                 {
                                     caption: this.textNone,
@@ -1530,6 +1534,7 @@ define([
                                 {caption: '--'},
                                 {
                                     caption: this.textCustomLineNumbers,
+                                    iconCls: 'menu__icon btn-settings',
                                     value: 5
                                 }
                             ]
@@ -1548,7 +1553,7 @@ define([
                         lock: [_set.docPropsLock, _set.previewReviewMode, _set.viewFormMode, _set.lostConnect, _set.disableOnStart, _set.docLockViewIns, _set.docLockForms, _set.docLockCommentsIns, _set.viewMode],
                         caption: this.capBtnHyphenation,
                         menu: new Common.UI.Menu({
-                            cls: 'ppm-toolbar',
+                            cls: 'ppm-toolbar shifted-right',
                             items: [
                                 {
                                     caption: this.textNone,
@@ -1565,6 +1570,7 @@ define([
                                 {caption: '--'},
                                 {
                                     caption: this.textCustomHyphen,
+                                    iconCls: 'menu__icon btn-settings',
                                     value: 'custom'
                                 }
                             ]
@@ -1699,14 +1705,16 @@ define([
                         caption: me.capBtnWatermark,
                         action: 'insert-watermark',
                         menu: new Common.UI.Menu({
-                            cls: 'ppm-toolbar',
+                            cls: 'ppm-toolbar shifted-right',
                             items: [
                                 {
                                     caption: this.textEditWatermark,
+                                    iconCls: 'menu__icon btn-settings',
                                     value: 'edit'
                                 },
                                 {
                                     caption: this.textRemWatermark,
+                                    iconCls: 'menu__icon btn-cc-remove',
                                     value: 'remove'
                                 }
                             ]
@@ -2611,6 +2619,7 @@ define([
                             { caption: '--' },
                             {
                                 caption     : _holder_view.textEditWrapBoundary,
+                                iconCls     : 'menu__icon btn-edit-points',
                                 wrapType    : 'edit'
                             }
                         ]

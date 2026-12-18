@@ -11,9 +11,11 @@ import {renderMarkdown} from './render.mjs';
 import {format,toolbarState} from './commands';
 import {presenceField,showPeers} from './presence';
 
-import {newClientID} from '../../../../studio/src/client-id';
+function fallbackClientID(){
+  return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36);
+}
 
-export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nickname){
+export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nickname,providedClientID){
  let stopped=false,inflight=false,timer,paint,dirty=false,view;
  const controller=new AbortController();
  const permission=new Compartment();
@@ -24,7 +26,7 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
     viewer=value;
     view.dispatch({effects:permission.reconfigure(policy())});
  }
- const clientID=newClientID();
+ const clientID=providedClientID||fallbackClientID();
  let visible=true,peerKey='';
  const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
  const painter=fencePainter();

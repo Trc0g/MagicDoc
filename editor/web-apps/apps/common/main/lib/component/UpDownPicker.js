@@ -48,10 +48,10 @@ define([
             disabled    : false,
 
             template:_.template([
-                '<label class="title float-left"><%= options.caption %></label>',
-                '<button type="button" class="btn small btn-toolbar updown-picker-button-up float-right"><i class="icon menu__icon <%= options.iconUpCls %>">&nbsp;</i></button>',
-                '<label class="updown-picker-value float-right" style="min-width: <%= options.minWidth %>px;"></label>',
-                '<button type="button" class="btn small btn-toolbar updown-picker-button-down float-right"><i class="icon menu__icon <%= options.iconDownCls %>">&nbsp;</i></button>'
+                '<label class="title"><%= options.caption %></label>',
+                '<button type="button" class="btn small btn-toolbar updown-picker-button-down" aria-label="减小"><svg class="icon uni-scale" aria-hidden="true"><use href="#<%= options.iconDownCls %>"></use></svg></button>',
+                '<label class="updown-picker-value" style="min-width: <%= options.minWidth %>px;"></label>',
+                '<button type="button" class="btn small btn-toolbar updown-picker-button-up" aria-label="增大"><svg class="icon uni-scale" aria-hidden="true"><use href="#<%= options.iconUpCls %>"></use></svg></button>'
             ].join('')),
 
             initialize : function(options) {

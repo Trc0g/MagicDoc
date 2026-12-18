@@ -4,22 +4,20 @@ import {Menu as MenuIcon,ChevronRight,Check} from 'lucide-react';
 
 function Branch({label,children,disabled}){
   return <Menu.Sub><Menu.SubTrigger className="document-menu-row" disabled={disabled}>{label}<ChevronRight size={13}/></Menu.SubTrigger>
-    <Menu.Portal><Menu.SubContent className="document-command-menu" sideOffset={3} collisionPadding={8}>{children}</Menu.SubContent></Menu.Portal></Menu.Sub>;
+    <Menu.Portal><Menu.SubContent className="document-command-menu" sideOffset={10} alignOffset={-4} collisionPadding={8}>{children}</Menu.SubContent></Menu.Portal></Menu.Sub>;
 }
 function Item({children,action,disabled,selected}){
   return <Menu.Item className="document-menu-row" onSelect={action} disabled={disabled}>{children}{selected&&<Check className="command-check" size={14}/>}</Menu.Item>;
 }
-function Choices({label,choices,value,change}){
-  return <Branch label={label}>{choices.map(([key,name])=><Item key={key} selected={value===key} action={()=>change(key)}>{name}</Item>)}</Branch>;
+function Choices({label,choices,value,change,disabled}){
+  return <Branch label={label} disabled={disabled}>{choices.map(([key,name])=><Item key={key} selected={value===key} action={()=>change(key)}>{name}</Item>)}</Branch>;
 }
 export const margins=[['narrow','窄'],['normal','标准'],['wide','宽']];
 export const marginMm={narrow:13,normal:25.4,wide:32};
 export const paperWidths=[['standard','标准'],['wide','宽版'],['full','适应窗口']];
-export const backgrounds=[['#ffffff','白色'],['#f9f6ef','米白'],['#eff5ef','浅绿']];
 
 export function DocumentMenu({editor,enabled,actions}){
   const trigger=useRef(null),escape=useRef(false);
-  const run=()=>editor.chain().focus();
   const doc=editor.state.doc.attrs;
   function setDefault(key,value){
     if(editor.isEditable)editor.view.dispatch(editor.state.tr.setDocAttribute(key,value));
@@ -28,22 +26,14 @@ export function DocumentMenu({editor,enabled,actions}){
   return <Menu.Root modal={false}><Menu.Trigger ref={trigger} className="document-menu-trigger" aria-label="文档菜单"><MenuIcon size={16}/>菜单</Menu.Trigger>
     <Menu.Portal><Menu.Content className="document-command-menu" align="start" sideOffset={6} collisionPadding={8} onEscapeKeyDown={()=>{escape.current=true}}
       onCloseAutoFocus={e=>{e.preventDefault();if(escape.current){escape.current=false;trigger.current?.focus()}}}>
-      {/* Bold/italic/underline/strike, clear format, alignment, line spacing and indent live on the toolbar. */}
-      <Branch label="格式" disabled={!enabled}>
-        {[['sup','上标'],['sub','下标']].map(([mark,label])=><Item key={mark} selected={editor.isActive(mark)} action={()=>run().toggleMark(mark).run()}>{label}</Item>)}
-        <Menu.Separator/>
-        <Choices label="全局字号" choices={[9,10,11,12,14,16,18].map(n=>[n,n+' 磅'])} value={doc.baseFontSize||11} change={n=>setDefault('baseFontSize',n)}/>
-        <Choices label="段落间距" choices={[[0,'无间距'],[4,'紧凑'],[6,'标准'],[12,'宽松']]} value={doc.paragraphGap??6} change={n=>setDefault('paragraphGap',n)}/>
-      </Branch>
-      <Branch label="布局">
-        <Branch label="页边距" disabled={!editor.isEditable}>{margins.map(([k,label])=><Item key={k} selected={(doc.paperMargin||'normal')===k} action={()=>setDefault('paperMargin',k)}>{label}</Item>)}</Branch>
-        <Branch label="纸张方向" disabled={!editor.isEditable}>{[['portrait','纵向'],['landscape','横向']].map(([k,label])=><Item key={k} selected={(doc.orientation||'portrait')===k} action={()=>setDefault('orientation',k)}>{label}</Item>)}</Branch>
-        <Choices label="页面宽度" choices={paperWidths} value={v.width} change={width=>actions.changeView({width})}/>
-      </Branch>
-      <Branch label="视图">
-        <Item selected={v.title} action={()=>actions.changeView({title:!v.title})}>标题</Item>
-        <Item selected={v.outline} action={()=>actions.changeView({outline:!v.outline})}>大纲</Item>
-        <Menu.Separator/><Choices label="文档背景" choices={backgrounds} value={v.background} change={background=>actions.changeView({background})}/>
-      </Branch>
+      {/* Bold/italic/underline/strike/sup/sub, clear format, alignment, line spacing and indent live on the toolbar. */}
+      <Choices label="段落间距" disabled={!enabled} choices={[[0,'无间距'],[4,'紧凑'],[6,'标准'],[12,'宽松']]} value={doc.paragraphGap??6} change={n=>setDefault('paragraphGap',n)}/>
+      <Menu.Separator/>
+      <Branch label="页边距" disabled={!editor.isEditable}>{margins.map(([k,label])=><Item key={k} selected={(doc.paperMargin||'normal')===k} action={()=>setDefault('paperMargin',k)}>{label}</Item>)}</Branch>
+      <Branch label="纸张方向" disabled={!editor.isEditable}>{[['portrait','纵向'],['landscape','横向']].map(([k,label])=><Item key={k} selected={(doc.orientation||'portrait')===k} action={()=>setDefault('orientation',k)}>{label}</Item>)}</Branch>
+      <Choices label="页面宽度" choices={paperWidths} value={v.width} change={width=>actions.changeView({width})}/>
+      <Menu.Separator/>
+      <Item selected={v.title} action={()=>actions.changeView({title:!v.title})}>标题</Item>
+      <Item selected={v.outline} action={()=>actions.changeView({outline:!v.outline})}>大纲</Item>
     </Menu.Content></Menu.Portal></Menu.Root>;
 }

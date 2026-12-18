@@ -34,22 +34,26 @@ define([], function () {
 
             if (me.menuInsertCaption || !window.document_content_ready) return; // menu is already inited or editor styles are not loaded
             me.menuInsertCaption = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-caption',
                 caption : me.txtInsertCaption
             });
             var menuInsertCaptionSeparator = new Common.UI.MenuItem({ caption: '--' });
 
             me.menuSaveAsPicture = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-download',
                 caption     : me.textSaveAsPicture
             });
 
             var menuSaveAsPictureSeparator = new Common.UI.MenuItem({ caption: '--'});
 
             me.menuEquationInsertCaption = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-caption',
                 caption : me.txtInsertCaption
             });
             var menuEquationInsertCaptionSeparator = new Common.UI.MenuItem({ caption: '--' });
 
             me.menuImageAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-img-align',
                 caption     : me.textAlign,
                 menu        : new Common.UI.Menu({
                     cls: 'ppm-toolbar shifted-right',
@@ -561,6 +565,7 @@ define([], function () {
             });
 
             me.menuImageArrange = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-arrange-front',
                 caption : me.textArrange,
                 menu    : new Common.UI.Menu({
                     cls: 'ppm-toolbar shifted-right',
@@ -594,6 +599,7 @@ define([], function () {
             });
 
             me.menuWrapPolygon = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-img-wrap',
                 caption : me.textEditWrapBoundary,
                 cls     : 'no-icon-wrap-item'
             });
@@ -675,14 +681,17 @@ define([], function () {
             });
 
             me.menuChartEdit = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-insertchart',
                 caption : me.editChartText
             });
 
             me.menuOriginalSize = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-zoom-100',
                 caption : me.originalSizeText
             });
 
             me.menuImgReplace = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-insertimage',
                 caption     : me.textReplace,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -714,11 +723,13 @@ define([], function () {
             });
 
             me.menuImgAccept = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-review-save',
                 caption : me.textAccept,
                 value : 'accept'
             });
 
             me.menuImgReject = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-review-deny',
                 caption : me.textReject,
                 value : 'reject'
             });
@@ -732,11 +743,12 @@ define([], function () {
                 caption : me.txtPrintSelection
             });
 
-            me.menuSignatureEditSign   = new Common.UI.MenuItem({caption: this.strSign,      value: 0 });
-            me.menuSignatureEditSetup  = new Common.UI.MenuItem({caption: this.strSetup,     value: 2 });
+            me.menuSignatureEditSign = new Common.UI.MenuItem({ iconCls: 'menu__icon btn-ic-signature', caption: this.strSign,      value: 0 });
+            me.menuSignatureEditSetup = new Common.UI.MenuItem({ iconCls: 'menu__icon btn-settings', caption: this.strSetup,     value: 2 });
             var menuEditSignSeparator = new Common.UI.MenuItem({ caption: '--' });
 
             me.menuImgRotate = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rotate-90',
                 caption     : me.textRotate,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -768,22 +780,27 @@ define([], function () {
             });
 
             me.menuImgCrop = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-resize-to-cell',
                 caption     : me.textCrop,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
                     menuAlign: 'tl-tr',
                     items: [
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-resize-to-cell',
                             caption: me.textCrop,
                             checkable: true,
+                            checkmark: false,
                             allowDepress: true,
                             value  : 0
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtowidth',
                             caption: me.textCropFill,
                             value  : 1
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtopage',
                             caption: me.textCropFit,
                             value  : 2
                         })
@@ -803,12 +820,21 @@ define([], function () {
             });
 
             me.menuImgControlSettings = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-settings',
                 caption: me.textEditControls,
                 value: 'settings'
             });
 
             var menuImgControlSeparator = new Common.UI.MenuItem({
                 caption     : '--'
+            });
+
+            me.menuObjectStyle = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-colorschemas',
+                caption: '设置样式'
+            });
+            me.menuObjectStyle.on('click', function () {
+                Common.UI.openMagicDocRightPanel && Common.UI.openMagicDocRightPanel();
             });
 
             me.menuImgEditPoints = new Common.UI.MenuItem({
@@ -821,6 +847,7 @@ define([], function () {
             });
 
             me.menuEditObject = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption: me.textEditObject
             });
 
@@ -834,10 +861,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkPic = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkPic = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption     : me.removeHyperlinkText
             });
 
@@ -991,6 +1020,7 @@ define([], function () {
                         me.menuChartEdit.setDisabled(islocked || value.imgProps.value.get_SeveralCharts());
 
                     me.menuOriginalSize.setDisabled(islocked || value.imgProps.value.get_ImageUrl()===null || value.imgProps.value.get_ImageUrl()===undefined);
+                    me.menuObjectStyle.setDisabled(islocked);
                     me.menuImageAdvanced.setDisabled(islocked);
                     me.menuImageAlign.setDisabled( islocked || (wrapping == Asc.c_oAscWrapStyle2.Inline) );
                     if (!(islocked || (wrapping == Asc.c_oAscWrapStyle2.Inline))) {
@@ -1102,6 +1132,7 @@ define([], function () {
                     me.menuChartEdit,
                     me.menuImgStretchContentControl,
                     me.menuImgEditPoints,
+                    me.menuObjectStyle,
                     me.menuImageAdvanced
                 ]
             }).on('hide:after', function(menu, e, isFromInputControl) {
@@ -1113,6 +1144,7 @@ define([], function () {
             /* table menu*/
 
             me.menuTableInsertCaption = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-caption',
                 caption : me.txtInsertCaption
             });
 
@@ -1122,10 +1154,12 @@ define([], function () {
             });
 
             me.mnuTableSplit = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rows-and-columns',
                 caption     : me.splitCellsText
             });
 
             me.menuTableCellAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-align-middle',
                 caption     : me.AlignText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1210,15 +1244,18 @@ define([], function () {
             });
 
             me.menuStyleInTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-styles',
                 caption: me.styleText,
                 menu: new Common.UI.Menu({
                     cls: 'shifted-right',
                     menuAlign: 'tl-tr',
                     items: [
                         me.menuStyleSaveInTable = new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-create-new',
                             caption: me.saveStyleText
                         }),
                         me.menuStyleUpdateInTable = new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-update',
                             caption: me.updateStyleText.replace('%1', window.currentStyleName)
                         })
                     ]
@@ -1230,10 +1267,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption     : me.removeHyperlinkText
             });
 
@@ -1263,11 +1302,13 @@ define([], function () {
             });
 
             me.menuTableControlSettings = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-settings',
                 caption: me.textSettings,
                 value: 'settings'
             });
 
             var menuTableControl = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-contents',
                 caption: me.textContentControls,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1280,6 +1321,7 @@ define([], function () {
             });
 
             me.menuTableTOC = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-contents',
                 caption     : me.textTOC,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1314,6 +1356,7 @@ define([], function () {
             });
 
             me.menuTableFollow = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-ic-coedit',
                 caption: me.textFollow
             });
 
@@ -1418,11 +1461,13 @@ define([], function () {
             });
 
             me.menuTableAccept = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-review-save',
                 caption : me.textAccept,
                 value : 'accept'
             });
 
             me.menuTableReject = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-review-deny',
                 caption : me.textReject,
                 value : 'reject'
             });
@@ -1442,11 +1487,13 @@ define([], function () {
             });
 
             me.menuTableDistRows = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-distribute-rows',
                 caption : me.textDistributeRows,
                 value: false
             });
 
             me.menuTableDistCols = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-distribute-columns',
                 caption : me.textDistributeCols,
                 value: true
             });
@@ -1490,22 +1537,27 @@ define([], function () {
             });
 
             me.menuTableStartNewList = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textStartNewList
             });
 
             me.menuTableStartNumberingFrom = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textStartNumberingFrom
             });
 
             me.menuTableContinueNumbering = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textContinueNumbering
             });
 
             me.menuTableListIndents = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textIndents
             });
 
             var menuNumberingTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption     : me.bulletsText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1520,12 +1572,15 @@ define([], function () {
             });
 
             me.menuTableRefreshField = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-update',
                 caption: me.textRefreshField
             });
             me.menuTableEditField = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption: me.textEditField
             });
             me.menuTableFieldCodes = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-text',
                 caption: me.textFieldCodes
             });
 
@@ -1540,6 +1595,7 @@ define([], function () {
             });
 
             me.menuTableSelectText = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-select',
                 caption     : me.selectText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1919,6 +1975,7 @@ define([], function () {
             });
 
             me.menuParagraphVAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-align-middle',
                 caption     : me.AlignText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -2036,6 +2093,7 @@ define([], function () {
             });
 
             me.menuFrameAdvanced = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-settings',
                 caption     : me.advancedFrameText
             });
 
@@ -2070,10 +2128,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkPara = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkPara = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption     : me.removeHyperlinkText
             });
 
@@ -2092,15 +2152,18 @@ define([], function () {
 
             var menuStyleSeparator = new Common.UI.MenuItemSeparator();
             var menuStyle = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-styles',
                 caption: me.styleText,
                 menu: new Common.UI.Menu({
                     cls: 'shifted-right',
                     menuAlign: 'tl-tr',
                     items: [
                         me.menuStyleSave = new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-create-new',
                             caption: me.saveStyleText
                         }),
                         me.menuStyleUpdate = new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-update',
                             caption: me.updateStyleText.replace('%1', window.currentStyleName)
                         })
                     ]
@@ -2178,11 +2241,13 @@ define([], function () {
             });
 
             me.menuParaAccept = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-review-save',
                 caption : me.textAccept,
                 value : 'accept'
             });
 
             me.menuParaReject = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-review-deny',
                 caption : me.textReject,
                 value : 'reject'
             });
@@ -2206,8 +2271,8 @@ define([], function () {
                 value: 'remove'
             });
 
-            me.menuParaControlSettings = new Common.UI.MenuItem(
-                {
+            me.menuParaControlSettings = new Common.UI.MenuItem({
+                    iconCls: 'menu__icon btn-settings',
                     caption: me.textEditControls,
                     value: 'settings'
                 });
@@ -2217,11 +2282,13 @@ define([], function () {
             });
 
             me.menuParaTOCSettings = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-contents',
                 caption: me.textTOCSettings,
                 value: 'settings'
             });
 
             me.menuParaTOCRefresh = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-update',
                 caption     : me.textUpdateTOC,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -2244,12 +2311,15 @@ define([], function () {
             });
 
             me.menuParaRefreshField = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-update',
                 caption: me.textRefreshField
             });
             me.menuParaEditField = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption: me.textEditField
             });
             me.menuParaFieldCodes = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-text',
                 caption: me.textFieldCodes
             });
 
@@ -2258,18 +2328,22 @@ define([], function () {
             });
 
             me.menuParaStartNewList = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textStartNewList
             });
 
             me.menuParaStartNumberingFrom = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textStartNumberingFrom
             });
 
             me.menuParaContinueNumbering = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textContinueNumbering
             });
 
             me.menuParaListIndents = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-numbering',
                 caption: me.textIndents
             });
 
@@ -2278,6 +2352,7 @@ define([], function () {
             });
 
             me.menuParaFollow = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-ic-coedit',
                 caption: me.textFollow
             });
 
@@ -2610,6 +2685,7 @@ define([], function () {
 
             /* header/footer menu */
             var menuEditHeaderFooter = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-editheader',
                 caption: me.editHeaderText
             });
 
@@ -2703,10 +2779,10 @@ define([], function () {
                 caption: me.addCommentText
             });
 
-            me.menuSignatureViewSign   = new Common.UI.MenuItem({caption: this.strSign,      value: 0 });
-            me.menuSignatureDetails    = new Common.UI.MenuItem({caption: this.strDetails,   value: 1 });
-            me.menuSignatureViewSetup  = new Common.UI.MenuItem({caption: this.strSetup,     value: 2 });
-            me.menuSignatureRemove     = new Common.UI.MenuItem({caption: this.strDelete,    value: 3 });
+            me.menuSignatureViewSign = new Common.UI.MenuItem({ iconCls: 'menu__icon btn-ic-signature', caption: this.strSign,      value: 0 });
+            me.menuSignatureDetails = new Common.UI.MenuItem({ iconCls: 'menu__icon btn-properties', caption: this.strDetails,   value: 1 });
+            me.menuSignatureViewSetup = new Common.UI.MenuItem({ iconCls: 'menu__icon btn-settings', caption: this.strSetup,     value: 2 });
+            me.menuSignatureRemove = new Common.UI.MenuItem({ iconCls: 'menu__icon btn-cc-remove', caption: this.strDelete,    value: 3 });
             me.menuViewSignSeparator   = new Common.UI.MenuItem({caption: '--' });
 
             me.menuViewPrint = new Common.UI.MenuItem({

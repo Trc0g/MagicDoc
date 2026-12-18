@@ -75,10 +75,7 @@ define([
                 me.options.height = me.options.itemSize* this.options.minRows;
                 var rootEl = this.cmpEl;
 
-                me.borderColor = Common.Utils.isIE ?'#000000' :Common.UI.Themes.currentThemeColor('--canvas-high-contrast');
-                me.fillColor = Common.Utils.isIE ?'#fff' :Common.UI.Themes.currentThemeColor('--background-normal');
-                me.borderColorHighlighted = Common.Utils.isIE ?'#bababa' :Common.UI.Themes.currentThemeColor('--border-preview-hover');
-                me.fillColorHighlighted = Common.Utils.isIE ?'#446995' :Common.UI.Themes.currentThemeColor('--background-accent-button');
+                me._resolveColors();
 
                 me.itemSize    = me.options.itemSize;
                 me.minRows     = me.options.minRows;
@@ -155,17 +152,28 @@ define([
             },
 
 
+            _resolveColors: function (){
+                var target = document.body || document.documentElement;
+                var style = !Common.Utils.isIE && window.getComputedStyle && target ? getComputedStyle(target) : null;
+                var token = function (name, fallback) {
+                    var v = style ? style.getPropertyValue(name).trim() : '';
+                    return v || fallback;
+                };
+                this.borderColor = Common.Utils.isIE ? '#000000' : token('--md-border', Common.UI.Themes.currentThemeColor('--canvas-high-contrast'));
+                this.fillColor = Common.Utils.isIE ? '#fff' : token('--md-surface', Common.UI.Themes.currentThemeColor('--background-normal'));
+                this.borderColorHighlighted = Common.Utils.isIE ? '#bababa' : token('--md-accent-ink', Common.UI.Themes.currentThemeColor('--border-preview-hover'));
+                this.fillColorHighlighted = Common.Utils.isIE ? '#446995' : token('--md-accent-soft', Common.UI.Themes.currentThemeColor('--background-accent-button'));
+            },
+
             changeColors: function (){
-                this.borderColor = Common.UI.Themes.currentThemeColor('--canvas-high-contrast');
-                this.fillColor = Common.UI.Themes.currentThemeColor('--background-normal');
-                this.borderColorHighlighted = Common.UI.Themes.currentThemeColor('--border-preview-hover');
-                this.fillColorHighlighted = Common.UI.Themes.currentThemeColor('--background-accent-button');
+                this._resolveColors();
 
                 this.context.clearRect(0,0, this.width*this.scale, this.height*this.scale);
                 this.drawTable(this.minColumns,this.minRows,this.fillColor,this.borderColor);
             },
 
             resizeCanvas: function (){
+                this._resolveColors();
                 (this.context) && this.context.clearRect(0,0, this.width*this.scale, this.height*this.scale);
                 this.scale = Common.Utils.applicationPixelRatio();
                 this.scale = this.scale>=1 ? this.scale : 1;
@@ -202,10 +210,10 @@ define([
                 this.context.lineTo(x2,y2);
                 this.context.lineTo(x1,y2);
                 this.context.closePath();
-                this.context.strokeStyle = borderColor;
-                this.context.stroke();
                 this.context.fillStyle= fillColor;
                 this.context.fill();
+                this.context.strokeStyle = borderColor;
+                this.context.stroke();
 
             },
 

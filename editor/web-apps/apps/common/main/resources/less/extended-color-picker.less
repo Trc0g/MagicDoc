@@ -1,14 +1,71 @@
 .extended-color-dlg {
     .box {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+
+        &:after {
+            display: none !important;
+        }
+
         & > div {
-            display: inline-block;
+            display: block;
             vertical-align: top;
         }
 
+        #id-hsb-colorpicker {
+            flex: none;
+        }
+
+        .color-info {
+            flex: 1;
+            min-width: 96px;
+
+            > .margin-left-15 {
+                margin-left: 0 !important;
+                margin-bottom: 6px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 4px;
+            }
+
+            > div:not(.margin-left-15) {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                padding: 3px 0 !important;
+            }
+
+            #extended-text-color {
+                width: 67px !important;
+                height: 24px;
+                padding: 0 6px;
+                box-sizing: border-box;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 12px;
+            }
+        }
+
         .hsb-colorpicker {
-            display: inline;
-            width:225px;
-            height:200px;
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            width: auto;
+            height: 196px;
+
+            .cnt-hb {
+                flex: none;
+                border-radius: 4px;
+            }
+
+            .cnt-root {
+                flex: none;
+                width: 12px;
+                margin: 0 4px;
+            }
         }
 
         label {
@@ -20,23 +77,28 @@
             &.color-label {
                 text-align: center;
                 width: 100%;
+                font-size: 12px;
+                color: var(--md-muted, #666666);
             }
 
             &.input-label {
-                width: 12px;
+                width: 14px;
+                flex: none;
+                text-align: center;
+                color: var(--md-muted, #666666);
             }
         }
 
         .color-field-wrapper {
-            border-radius: 2px;
-            border: @scaled-one-px-value-ie solid @border-regular-control-ie;
-            border: @scaled-one-px-value solid @border-regular-control;
-            padding: 1px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--md-border, @border-regular-control);
+            padding: 0;
         }
 
         .color-cnt {
-            width: 63px;
-            height: 20px;
+            width: 72px;
+            height: 22px;
             background-color: transparent;
             &.top {
                 border-bottom: none;

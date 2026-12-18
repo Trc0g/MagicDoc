@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([], function () {
+define(['common/main/lib/component/MagicDocColorGrid','common/main/lib/component/MagicDocPopover'], function (ColorGrid, Popover) {
     'use strict';
     const cards = {
         '标准色卡': [
-            'C10002 FE0300 FCC102 FEFF00 92D04F 00B14D 04B0F1 0071C1 00205C 6E30A4',
+            ColorGrid.STANDARD_PALETTE.join(' '),
             'FFFFFF 000000 E8E6E7 44536B 4472C6 ED7D33 A5A5A5 FFC000 579AD5 70AD48',
             'F3F3F3 7F7F7F CFCECF D7DCE5 DAE2F6 F9E5D7 ECECEC FFF3CE DFEBF6 E4EDDB',
             'D8D8D8 595959 B0ABAC AEB9CC B2C7E6 F6CCAC DBDBDB FEE598 BDD8EE C5DFB4',
@@ -41,10 +41,9 @@ define([], function () {
             return el;
         }
         function choose(parent, label, values, selected, apply) {
-            const sel = element('select', parent); sel.setAttribute('aria-label',label);
-            for (const [value,text] of values) sel.add(new Option(text,value));
-            sel.value = selected; sel.onchange = () => { if (!anchor.disabled && !anchor.closest('.disabled')) apply(sel.value); };
-            return sel;
+            return Popover.choice(parent, label, values, selected, value => {
+                if (!anchor.disabled && !anchor.closest('.disabled')) apply(value);
+            });
         }
         function showOriginal() {
             const target = anchor;
@@ -62,8 +61,9 @@ define([], function () {
             panel.replaceChildren();
             const body = element('div',panel,'md-border-body'), grid = element('div',body,'md-border-grid');
             const items = view.btnBorders.menu.items;
-            for (const icon of ['out','inside','all','left','insidevert','right','top','insidehor','bottom']) {
+            for (const icon of ['all','out','inside','no','top','bottom','left','right','insidehor','insidevert','diagdown','diagup']) {
                 const item = items.find(i => i.options.icls === 'btn-border-'+icon);
+                if (!item) continue;
                 const el = button(grid, '', () => borderButton(item));
                 el.title = item.caption; el.setAttribute('aria-label',item.caption);
                 const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -86,8 +86,6 @@ define([], function () {
             const active = widths.find(item=>item.value===view.btnBorders.options.borderswidth);if(active)setLine(active);
             choose(lineControl,'线型',widths.map(i => [i.value,Object.keys(styles).find(k=>Asc.c_oAscBorderStyles[k]===i.value)]).map(([v,k])=>[v,styles[k]||'点划线']),view.btnBorders.options.borderswidth,
                 value => {const item=widths.find(i=>i.value===Number(value));item.setChecked(true,true);setLine(item);ctl.onBordersWidth(view.mnuBorderWidth,item,true);});
-            button(panel,'默认',()=>borderButton(items.find(i=>i.options.borderId==='none')));
-            button(panel,'更多边框',showOriginal);
         }
         function palette(kind) {
             panel.replaceChildren();
@@ -104,16 +102,20 @@ define([], function () {
                 else if (border) {ctl.onAutoBorderColor();borders();}
                 else {control.onAutoColorSelect();close();}
             });
-            choose(head,'色卡',Object.keys(cards).map(c=>[c,c]),card,value=>{card=value;palette(kind);panel.querySelector('select').focus();});
+            choose(head,'色卡',Object.keys(cards).map(c=>[c,c]),card,value=>{
+                card=value;palette(kind);panel.querySelector('.md-choice-trigger').focus({preventScroll:true});
+            });
             const selected=picker.currentColor?.color||picker.currentColor;
             for (const row of cards[card]) {
-                const grid=element('div',panel,'md-swatch-row');
-                for (const hex of row.split(' ')) {
-                    const swatch=button(grid,'',()=>apply(hex));
-                    swatch.title='#'+hex; swatch.setAttribute('aria-label','#'+hex);
-                    swatch.setAttribute('aria-pressed',String(String(selected).toUpperCase()===hex));
-                    swatch.style.setProperty('--swatch','#'+hex);
-                }
+                ColorGrid.renderRow(panel, row.split(' '), {
+                    cls: 'md-swatch-row',
+                    selected,
+                    role: 'button',
+                    useCssVar: true,
+                    onSelect: hex => {
+                        if (!anchor.disabled && !anchor.closest('.disabled')) apply(hex);
+                    }
+                });
             }
             button(panel,'其他颜色',()=>{close();if(border)picker.addNewColor();else control.addNewColor();});
             if(fill) button(panel,'斑马色',()=>{
@@ -140,18 +142,18 @@ define([], function () {
             panel.setAttribute('role','dialog');panel.setAttribute('aria-label',{font:'字体颜色',fill:'填充颜色',borders:'边框'}[current]);
             panel.setAttribute('oo_editor_input','true');anchor.setAttribute('aria-expanded','true');
             if(current==='borders')borders();else palette(current);
-            const r=slot.getBoundingClientRect();
-            panel.style.left=Math.max(4,Math.min(r.left,innerWidth-panel.offsetWidth-4))+'px';
-            panel.style.top=r.bottom+4+'px';panel.style.maxHeight=Math.max(40,innerHeight-r.bottom-8)+'px';
+            Popover.place(panel,slot,{gap:4,margin:4,clampHeight:true,minHeight:40});
             panel.querySelector('button').focus({preventScroll:true});
         };
         home.addEventListener('click',click,true);
-        const outside=e=>{if(panel&&!panel.contains(e.target)&&!anchor.contains(e.target))close();};
-        const escape=e=>{if(panel&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close(true);}};
-        document.addEventListener('pointerdown',outside,true);document.addEventListener('keydown',escape,true);
-        window.addEventListener('resize',close);window.addEventListener('blur',close);
-        window.addEventListener('pagehide',()=>{close();home.removeEventListener('click',click,true);
-            document.removeEventListener('pointerdown',outside,true);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',close);window.removeEventListener('blur',close);},{once:true});
+        const releaseDismiss=Popover.bindDismiss({
+            isOpen:()=>!!panel,
+            inside:target=>panel?.contains(target)||anchor?.contains(target),
+            onClose:focus=>close(focus),
+            ignoreEscape:()=>!!panel?.querySelector('.md-choice-list'),
+            captureKey:true
+        });
+        window.addEventListener('pagehide',()=>{close();home.removeEventListener('click',click,true);releaseDismiss();},{once:true});
     }
     return {bind};
 });

@@ -1228,6 +1228,7 @@ define([
             var itemWidth = 28,
                 itemHeight = 28;
             this.cmbPattern = new Common.UI.ComboDataView({
+                dropdown: true,
                 itemWidth: itemWidth,
                 itemHeight: itemHeight,
                 menuMaxHeight: 300,
@@ -1619,17 +1620,18 @@ define([
 
             this.btnEditShape = new Common.UI.Button({
                 parentEl: $('#shape-button-edit-shape'),
-                cls: 'btn-toolbar align-left',
+                cls: 'btn-text-menu-default',
                 caption: this.textEditShape,
-                iconCls: 'toolbar__icon btn-menu-shape',
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
+                    cls: 'shifted-right',
                     style: 'min-width: 194px;',
                     // maxHeight: 200,
                     items: [
-                        {caption: this.textEditPoints, value: 0, iconCls: 'toolbar__icon btn-edit-points'},
+                        {caption: this.textEditPoints, value: 0, iconCls: 'menu__icon btn-edit-points'},
                         {
                             caption: this.strChange,
+                            iconCls: 'menu__icon btn-insertshape',
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tl',
                                 cls: 'menu-shapes menu-change-shape',
@@ -1651,9 +1653,8 @@ define([
 
             this.btnEditChangeShape = new Common.UI.Button({
                 parentEl: $('#shape-button-change-shape'),
-                cls: 'btn-toolbar align-left',
+                cls: 'btn-text-menu-default',
                 caption: this.textEditShape,
-                iconCls: 'toolbar__icon btn-menu-shape',
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
                     menuAlign: 'tr-br',
@@ -1668,9 +1669,8 @@ define([
 
             this.btnShadowShape = new Common.UI.Button({
                 parentEl: $('#shape-button-shadow-shape'),
-                cls: 'btn-toolbar align-left',
+                cls: 'btn-text-menu-default',
                 caption: this.textShadow,
-                iconCls: 'toolbar__icon btn-shadow',
                 style: "width:100%;",
                 menu: true,
                 dataHint: '1',
@@ -1693,6 +1693,7 @@ define([
                         { caption: '--'},
                         this.mnuShadowShapeColor = new Common.UI.MenuItem({
                             caption: this.strColor,
+                            iconCls: 'menu__icon btn-paracolor',
                             menu        : new Common.UI.Menu({
                                 cls: 'color-menu shifted-right',
                                 menuAlign: 'tl-tr',
@@ -1706,6 +1707,7 @@ define([
                                     },
                                     {
                                         caption: this.textMoreColors,
+                                        iconCls: 'menu__icon btn-colorschemas',
                                         value: 2
                                     },
                                 ]
@@ -1714,6 +1716,7 @@ define([
                         }),
                         {
                             caption: this.textAdjustShadow,
+                            iconCls: 'menu__icon btn-settings',
                             value: 3,
                         },
                     ]

@@ -478,7 +478,94 @@ define(function(){ 'use strict';
                     {group: 'menu-effect-group-path',       level: 'menu-effect-level-special',         value: AscFormat.MOTION_VERTICAL_FIGURE_8,          iconCls: 'animation-motion-paths-vertical-figure-8',    displayValue: this.textVerticalFigure,      familyEffect: 'pathloops'},
                     {group: 'menu-effect-group-path',       level: 'menu-effect-level-special',         value: AscFormat.MOTION_CUSTOM_PATH,                iconCls: 'animation-motion-paths-custom-path',    displayValue: this.textCustomPath,  notsupported: true}
 
-                ];
+                ].map(this.resolveEffectIcon, this);
+            },
+
+            resolveEffectIcon: function (item) {
+                var cls = item && item.iconCls;
+                if (!cls) return item;
+                if (typeof document !== 'undefined' && document.getElementById(cls)) {
+                    return item;
+                }
+                var map = {
+                    // Entrance (21 missing symbols mapped to closest existing icons.svg symbols)
+                    'animation-entrance-blinds': 'animation-entrance-random-bars',
+                    'animation-entrance-checkerboard': 'animation-entrance-split',
+                    'animation-entrance-dissolve-in': 'animation-entrance-fade',
+                    'animation-entrance-peek-in': 'animation-entrance-wipe',
+                    'animation-entrance-strips': 'animation-entrance-wipe',
+                    'animation-entrance-wedge': 'animation-entrance-wheel',
+                    'animation-entrance-expand': 'animation-entrance-zoom',
+                    'animation-entrance-basic-zoom': 'animation-entrance-zoom',
+                    'animation-entrance-center-revolve': 'animation-entrance-swivel',
+                    'animation-entrance-compress': 'animation-entrance-zoom',
+                    'animation-entrance-rise-up': 'animation-entrance-float-in',
+                    'animation-entrance-Spinner': 'animation-entrance-grow-turn',
+                    'animation-entrance-boomerang': 'animation-entrance-fly-in',
+                    'animation-entrance-credits': 'animation-entrance-float-in',
+                    'animation-entrance-curve-up': 'animation-entrance-float-in',
+                    'animation-entrance-drop': 'animation-entrance-bounce',
+                    'animation-entrance-flip': 'animation-entrance-swivel',
+                    'animation-entrance-float': 'animation-entrance-float-in',
+                    'animation-entrance-pinwheel': 'animation-entrance-wheel',
+                    'animation-entrance-spiral-in': 'animation-entrance-grow-turn',
+                    'animation-entrance-whip': 'animation-entrance-fly-in',
+                    // Emphasis (4 missing symbols)
+                    'animation-emphasis-blink': 'animation-emphasis-pulse',
+                    'animation-emphasis-contrasting-color': 'animation-emphasis-complementary-color',
+                    'animation-emphasis-grow-with-color': 'animation-emphasis-grow-or-shrink',
+                    'animation-emphasis-shimmer': 'animation-emphasis-pulse',
+                    // Exit (21 missing symbols)
+                    'animation-exit-blinds': 'animation-exit-random-bars',
+                    'animation-exit-checkerboard': 'animation-exit-split',
+                    'animation-exit-Dissolve-out': 'animation-exit-fade',
+                    'animation-exit-Peek-out': 'animation-exit-wipe',
+                    'animation-exit-strips': 'animation-exit-wipe',
+                    'animation-exit-wedge': 'animation-exit-wheel',
+                    'animation-exit-contract': 'animation-exit-zoom',
+                    'animation-exit-basic-zoom': 'animation-exit-zoom',
+                    'animation-exit-center-revolve': 'animation-exit-swivel',
+                    'animation-exit-collapse': 'animation-exit-zoom',
+                    'animation-exit-sink-down': 'animation-exit-float-out',
+                    'animation-exit-spinner': 'animation-exit-shrink-turn',
+                    'animation-exit-boomerang': 'animation-exit-fly-out',
+                    'animation-exit-credits': 'animation-exit-float-out',
+                    'animation-exit-curve-down': 'animation-exit-float-out',
+                    'animation-exit-drop': 'animation-exit-bounce',
+                    'animation-exit-flip': 'animation-exit-swivel',
+                    'animation-exit-float': 'animation-exit-float-out',
+                    'animation-exit-pinwheel': 'animation-exit-wheel',
+                    'animation-exit-spiral-out': 'animation-exit-shrink-turn',
+                    'animation-exit-whip': 'animation-exit-fly-out'
+                };
+                if (map[cls]) {
+                    item.iconCls = map[cls];
+                    return item;
+                }
+                if (cls.indexOf('animation-motion-paths-') === 0) {
+                    var familyMap = {
+                        pathshapes: 'animation-motion-paths-shapes',
+                        patharcs: 'animation-motion-paths-arcs',
+                        pathlines: 'animation-motion-paths-lines',
+                        pathturns: 'animation-motion-paths-turns',
+                        pathloops: 'animation-motion-paths-loops'
+                    };
+                    if (item.familyEffect && familyMap[item.familyEffect]) {
+                        item.iconCls = familyMap[item.familyEffect];
+                    } else if (cls.indexOf('loop') > -1 || cls.indexOf('figure-8') > -1 || cls.indexOf('spiral') > -1 || cls.indexOf('neutron') > -1) {
+                        item.iconCls = 'animation-motion-paths-loops';
+                    } else if (cls.indexOf('turn-') > -1 || cls.indexOf('stairs-') > -1 || cls.indexOf('zigzag') > -1 || cls.indexOf('bounce-') > -1) {
+                        item.iconCls = 'animation-motion-paths-turns';
+                    } else if (cls.indexOf('lines-') > -1 || cls.indexOf('diagonal-') > -1) {
+                        item.iconCls = 'animation-motion-paths-lines';
+                    } else if (cls.indexOf('arc-') > -1 || cls.indexOf('curvy-') > -1 || cls.indexOf('curve') > -1 || cls.indexOf('wave') > -1 || cls.indexOf('swoosh') > -1 || cls.indexOf('heartbeat') > -1 || cls.indexOf('funnel') > -1) {
+                        item.iconCls = 'animation-motion-paths-arcs';
+                    } else {
+                        item.iconCls = 'animation-motion-paths-shapes';
+                    }
+                    return item;
+                }
+                return item;
             },
 
             getEffectOptionsData: function (group, type) {

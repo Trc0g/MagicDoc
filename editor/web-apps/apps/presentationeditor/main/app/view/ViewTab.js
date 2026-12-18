@@ -536,18 +536,19 @@ define([
                             { caption: me.textAddHGuides, iconCls: 'menu__icon btn-horizontal-guide', value: 'add-hor' },
                             { caption: '--'},
                             { caption: me.textSmartGuides, value: 'smart', checkable: true },
-                            { caption: me.textClearGuides, value: 'clear' }
+                            { caption: me.textClearGuides, iconCls: 'menu__icon btn-eraser', value: 'clear' }
                         ]
                     }));
 
                     me.btnGridlines.setMenu( new Common.UI.Menu({
+                        cls: 'shifted-right',
                         restoreHeight: true,
                         items: [
                             { caption: me.textShowGridlines, value: 'show', checkable: true },
                             { caption: me.textSnapObjects, value: 'snap', checkable: true },
                             { caption: '--'},
                             { caption: '--'},
-                            { caption: me.textCustom, value: 'custom' }
+                            { caption: me.textCustom, iconCls: 'menu__icon btn-settings', value: 'custom' }
                         ]
                     }));
 

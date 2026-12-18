@@ -40,14 +40,15 @@ define([
         initialize : function(options) {
             Common.UI.Window.prototype.initialize.call(this, {
                 cls: 'extended-color-dlg modal-dlg',
+                title: this.textTitle,
                 tpl: this.tpl({
                     txtNew: this.textNew,
                     txtCurrent: this.textCurrent
                 }),
-                header: false,
+                header: true,
                 buttons: [{value: '1', caption: this.addButtonText}, {value: '0', caption: this.cancelButtonText}],
                 primary: '1',
-                width: 356
+                width: 386
             });
 
             this.hexRe = /\s*#?([0-9a-fA-F][0-9a-fA-F]?)([0-9a-fA-F][0-9a-fA-F]?)([0-9a-fA-F][0-9a-fA-F]?)\s*/;
@@ -273,6 +274,7 @@ define([
             return false;
         },
 
+        textTitle: '自定义颜色',
         addButtonText: 'Add',
         textNew: 'New',
         textCurrent: 'Current',

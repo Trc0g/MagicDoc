@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([],function(){
+define(['common/main/lib/component/MagicDocPopover'],function(Popover){
     'use strict';
     // Six accent colors in OOXML order, followed by the background and foreground.
     const themes = [
@@ -12,20 +12,13 @@ define([],function(){
     ];
     function mount(view,ctl,layoutName){
         let panel,anchor,body,title,frame,api,lastState;
-        const root=document.documentElement;
         const props=()=>view.api?.getSelectedElements().find(item=>item.get_ObjectType()===Asc.c_oAscTypeSelectElement.Slide)?.get_ObjectValue();
         function el(tag,parent,text){const n=document.createElement(tag);if(text)n.textContent=text;parent.append(n);return n;}
         function section(text){
-            const d=el('details',body);d.open=true;el('summary',d,text);return d;
+            const d=el('details',body);d.open=true;el('summary',d,text).onclick=e=>e.preventDefault();return d;
         }
         function button(parent,text,fn,disabled){
             const b=el('button',parent,text);b.type='button';b.disabled=!!disabled;b.onclick=()=>{fn();schedule();};return b;
-        }
-        function select(parent,label,entries,value,fn,disabled){
-            const s=el('select',parent);s.setAttribute('aria-label',label);s.disabled=!!disabled;
-            for(const [val,name] of entries)s.add(new Option(name,val));
-            s.value=value;if(s.selectedIndex<0){s.add(new Option('当前设置','current',false,true));}
-            s.onchange=()=>{fn(s.value);schedule();};return s;
         }
         function row(parent,text){const r=el('label',parent);el('span',r,text);return r;}
         function color(parent,label,value,apply,locked){
@@ -47,16 +40,13 @@ define([],function(){
             p.put_background(fill);view.api.SetSlideProps(p);
         }
         function format(pr){
-            const types=Asc.c_oAscFill, layouts=PE.getCollection('SlideLayouts').models;
-            const area=section('幻灯片版式'),entry=layouts.find(m=>m.get('data').idx===pr.get_LayoutIndex());
-            if(entry){const img=el('img',area);img.src=entry.get('imageUrl');img.alt='当前版式预览';}
-            select(area,'幻灯片版式',layouts.map(m=>[m.get('data').idx,layoutName(m)]),pr.get_LayoutIndex(),idx=>ctl.onChangeSlide(Number(idx)),pr.get_LockLayout());
+            const types=Asc.c_oAscFill;
             const bg=section('背景填充'), fill=pr.get_background(), fillType=fill?.get_type(), inner=fill?.get_fill(), locked=pr.get_LockBackground();
             const changeImage=()=>view.api.ChangeSlideImageFromFile(Asc.c_oAscFillBlipType.STRETCH);
-            select(row(bg,'类型'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
+            Popover.choice(row(bg,'类型'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
                 fillType===types.FILL_TYPE_NOFILL?types.FILL_TYPE_SOLID:fillType,v=>{
                     const type=Number(v);if(type===types.FILL_TYPE_BLIP){changeImage();schedule(true);}
-                    else setFill(type,type===types.FILL_TYPE_GRAD?['4472C4','FFFFFF']:['FFFFFF']);
+                    else {setFill(type,type===types.FILL_TYPE_GRAD?['4472C4','FFFFFF']:['FFFFFF']);schedule();}
                 },locked);
             if(fillType===types.FILL_TYPE_BLIP)button(bg,'选择图片',changeImage,locked);
             else if(fillType===types.FILL_TYPE_GRAD){
@@ -65,22 +55,6 @@ define([],function(){
                 color(bg,'结束颜色',last,v=>setFill(fillType,[first.slice(1),v]),locked);
             }else color(bg,'颜色',colorHex(inner?.get_color?.(),'#ffffff'),v=>setFill(types.FILL_TYPE_SOLID,[v]),locked);
             button(bg,'应用于全部',()=>{const p=new Asc.CAscSlideProps();p.put_ApplyBackgroundToAll(true);view.api.SetSlideProps(p);},locked);
-            const tr=section('过渡效果'), t=Asc.c_oAscSlideTransitionTypes, opt=Asc.c_oAscSlideTransitionParams;
-            const effects=[[t.None,0,'无'],[t.Push,opt.Param_Right,'从右侧滑入'],[t.Push,opt.Param_Bottom,'从底部滑入'],[t.Push,opt.Param_Left,'从左侧滑入'],[t.Push,opt.Param_Top,'从上部滑入'],[t.SlideFade,opt.Param_Right,'从右侧滑入+淡出'],
-                [t.SlideFade,opt.Param_Bottom,'从底部滑入+淡出'],[t.SlideFade,opt.Param_Left,'从左侧滑入+淡出'],[t.SlideFade,opt.Param_Top,'从上部滑入+淡出'],
-                [t.Zoom,opt.Zoom_In,'前后缩放'],[t.Flip,opt.Param_Right,'向右翻转'],[t.Flip,opt.Param_Left,'向左翻转'],
-                [t.Flip,opt.Param_Top,'向上翻转'],[t.Flip,opt.Param_Bottom,'向下翻转'],[t.Zoom,opt.Zoom_AndRotate,'平面旋转'],
-                [t.Cube,opt.Param_Left,'向左翻转立方体'],[t.Cube,opt.Param_Right,'向右翻转立方体'],
-                [t.Cube,opt.Param_Top,'向上翻转立方体'],[t.Cube,opt.Param_Bottom,'向下翻转立方体'],[t.Fade,opt.Fade_Smoothly,'淡出']];
-            const transition=pr.get_transition(),type=transition?.get_TransitionType()||0,param=transition?.get_TransitionOption()||0;
-            select(tr,'过渡效果',effects.map(([a,b,n])=>[a+','+b,n]),type+','+(type?param:0),value=>{
-                const [a,b]=value.split(',').map(Number),change=new Asc.CAscSlideTransition();
-                change.put_TransitionType(a);change.put_TransitionOption(b);const p=new Asc.CAscSlideProps();p.put_transition(change);view.api.SetSlideProps(p);
-            },pr.get_LockTransition());
-            button(tr,'应用于全部',()=>view.api.SlideTransitionApplyToAll(),pr.get_LockTransition());
-            const size=section('幻灯片尺寸'), page=ctl.currentPageSize, ratio=page.width/page.height;
-            select(size,'幻灯片尺寸',[[1,'全屏显示（16:9）'],[0,'标准（4:3）'],['advanced','自定义尺寸']],Math.abs(ratio-16/9)<.005?1:Math.abs(ratio-4/3)<.005?0:'advanced',
-                v=>ctl.onSlideSize(null,{value:v==='advanced'?v:Number(v)}),view.btnSlideSize.isDisabled());
         }
         function theme(){
             const grid=el('div',section('主题配色'));grid.className='md-theme-cards';
@@ -101,33 +75,38 @@ define([],function(){
         }
         function render(force){
             if(!body)return;
-            const pr=props(),f=pr?.get_background(),t=pr?.get_transition(),layout=pr?.get_LayoutIndex();
-            const fingerprint=JSON.stringify([title,view.api.getCurrentPage(),layout,f?.get_type(),f?.get_fill()?.get_color?.()?.get_hex?.(),
-                f?.get_fill()?.get_colors?.()?.map(c=>c.get_hex()),t?.get_TransitionType(),t?.get_TransitionOption(),ctl.currentPageSize,
-                pr?.get_LockBackground(),pr?.get_LockLayout(),pr?.get_LockTransition(),view.api.getCurrentTheme()?.themeElements.clrScheme.name,view.btnColorSchemas.isDisabled()]);
+            const pr=props(),f=pr?.get_background();
+            const fingerprint=JSON.stringify([title,view.api.getCurrentPage(),f?.get_type(),f?.get_fill()?.get_color?.()?.get_hex?.(),
+                f?.get_fill()?.get_colors?.()?.map(c=>c.get_hex()),pr?.get_LockBackground(),view.api.getCurrentTheme()?.themeElements.clrScheme.name,view.btnColorSchemas.isDisabled()]);
             if(!force&&lastState===fingerprint)return;lastState=fingerprint;
-            const collapsed=new Set([...body.querySelectorAll('details:not([open])>summary')].map(n=>n.textContent));
             body.replaceChildren();if(title==='主题')theme();else if(pr)format(pr);
-            for(const d of body.querySelectorAll('details'))if(collapsed.has(d.firstChild.textContent))d.open=false;
         }
         function schedule(force){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>render(force===true));}
-        function close(focus){
-            if(!panel)return;panel.remove();panel=body=null;root.classList.remove('md-slide-panel-open');anchor.setAttribute('aria-expanded','false');
-            if(focus)anchor.focus();view.api.Resize();cancelAnimationFrame(frame);
+        function position(){
+            if(!panel||!anchor)return;
+            Popover.place(panel,anchor,{gap:5,margin:8,width:panel.offsetWidth||268,clampHeight:true,minHeight:120});
         }
-        const escape=e=>{if(e.key==='Escape'&&panel&&!Common.Utils.ModalWindow.isVisible()){e.preventDefault();close(true);}};
+        function close(focus){
+            if(!panel)return;panel.remove();panel=body=null;anchor?.setAttribute('aria-expanded','false');
+            if(focus)anchor?.focus();cancelAnimationFrame(frame);
+        }
         function open(name,b){
             if(panel&&anchor===b){close(true);return;}close();anchor=b;title=name;
             api=view.api;if(!api)return;
-            panel=el('aside',document.body);panel.className='md-slide-properties';panel.setAttribute('aria-label',name);panel.setAttribute('oo_editor_input','true');
-            const head=el('header',panel,name);const dismiss=button(head,'×',()=>close(true));dismiss.setAttribute('aria-label','关闭工具面板');
-            body=el('div',panel);root.classList.add('md-slide-panel-open');anchor.setAttribute('aria-expanded','true');view.api.Resize();render(true);dismiss.focus();
+            panel=el('div',document.body);panel.className='md-slide-properties';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',name);panel.setAttribute('oo_editor_input','true');
+            body=el('div',panel);anchor.setAttribute('aria-expanded','true');render(true);position();
+            panel.querySelector('button:not(:disabled),input:not(:disabled)')?.focus({preventScroll:true});
         }
         let subscribed;
         const ready=()=>{api=view.api;if(api&&subscribed!==api){subscribed=api;api.asc_registerCallback('asc_onFocusObject',schedule);}};
         Common.NotificationCenter.on('app:ready',ready);if(view.api)ready();
-        document.addEventListener('keydown',escape);
-        return {open,close,destroy(){close();api?.asc_unregisterCallback('asc_onFocusObject',schedule);Common.NotificationCenter.off('app:ready',ready);document.removeEventListener('keydown',escape);}};
+        const releaseDismiss=Popover.bindDismiss({
+            isOpen:()=>!!panel,
+            inside:target=>panel?.contains(target)||anchor?.contains(target),
+            onClose:focus=>close(focus),
+            ignoreEscape:()=>Common.Utils.ModalWindow.isVisible()
+        });
+        return {open,close,destroy(){close();api?.asc_unregisterCallback('asc_onFocusObject',schedule);Common.NotificationCenter.off('app:ready',ready);releaseDismiss();}};
     }
     return {mount};
 });

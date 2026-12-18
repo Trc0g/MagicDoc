@@ -108,10 +108,10 @@ define([], function () { 'use strict';
                 } else {
                     me.cbTitle.$el && me.cbTitle.$el.removeClass('hidden');
                     me.lblNote.addClass('hidden');
-                    me.setHeight(152);
                     var options = me.api.asc_getAddFormatTableOptions();
                     me.inputRange.setValue(options.asc_getRange());
                     me.cbTitle.setValue(options.asc_getIsTitle());
+                    me.onAppRepaint();
                     me.api.asc_setSelectionDialogMode(Asc.c_oAscSelectionDialogType.FormatTable, options.asc_getRange());
                 }
                 if (settings.title)

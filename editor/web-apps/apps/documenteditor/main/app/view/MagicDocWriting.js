@@ -21,10 +21,12 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         window.addEventListener('message',saveBeforeMode);
         window.addEventListener('pagehide',()=>window.removeEventListener('message',saveBeforeMode),{once:true});
         sendState();
-        api.asc_registerCallback('asc_onDocumentModifiedChanged', function () { sendState(); });
-        api.asc_registerCallback('asc_onDocumentCanSaveChanged', function () { sendState(); });
-        api.asc_registerCallback('asc_onEndAction', function () { sendState(); });
-        api.asc_registerCallback('asc_onCoAuthoringDisconnect', function () { sendState(true); });
+        const onStateChange = function () { sendState(); };
+        const onDisconnect = function () { sendState(true); };
+        api.asc_registerCallback('asc_onDocumentModifiedChanged', onStateChange);
+        api.asc_registerCallback('asc_onDocumentCanSaveChanged', onStateChange);
+        api.asc_registerCallback('asc_onEndAction', onStateChange);
+        api.asc_registerCallback('asc_onCoAuthoringDisconnect', onDisconnect);
         home.on('click', '[data-word-menu]', function () {
             var left = DE.getController('LeftMenu').leftMenu;
             if (this.dataset.wordMenu === 'search') left.showMenu('advancedsearch', undefined, true);
@@ -74,12 +76,25 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         api.asc_registerCallback('asc_onZoomChange', schedule);
         window.addEventListener('resize', schedule);
         document.addEventListener('keyup', schedule, true);
+        api.asc_SetViewRulers(false);
         requestAnimationFrame(function () {
             if (blank.isStarter(api.WordControl.m_oLogicDocument)) api.WordControl.m_oLogicDocument.MoveCursorToEndPos(false);
             if (root.classList.contains('md-workspace-frame') && !Common.UI.Themes.isDarkTheme()) api.asc_setSkin(Common.UI.Themes.getThemeColors());
             api.asc_SetViewRulers(false); api.Resize(); api.UpdateInterfaceState(); schedule();
         });
-        window.addEventListener('pagehide', function () { observer.disconnect(); cancelAnimationFrame(tick); }, {once:true});
+        window.addEventListener('pagehide', function () {
+            observer.disconnect(); cancelAnimationFrame(tick);
+            window.removeEventListener('resize', schedule);
+            document.removeEventListener('keyup', schedule, true);
+            api.asc_unregisterCallback?.('asc_onDocumentModifiedChanged', onStateChange);
+            api.asc_unregisterCallback?.('asc_onDocumentCanSaveChanged', onStateChange);
+            api.asc_unregisterCallback?.('asc_onEndAction', onStateChange);
+            api.asc_unregisterCallback?.('asc_onCoAuthoringDisconnect', onDisconnect);
+            api.asc_unregisterCallback?.('asc_onDocumentModifiedChanged', schedule);
+            api.asc_unregisterCallback?.('asc_onDocumentPlaceChanged', schedule);
+            api.asc_unregisterCallback?.('asc_onFocusObject', schedule);
+            api.asc_unregisterCallback?.('asc_onZoomChange', schedule);
+        }, {once:true});
     }
     return {attach: attach};
 });

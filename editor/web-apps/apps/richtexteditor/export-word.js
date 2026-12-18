@@ -59,6 +59,10 @@ export async function wordBlob(name, doc) {
       } else if (node.type === 'codeBlock') {
         const lines=(node.content||[]).map(n=>n.text||'').join('').split('\n');
         output.push(new Paragraph({style:'MagicCode',children:lines.map((text,i)=>new TextRun({text,break:i?1:undefined,font:'Consolas'}))}));
+      } else if (node.type === 'fileCard') {
+        const label = attrs.name || '附件文件';
+        const link = attrs.href ? new ExternalHyperlink({link: attrs.href, children: [new TextRun({text: '📎 ' + label, style: 'Hyperlink'})]}) : new TextRun('📎 ' + label);
+        output.push(new Paragraph({children: [link]}));
       } else if (node.type === 'layoutColumns') {
         const cells=[];
         for(const column of node.content){

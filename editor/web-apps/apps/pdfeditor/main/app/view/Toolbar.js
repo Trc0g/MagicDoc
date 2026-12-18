@@ -672,7 +672,7 @@ define([
                                 value: 2
                             },
                             {caption: '--'},
-                            {caption: this.textColumnsCustom, value: 'advanced'}
+                            {caption: this.textColumnsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                         ]
                     }),
                     action: 'insert-columns',

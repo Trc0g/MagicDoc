@@ -88,6 +88,7 @@ define([], function () {
             });
 
             me.mnuSelectAll = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-select-all',
                 caption : me.txtSelectAll
             });
 
@@ -130,6 +131,7 @@ define([], function () {
             if (me.mnuDeleteSlide || !window.styles_loaded) return; // menu is already inited or editor styles are not loaded
 
             me.mnuDeleteSlide = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-cc-remove',
                 caption     : me.txtDeleteSlide
             });
 
@@ -145,18 +147,22 @@ define([], function () {
             });
 
             me.mnuResetSlide = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-reset',
                 caption     : me.txtResetLayout
             });
 
             me.mnuNewSlide = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-addslide',
                 caption     : me.txtNewSlide
             });
 
             me.mnuDuplicateSlide = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-copy',
                 caption     : me.txtDuplicateSlide
             });
 
             var mnuChangeTheme = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-colorschemas',
                 caption     : me.txtChangeTheme,
                 menu        : new Common.UI.Menu({
                     menuAlign: 'tl-tr',
@@ -172,6 +178,7 @@ define([], function () {
             });
 
             me.mnuSelectAll = new Common.UI.MenuItem({
+                iconCls : 'menu__icon btn-select-all',
                 caption : me.txtSelectAll
             });
 
@@ -181,10 +188,12 @@ define([], function () {
             });
 
             me.mnuMoveSlideToStart = new  Common.UI.MenuItem({
+                iconCls : 'menu__icon btn-firstitem',
                 caption: me.txtMoveSlidesToStart
             });
 
             me.mnuMoveSlideToEnd = new  Common.UI.MenuItem({
+                iconCls : 'menu__icon btn-lastitem',
                 caption: me.txtMoveSlidesToEnd
             });
 
@@ -201,12 +210,15 @@ define([], function () {
             });
 
             me.mnuSlideHide = new Common.UI.MenuItem({
+                iconCls : 'menu__icon btn-hide-password',
                 caption : me.txtSlideHide,
                 checkable: true,
+                checkmark: false,
                 checked: false
             });
 
             me.mnuGuides = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-guides',
                 caption     : me.textGuides,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -216,14 +228,15 @@ define([], function () {
                         { caption: '--'},
                         { caption: me.textAddVGuides, iconCls: 'menu__icon btn-vertical-guide', value: 'add-vert' },
                         { caption: me.textAddHGuides, iconCls: 'menu__icon btn-horizontal-guide', value: 'add-hor' },
-                        { caption: me.textDeleteGuide, value: 'del-guide' },
+                        { caption: me.textDeleteGuide, iconCls: 'menu__icon btn-cc-remove', value: 'del-guide' },
                         { caption: '--'},
                         { caption: me.textSmartGuides, value: 'smart', checkable: true },
-                        { caption: me.textClearGuides, value: 'clear' }
+                        { caption: me.textClearGuides, iconCls: 'menu__icon btn-clear-all', value: 'clear' }
                     ]
                 })
             });
             me.mnuGridlines = new Common.UI.MenuItem({
+                iconCls     : 'menu__icon btn-gridlines',
                 caption     : me.textGridlines,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -233,7 +246,7 @@ define([], function () {
                         { caption: me.textSnapObjects, value: 'snap', checkable: true },
                         { caption: '--'},
                         { caption: '--'},
-                        { caption: me.textCustom, value: 'custom' }
+                        { caption: me.textCustom, iconCls: 'menu__icon btn-settings', value: 'custom' }
                     ]
                 })
             });
@@ -456,16 +469,19 @@ define([], function () {
             });
 
             me.mnuInsertMaster = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-add-slide-master',
                 caption : me.textInsertSlideMaster,
                 value : 'ins-master'
             });
 
             me.mnuInsertLayout = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-add-layout',
                 caption : me.textInsertLayout,
                 value : 'ins-layout'
             });
 
             me.mnuDuplicateMaster = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-copy',
                 caption : me.textDuplicateSlideMaster,
                 value : 'duplicate-master'
             });
@@ -477,26 +493,31 @@ define([], function () {
             });
 
             me.mnuDeleteMaster = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption : me.textDeleteMaster,
                 value : 'delete-master'
             });
 
             me.mnuDuplicateLayout = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-copy',
                 caption : me.textDuplicateLayout,
                 value : 'duplicate-master'
             });
 
             me.mnuDeleteLayout = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption : me.textDeleteLayout,
                 value : 'delete-layout'
             });
 
             me.mnuRenameMaster = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rename',
                 caption : me.textRenameMaster,
                 value : 'Rename-master'
             });
 
             me.mnuRenameLayout = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rename',
                 caption : me.textRenameLayout,
                 value : 'Rename-layout'
             });
@@ -554,10 +575,12 @@ define([], function () {
             });
 
             me.mnuTableSplit = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rows-and-columns',
                 caption     : me.splitCellsText
             });
 
             me.menuTableCellAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-align-middle',
                 caption  : me.AlignText,
                 menu    : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -625,6 +648,7 @@ define([], function () {
             });
 
             me.menuTableSaveAsPicture = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-download',
                 caption     : me.textSaveAsPicture
             });
 
@@ -633,10 +657,12 @@ define([], function () {
             });
 
             me.menuTableDistRows = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-shape-distribute-vert',
                 caption : me.textDistributeRows
             });
 
             me.menuTableDistCols = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-shape-distribute-hor',
                 caption : me.textDistributeCols
             });
 
@@ -679,6 +705,7 @@ define([], function () {
             });
 
             me.menuTableSelectText = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-select',
                 caption     : me.selectText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -897,6 +924,22 @@ define([], function () {
                 caption : '--'
             });
 
+            me.menuObjectStyle = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-colorschemas',
+                caption: '设置样式'
+            });
+            me.menuObjectStyle.on('click', function () {
+                Common.UI.openMagicDocRightPanel && Common.UI.openMagicDocRightPanel();
+            });
+            var textStyle = new Common.UI.MenuItem({caption: '文本设置', iconCls: 'menu__icon btn-paragraph'});
+            var artStyle = new Common.UI.MenuItem({caption: '艺术字样式', iconCls: 'menu__icon btn-menu-textart'});
+            textStyle.on('click', function () {
+                PE.getController('RightMenu').onRightMenuOpen(Common.Utils.documentSettingsType.Paragraph);
+            });
+            artStyle.on('click', function () {
+                PE.getController('RightMenu').onRightMenuOpen(Common.Utils.documentSettingsType.TextArt);
+            });
+
             me.menuImageAdvanced = new Common.UI.MenuItem({
                 iconCls: 'menu__icon btn-menu-image',
                 caption     : me.advancedImageText
@@ -931,10 +974,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkPara = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkPara = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption : me.removeHyperlinkText
             });
 
@@ -957,10 +1002,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption     : me.removeHyperlinkText
             });
 
@@ -1008,6 +1055,7 @@ define([], function () {
             });
 
             var menuImgShapeArrange = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-arrange-front',
                 caption     : me.txtArrange,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1025,6 +1073,7 @@ define([], function () {
             });
 
             me.menuImgShapeAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-img-align',
                 caption     : me.txtAlign,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1525,10 +1574,12 @@ define([], function () {
             });
 
             me.menuChartEdit = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-insertchart',
                 caption     : me.editChartText
             });
 
             me.menuParagraphVAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-align-middle',
                 caption     : me.AlignText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1638,10 +1689,12 @@ define([], function () {
             });
 
             me.menuImgOriginalSize = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-zoom-100',
                 caption     : me.originalSizeText
             });
 
             me.menuImgReplace = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-insertimage',
                 caption     : me.textReplace,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1664,6 +1717,7 @@ define([], function () {
             });
 
             me.menuImgShapeRotate = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rotate-90',
                 caption     : me.textRotate,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1695,22 +1749,27 @@ define([], function () {
             });
 
             me.menuImgCrop = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-resize-to-cell',
                 caption     : me.textCrop,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
                     menuAlign: 'tl-tr',
                     items: [
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-resize-to-cell',
                             caption: me.textCrop,
                             checkable: true,
+                            checkmark: false,
                             allowDepress: true,
                             value  : 0
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtowidth',
                             caption: me.textCropFill,
                             value  : 1
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtoslide',
                             caption: me.textCropFit,
                             value  : 2
                         })
@@ -1724,6 +1783,7 @@ define([], function () {
             });
             
             me.menuImgSaveAsPicture = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-download',
                 caption     : me.textSaveAsPicture
             });
 
@@ -2211,6 +2271,7 @@ define([], function () {
             });
 
             me.menuEditObject = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption: me.textEditObject
             });
 
@@ -2224,10 +2285,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkPic = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkPic = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption     : me.removeHyperlinkText
             });
 
@@ -2334,6 +2397,12 @@ define([], function () {
                             item.setDisabled(!me.api.asc_canMergeSelectedShapes(item.value));
                         });
                     }
+                    me.menuObjectStyle.setDisabled(disabled);
+                    var right = PE.getController('RightMenu').rightmenu;
+                    textStyle.setVisible(!!right && !right.btnText.isDisabled());
+                    artStyle.setVisible(!!right && !right.btnTextArt.isDisabled());
+                    textStyle.setDisabled(disabled);
+                    artStyle.setDisabled(disabled);
                     me.menuImageAdvanced.setDisabled(disabled);
                     me.menuShapeAdvanced.setDisabled(disabled);
                     me.menuChartAdvanced.setDisabled(disabled);
@@ -2385,6 +2454,9 @@ define([], function () {
                     me.menuImgResetCrop,
                     me.menuImgOriginalSize,
                     me.menuImgReplace,
+                    me.menuObjectStyle,
+                    textStyle,
+                    artStyle,
                     me.menuImageAdvanced,
                     me.menuImgEditPoints,
                     me.menuShapeAdvanced,
@@ -2424,6 +2496,7 @@ define([], function () {
             });
 
             me.menuAnimRemove = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption: me.textRemove,
                 value: 'remove'
             });

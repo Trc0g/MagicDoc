@@ -36,6 +36,7 @@ define([
     'backbone',
     'common/main/lib/component/ComboBox',
     'common/main/lib/component/MetricSpinner',
+    'presentationeditor/main/app/view/ParagraphSettingsAdvanced',
 ], function (menuTemplate, $, _, Backbone) {
     'use strict';
 
@@ -73,10 +74,8 @@ define([
         render: function () {
             var el = $(this.el);
             el.html(this.template({
-                scope: this
+                scope: this, labels: PE.Views.ParagraphSettingsAdvanced.prototype
             }));
-
-            this.linkAdvanced = $('#paragraph-advanced-link');
         },
 
         setApi: function(api) {
@@ -160,6 +159,7 @@ define([
             this.disableControls(this._locked);
 
             if (prop) {
+                this.syncInlineControls(prop);
                 var Spacing = {
                     Line: prop.get_Spacing().get_Line(),
                     Before: prop.get_Spacing().get_Before(),
@@ -213,6 +213,7 @@ define([
         },
 
         updateMetricUnit: function() {
+            if (this.stopList) this.renderStops(this.stops, this.stopList.getValue());
             if (this.spinners) {
                 for (var i=0; i<this.spinners.length; i++) {
                     var spinner = this.spinners[i];
@@ -328,7 +329,7 @@ define([
             this.numSpacingAfter.on('inputleave', function(){ me.fireEvent('editcomplete', me);});
             this.cmbLineRule.on('selected', _.bind(this.onLineRuleSelect, this));
             this.cmbLineRule.on('hide:after', _.bind(this.onHideMenus, this));
-            $(this.el).on('click', '#paragraph-advanced-link', _.bind(this.openAdvancedSettings, this));
+            this.createInlineControls();
 
         },
 
@@ -338,36 +339,177 @@ define([
             this._initSettings = false;
         },
 
-        openAdvancedSettings: function(e) {
-            if (this.linkAdvanced.hasClass('disabled')) return;
+        applyParagraph: function(change) {
+            if (!this.api || this._locked || this._initSettings || this._syncing) return;
+            var props = new Asc.asc_CParagraphProperty();
+            change(props);
+            this.api.paraApply(props);
+            this.fireEvent('editcomplete', this);
+        },
 
-            var me = this;
-            var win;
-            if (me.api && !this._locked){
-                var selectedElements = me.api.getSelectedElements();
-                if (selectedElements && selectedElements.length>0){
-                    var elType, elValue;
-                    for (var i = selectedElements.length - 1; i >= 0; i--) {
-                        elType = selectedElements[i].get_ObjectType();
-                        elValue = selectedElements[i].get_ObjectValue();
-                        if (Asc.c_oAscTypeSelectElement.Paragraph == elType) {
-                            (new PE.Views.ParagraphSettingsAdvanced(
-                            {
-                                paragraphProps: elValue,
-                                api: me.api,
-                                handler: function(result, value) {
-                                    if (result == 'ok') {
-                                        if (me.api) {
-                                            me.api.paraApply(value.paragraphProps);
-                                        }
-                                    }
-                                    me.fireEvent('editcomplete', me);
-                                }
-                            })).show();
-                            break;
+        createInlineControls: function() {
+            var me = this, labels = PE.Views.ParagraphSettingsAdvanced.prototype,
+                metric = Common.Utils.Metric, align = c_paragraphTextAlignment, tab = Asc.c_oAscTabType;
+            function combo(id, label, pairs, select) {
+                var control = new Common.UI.ComboBox({
+                    el: me.$('#paragraph-' + id), cls: 'input-group-nr', editable: false,
+                    ariaLabel: label, menuStyle: 'min-width: 100%;',
+                    data: pairs.map(function(pair) { return {value: pair[0], displayValue: pair[1]}; })
+                });
+                control.on('selected', function(field, record) { select(record.value); });
+                me.lockedControls.push(control);
+                return control;
+            }
+            function spin(id, label, change) {
+                var control = new Common.UI.MetricSpinner({
+                    el: me.$('#paragraph-' + id), width: 85, step: 0.01, defaultUnit: 'cm',
+                    minValue: id === 'tracking' ? -55.87 : 0, maxValue: 55.87,
+                    value: id === 'stop' ? '1.25 cm' : '0 cm', ariaLabel: label
+                });
+                if (change) control.on('change', function(field) {
+                    var value = metric.fnRecalcToMM(field.getNumberValue());
+                    if (Number.isFinite(value)) change(value);
+                });
+                me.spinners.push(control);
+                me.lockedControls.push(control);
+                return control;
+            }
+            function indent(key, value) {
+                me.applyParagraph(function(props) {
+                    var ind = new Asc.asc_CParagraphInd();
+                    ind['put_' + key](value);
+                    props.put_Ind(ind);
+                });
+            }
+            this.alignment = combo('alignment', labels.textAlign, [
+                [align.LEFT, labels.textTabLeft], [align.CENTERED, labels.textTabCenter],
+                [align.RIGHT, labels.textTabRight], [align.JUSTIFIED, labels.textJustified]
+            ], function(v) { me.applyParagraph(function(p) { p.asc_putJc(v); }); });
+            this.direction = combo('direction', labels.strDirection || 'Direction', [
+                [0, labels.textDirLtr || 'Left to right'], [1, labels.textDirRtl || 'Right to left']
+            ], function(v) { me.applyParagraph(function(p) { p.asc_putRtlDirection(v === 1); }); });
+            this.leftIndent = spin('left', labels.strIndentsLeftText, function(v) { indent('Left', v); });
+            this.rightIndent = spin('right', labels.strIndentsRightText, function(v) { indent('Right', v); });
+            this.special = combo('special', labels.strIndentsSpecial, [
+                [0, labels.textNoneSpecial], [1, labels.textFirstLine], [-1, labels.textHanging]
+            ], function(sign) {
+                var value = sign * (metric.fnRecalcToMM(me.indentBy.getNumberValue()) || 12.7);
+                me.indentBy.setValue(metric.fnRecalcFromMM(Math.abs(value)), true);
+                indent('FirstLine', value);
+            });
+            this.indentBy = spin('by', labels.strIndentsSpecial, function(v) {
+                var sign = me.special.getValue() === -1 ? -1 : 1;
+                me.special.setValue(v ? sign : 0);
+                indent('FirstLine', sign * v);
+            });
+            this.tracking = spin('tracking', labels.textCharacterSpacing, function(v) {
+                me.applyParagraph(function(p) { p.put_TextSpacing(v); });
+            });
+            this.effects = {};
+            [['Strikeout','Strike','DStrikeout'], ['DStrikeout','DoubleStrike','Strikeout'],
+             ['Superscript','Superscript','Subscript'], ['Subscript','Subscript','Superscript'],
+             ['SmallCaps','SmallCaps','AllCaps'], ['AllCaps','AllCaps','SmallCaps']].forEach(function(pair) {
+                var key = pair[0], other = pair[2];
+                var check = new Common.UI.CheckBox({el: me.$('#paragraph-' + key), labelText: labels['str' + pair[1]]});
+                me.effects[key] = check;
+                me.lockedControls.push(check);
+                check.on('change', function(field) {
+                    var enabled = field.getValue() === 'checked';
+                    me.applyParagraph(function(p) {
+                        p['put_' + key](enabled);
+                        if (enabled) {
+                            p['put_' + other](false);
+                            me.effects[other].setValue(false, true);
                         }
-                    }
+                    });
+                });
+            });
+            this.defaultTab = spin('default', labels.textDefault, function(v) {
+                me.applyParagraph(function(p) { p.put_DefaultTab(Number(v.toFixed(1))); });
+            });
+            this.stopPosition = spin('stop', labels.textTabPosition);
+            this.tabAlignments = [[tab.Left, labels.textTabLeft], [tab.Center, labels.textTabCenter], [tab.Right, labels.textTabRight]];
+            this.stopAlign = combo('stop-align', labels.textAlign, this.tabAlignments, function() {});
+            this.stopAlign.setValue(tab.Left);
+            this.stops = [];
+            this.stopList = combo('stops', labels.strTabs, [], this.selectStop.bind(this));
+            this.$('[data-tab-action]').on('click', function() { me.editStops(this.dataset.tabAction); });
+            this.$('details').on('toggle', function() { me.fireEvent('updatescroller', me); });
+        },
+
+        selectStop: function(index) {
+            var stop = this.stops[index];
+            if (!stop) return;
+            this.stopPosition.setValue(Common.Utils.Metric.fnRecalcFromMM(stop.pos), true);
+            this.stopAlign.setValue(stop.align);
+        },
+
+        editStops: function(action) {
+            if (this._locked || this._state.DisabledControls || !this.api) return;
+            var index = this.stopList.getValue(), stops = this.stops.slice();
+            if (action === 'set') {
+                var pos = Common.Utils.Metric.fnRecalcToMM(this.stopPosition.getNumberValue());
+                if (!Number.isFinite(pos)) return;
+                stops = stops.filter(function(stop) { return Math.abs(stop.pos - pos) > 0.01; });
+                stops.push({pos: pos, align: this.stopAlign.getValue()});
+                stops.sort(function(a,b) { return a.pos - b.pos; });
+                index = stops.findIndex(function(stop) { return stop.pos === pos; });
+            } else if (action === 'remove' && stops[index]) {
+                stops.splice(index, 1);
+            } else if (action === 'clear' && stops.length) {
+                stops = [];
+            } else return;
+            this.renderStops(stops, index);
+            this.applyParagraph(function(p) {
+                var tabs = new Asc.asc_CParagraphTabs();
+                stops.forEach(function(stop) { tabs.add_Tab(new Asc.asc_CParagraphTab(stop.pos, stop.align)); });
+                p.put_Tabs(tabs);
+            });
+        },
+
+        renderStops: function(stops, index) {
+            var metric = Common.Utils.Metric, pairs = this.tabAlignments;
+            this.stops = stops;
+            this.stopList.setData(stops.map(function(stop, i) {
+                var pair = pairs.find(function(item) { return item[0] === stop.align; });
+                return {value: i, displayValue: Number(metric.fnRecalcFromMM(stop.pos).toFixed(2)) + ' ' +
+                    metric.getCurrentMetricName() + (pair ? ' · ' + pair[1] : '')};
+            }));
+            this.stopList.setValue(stops.length ? (stops[index] ? index : 0) : '');
+            this.selectStop(this.stopList.getValue());
+            this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', this._locked || !stops.length);
+        },
+
+        syncInlineControls: function(prop) {
+            var me = this, ind = prop.get_Ind(), first = ind && ind.get_FirstLine(),
+                rtl = prop.asc_getRtlDirection(), tabs = prop.get_Tabs(), stops = [];
+            function setMetric(field, value) {
+                field.setValue(value == null ? '' : Common.Utils.Metric.fnRecalcFromMM(value), true);
+            }
+            this._syncing = true;
+            try {
+                this.alignment.setValue(prop.get_Jc() == null ? '' : prop.get_Jc());
+                this.direction.setValue(rtl == null ? '' : Number(rtl));
+                var labels = PE.Views.ParagraphSettingsAdvanced.prototype;
+                this.$('#paragraph-left-label').text(rtl ? labels.strIndentsSpacingBefore : labels.strIndentsLeftText);
+                this.$('#paragraph-right-label').text(rtl ? labels.strIndentsSpacingAfter : labels.strIndentsRightText);
+                setMetric(this.leftIndent, ind && ind.get_Left());
+                setMetric(this.rightIndent, ind && ind.get_Right());
+                this.special.setValue(first == null ? '' : Math.sign(first));
+                setMetric(this.indentBy, first == null ? null : Math.abs(first));
+                setMetric(this.tracking, prop.get_TextSpacing());
+                setMetric(this.defaultTab, prop.get_DefaultTab());
+                _.each(this.effects, function(field, key) {
+                    var value = prop['get_' + key]();
+                    field.setValue(value == null ? 'indeterminate' : value, true);
+                });
+                for (var i = 0; tabs && i < tabs.get_Count(); i++) {
+                    var stop = tabs.get_Tab(i);
+                    stops.push({pos: stop.get_Pos(), align: stop.get_Value()});
                 }
+                if (!_.isEqual(stops, me.stops)) me.renderStops(stops);
+            } finally {
+                this._syncing = false;
             }
         },
 
@@ -387,7 +529,8 @@ define([
                 _.each(this.lockedControls, function(item) {
                     item.setDisabled(disable);
                 });
-                this.linkAdvanced.toggleClass('disabled', disable);
+                this.$('[data-tab-action]').prop('disabled', disable);
+                if (!this.stops.length) this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', true);
             }
         },
 

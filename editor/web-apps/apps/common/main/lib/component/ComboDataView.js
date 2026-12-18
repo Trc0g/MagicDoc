@@ -50,6 +50,7 @@ define([
             autoWidth           : false,
             enableKeyEvents     : false,
             beforeOpenHandler   : null,
+            dropdown            : false,
             additionalMenuItems  : null,
             fillOnChangeVisibility: false,
             showLast: true,
@@ -383,6 +384,16 @@ define([
 
             if (_.isFunction(me.beforeOpenHandler)){
                 me.beforeOpenHandler(me, e);
+            } else if (me.options.dropdown) {
+                var menu = me.openButton.menu,
+                    bounds = me.cmpEl[0].getBoundingClientRect(),
+                    below = Common.Utils.innerHeight() - bounds.bottom - 10,
+                    above = bounds.top,
+                    rtl = Common.UI.isRTL();
+                menu.cmpEl.outerWidth(me.cmpEl.outerWidth());
+                var upwards = below < menu.cmpEl.outerHeight() + 3 && above > below;
+                menu.menuAlign = upwards ? (rtl ? 'br-tr' : 'bl-tl') : (rtl ? 'tr-br' : 'tl-bl');
+                menu.offset[1] = upwards ? -3 : 3;
             } else if (me.openButton.menu.cmpEl) {
                 me.openButton.menu.cmpEl.css({
                     'width' : me.cmpEl.width() - me.openButton.cmpEl.width(),

@@ -130,6 +130,7 @@ define([], function () {
             });
 
             me.menuPDFEditHyperlink = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
@@ -173,10 +174,12 @@ define([], function () {
             });
 
             me.mnuTableSplit = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rows-and-columns',
                 caption     : me.splitCellsText
             });
 
             me.menuTableCellAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-align-middle',
                 caption  : me.AlignText,
                 menu    : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -244,6 +247,7 @@ define([], function () {
             });
 
             me.menuTableSaveAsPicture = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-download',
                 caption     : me.textSaveAsPicture
             });
 
@@ -252,14 +256,17 @@ define([], function () {
             });
 
             me.menuTableDistRows = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-shape-distribute-vert',
                 caption : me.textDistributeRows
             });
 
             me.menuTableDistCols = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-shape-distribute-hor',
                 caption : me.textDistributeCols
             });
 
             me.menuTableSelectText = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-select',
                 caption     : me.selectText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -351,10 +358,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption     : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkTable = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption     : me.removeHyperlinkText
             });
 
@@ -589,6 +598,7 @@ define([], function () {
             });
 
             var menuImgShapeArrange = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-arrange-front',
                 caption     : me.txtArrange,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -606,6 +616,7 @@ define([], function () {
             });
 
             me.menuImgShapeAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-img-align',
                 caption     : me.txtAlign,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1087,10 +1098,12 @@ define([], function () {
             });
 
             me.menuImgOriginalSize = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-zoom-100',
                 caption     : me.originalSizeText
             });
 
             me.menuImgReplace = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-insertimage',
                 caption     : me.textReplace,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1113,6 +1126,7 @@ define([], function () {
             });
 
             me.menuImgShapeRotate = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-rotate-90',
                 caption     : me.textRotate,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1144,22 +1158,27 @@ define([], function () {
             });
 
             me.menuImgCrop = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-resize-to-cell',
                 caption     : me.textCrop,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
                     menuAlign: 'tl-tr',
                     items: [
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-resize-to-cell',
                             caption: me.textCrop,
                             checkable: true,
+                            checkmark: false,
                             allowDepress: true,
                             value  : 0
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtowidth',
                             caption: me.textCropFill,
                             value  : 1
                         }),
                         new Common.UI.MenuItem({
+                            iconCls: 'menu__icon btn-ic-zoomtopage',
                             caption: me.textCropFit,
                             value  : 2
                         })
@@ -1173,6 +1192,7 @@ define([], function () {
             });
 
             me.menuImgSaveAsPicture = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-download',
                 caption     : me.textSaveAsPicture
             });
 
@@ -1210,6 +1230,7 @@ define([], function () {
             });
 
             me.menuChartEdit = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-insertchart',
                 caption     : me.editChartText
             });
 
@@ -1365,10 +1386,12 @@ define([], function () {
             });
 
             me.menuEditHyperlinkPara = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-edit',
                 caption : me.editHyperlinkText
             });
 
             me.menuRemoveHyperlinkPara = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-cc-remove',
                 caption : me.removeHyperlinkText
             });
 
@@ -1386,6 +1409,7 @@ define([], function () {
             });
 
             me.menuParagraphVAlign = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-align-middle',
                 caption     : me.AlignText,
                 menu        : new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1656,10 +1680,12 @@ define([], function () {
                 caption     : me.deleteText
             });
             me.mnuNewPageBefore = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-blankpage',
                 caption     : me.txtNewPageBefore,
                 value: true
             });
             me.mnuNewPageAfter = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-blankpage',
                 caption     : me.txtNewPageAfter,
                 value: false
             });
@@ -1682,10 +1708,12 @@ define([], function () {
                 value : 'copy'
             });
             me.mnuPastePageBefore = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-paste',
                 caption     : me.txtPastePageBefore,
                 value : 'paste-before'
             });
             me.mnuPastePageAfter = new Common.UI.MenuItem({
+                iconCls: 'menu__icon btn-paste',
                 caption     : me.txtPastePageAfter,
                 value : 'paste'
             });

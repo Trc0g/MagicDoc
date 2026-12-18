@@ -2342,6 +2342,8 @@ define([], function () {
                 documentHolder.menuImageAlign.menu.items[7].setDisabled(objcount<3);
                 documentHolder.menuImageAlign.menu.items[8].setDisabled(objcount<3);
 
+                documentHolder.menuObjectStyle.setVisible((isshapemenu || isimagemenu || ischartmenu || isslicermenu) && !ischeckboxmenu);
+                documentHolder.menuObjectStyle.setDisabled(isObjLocked);
                 documentHolder.mnuShapeAdvanced.setVisible(isshapemenu && !isimagemenu && !ischartmenu && !ischeckboxmenu);
                 documentHolder.mnuShapeAdvanced.setDisabled(isObjLocked);
                 documentHolder.mnuCheckBoxAdvanced.setVisible(!!ischeckboxmenu);

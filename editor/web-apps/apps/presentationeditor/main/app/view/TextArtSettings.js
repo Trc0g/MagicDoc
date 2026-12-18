@@ -1150,6 +1150,7 @@ define([
             var itemWidth = 28,
                 itemHeight = 28;
             this.cmbPattern = new Common.UI.ComboDataView({
+                dropdown: true,
                 itemWidth: itemWidth,
                 itemHeight: itemHeight,
                 menuMaxHeight: 300,
@@ -1488,6 +1489,7 @@ define([
             this.lblLineTransparencyEnd = $(this.el).find('#textart-line-lbl-transparency-end');
 
             this.cmbTransform = new Common.UI.ComboDataView({
+                dropdown: true,
                 itemWidth: 50,
                 itemHeight: 50,
                 menuMaxHeight: 300,
@@ -1629,6 +1631,7 @@ define([
             var me = this;
             if (!this.cmbTextArt) {
                 this.cmbTextArt = new Common.UI.ComboDataView({
+                    dropdown: true,
                     itemWidth: 50,
                     itemHeight: 50,
                     menuMaxHeight: 300,

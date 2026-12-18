@@ -104,12 +104,12 @@ define([], function () { 'use strict';
             $window.width(((menu_panel.length>0) ? menu_panel.outerWidth() : 0) + this.content_panel.outerWidth() + 2);
 
             if (this.options.contentHeight) {
-                $window.find('.body > .box').css('height', this.options.contentHeight);
+                $window.find('.body > .box').css('min-height', this.options.contentHeight);
             } else if (typeof this.options.height === 'number') {
                 var bodyEl = $window.find('.body'),
                     hfHeight = parseInt($window.find('.header').css('height')) + parseInt($window.find('.footer').css('height')) + parseInt(bodyEl.css('padding-top')) + parseInt(bodyEl.css('padding-bottom')) +
                                parseInt($window.css('border-bottom-width')) + parseInt($window.css('border-top-width'));
-                $window.find('.body > .box').css('height', this.options.height - hfHeight);
+                $window.find('.body > .box').css('min-height', this.options.height - hfHeight);
             }
 
             this.content_panels = $window.find('.settings-panel');
@@ -142,7 +142,7 @@ define([], function () { 'use strict';
 
             (height===undefined) && (height = parseInt($window.find('.body > .box').css('height')));
             Common.UI.Window.prototype.setHeight.call(this, height + hfHeight);
-            $window.find('.body > .box').css('height', height);
+            $window.find('.body > .box').css('min-height', height);
         },
 
         fixHeight: function(force) { // check height of the content

@@ -35,6 +35,11 @@ define([
     'backbone',
     'text!presentationeditor/main/app/template/Toolbar.template',
     'text!presentationeditor/main/app/template/ToolbarView.template',
+    'common/main/lib/component/MagicDocReaderRail',
+    'common/main/lib/component/MagicDocRibbonCore',
+    'presentationeditor/main/app/view/MagicDocSlideDesk',
+    'presentationeditor/main/app/view/MagicDocSlideMedia',
+    'presentationeditor/main/app/view/MagicDocSlideSkin',
     'common/main/lib/collection/Fonts',
     'common/main/lib/component/Button',
     'common/main/lib/component/ComboBox',
@@ -49,8 +54,36 @@ define([
     ,'common/main/lib/component/SynchronizeTip'
     ,'common/main/lib/component/Mixtbar',
     'common/main/lib/component/ComboDataViewShape'
-], function (Backbone, template, template_view) {
+], function (Backbone, template, template_view, ReaderRail, RibbonCore, SlideDesk, SlideMedia, SlideSkin) {
     'use strict';
+
+    ReaderRail.registerAppAdapter('presentationeditor', {
+        onOpenCommandPanel: function (panel, key) {
+            panel.classList.add('md-slide-commands');
+            var galleries = { design: '主题', ins: '形状', transit: '切换效果', animate: '动画效果' };
+            for (var combo of panel.querySelectorAll('.group > .combo-dataview')) {
+                var btn = combo.querySelector(':scope > .button .open-menu');
+                if (!btn) continue;
+                btn.dataset.mdGallery = galleries[key] || '选择样式';
+                btn.setAttribute('aria-label', btn.dataset.mdGallery);
+            }
+            for (var pen of panel.querySelectorAll('[id^="slot-btn-draw-pen-"]')) {
+                RibbonCore.labelDrawPen(pen);
+            }
+        },
+        mount: function (ctx) {
+            var releaseMedia = SlideMedia.playback(ctx.view);
+            var releaseDesk = ctx.isSlideDesk ? SlideDesk.mount(ctx) : null;
+            var releaseLayout = SlideSkin.attachSlideLayout(ctx.apiFor, ctx.isDocReady);
+            var releasePreview = ctx.isHostedPreview ? SlideSkin.attachPreviewMode(ctx.apiFor, ctx.isDocReady) : null;
+            return function () {
+                releaseLayout();
+                releasePreview && releasePreview();
+                releaseDesk && releaseDesk();
+                releaseMedia && releaseMedia();
+            };
+        }
+    });
 
     if (!Common.enumLock)
         Common.enumLock = {};
@@ -370,6 +403,7 @@ define([
                         cls: 'input-group-nr',
                         menuCls: 'scrollable-menu',
                         menuStyle: 'min-width: 325px;',
+                        preferredFonts: ['Noto Sans SC', '文泉驛正黑', 'AR PL UKai CN', 'Liberation Sans', 'Liberation Serif', 'Liberation Mono'],
                         hint: me.tipFontName,
                         lock: [_set.slideDeleted, _set.paragraphLock, _set.lostConnect, _set.noSlides, _set.noTextSelected, _set.shapeLock],
                         store: new Common.Collections.Fonts(),
@@ -840,6 +874,7 @@ define([
                         iconCls: 'toolbar__icon btn-linespace',
                         lock: [_set.slideDeleted, _set.paragraphLock, _set.lostConnect, _set.noSlides, _set.noParagraphSelected, _set.noParagraphObject],
                         menu: new Common.UI.Menu({
+                            cls: 'shifted-right',
                             style: 'min-width: 60px;',
                             items: [
                                 {caption: '1.0', value: 1.0, checkable: true, toggleGroup: 'linesize'},
@@ -849,7 +884,7 @@ define([
                                 {caption: '2.5', value: 2.5, checkable: true, toggleGroup: 'linesize'},
                                 {caption: '3.0', value: 3.0, checkable: true, toggleGroup: 'linesize'}
                             ].concat(config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
-                                me.mnuLineSpaceOptions = new Common.UI.MenuItem({caption: me.textLineSpaceOptions, value: 'options'})
+                                me.mnuLineSpaceOptions = new Common.UI.MenuItem({caption: me.textLineSpaceOptions, iconCls: 'menu__icon btn-settings', value: 'options'})
                             ])
                         }),
                         action: 'line-space',
@@ -893,7 +928,7 @@ define([
                                     value: 2
                                 },
                                 {caption: '--'},
-                                {caption: this.textColumnsCustom, value: 'advanced'}
+                                {caption: this.textColumnsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                             ]
                         }),
                         action: 'insert-columns',

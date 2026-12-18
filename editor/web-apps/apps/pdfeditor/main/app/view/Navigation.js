@@ -92,6 +92,7 @@ define([
                         },
                         {
                             caption: this.txtExpandToLevel,
+                            iconCls: 'menu__icon btn-menu-navigation',
                             value: 'expand-level',
                             menu: new Common.UI.Menu({
                                     menuAlign: 'tl-tr',
@@ -106,6 +107,7 @@ define([
                         },
                         {
                             caption: this.txtFontSize,
+                            iconCls: 'menu__icon btn-incfont',
                             value: 'font-size',
                             menu: new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -179,6 +181,7 @@ define([
                         value: 'collapse'
                     },
                     {
+                        iconCls     : 'menu__icon btn-menu-navigation',
                         caption     : this.txtExpandToLevel,
                         menu: new Common.UI.Menu({
                             menuAlign: 'tl-tr',

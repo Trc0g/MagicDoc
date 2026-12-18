@@ -1133,7 +1133,8 @@ define([
                     eyeDropper: true,
                     additionalItemsAfter: config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
                         me.mnuFormatCellFill = new Common.UI.MenuItem({
-                            caption: me.textFormatCellFill
+                            caption: me.textFormatCellFill,
+                            iconCls: 'menu__icon btn-paracolor'
                         })],
                     dataHint: '1',
                     dataHintDirection: 'bottom',
@@ -1344,7 +1345,7 @@ define([
                             }
                         ].concat(config.canBrandingExt && config.customization && config.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
                             {caption: '--'},
-                            {caption: this.textCellAlign, value: 'options'}
+                            {caption: this.textCellAlign, iconCls: 'menu__icon btn-menu-cell', value: 'options'}
                         ])
                     }),
                     action: 'text-orientation',
@@ -2036,7 +2037,7 @@ define([
                     caption: me.capBtnPageOrient,
                     lock        : [_set.docPropsLock, _set.lostConnect, _set.coAuth, _set.editCell, _set.selRangeEdit],
                     menu: new Common.UI.Menu({
-                        cls: 'ppm-toolbar',
+                        cls: 'ppm-toolbar shifted-right',
                         items: [
                             {
                                 caption: me.textPortrait,
@@ -2078,7 +2079,7 @@ define([
                     caption: me.capBtnMargins,
                     lock        : [_set.docPropsLock, _set.lostConnect, _set.coAuth, _set.editCell, _set.selRangeEdit],
                     menu: new Common.UI.Menu({
-                        cls: 'menu-margins',
+                        cls: 'menu-margins shifted-right',
                         items: [
                             {
                                 caption: me.textMarginsLast,
@@ -2108,7 +2109,7 @@ define([
                                 value: [25.4, 25.4, 25.4, 25.4]
                             },
                             {caption: '--'},
-                            {caption: me.textPageMarginsCustom, value: 'advanced'}
+                            {caption: me.textPageMarginsCustom, iconCls: 'menu__icon btn-settings', value: 'advanced'}
                         ]
                     }),
                     action: 'page-margins',
@@ -2254,19 +2255,22 @@ define([
                     caption: me.capBtnPrintArea,
                     lock        : [_set.selChart, _set.selChartText, _set.selShape, _set.selShapeText, _set.selImage, _set.selSlicer, _set.editCell, _set.selRangeEdit, _set.printAreaLock, _set.lostConnect, _set.coAuth],
                     menu: new Common.UI.Menu({
-                        cls: 'ppm-toolbar',
+                        cls: 'ppm-toolbar shifted-right',
                         items: [
                             {
                                 caption: me.textSetPrintArea,
+                                iconCls: 'menu__icon btn-print-area',
                                 lock: [_set.namedRangeLock],
                                 value: Asc.c_oAscChangePrintAreaType.set
                             },
                             {
                                 caption: me.textClearPrintArea,
+                                iconCls: 'menu__icon btn-cc-remove',
                                 value: Asc.c_oAscChangePrintAreaType.clear
                             },
                             {
                                 caption: me.textAddPrintArea,
+                                iconCls: 'menu__icon btn-addcell',
                                 lock: [_set.namedRangeLock],
                                 value: Asc.c_oAscChangePrintAreaType.add
                             }
@@ -2934,7 +2938,7 @@ define([
                             })
                         })
                     ].concat(this.mode.isEditOle || this.mode.canBrandingExt && this.mode.customization && this.mode.customization.rightMenu === false || !Common.UI.LayoutManager.isElementVisible('rightMenu') ? [] : [
-                        {caption: this.textMoreBorders, value: 'options'}
+                        {caption: this.textMoreBorders, iconCls: 'menu__icon btn-settings', value: 'options'}
                     ])
                 }));
                 this.mnuBorderColorPicker = new Common.UI.ThemeColorPalette({
@@ -3294,6 +3298,7 @@ define([
                     cls: 'shifted-right',
                     items: [
                         this.mnuRowHeight = new Common.UI.MenuItem({
+                            iconCls     : 'menu__icon btn-rows-and-columns',
                             caption     : this.textRowHeight,
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -3305,6 +3310,7 @@ define([
                             lock: [_set.selChart, _set.selChartText, _set.selShape, _set.selShapeText, _set.selImage, _set.selSlicer, _set['FormatRows']]
                         }),
                         this.mnuColumnWidth = new Common.UI.MenuItem({
+                            iconCls     : 'menu__icon btn-rows-and-columns',
                             caption     : this.textColumnWidth,
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -3317,6 +3323,7 @@ define([
                         }),
                         {caption: '--'},
                         this.mnuHide = new Common.UI.MenuItem({
+                            iconCls   : 'menu__icon btn-hide-password',
                             caption   : this.textHide,
                             menu      : new Common.UI.Menu({
                                 menuAlign   : 'tl-tr',
@@ -3332,6 +3339,7 @@ define([
                             })
                         }),
                         this.mnuShow = new Common.UI.MenuItem({
+                            iconCls   : 'menu__icon btn-sheet-view',
                             caption   : this.textShow,
                             menu      : new Common.UI.Menu({
                                 menuAlign   : 'tl-tr',
@@ -3357,14 +3365,17 @@ define([
                         {caption: '--'},
                         {
                             caption     : this.textRenameSheet,
+                            iconCls     : 'menu__icon btn-rename',
                             value       : 'renameSheet'
                         },
                         {
                             caption     : this.textMoveCopySheet,
+                            iconCls     : 'menu__icon btn-copy',
                             value       : 'moveCopySheet'
                         },
                         this.mnuTabColorToolbar = new Common.UI.MenuItem({
                             caption     : this.textTabColor,
+                            iconCls     : 'menu__icon btn-paracolor',
                             value       : 'fillColor',
                             menu        : new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -3381,6 +3392,7 @@ define([
                         }),
                         {
                             caption     : this.textProtectSheet,
+                            iconCls     : 'menu__icon btn-protect-sheet',
                             value       : 'protectSheet'
                         },
                         {caption: '--'},
@@ -3788,14 +3800,18 @@ define([
 
             me.btnPageBreak.updateHint(me.tipPageBreak);
             me.btnPageBreak.setMenu(new Common.UI.Menu({
+                cls: 'shifted-right',
                 items: [{
                     caption : me.textInsPageBreak,
+                    iconCls : 'menu__icon btn-pagebreak',
                     value: 'ins'
                 }, {
                     caption : me.textDelPageBreak,
+                    iconCls : 'menu__icon btn-cc-remove',
                     value: 'del'
                 }, {
                     caption : me.textResetPageBreak,
+                    iconCls : 'menu__icon btn-reset',
                     value: 'reset'
                 }]
             }));

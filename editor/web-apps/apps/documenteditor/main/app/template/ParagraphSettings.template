@@ -1,5 +1,15 @@
 <table cols="2" role="presentation">
     <tr>
+        <td class="padding-small" width="50%">
+            <label class="input-label"><%= labels.textAlign %></label>
+            <div id="paragraph-alignment"></div>
+        </td>
+        <td class="padding-small text-only" width="50%">
+            <label class="input-label"><%= labels.strIndentsOutlinelevel %></label>
+            <div id="paragraph-outline-level"></div>
+        </td>
+    </tr>
+    <tr>
         <td colspan=2>
             <label class="header"><%= scope.strLineHeight %></label>
         </td>
@@ -65,6 +75,12 @@
             <div id="paragraph-spin-special-by"></div>
         </td>
     </tr>
+    <tr>
+        <td class="padding-small" colspan=2>
+            <label class="input-label"><%= labels.strDirection || 'Direction' %></label>
+            <div id="paragraph-direction"></div>
+        </td>
+    </tr>
     <tr class="text-only">
         <td class="padding-small" colspan=2>
             <div class="separator horizontal"></div>
@@ -78,14 +94,124 @@
             </div>
         </td>
     </tr>
-    <tr>
-        <td class="padding-small" colspan=2>
+    <tr class="text-only">
+        <td colspan=2>
             <div class="separator horizontal"></div>
+            <details class="md-para-section">
+                <summary><%= labels.strParagraphLine %></summary>
+                <div class="md-para-checks">
+                    <div id="paragraph-break-before"></div>
+                    <div id="paragraph-keep-lines"></div>
+                    <div id="paragraph-orphan"></div>
+                    <div id="paragraph-keep-next"></div>
+                    <div id="paragraph-suppress-line-numbers"></div>
+                </div>
+            </details>
+        </td>
+    </tr>
+    <tr class="text-only">
+        <td colspan=2>
+            <div class="separator horizontal"></div>
+            <details class="md-para-section">
+                <summary><%= labels.strBorders %> / <%= labels.strMargins %></summary>
+                <div class="md-para-grid">
+                    <div>
+                        <label class="input-label"><%= labels.textBorderWidth %></label>
+                        <div id="paragraph-border-size"></div>
+                    </div>
+                    <div>
+                        <label class="input-label"><%= labels.textBorderColor %></label>
+                        <div id="paragraph-border-color"></div>
+                    </div>
+                    <div class="md-span-2 md-para-border-grid">
+                        <div id="paragraph-border-outer"></div>
+                        <div id="paragraph-border-all"></div>
+                        <div id="paragraph-border-none"></div>
+                        <div id="paragraph-border-inner"></div>
+                        <div id="paragraph-border-top"></div>
+                        <div id="paragraph-border-bottom"></div>
+                        <div id="paragraph-border-left"></div>
+                        <div id="paragraph-border-right"></div>
+                    </div>
+                    <div class="md-span-2"><label class="header"><%= labels.strMargins %></label></div>
+                    <div>
+                        <label class="input-label"><%= labels.textTop %></label>
+                        <div id="paragraph-margin-top"></div>
+                    </div>
+                    <div>
+                        <label class="input-label"><%= labels.textBottom %></label>
+                        <div id="paragraph-margin-bottom"></div>
+                    </div>
+                    <div>
+                        <label class="input-label"><%= labels.textLeft %></label>
+                        <div id="paragraph-margin-left"></div>
+                    </div>
+                    <div>
+                        <label class="input-label"><%= labels.textRight %></label>
+                        <div id="paragraph-margin-right"></div>
+                    </div>
+                </div>
+            </details>
         </td>
     </tr>
     <tr>
-        <td align="center" colspan=2>
-            <label class="link canfocused" id="paragraph-advanced-link" data-hint="1" data-hint-direction="bottom" data-hint-offset="medium"><%= scope.textAdvanced %></label>
+        <td colspan=2>
+            <div class="separator horizontal"></div>
+            <details class="md-para-section">
+                <summary><%= labels.strParagraphFont %></summary>
+                <div class="md-para-grid">
+                    <div id="paragraph-Strikeout"></div>
+                    <div id="paragraph-DStrikeout"></div>
+                    <div id="paragraph-Superscript"></div>
+                    <div id="paragraph-Subscript"></div>
+                    <div id="paragraph-SmallCaps"></div>
+                    <div id="paragraph-AllCaps"></div>
+                    <div>
+                        <label class="input-label"><%= labels.textSpacing %></label>
+                        <div id="paragraph-text-spacing"></div>
+                    </div>
+                    <div class="text-only">
+                        <label class="input-label"><%= labels.textPosition %></label>
+                        <div id="paragraph-text-position"></div>
+                    </div>
+                    <div class="md-span-2">
+                        <label class="input-label"><%= labels.textLigatures %></label>
+                        <div id="paragraph-ligatures"></div>
+                    </div>
+                </div>
+            </details>
+        </td>
+    </tr>
+    <tr>
+        <td colspan=2>
+            <div class="separator horizontal"></div>
+            <details class="md-para-section">
+                <summary><%= labels.strTabs %></summary>
+                <div class="md-para-grid">
+                    <div class="md-span-2 md-para-inline-row">
+                        <label class="input-label"><%= labels.textDefault %></label>
+                        <div id="paragraph-default-tab"></div>
+                    </div>
+                    <div class="md-span-2" id="paragraph-tab-stops"></div>
+                    <div>
+                        <label class="input-label"><%= labels.textTabPosition %></label>
+                        <div id="paragraph-tab-stop"></div>
+                    </div>
+                    <div>
+                        <label class="input-label"><%= labels.textAlign %></label>
+                        <div id="paragraph-tab-align"></div>
+                    </div>
+                    <div class="md-span-2 text-only">
+                        <label class="input-label"><%= labels.textLeader %></label>
+                        <div id="paragraph-tab-leader"></div>
+                    </div>
+                    <div class="md-span-2 md-para-tab-actions">
+                        <button type="button" class="btn btn-text-default" data-tab-action="set"><%= labels.textSet %></button>
+                        <button type="button" class="btn btn-text-default" data-tab-action="remove"><%= labels.textRemove %></button>
+                        <button type="button" class="btn btn-text-default" data-tab-action="clear"><%= labels.textRemoveAll %></button>
+                    </div>
+                </div>
+            </details>
         </td>
     </tr>
     <tr class="finish-cell"></tr>

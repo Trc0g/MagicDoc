@@ -1,12 +1,15 @@
 import {useRights} from './link-access';
 import {guest,trackDraft,waitForSession} from './session';
 import React,{useEffect,useRef,useState} from 'react';
-import {Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,Pencil,Columns2,Eye,Copy} from 'lucide-react';
+import {Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,Pencil,Columns2,Eye,Copy,Info} from 'lucide-react';
+import {DocumentInfoDialog,documentStats} from './DocumentInfoDialog';
+import {formatTimestamp} from './utils';
 import {Action,Dropdown,PRODUCT_NAME} from './ui';
 import {fileNode,fileURL,update,upload} from './files';
 import {DocumentHeader} from './document-header';
 import {markdownAPI} from './markdown-api';
 import {loadCurrentUser} from './im-bridge';
+import {newClientID} from './client-id';
 import {mountCanvas} from '../../editor/web-apps/apps/markdowneditor/canvas';
 import './markdown.css';
 
@@ -21,9 +24,20 @@ const levels=[[0,'正文'],...[1,2,3,4,5,6].map(n=>[n,'标题 '+n])];
 export default function MarkdownEditor({id,notify}){
  const key='md:'+id,source=useRef(null),preview=useRef(null),canvas=useRef(null);
  const [status,setStatus]=useState('正在打开…'),[error,setError]=useState('');
- const [{name,updatedAt},setMetadata]=useState({name:'Markdown',updatedAt:null});
+ const [{name,updatedAt,createdAt,creator},setMetadata]=useState({name:'Markdown',updatedAt:null});
  const [rights,setRights]=useState(null),allowed=useRights(rights);
  const [viewer,setViewer]=useState(false);
+ const [infoOpen,setInfoOpen]=useState(false);
+ const [stats,setStats]=useState({chars:0,words:0});
+ useEffect(()=>{
+    if(!infoOpen)return;
+    const root=preview.current;
+    const count=()=>setStats(documentStats(root.textContent));
+    count();
+    const observer=new MutationObserver(count);
+    observer.observe(root,{childList:true});
+    return ()=>observer.disconnect();
+ },[infoOpen]);
  const [mode,setMode]=useState(()=>innerWidth>=740?'split':'source');
  const [tools,setTools]=useState({level:0,undo:false,redo:false});
  const [copying,setCopying]=useState(false);
@@ -48,7 +62,7 @@ export default function MarkdownEditor({id,notify}){
        const timestamp=result.updatedAt ?? null;
        if((timestamp ?? 0)<(current.updatedAt ?? 0))return current;
        const name=result.name ?? current.name;
-       return name===current.name&&timestamp===current.updatedAt?current:{name,updatedAt:timestamp};
+       return name===current.name&&timestamp===current.updatedAt?current:{...current,name,updatedAt:timestamp};
     });
  }
  async function rename(title){
@@ -64,7 +78,7 @@ export default function MarkdownEditor({id,notify}){
         if(!/^[a-f0-9]{32}$/.test(id))throw Error('无效的文档链接');
         const initial=await markdownAPI(id,undefined,c.signal);if(c.signal.aborted)return;
         setRights(initial.rights);setViewer(initial.role==='viewer');
-        setMetadata({name:initial.name,updatedAt:initial.updatedAt ?? null});
+        setMetadata({name:initial.name,updatedAt:initial.updatedAt ?? null,createdAt:initial.createdAt,creator:initial.creator});
         update(key,{opened:Date.now()});
         const exchange=async (version,updates,signal,cursor)=>{
           await waitForSession();
@@ -73,7 +87,7 @@ export default function MarkdownEditor({id,notify}){
           if(!signal.aborted){receiveMetadata(result);setRights(result.rights);setViewer(result.role==='viewer');handle?.setViewer(result.role==='viewer')}
           return result;
         };
-        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current);canvas.current=handle;untrack=trackDraft(handle.dirty);
+        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current,newClientID());canvas.current=handle;untrack=trackDraft(handle.dirty);
         handle.cursorVisible(currentMode.current!=='preview');
     })().catch(e=>{if(!c.signal.aborted){setError(e.message);setStatus('打开失败');}});
     return ()=>{c.abort();untrack?.();handle?.destroy();canvas.current=null;};
@@ -96,7 +110,11 @@ export default function MarkdownEditor({id,notify}){
       onPrint={allowed.print&&canvas.current?()=>window.print():undefined}
       status={viewer?'只读':status} state={viewer?'readonly':/^(未保存|正在重连|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
       {!guest&&allowed.copy&&canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
+      {canvas.current&&<Action onClick={()=>setInfoOpen(true)}><Info/>文档信息</Action>}
    </DocumentHeader>
+   <DocumentInfoDialog open={infoOpen} onClose={()=>setInfoOpen(false)} title={name} author={creator}
+      createdAt={createdAt} updatedAt={updatedAt} edited={updatedAt!=null && updatedAt!==createdAt}
+      stats={stats} formatDate={formatTimestamp}/>
    <nav className="mdx-bar" aria-label="Markdown 工具栏"><div className="mdx-edit-tools">
      {commandGroup(groups[0])}
      <div className="mdx-heading"><Dropdown label="段落级别" disabled={!editable} value={tools.level} options={levels} onChange={level=>canvas.current?.command('heading',level)}/></div>

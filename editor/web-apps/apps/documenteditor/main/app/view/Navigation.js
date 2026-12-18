@@ -92,6 +92,7 @@ define([
                         },
                         {
                             caption: this.txtExpandToLevel,
+                            iconCls: 'menu__icon btn-multilevels',
                             value: 'expand-level',
                             menu: new Common.UI.Menu({
                                     menuAlign: 'tl-tr',
@@ -106,6 +107,7 @@ define([
                         },
                         {
                             caption: this.txtFontSize,
+                            iconCls: 'menu__icon btn-incfont',
                             value: 'font-size',
                             menu: new Common.UI.Menu({
                                 menuAlign: 'tl-tr',
@@ -182,14 +184,17 @@ define([
                     },
                     {
                         caption     : this.txtHeadingBefore,
+                        iconCls     : 'menu__icon btn-arrow-up',
                         value: 'before'
                     },
                     {
                         caption     : this.txtHeadingAfter,
+                        iconCls     : 'menu__icon btn-arrow-down',
                         value: 'after'
                     },
                     {
                         caption     : this.txtNewHeading,
+                        iconCls     : 'menu__icon btn-add-text',
                         value: 'new'
                     },
                     {
@@ -214,6 +219,7 @@ define([
                         value: 'collapse'
                     },
                     {
+                        iconCls     : 'menu__icon btn-multilevels',
                         caption     : this.txtExpandToLevel,
                         menu: new Common.UI.Menu({
                             menuAlign: 'tl-tr',

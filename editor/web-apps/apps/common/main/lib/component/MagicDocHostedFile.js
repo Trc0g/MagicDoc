@@ -16,6 +16,16 @@ define([], function () {
         if (!type) return;
         const [app, formats] = editors[type];
         let lastState;
+        let wordApi, wordStats;
+
+        function onDocInfo(info) {
+            if (!info) return;
+            const chars = info.get_SymbolsCount(), words = info.get_WordsCount(), pages = info.get_PageCount();
+            if (chars >= 0 && words >= 0) {
+                wordStats = {chars, words, pages};
+                publish();
+            }
+        }
 
         function capabilities() {
             const main = window[app]?.getController('Main');
@@ -46,6 +56,8 @@ define([], function () {
             const current = capabilities();
             if (!current) return;
             const {api, main, ...state} = current;
+            if (type === 'documenteditor') state.wordStats = wordStats;
+            else state.pageCount = type === 'spreadsheeteditor' ? api.asc_getWorksheetsCount?.() : api.getCountPages?.();
             const serialized = JSON.stringify(state);
             if (serialized === lastState) return;
             lastState = serialized;
@@ -58,6 +70,17 @@ define([], function () {
             const current = capabilities();
             if (!current) return;
             const {command, format, mode} = event.data;
+            if (command === 'document-info' && type === 'documenteditor' && current.api.startGetDocInfo) {
+                if (wordApi !== current.api) {
+                    wordApi?.asc_unregisterCallback('asc_onDocInfo', onDocInfo);
+                    wordApi = current.api;
+                    wordApi.asc_registerCallback('asc_onDocInfo', onDocInfo);
+                }
+                wordStats = undefined;
+                publish();
+                wordApi.startGetDocInfo();
+                return;
+            }
             if (command === 'save' && current.state === 'editing' && current.canSwitchMode) {
                 current.api.asc_Save?.();
                 return;
@@ -89,6 +112,7 @@ define([], function () {
         window.addEventListener('message', run);
         publish();
         view.releaseHostedFile = () => {
+            wordApi?.asc_unregisterCallback('asc_onDocInfo', onDocInfo);
             clearInterval(timer);
             window.removeEventListener('message', run);
             delete view.releaseHostedFile;

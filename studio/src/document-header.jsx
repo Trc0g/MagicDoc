@@ -5,16 +5,11 @@ import React,{useState,useSyncExternalStore} from 'react';
 import {Search,Home,Share as ShareIcon,MoreVertical,Star,Download,Printer,ChevronRight} from 'lucide-react';
 import {Action,Popup,Tool} from './ui';
 import {meta,subscribeFileMeta,update} from './files';
+import {formatTimestamp} from './utils';
 import './editor-header.css';
 import './title-layout.css';
 
-function formatModified(date){
- const pad=n=>String(n).padStart(2,'0');
- const md=`${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
- return date.getFullYear()===new Date().getFullYear()?md:`${date.getFullYear()}-${md}`;
-}
-
-export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,details,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
+export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
  const Share=account?MemberShare:SharePopover;
  const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
  async function toggleFavorite(){
@@ -52,7 +47,7 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
     <div className="doc-name title-start">
       <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
       {leftTitle&&(onRename||word?editableTitle:title)}
-      {modified&&<time className="doc-modified" dateTime={modified.toISOString()} title={'最近修改于 '+modified.toLocaleString('zh-CN')}><span>修改于 </span>{formatModified(modified)}</time>}
+      {modified&&<time className="doc-modified" dateTime={modified.toISOString()} title={'最近修改于 '+modified.toLocaleString('zh-CN')}><span>修改于 </span>{formatTimestamp(modified)}</time>}
       {status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
     </div>
     {!leftTitle&&title}
