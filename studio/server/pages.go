@@ -52,12 +52,11 @@ func (c *request) documentPage(node string, result M) M {
 	c.listDelegatedGroups()
 	c.each(`WITH visible AS (
  SELECT f.id,f.name,f.kind,coalesce(f.storage_name,'') storage,f.node,f.owner_id=$1 mine
- FROM files f JOIN oidc_users u ON u.user_id=f.owner_id AND u.issuer=$2
+ FROM file_scope f JOIN oidc_users u ON u.user_id=f.owner_id AND u.issuer=$2
  WHERE f.deleted_at IS NULL AND f.id>$3 AND ($8::text[] IS NULL OR f.id=ANY($8)) AND ($4='' OR f.node=$4)
  AND ($5='' OR strpos(lower(f.name),lower($5))>0)
  AND (f.owner_id=$1 OR ($4<>'default' AND
- (f.file_key IN (SELECT file_key FROM file_grants WHERE principal=ANY($6))
- OR (f.file_key NOT IN(SELECT file_key FROM restricted_files) AND f.node IN(SELECT node FROM folder_access WHERE principal=ANY($6))))))
+ f.file_key IN (SELECT file_key FROM effective_grants WHERE principal=ANY($6))))
  AND f.node NOT IN (SELECT node FROM hidden_nodes)
  AND f.node NOT IN (SELECT node FROM space_nodes WHERE NOT(principal=ANY($6)))
  ORDER BY f.id LIMIT $7

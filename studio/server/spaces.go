@@ -36,7 +36,7 @@ func (c *request) folderRole(k string, write bool) string {
 		c.verifyGroups(ids)
 	}
 	var role string
-	found(exists(c.row(`SELECT CASE WHEN o.owner_id=$3 THEN 'owner' ELSE (SELECT min(role) FROM folder_access WHERE node=n.id AND principal=ANY($1)) END FROM knowledge_nodes n JOIN folder_owners o ON n.id=o.node WHERE n.id=$2 AND `+visibleFolder, c.principals(), k, c.uid).Scan(&role)))
+	found(exists(c.row(`SELECT CASE WHEN o.owner_id=$3 THEN 'owner' ELSE (SELECT min(role) FROM folder_access WHERE node=n.id AND principal=ANY($1)) END FROM knowledge_nodes n JOIN folder_scope o ON n.id=o.node WHERE n.id=$2 AND `+visibleFolder, c.principals(), k, c.uid).Scan(&role)))
 	allow(!write || role != "viewer")
 	return role
 }
@@ -95,7 +95,7 @@ func (c *request) spaceAPI(d *delegated, p []string) M {
 			allow(d.AdminGroup == b.Group)
 			k = id()
 			c.exec("INSERT INTO knowledge_nodes VALUES($1,$2,NULL)", k, title(b.Name, 100))
-			c.exec("INSERT INTO folder_owners VALUES($1,$2)", k, c.uid)
+			c.exec("INSERT INTO folder_owners(node,owner_id,creator_id) VALUES($1,$2,$2)", k, c.uid)
 			c.exec("INSERT INTO doc_spaces VALUES($1,$2,$3)", k, c.auth.issuer, b.Group)
 			c.status = 201
 		}
@@ -125,10 +125,26 @@ func (c *request) spaceAPI(d *delegated, p []string) M {
 	valid(method == "POST" && len(p) == 3 && (p[2] == "archive" || p[2] == "restore"))
 	return c.trashFolder(k, p[2] == "restore")
 }
+func (c *request) libraryOwner(k string) bool {
+	var yes bool
+	check(c.row("SELECT EXISTS(SELECT FROM knowledge_roots WHERE node=$1 AND owner_id=$2)", k, c.uid).Scan(&yes))
+	return yes
+}
+
+// Root lifecycle and administrator appointments are reserved for the actual owner.
+func (c *request) protectRoot(k string) {
+	var other bool
+	check(c.row("SELECT EXISTS(SELECT FROM knowledge_roots WHERE node=$1 AND owner_id<>$2)", k, c.uid).Scan(&other))
+	allow(!other)
+}
 func (c *request) folderAdmin(k string) {
 	var owner string
-	found(exists(c.row("SELECT owner_id FROM folder_owners WHERE node=$1 FOR UPDATE", k).Scan(&owner)))
-	allow(owner == c.uid)
+	found(exists(c.row("SELECT s.owner_id FROM folder_owners o JOIN folder_scope s USING(node) WHERE o.node=$1 FOR UPDATE OF o", k).Scan(&owner)))
+	if owner != c.uid {
+		var admin bool
+		check(c.row("SELECT EXISTS(SELECT FROM folder_access WHERE node=$1 AND principal=$2 AND role='admin')", k, c.uid).Scan(&admin))
+		allow(admin)
+	}
 	var g string
 	if exists(c.row("SELECT group_id FROM space_nodes JOIN doc_spaces USING(root) WHERE node=$1 AND issuer=$2", k, c.auth.issuer).Scan(&g)) {
 		allow(c.auth.directory)
@@ -160,6 +176,7 @@ func (c *request) folderChange(d *delegated, p []string) M {
 	if method == "DELETE" && len(p) == 2 || method == "POST" && len(p) == 3 && p[2] == "restore" {
 		d.need("folders.delete")
 		c.folderAdmin(k)
+		c.protectRoot(k)
 		return c.trashFolder(k, method == "POST")
 	}
 	d.need("folders.write")
@@ -169,18 +186,20 @@ func (c *request) folderChange(d *delegated, p []string) M {
 		return c.renameFolder(k)
 	}
 	valid(method == "POST" && len(p) == 3 && p[2] == "move")
+	c.protectRoot(k)
 	d.need("permissions.write")
 	var b struct {
 		Parent string `json:"parent_id"`
 	}
 	c.decodeAPI(&b)
 	valid(b.Parent != "")
-	c.exec("SELECT pg_advisory_xact_lock(78120532)")
+
 	c.apiFolder(b.Parent)
 	c.compatibleMove(k, b.Parent)
 	var cycle bool
 	check(c.row("SELECT EXISTS(SELECT FROM folder_tree WHERE node=$1 AND ancestor=$2)", b.Parent, k).Scan(&cycle))
 	valid(!cycle)
+	c.detachLibraryTree(k, b.Parent)
 	c.exec("UPDATE knowledge_nodes SET parent=$1 WHERE id=$2", b.Parent, k)
 	return c.folderInfo(k)
 }
@@ -242,9 +261,9 @@ func (c *request) copyFolder(d *delegated, k string, staged *[]string) M {
 	}
 	docs := map[string][]string{}
 	total := len(nodes)
-	c.each(`SELECT f.id,f.node FROM files f JOIN oidc_users u ON u.user_id=f.owner_id AND u.issuer=$1
+	c.each(`SELECT f.id,f.node FROM file_scope f JOIN oidc_users u ON u.user_id=f.owner_id AND u.issuer=$1
         WHERE f.deleted_at IS NULL AND f.node=ANY($2)
-        AND (f.owner_id=$3 OR f.file_key IN (SELECT file_key FROM file_grants WHERE principal=ANY($4))
+        AND (f.owner_id=$3 OR f.file_key IN (SELECT file_key FROM effective_grants WHERE principal=ANY($4))
           OR f.file_key NOT IN(SELECT file_key FROM restricted_files))
         ORDER BY f.id LIMIT nullif($5::int,0)`, func(r *sql.Rows) {
 		var d, n string
@@ -272,7 +291,7 @@ func (c *request) copyFolder(d *delegated, k string, staged *[]string) M {
 		step()
 		node := id()
 		c.exec("INSERT INTO knowledge_nodes VALUES($1,$2,$3)", node, name, dest)
-		c.exec("INSERT INTO folder_owners VALUES($1,$2)", node, c.uid)
+		c.exec("INSERT INTO folder_owners(node,owner_id,creator_id) VALUES($1,$2,$2)", node, c.uid)
 		for _, f := range docs[src] {
 			step()
 			original := c.file(f, false)
@@ -288,4 +307,44 @@ func (c *request) copyFolder(d *delegated, k string, staged *[]string) M {
 	root := clone(k, parent, title(b.Name, 100))
 	c.recordCreation(b, root)
 	return c.folderInfo(root)
+}
+
+// A restricted branch still belongs to its knowledge base.
+func (c *request) inLibrary(node string) bool {
+	var ok bool
+	check(c.row("SELECT EXISTS(SELECT FROM library_nodes WHERE node=$1)", node).Scan(&ok))
+	return ok
+}
+
+func (c *request) requireTransferable(k string, folder bool) {
+	q := "SELECT EXISTS(SELECT FROM file_scope WHERE id=$1 AND library_id IS NOT NULL)"
+	if folder {
+		q = "SELECT EXISTS(SELECT FROM library_nodes WHERE node=$1 AND library_id<>node)"
+	}
+	var blocked bool
+	check(c.row(q, k).Scan(&blocked))
+	if blocked {
+		fail(409, "知识库内的内容不能单独转移所有权")
+	}
+}
+
+// Leaving a library must never restore a former creator's private ownership.
+// The manager performing the export receives the personal assets, including trash.
+func (c *request) detachLibraryTree(node string, parent any) {
+	if !c.inLibrary(node) {
+		return
+	}
+	if parent != nil && c.inLibrary(parent.(string)) {
+		return
+	}
+	c.exec("UPDATE folder_owners SET owner_id=$1 WHERE node IN (SELECT node FROM folder_tree WHERE ancestor=$2) AND owner_id IS DISTINCT FROM $1", c.uid, node)
+	c.exec("UPDATE files SET owner_id=$1 WHERE node IN (SELECT node FROM folder_tree WHERE ancestor=$2) AND owner_id IS DISTINCT FROM $1", c.uid, node)
+}
+func (c *request) moveFileTo(f *file, to string) {
+	allow(f.manage())
+	if f.library != "" && !c.inLibrary(to) {
+		c.exec("UPDATE files SET node=$1,owner_id=$2,updated_at=$3 WHERE id=$4", to, c.uid, now(), f.id)
+	} else {
+		c.exec("UPDATE files SET node=$1,updated_at=$2 WHERE id=$3", to, now(), f.id)
+	}
 }

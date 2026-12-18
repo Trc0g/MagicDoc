@@ -116,6 +116,19 @@ func (c *request) begin() {
 	}
 	c.tx, e = c.db.BeginTx(c.r.Context(), opts)
 	check(e)
+	// Lock the tree before taking row locks. A subtree cannot change libraries
+	// between a write's permission check and its commit, or miss a concurrent insert.
+	if c.post {
+		path := c.r.URL.Path
+		move := path == "/knowledge/" && (c.body["action"] == "relocate" || c.body["action"] == "transfer") ||
+			strings.HasPrefix(path, "/admin/v1/folders/") && (c.r.Method == "PATCH" || strings.HasSuffix(path, "/transfer")) ||
+			strings.HasPrefix(path, "/openapi/v1/folders/") && strings.HasSuffix(path, "/move")
+		if move {
+			c.exec("SELECT pg_advisory_xact_lock(78120532)")
+		} else {
+			c.exec("SELECT pg_advisory_xact_lock_shared(78120532)")
+		}
+	}
 }
 func (c *request) exec(q string, args ...any) int64 {
 	res, e := c.tx.ExecContext(c.r.Context(), q, args...)
@@ -152,6 +165,10 @@ func respond(w http.ResponseWriter, status int, v any) {
 var docID = regexp.MustCompile("^[a-f0-9]{32}$")
 
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	a.serve(w, r, (*request).publicRoute)
+}
+
+func (a *app) serve(w http.ResponseWriter, r *http.Request, route func(*request)) {
 	c := &request{app: a, r: r, w: w, status: 200, post: r.Method == "POST"}
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
@@ -179,6 +196,13 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			respond(w, f.status, M{"error": f.message})
 		}
 	}()
+	route(c)
+}
+func (c *request) publicRoute() {
+	r, w := c.r, c.w
+	if strings.HasPrefix(r.URL.Path, "/admin/") {
+		fail(404, "not_found")
+	}
 	if strings.HasPrefix(r.URL.Path, "/openapi/") {
 		c.openAPI()
 		return
@@ -298,6 +322,12 @@ func main() {
 	} else if e == nil && info.Size() > 0 && !legacy {
 		log.Fatal("Run the workspace migration before starting Studio")
 	}
+	if len(os.Args) > 1 && os.Args[1] == "admin" {
+		p := &provider{issuer: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ISSUER"), "/"), origin: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ORIGIN"), "/")}
+		p.validateOrigins()
+		(&app{db, p}).runAdmin()
+		return
+	}
 	auth := configure()
 	if auth == nil && loaded {
 		log.Fatal("OIDC must be configured for this workspace")
@@ -314,6 +344,9 @@ func main() {
 		if h := configuredHook(); h != nil {
 			go h.run(db)
 		}
+	}
+	if os.Getenv("MAGICDOC_ADMIN_LISTEN") != "" {
+		go a.runAdmin()
 	}
 	srv := http.Server{Addr: "127.0.0.1:3017", Handler: a, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}
 	fmt.Println("Studio listening on", srv.Addr)

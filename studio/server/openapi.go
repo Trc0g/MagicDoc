@@ -93,7 +93,7 @@ func (c *request) openAPI() {
 			parent := c.apiFolder(b.Parent)
 			k = id()
 			c.exec("INSERT INTO knowledge_nodes(id,name,parent) VALUES($1,$2,$3)", k, title(b.Name, 100), parent)
-			c.exec("INSERT INTO folder_owners VALUES($1,$2)", k, c.uid)
+			c.exec("INSERT INTO folder_owners(node,owner_id,creator_id) VALUES($1,$2,$2)", k, c.uid)
 			c.recordCreation(b, k)
 		}
 		result = c.folderInfo(k)
@@ -121,7 +121,7 @@ func (c *request) openAPI() {
 			c.recordCreation(b, k)
 		}
 		f := c.apiFile(k)
-		allow(f.role == "owner")
+		allow(f.editable())
 		result = c.documentInfo(f)
 	case r.Method == "GET" && len(parts) == 2 && parts[0] == "documents":
 		d.need("documents.read")
@@ -198,7 +198,11 @@ func (c *request) folderInfo(k string) M {
 	var n string
 	var parent *string
 	found(exists(c.row("SELECT name,parent FROM knowledge_nodes WHERE id=$1", k).Scan(&n, &parent)))
-	return M{"id": k, "name": n, "parent_id": parent}
+	kind := "folder"
+	if k != "default" && parent == nil && c.spaceRoot(k) == "" {
+		kind = "knowledge_base"
+	}
+	return M{"id": k, "name": n, "parent_id": parent, "type": kind}
 }
 func (c *request) apiFile(k string) *file {
 	f := c.file(k, false)
@@ -218,15 +222,22 @@ func (c *request) documentInfo(f *file) M {
 		}
 	}
 	m := M{"id": f.id, "title": name, "type": typ, "web_url": c.auth.origin + "/studio/docs/" + f.id}
-	if f.role == "owner" {
+	if f.administer() {
 		m["folder_id"] = f.node
 	}
 	return m
 }
 
 func (c *request) newDocument(b apiDocument, staged *[]string) string {
+	b.Folder = c.apiFolder(b.Folder)
+	if (len(b.Grants) > 0 || b.Mode == "restricted") && c.inLibrary(b.Folder) {
+		c.folderAdmin(b.Folder)
+	}
+	return c.newDocumentAt(b, staged, "")
+}
+func (c *request) newDocumentAt(b apiDocument, staged *[]string, node string) string {
 	name := title(b.Title, 160)
-	c.body = M{"name": name, "node": c.apiFolder(b.Folder)}
+	c.body = M{"name": name, "node": b.Folder}
 	kind := b.Type
 	switch kind {
 	case "rich":
@@ -259,7 +270,7 @@ func (c *request) newDocument(b apiDocument, staged *[]string) string {
 	if b.Content != nil {
 		c.initialContent(kind, *b.Content)
 	}
-	k := str(c.create(kind)["id"])
+	k := str(c.createAt(kind, node)["id"])
 	if b.Mode == "restricted" {
 		c.exec("INSERT INTO restricted_files SELECT file_key FROM files WHERE id=$1", k)
 	}
@@ -289,7 +300,7 @@ func (c *request) modifyGrants(f *file, ops []apiGrant, initial bool) {
 		}
 		valid(subjectID.MatchString(g.ID) && (g.Type == "group" || g.Type == "user") && !seen[g.Type+g.ID])
 		seen[g.Type+g.ID] = true
-		valid(ops[i].Action == "grant" && (g.Role == "viewer" || g.Role == "editor") || ops[i].Action == "revoke" && g.Role == "")
+		valid(ops[i].Action == "grant" && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && g.Type == "user" && f.kind == "folder" && c.libraryOwner(f.key)) || ops[i].Action == "revoke" && g.Role == "")
 		if g.Type == "group" && ops[i].Action == "grant" {
 			allow(c.auth.directory)
 			groups = append(groups, g.ID)
@@ -300,6 +311,10 @@ func (c *request) modifyGrants(f *file, ops []apiGrant, initial bool) {
 		_, ok := c.verified[prefix+g]
 		allow(ok)
 	}
+	c.applyGrants(f, ops)
+}
+func (c *request) applyGrants(f *file, ops []apiGrant) {
+	prefix := "group:" + c.auth.issuer + "|"
 	for _, g := range ops {
 		principal := prefix + g.ID
 		if g.Type == "user" {
@@ -313,6 +328,7 @@ func (c *request) modifyGrants(f *file, ops []apiGrant, initial bool) {
 			}
 		}
 		if f.kind == "folder" {
+			c.checkFolderGrant(f.key, principal, g.Role)
 			if g.Action == "revoke" {
 				c.exec("DELETE FROM folder_grants WHERE node=$1 AND principal=$2", f.key, principal)
 			} else {
@@ -320,6 +336,7 @@ func (c *request) modifyGrants(f *file, ops []apiGrant, initial bool) {
 			}
 			continue
 		}
+		allow(principal != f.owner)
 		if g.Action == "revoke" {
 			c.exec("DELETE FROM file_grants WHERE file_key=$1 AND principal=$2", f.key, principal)
 			continue
@@ -368,7 +385,7 @@ func (c *request) apiChecks() M {
 		ids = append(ids, v.ID)
 	}
 	if c.auth.directory {
-		c.each("SELECT DISTINCT principal FROM effective_grants JOIN files USING(file_key) WHERE id=ANY($1) AND deleted_at IS NULL AND owner_id<>$2 AND principal LIKE 'group:%' UNION SELECT principal FROM space_nodes JOIN files USING(node) WHERE id=ANY($1)", func(r *sql.Rows) {
+		c.each("SELECT DISTINCT principal FROM effective_grants JOIN file_scope USING(file_key) WHERE id=ANY($1) AND deleted_at IS NULL AND owner_id<>$2 AND principal LIKE 'group:%' UNION SELECT principal FROM space_nodes JOIN files USING(node) WHERE id=ANY($1)", func(r *sql.Rows) {
 			var s string
 			check(r.Scan(&s))
 			if g, ok := strings.CutPrefix(s, "group:"+c.auth.issuer+"|"); ok {
@@ -379,7 +396,7 @@ func (c *request) apiChecks() M {
 	}
 	roles := map[string]*file{}
 	c.each(`SELECT f.id,coalesce(p.reshare,false),CASE WHEN f.owner_id=$2 THEN 'owner' ELSE coalesce((SELECT min(role) FROM effective_grants g WHERE g.file_key=f.file_key AND principal=ANY($3)),'') END
- FROM files f LEFT JOIN policies p ON p.file_key=f.file_key JOIN oidc_users u ON f.owner_id=u.user_id WHERE f.id=ANY($1) AND f.deleted_at IS NULL AND u.issuer=$4 AND f.node NOT IN (SELECT node FROM hidden_nodes) AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($3)))`, func(r *sql.Rows) {
+ FROM file_scope f LEFT JOIN policies p ON p.file_key=f.file_key JOIN oidc_users u ON f.owner_id=u.user_id WHERE f.id=ANY($1) AND f.deleted_at IS NULL AND u.issuer=$4 AND f.node NOT IN (SELECT node FROM hidden_nodes) AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($3)))`, func(r *sql.Rows) {
 		f := new(file)
 		check(r.Scan(&f.id, &f.Reshare, &f.role))
 		roles[f.id] = f

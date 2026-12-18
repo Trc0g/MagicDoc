@@ -52,7 +52,7 @@ func importData(db *sql.DB, r io.Reader) {
 	}
 	load("knowledge_files", "UPDATE files SET node=x->>'node' FROM jsonb_array_elements($1::jsonb) x WHERE file_key=x->>'file_key'")
 	load("document_trash", "UPDATE files SET deleted_at=(x->>'deleted_at')::bigint FROM jsonb_array_elements($1::jsonb) x WHERE file_key=x->>'file_key'")
-	load("file_creators", "UPDATE files SET owner_id=x->>'user_id' FROM jsonb_array_elements($1::jsonb) x WHERE file_key=x->>'file_key'")
+	load("file_creators", "UPDATE files SET owner_id=x->>'user_id',creator_id=x->>'user_id' FROM jsonb_array_elements($1::jsonb) x WHERE file_key=x->>'file_key'")
 	load("user_file_state", `INSERT INTO user_file_state SELECT x->>'user_id',x->>'file_key',(x->>'favorite')::boolean,coalesce(floor(extract(epoch from (x->>'last_opened_at')::timestamptz)*1000)::bigint,0) FROM jsonb_array_elements($1::jsonb) x`)
 	load("file_grants", "INSERT INTO file_grants SELECT * FROM jsonb_populate_recordset(null::file_grants,$1::jsonb)")
 	_, e = tx.Exec("CREATE TEMP TABLE staged_changes (LIKE changes) ON COMMIT DROP")

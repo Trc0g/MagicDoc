@@ -97,7 +97,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 			d.need("documents.delete")
 			restore := op == "POST restore"
 			f := c.file(k, restore)
-			allow(f.role == "owner" && f.issuer == c.auth.issuer)
+			allow(f.administer() && f.issuer == c.auth.issuer)
 			valid(restore == (f.deleted > 0))
 			action := "trash-file"
 			if restore {
@@ -108,7 +108,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 		case "PATCH", "POST move":
 			d.need("documents.write")
 			f := c.apiFile(k)
-			allow(f.role == "owner")
+			allow(f.administer())
 			if op == "PATCH" {
 				var b struct{ Title string }
 				c.decodeAPI(&b)
@@ -126,7 +126,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 				valid(b.Folder != "")
 				to := c.apiFolder(b.Folder)
 				c.compatibleMove(f.node, to)
-				c.exec("UPDATE files SET node=$1,updated_at=$2 WHERE id=$3", to, now(), k)
+				c.moveFileTo(f, to)
 				f.node = to
 			}
 			return c.documentInfo(f)
@@ -149,10 +149,11 @@ func (c *request) permissionsAPI(d *delegated, kind, k string) M {
 	switch kind {
 	case "document":
 		f = c.apiFile(k)
-		allow(f.role == "owner")
+		allow(f.administer())
 	case "folder", "space":
 		valid(k != "default" && (kind == "space") == (c.spaceRoot(k) == k))
-		allow(c.folderRole(k, false) == "owner")
+		role := c.folderRole(k, false)
+		allow(role == "owner" || role == "admin")
 		if c.post {
 			c.folderAdmin(k)
 		}
@@ -199,7 +200,7 @@ func (c *request) policyAPI(d *delegated, k string, link bool) M {
 		d.need(scope + ".read")
 	}
 	f := c.apiFile(k)
-	allow(f.role == "owner")
+	allow(f.administer())
 	if c.post {
 		p := f.policy
 		var b struct {

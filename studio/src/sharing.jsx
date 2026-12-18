@@ -77,7 +77,7 @@ function Panel({fileKey,notify,close}){
    }catch(e){warn(e.message)}finally{wait(false)}
  }
  const link=location.origin+'/studio/docs/'+fileKey.split(':')[1]+(data?.token?'#share='+data.token:'');
- const owner=data?.role==='owner',policy=data?.policy;
+ const owner=['owner','admin'].includes(data?.role),policy=data?.policy;
  const targets=data?.targets||[],members=targets.filter(i=>i.role),available=targets.filter(i=>!i.role&&!i.unavailable&&(category==="all"||category===i.type)&&i.name.toLowerCase().includes(query.trim().toLowerCase()));
  const expired=policy?.expires>0&&policy.expires<=Date.now();
  return <div className="md-sharing">
@@ -91,9 +91,12 @@ function Panel({fileKey,notify,close}){
     {data.pending?.length>0&&<section className="md-pending"><b>访问申请 · {data.pending.length}</b>{data.pending.map(t=><div key={t.id} className="md-person"><Avatar item={t}/><span>{t.name} · {labels[t.role]}</span><button onClick={()=>save({action:'reject',id:t.id})}>拒绝</button><button onClick={()=>save({ids:[t.id],role:t.role})}>同意</button></div>)}</section>}
     {data.manager?<><div className="share-note">协作者 · {members.length+1}</div>
       <div className="md-members">
-       <div className="md-person"><Avatar item={owner?account:{name:data.owner}}/><span>{data.owner}{owner?'（我）':''}</span><small>所有者</small></div>
+       <div className="md-person"><Avatar item={data.role==='owner'?account:{name:data.owner}}/><span>{data.owner}{data.role==='owner'?'（我）':''}</span><small>{data.library?'知识库所有者':'所有者'}</small></div>
        {members.map(t=><div className="md-person" key={t.id}><Avatar item={t}/><span>{t.name}</span>{data.cards&&t.canNotify&&<button type="button" className="md-send-card" aria-label={'向'+t.name+'发送卡片'} onClick={()=>save({action:'notify',ids:[t.id]})}>发送卡片</button>}{owner?<Select name={t.name+'的权限'} value={t.role} choices={t.unavailable?{[t.role]:labels[t.role],none:'移除权限'}:labels} change={role=>save({ids:[t.id],role})}/>:<small>{labels[t.role]}</small>}</div>)}
       </div></>:<p className="share-note">{data.role==='legacy'?'历史文档沿用工作台共享权限。':'当前权限为'+labels[data.role]+'，复制地址不会授予他人权限。'}</p>}
+    {owner&&data.library&&data.creator&&<div className="share-note">创建人 · {data.creator}</div>}
+    {owner&&data.restricted&&<div className="share-note">此文档已关闭目录权限继承</div>}
+    {owner&&data.inherited?.map((g,i)=><div key={i} className="share-note">{g.name} · {labels[g.role]}（来自{g.source}）</div>)}
     {owner&&<div className="md-link-section">
       <button onClick={()=>navigate('link')}><Link/><span>链接分享<small>{expired?'链接已过期':scopes[policy.scope]}{policy.protected?' · 有密码':''}</small></span><ChevronRight/></button>
       <button onClick={()=>navigate('advanced')}><Settings2/>高级权限设置<ChevronRight/></button>

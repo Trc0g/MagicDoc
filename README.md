@@ -126,6 +126,8 @@ curl -fsS https://docs.example.com/studio/auth/session
 
 若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。该证书仅供 OIDC 客户端验证主站。
 
+可信后端按 IP 白名单管理目录、文档内容、权限和归属，见[独立管理员端口](docs/admin-api.md)。
+
 工作台也需要启用 HTTPS 时，见[局域网自签 CA 与 HTTPS 切换步骤](docs/lan-https.md)。
 
 仅在受控内网联调时，可将 `MAGICDOC_OIDC_LAN_HTTP_ORIGIN` 和 `MAGICDOC_OIDC_ORIGIN` 设为同一个已登记的 HTTP 私网 IPv4 地址（必须含端口）。此模式下文档请求和会话 Cookie 未加密，主站仍须使用 HTTPS。切回 HTTPS 时移除该例外。

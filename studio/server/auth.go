@@ -38,19 +38,7 @@ type provider struct {
 	groupCache                             map[string]*directorySession
 }
 
-func configure() *provider {
-	p := &provider{issuer: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ISSUER"), "/"), client: os.Getenv("MAGICDOC_OIDC_CLIENT_ID"), secret: os.Getenv("MAGICDOC_OIDC_CLIENT_SECRET"), origin: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ORIGIN"), "/"), cookie: "__Host-magicdoc", directory: os.Getenv("MAGICDOC_OIDC_DIRECTORY") == "1", cards: os.Getenv("MAGICDOC_OIDC_CARDS") == "1", groupCache: map[string]*directorySession{}}
-	if path := os.Getenv("MAGICDOC_OIDC_CLIENT_SECRET_FILE"); path != "" {
-		b, e := os.ReadFile(path)
-		check(e)
-		p.secret = strings.TrimRight(string(b), "\r\n")
-	}
-	if p.client+p.issuer+p.origin+p.secret == "" {
-		return nil
-	}
-	if p.client == "" || p.secret == "" {
-		log.Fatal("Missing OIDC credentials")
-	}
+func (p *provider) validateOrigins() {
 	for _, origin := range []string{p.issuer, p.origin} {
 		u, e := url.Parse(origin)
 		if e != nil || u.Hostname() == "" || origin != u.Scheme+"://"+u.Host || u.User != nil {
@@ -64,6 +52,22 @@ func configure() *provider {
 			p.cookie = "magicdoc-lan-" + digest(origin)[:12]
 		}
 	}
+}
+
+func configure() *provider {
+	p := &provider{issuer: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ISSUER"), "/"), client: os.Getenv("MAGICDOC_OIDC_CLIENT_ID"), secret: os.Getenv("MAGICDOC_OIDC_CLIENT_SECRET"), origin: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ORIGIN"), "/"), cookie: "__Host-magicdoc", directory: os.Getenv("MAGICDOC_OIDC_DIRECTORY") == "1", cards: os.Getenv("MAGICDOC_OIDC_CARDS") == "1", groupCache: map[string]*directorySession{}}
+	if path := os.Getenv("MAGICDOC_OIDC_CLIENT_SECRET_FILE"); path != "" {
+		b, e := os.ReadFile(path)
+		check(e)
+		p.secret = strings.TrimRight(string(b), "\r\n")
+	}
+	if p.client+p.issuer+p.origin+p.secret == "" {
+		return nil
+	}
+	if p.client == "" || p.secret == "" {
+		log.Fatal("Missing OIDC credentials")
+	}
+	p.validateOrigins()
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConnsPerHost = 80
 	if path := os.Getenv("MAGICDOC_OIDC_CA_FILE"); path != "" {

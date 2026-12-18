@@ -14,7 +14,7 @@ func (f *file) active() bool {
 	return f.Scope != "private" && f.token != "" && (f.Expires == 0 || f.Expires > now()) && (f.Scope != "public" || os.Getenv("STUDIO_PUBLIC_LINKS") != "0")
 }
 func (c *request) setPolicy(f *file) {
-	allow(f.role == "owner")
+	allow(f.administer())
 	var p policy
 	valid(json.Unmarshal([]byte(encode(c.body["policy"])), &p) == nil)
 	if p.Revision != f.Revision {
@@ -68,9 +68,9 @@ func (c *request) share(key string) M {
 	f := c.byKey(key, false)
 	allow(f.role != "")
 	b := c.body
-	owner := f.role == "owner"
+	owner := f.administer()
 	manager := owner || f.role == "editor" && f.Reshare
-	result := M{"role": f.role, "targets": []M{}, "manager": manager, "owner": f.creator, "rights": f.rights(), "publicAllowed": os.Getenv("STUDIO_PUBLIC_LINKS") != "0"}
+	result := M{"role": f.role, "targets": []M{}, "manager": manager, "owner": f.ownerName, "creator": f.creator, "library": f.library != "", "rights": f.rights(), "publicAllowed": os.Getenv("STUDIO_PUBLIC_LINKS") != "0"}
 	if !manager {
 		allow(!c.post)
 		return result
@@ -150,6 +150,14 @@ func (c *request) share(key string) M {
 		}
 	}
 	if owner {
+		if f.node != "default" {
+			var restricted bool
+			check(c.row("SELECT EXISTS(SELECT FROM restricted_files WHERE file_key=$1)", f.key).Scan(&restricted))
+			result["restricted"] = restricted
+			if !restricted {
+				result["inherited"] = c.inheritedMembers(f.node, true)
+			}
+		}
 		result["policy"] = f.policy
 		if f.active() {
 			result["token"] = f.token
@@ -189,7 +197,7 @@ func (c *request) share(key string) M {
 		var uid, role string
 		check(r.Scan(&uid, &role))
 		if groups[uid] == nil {
-			groups[uid] = M{"id": uid, "type": "group", "name": "已授权群聊", "unavailable": true}
+			groups[uid] = M{"id": uid, "type": "group", "name": c.groupLabel(uid), "unavailable": true}
 		}
 		groups[uid]["role"] = role
 	}, key)

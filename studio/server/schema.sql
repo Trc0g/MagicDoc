@@ -59,6 +59,13 @@ CREATE TABLE IF NOT EXISTS doc_spaces(
  UNIQUE(issuer,group_id));
 CREATE TABLE IF NOT EXISTS folder_grants(
  node text REFERENCES folder_owners ON DELETE CASCADE,principal text,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(node,principal));
+-- Existing installations used the automatically named two-role check.
+DO $$ BEGIN
+ IF EXISTS (SELECT FROM pg_constraint WHERE conrelid='folder_grants'::regclass AND conname='folder_grants_role_check') THEN
+  ALTER TABLE folder_grants DROP CONSTRAINT folder_grants_role_check,
+   ADD CONSTRAINT folder_grants_roles CHECK(role IN ('viewer','editor') OR (role='admin' AND principal NOT LIKE 'group:%'));
+ END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS folder_trash(node text PRIMARY KEY REFERENCES folder_owners ON DELETE CASCADE,deleted_at bigint NOT NULL);
 CREATE TABLE IF NOT EXISTS restricted_nodes(node text PRIMARY KEY REFERENCES folder_owners ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS restricted_files(file_key text PRIMARY KEY REFERENCES files(file_key) ON DELETE CASCADE);
@@ -70,14 +77,44 @@ CREATE OR REPLACE VIEW folder_tree AS
  SELECT l.node,n.parent,l.inherit AND r.node IS NULL FROM lineage l
  JOIN knowledge_nodes n ON n.id=l.ancestor LEFT JOIN restricted_nodes r ON r.node=l.ancestor WHERE n.parent IS NOT NULL)
  SELECT * FROM lineage;
+-- Only managed, top-level knowledge bases have non-inheritable management authority.
+CREATE OR REPLACE VIEW knowledge_roots AS
+ SELECT o.node,o.owner_id FROM folder_owners o JOIN knowledge_nodes n ON n.id=o.node
+ WHERE n.parent IS NULL AND n.id<>'default' AND NOT EXISTS(SELECT FROM doc_spaces s WHERE s.root=n.id);
+-- Personal title and authorship are independent. Never consult personal title
+-- for access while the resource is inside a library, even across restricted nodes.
+ALTER TABLE files ADD COLUMN IF NOT EXISTS creator_id text REFERENCES workspace_users;
+ALTER TABLE folder_owners ADD COLUMN IF NOT EXISTS creator_id text REFERENCES workspace_users;
+CREATE OR REPLACE VIEW library_nodes AS
+ SELECT t.node,r.node AS library_id,r.owner_id FROM folder_tree t JOIN knowledge_roots r ON r.node=t.ancestor;
+CREATE OR REPLACE VIEW folder_scope AS
+ SELECT o.node,coalesce(l.owner_id,o.owner_id) AS owner_id,o.creator_id,l.library_id
+ FROM folder_owners o LEFT JOIN library_nodes l USING(node);
+CREATE OR REPLACE VIEW file_scope AS
+ SELECT f.id,f.kind,f.file_key,f.name,f.icon,f.storage_name,f.version,f.created,f.updated_at,
+ f.node,f.deleted_at,coalesce(l.owner_id,f.owner_id) AS owner_id,f.creator_id,l.library_id
+ FROM files f LEFT JOIN library_nodes l USING(node);
+CREATE OR REPLACE VIEW knowledge_managers AS
+ SELECT node,owner_id AS principal FROM knowledge_roots
+ UNION ALL SELECT g.node,g.principal FROM folder_grants g JOIN knowledge_roots r USING(node) WHERE g.role='admin';
+CREATE OR REPLACE FUNCTION clear_library_admins() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ DELETE FROM folder_grants WHERE node=NEW.id AND role='admin';
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS clear_library_admins ON knowledge_nodes;
+CREATE TRIGGER clear_library_admins AFTER UPDATE OF parent ON knowledge_nodes
+ FOR EACH ROW WHEN (OLD.parent IS NULL AND NEW.parent IS NOT NULL) EXECUTE FUNCTION clear_library_admins();
 CREATE OR REPLACE VIEW folder_access AS
- SELECT t.node,g.principal,g.role FROM folder_tree t JOIN folder_grants g ON g.node=t.ancestor WHERE t.inherit
+ SELECT t.node,m.principal,'admin'::text AS role FROM folder_tree t JOIN knowledge_managers m ON m.node=t.ancestor
+ UNION ALL
+ SELECT t.node,g.principal,g.role FROM folder_tree t JOIN folder_grants g ON g.node=t.ancestor WHERE t.inherit AND g.role<>'admin'
  UNION ALL SELECT t.node,'group:'||s.issuer||'|'||s.group_id,'editor' FROM folder_tree t JOIN doc_spaces s ON s.root=t.ancestor WHERE t.inherit
- UNION ALL SELECT t.node,o.owner_id,'editor' FROM folder_tree t JOIN folder_owners o ON t.ancestor=o.node WHERE t.inherit;
+ UNION ALL SELECT t.node,o.owner_id,'editor' FROM folder_tree t JOIN folder_scope o ON t.ancestor=o.node WHERE t.inherit;
 CREATE OR REPLACE VIEW effective_grants AS
  SELECT file_key,principal,role FROM file_grants
  UNION ALL SELECT f.file_key,a.principal,a.role FROM files f JOIN folder_access a ON f.node=a.node
- LEFT JOIN restricted_files r ON r.file_key=f.file_key WHERE r.file_key IS NULL;
+ LEFT JOIN restricted_files r ON r.file_key=f.file_key WHERE r.file_key IS NULL OR a.role='admin';
 CREATE OR REPLACE VIEW hidden_nodes AS
  SELECT DISTINCT node FROM folder_tree WHERE ancestor IN (SELECT node FROM folder_trash);
 CREATE OR REPLACE VIEW space_nodes AS
@@ -87,6 +124,15 @@ CREATE TABLE IF NOT EXISTS activity(
  event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(),
  request_id text,actor text, event_type text NOT NULL,resource text NOT NULL,
  attempts int NOT NULL DEFAULT 0, next_try timestamptz, delivered_at timestamptz);
+-- Prefer recorded authors when a personal asset was transferred before this migration.
+WITH authors AS (SELECT DISTINCT ON(resource) resource,actor FROM activity JOIN workspace_users ON id=actor
+ WHERE event_type='document.created' ORDER BY resource,event_id)
+UPDATE files f SET creator_id=a.actor FROM authors a WHERE f.id=a.resource AND f.creator_id IS NULL;
+UPDATE files SET creator_id=owner_id WHERE creator_id IS NULL AND owner_id IS NOT NULL;
+WITH authors AS (SELECT DISTINCT ON(resource) resource,actor FROM activity JOIN workspace_users ON id=actor
+ WHERE event_type='folder.created' ORDER BY resource,event_id)
+UPDATE folder_owners o SET creator_id=a.actor FROM authors a WHERE o.node=a.resource AND o.creator_id IS NULL;
+UPDATE folder_owners SET creator_id=owner_id WHERE creator_id IS NULL;
 CREATE INDEX IF NOT EXISTS pending_activity ON activity(next_try) WHERE next_try IS NOT NULL;
 CREATE OR REPLACE FUNCTION studio_event() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

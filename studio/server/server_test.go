@@ -95,9 +95,123 @@ func TestSharing(t *testing.T) {
 		check(e)
 		return browser{t, a, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}, uid
 	}
-	owner, _ := member()
+	owner, ownerID := member()
 	writer, uid := member()
+	const dir = "/knowledge/"
+	lib := str(owner.api(dir, M{"action": "create", "name": "研发"}, 201)["id"])
+	folder := str(owner.api(dir, M{"action": "create", "name": "子目录", "parent": lib}, 201)["id"])
+	owner.api(dir, M{"action": "permissions", "node": lib}, 200)
+	owner.api(dir, M{"action": "grant", "principal": uid, "node": lib, "role": "viewer"}, 200)
+	if !strings.Contains(encode(writer.api(dir, nil, 200)["nodes"]), folder) {
+		t.Fatal("missing inherited folder")
+	}
+	writer.api(dir, M{"action": "create", "parent": folder, "name": "不可写"}, 403)
+	writer.api(dir, M{"action": "rename", "node": lib, "name": "不可写"}, 403)
+	owner.api(dir, M{"action": "relocate", "node": lib, "parent": folder}, 400)
+	owner.api(dir, M{"action": "inherit", "node": folder, "mode": "restricted"}, 200)
+	if strings.Contains(encode(writer.api(dir, nil, 200)["nodes"]), folder) {
+		t.Fatal("restricted")
+	}
+	owner.api(dir, M{"action": "delete", "node": lib}, 409)
+	owner.api(dir, M{"action": "delete", "node": folder}, 200)
+	owner.api(dir, M{"action": "transfer", "node": lib, "principal": uid}, 200)
+	writer.api(dir, M{"action": "delete", "node": lib}, 200)
 	reader, other := member()
+	t.Run("LibraryBoundary", func(t *testing.T) {
+		root := str(owner.api(dir, M{"action": "create", "name": "移入测试"}, 201)["id"])
+		grant := M{"action": "grant", "node": root, "principal": uid, "role": "editor"}
+		owner.api(dir, grant, 200)
+		k := str(writer.api("/rich/", M{"name": "个人文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+		key := "rich:" + k
+		move := func(b browser, target string, status int) {
+			b.api(dir, M{"action": "move", "key": key, "node": target}, status)
+		}
+		move(writer, root, 200)
+		move(writer, "default", 403)
+		grant["role"] = "none"
+		owner.api(dir, grant, 200)
+		writer.api("/rich/"+k, nil, 403)
+		owner.api(dir, M{"action": "transfer", "node": root, "principal": other}, 200)
+		owner.api("/rich/"+k, nil, 403)
+		if m := reader.api("/personal/share/"+key, nil, 200); m["creator"] != uid || m["owner"] != other || m["library"] != true {
+			t.Fatal(m)
+		}
+		move(reader, "default", 200)
+		writer.api("/rich/"+k, nil, 403)
+		if m := reader.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "owner" {
+			t.Fatal(m)
+		}
+	})
+	t.Run("KnowledgeManagers", func(t *testing.T) {
+		root := str(owner.api(dir, M{"action": "create", "name": "知识库"}, 201)["id"])
+		grantRole := func(b browser, node, who, role string, status int) {
+			b.api(dir, M{"action": "grant", "node": node, "principal": who, "role": role}, status)
+		}
+		grantRole(owner, root, uid, "editor", 200)
+		child := str(writer.api(dir, M{"action": "create", "parent": root, "name": "受限"}, 201)["id"])
+		writer.api(dir, M{"action": "inherit", "node": child, "mode": "restricted"}, 403)
+		grantRole(writer, child, other, "admin", 403)
+		deep := str(writer.api(dir, M{"action": "create", "parent": child, "name": "下级"}, 201)["id"])
+		k := str(writer.api("/rich/", M{"node": deep, "name": "下级文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+		key := "rich:" + k
+		if m := writer.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "editor" {
+			t.Fatal(m)
+		}
+		writer.api(dir, M{"action": "trash-file", "key": key}, 403)
+		writer.api(dir, M{"action": "move", "key": key, "node": "default"}, 403)
+		writer.api(dir, M{"action": "relocate", "node": deep, "parent": "default"}, 403)
+		owner.api(dir, M{"action": "transfer", "node": child, "principal": uid}, 409)
+		grantRole(owner, root, uid, "none", 200)
+		writer.api("/rich/"+k, nil, 403)
+		if strings.Contains(encode(writer.api(dir, nil, 200)), k) || strings.Contains(encode(writer.api(dir, nil, 200)), deep) {
+			t.Fatal("creator still sees assets")
+		}
+		grantRole(owner, root, uid, "editor", 200)
+		owner.api(dir, M{"action": "inherit", "node": child, "mode": "restricted"}, 200)
+		writer.api("/rich/"+k, nil, 403)
+		_, err := db.Exec("INSERT INTO restricted_files VALUES($1)", key)
+		check(err)
+		share := "/personal/share/" + key
+		reader.api("/rich/"+k, nil, 403)
+		grantRole(owner, root, other, "admin", 200)
+		for idx, b := range []browser{owner, reader} {
+			if r := b.api(share, nil, 200); r["role"] != []string{"owner", "admin"}[idx] || r["manager"] != true || r["restricted"] != true {
+				t.Fatal(r)
+			}
+			b.api(dir, M{"action": "rename", "node": deep, "name": "重新命名"}, 200)
+			b.api(dir, M{"action": "permissions", "node": child}, 200)
+			b.api(dir, M{"action": "trash-file", "key": key}, 200)
+			b.api(dir, M{"action": "restore-file", "key": key}, 200)
+		}
+		grantRole(reader, root, uid, "admin", 403)
+		grantRole(reader, root, ownerID, "viewer", 403)
+		reader.api(dir, M{"action": "delete", "node": root}, 403)
+		reader.api(dir, M{"action": "transfer", "node": root, "principal": uid}, 403)
+		reader.api(dir, M{"action": "relocate", "node": root, "parent": "default"}, 403)
+		grantRole(reader, root, uid, "viewer", 200)
+		reader.api(share, M{"ids": []string{ownerID}, "role": "viewer"}, 403)
+		grantRole(owner, root, other, "none", 200)
+		reader.api("/rich/"+k, nil, 403)
+		reader.api(dir, M{"action": "rename", "node": child, "name": "禁止"}, 403)
+		grantRole(owner, root, other, "admin", 200)
+		owner.api(dir, M{"action": "relocate", "node": root, "parent": "default"}, 200)
+		reader.api("/rich/"+k, nil, 403)
+		owner.api(dir, M{"action": "relocate", "node": root, "promote": true}, 200)
+		reader.api("/rich/"+k, nil, 403)
+		writer.api(share, nil, 403)
+		if m := owner.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "owner" {
+			t.Fatal(m)
+		}
+		reader.api(dir, M{"action": "rename", "node": deep, "name": "拒绝"}, 403)
+		grantRole(owner, root, other, "admin", 200)
+		reader.api(dir, M{"action": "relocate", "node": child, "parent": "default"}, 200)
+		writer.api("/rich/"+k, nil, 403)
+		if m := reader.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "owner" {
+			t.Fatal(m)
+		}
+		owner.api("/rich/"+k, nil, 403)
+
+	})
 	guest := browser{t, a, map[string]*http.Cookie{}}
 	doc := str(owner.api("/rich/", M{"name": "测试", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
 	route, share, link := "/rich/"+doc, "/personal/share/rich:"+doc, "/links/"+doc

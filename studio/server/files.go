@@ -25,18 +25,19 @@ type policy struct {
 }
 
 type file struct {
-	id, kind, key, name, icon, storage, owner, creator, node, role, issuer, created string
-	version, updated, deleted                                                       int64
+	id, kind, key, name, icon, storage, owner, ownerName, creator, library, node, role, issuer, created string
+	version, updated, deleted                                                                           int64
 	policy
 }
 
-func (f *file) manage() bool   { return f.role == "owner" || f.role == "legacy" }
-func (f *file) editable() bool { return f.manage() || f.role == "editor" }
+func (f *file) administer() bool { return f.role == "owner" || f.role == "admin" }
+func (f *file) manage() bool     { return f.administer() || f.role == "legacy" }
+func (f *file) editable() bool   { return f.manage() || f.role == "editor" }
 func (f *file) perm(level string) bool {
 	return f.manage() || f.role == "editor" && (level == "editor" || level == "viewer") || f.role == "viewer" && level == "viewer"
 }
 func (f *file) rights() M {
-	return M{"copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.role == "owner" || f.role == "editor" && f.Reshare}
+	return M{"copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.administer() || f.role == "editor" && f.Reshare}
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
@@ -96,9 +97,9 @@ func (c *request) files(key, kind string) []*file {
 	if key == "" {
 		c.listAccess()
 	}
-	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(o.issuer,''),
+	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
  COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0)
- FROM files f LEFT JOIN workspace_users u ON u.id=f.owner_id LEFT JOIN oidc_users o ON o.user_id=u.id LEFT JOIN policies p ON p.file_key=f.file_key
+ FROM file_scope f LEFT JOIN workspace_users author ON author.id=f.creator_id LEFT JOIN workspace_users u ON u.id=f.owner_id LEFT JOIN oidc_users o ON o.user_id=u.id LEFT JOIN policies p ON p.file_key=f.file_key
  WHERE NOT EXISTS(SELECT FROM hidden_nodes WHERE node=f.node)
  AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($1)))
  AND ($2='' OR f.id=$2) AND ($3='' OR f.kind=$3)
@@ -108,7 +109,7 @@ func (c *request) files(key, kind string) []*file {
 	result := []*file{}
 	c.each(q, func(r *sql.Rows) {
 		f := new(file)
-		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.creator, &f.issuer, &f.role, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision))
+		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision))
 		f.Protected = f.hash != ""
 		switch {
 		case c.auth != nil && c.uid == "":
@@ -202,6 +203,11 @@ func (c *request) node(v any) string {
 	return node
 }
 func (c *request) create(kind string) M {
+	return c.createAt(kind, "")
+}
+
+// Only the IP-restricted admin listener may supply a prevalidated destination.
+func (c *request) createAt(kind, node string) M {
 	b := c.body
 	k := id()
 	name := stringOf(b["name"])
@@ -240,7 +246,10 @@ func (c *request) create(kind string) M {
 			return f.meta()
 		}
 	}
-	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''))", k, kind, name, icon, content, storage, time.Now().UTC().Format(time.RFC3339Nano), now(), c.node(b["node"]), c.uid)
+	if node == "" {
+		node = c.node(b["node"])
+	}
+	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, time.Now().UTC().Format(time.RFC3339Nano), now(), node, c.uid)
 	if kind == "office" && strings.HasPrefix(c.r.URL.Path, "/openapi/") {
 		c.exec("INSERT INTO office_drafts VALUES($1)", k)
 	}
@@ -278,12 +287,7 @@ func (c *request) knowledge() M {
 		nodes, trash := []M{}, []M{}
 		locations, roles, rights := M{}, M{}, M{}
 		c.listAccess()
-		c.each("SELECT id,name,parent FROM knowledge_nodes n LEFT JOIN folder_owners o ON o.node=n.id WHERE o.owner_id IS NULL OR ("+visibleFolder+") ORDER BY name,id", func(r *sql.Rows) {
-			var i, n string
-			var p *string
-			check(r.Scan(&i, &n, &p))
-			nodes = append(nodes, M{"id": i, "name": n, "parent": p})
-		}, c.principals())
+		nodes = c.catalogNodes()
 		for _, f := range c.files("", "") {
 			if f.kind == "office" && c.officeBucket(f.storage) == "" {
 				continue
@@ -303,6 +307,9 @@ func (c *request) knowledge() M {
 	b := c.body
 	action := str(b["action"])
 	n := str(b["node"])
+	if action != "move" && action != "trash-file" && action != "restore-file" && action != "create" && c.managed(n) {
+		return c.manageNode(n, action)
+	}
 	switch action {
 	case "move", "trash-file", "restore-file":
 		f := c.byKey(str(b["key"]), action == "restore-file")
@@ -310,7 +317,7 @@ func (c *request) knowledge() M {
 		if action == "move" {
 			valid(n != "")
 			c.compatibleMove(f.node, n)
-			c.exec("UPDATE files SET node=$1 WHERE id=$2", c.node(n), f.id)
+			c.moveFileTo(f, c.node(n))
 		} else {
 			var deleted any
 			if action == "trash-file" {
@@ -327,8 +334,8 @@ func (c *request) knowledge() M {
 			c.node(parent)
 		}
 		c.exec("INSERT INTO knowledge_nodes VALUES($1,$2,$3)", k, name, parent)
-		if parent != nil {
-			c.exec("INSERT INTO folder_owners SELECT $1,$3 FROM folder_owners WHERE node=$2", k, parent, c.uid)
+		if c.uid != "" {
+			c.exec("INSERT INTO folder_owners(node,owner_id,creator_id) VALUES($1,$2,$2)", k, c.uid)
 		}
 		c.status = 201
 		return M{"id": k, "name": name, "parent": parent}
@@ -382,7 +389,7 @@ func (c *request) state() M {
 		}
 	}
 	out := M{}
-	c.each(`SELECT s.file_key,s.favorite,s.opened FROM user_file_state s JOIN files f USING(file_key) WHERE s.user_id=$1 AND deleted_at IS NULL AND (owner_id IS NULL OR owner_id=$1 OR EXISTS(SELECT FROM effective_grants g WHERE g.file_key=s.file_key AND principal=ANY($2)))`, func(r *sql.Rows) {
+	c.each(`SELECT s.file_key,s.favorite,s.opened FROM user_file_state s JOIN file_scope f USING(file_key) WHERE s.user_id=$1 AND deleted_at IS NULL AND (owner_id IS NULL OR owner_id=$1 OR EXISTS(SELECT FROM effective_grants g WHERE g.file_key=s.file_key AND principal=ANY($2)))`, func(r *sql.Rows) {
 		var key string
 		var star bool
 		var t int64
