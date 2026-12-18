@@ -208,6 +208,7 @@ svg {
   display: none;
 }
 
+.mobmenu.tool,
 .mobmenu,
 .scrim {
   display: none;
@@ -300,8 +301,9 @@ body:has(.popover) .editor-host iframe {
     z-index: calc(var(--z-drawer, 40) - 1);
   }
 
+  .mobmenu.tool,
   .mobmenu {
-    display: inline-flex !important;
+    display: inline-flex;
   }
 
   .search {

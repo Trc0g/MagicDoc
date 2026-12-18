@@ -199,6 +199,14 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   line-height: 1.6;
 }
 
+.md-sharing .share-note {
+  margin: 0;
+}
+
+.md-settings .share-note {
+  margin-top: -6px;
+}
+
 .share-options label {
   display: flex;
   gap: 6px;
@@ -215,18 +223,34 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
 }
 
 .popover.md-share-pop {
-  width: min(386px, calc(100vw - 20px));
-  padding: 16px;
-  max-height: min(680px, var(--radix-popover-content-available-height, 85vh));
-  overflow: auto;
+  width: min(440px, calc(100vw - 24px));
+  padding: 0;
+  border-radius: var(--studio-radius-xl);
+  overflow: hidden;
 }
 
-.md-sharing,
+.md-sharing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--studio-ink);
+}
+
+.md-share-body {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  max-height: min(600px, calc(var(--radix-popover-content-available-height, 85vh) - 52px));
+  overflow-y: auto;
+  min-width: 0;
+}
+
 .md-sharing fieldset,
 .md-settings,
 .md-gate {
   display: grid;
-  gap: 13px;
+  gap: 15px;
   min-width: 0;
   font-size: 13px;
   color: var(--studio-ink);
@@ -236,6 +260,27 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   border: 0;
   margin: 0;
   padding: 0;
+}
+
+.md-section {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+
+.md-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+}
+
+.md-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--studio-ink);
 }
 
 .md-sharing button,
@@ -268,26 +313,245 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   white-space: nowrap;
 }
 
-.md-sharing .share-heading button {
+.md-sharing .share-heading button,
+.md-close-btn {
   padding: 5px;
   border-radius: var(--studio-radius-sm);
   color: var(--studio-muted);
 }
 
 .md-sharing .share-heading button:hover,
-.md-link-section button:hover,
+.md-close-btn:hover,
 .md-scopes button:hover {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.md-sharing .md-manage-trigger {
+  gap: 6px;
+  padding: 2px 4px;
+  margin-right: -4px;
+  border-radius: var(--studio-radius-sm);
+  color: var(--studio-accent-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.md-sharing .md-manage-trigger:hover {
   background: var(--studio-hover);
 }
 
-.md-sharing .md-invite {
-  color: var(--studio-accent-ink);
-  background: var(--studio-accent-soft);
-  border-radius: var(--studio-radius-md);
-  padding: 11px;
+.md-sharing .md-manage-trigger svg {
+  width: 14px;
+  height: 14px;
 }
 
-.md-link-section,
+.md-avatar-stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.md-avatar-stack .share-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--studio-surface);
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-ink);
+  font-size: 11px;
+  margin-left: -6px;
+}
+
+.md-avatar-stack .share-avatar:first-child {
+  margin-left: 0;
+}
+
+.md-avatar-stack .md-avatar-more {
+  background: var(--studio-panel);
+  color: var(--studio-muted);
+  font-size: 10px;
+}
+
+.md-head-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--studio-line);
+  flex: none;
+  margin: 0 2px;
+}
+
+.md-manage-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.md-pending-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--studio-destructive);
+  color: #ffffff;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.md-invite-bar {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-surface);
+  overflow: hidden;
+  transition: border-color .14s;
+}
+
+html[data-theme=dark] .md-invite-bar {
+  background: var(--studio-panel);
+}
+
+.md-invite-bar:hover {
+  border-color: var(--studio-line-strong);
+}
+
+.md-sharing .md-invite-placeholder {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--studio-muted);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.md-sharing .md-invite-placeholder:hover {
+  color: var(--studio-ink);
+}
+
+.md-sharing .md-invite-icon-btn {
+  flex: none;
+  width: 42px;
+  justify-content: center;
+  border-left: 1px solid var(--studio-line);
+  color: var(--studio-ink);
+}
+
+.md-sharing .md-invite-icon-btn:hover {
+  background: var(--studio-hover);
+}
+
+.md-sharing .md-scope-card {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  font-size: 13px;
+  text-align: left;
+  transition: border-color .14s, background .14s;
+}
+
+html[data-theme=dark] .md-sharing .md-scope-card {
+  background: var(--studio-panel);
+}
+
+.md-sharing .md-scope-card:hover {
+  border-color: var(--studio-line-strong);
+  background: var(--studio-panel);
+}
+
+html[data-theme=dark] .md-sharing .md-scope-card:hover {
+  background: var(--studio-hover);
+}
+
+.md-sharing .md-scope-card > svg:first-child,
+.md-sharing .md-scope-card > svg:last-child {
+  color: var(--studio-muted);
+}
+
+.md-sharing .md-scope-card > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.md-sharing .md-scope-card > svg:last-child {
+  margin-left: auto;
+}
+
+.md-share-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  background: var(--studio-panel);
+  border-top: 1px solid var(--studio-line);
+}
+
+.md-sharing .md-footer-action {
+  gap: 6px;
+  padding: 6px 10px;
+  margin-left: -10px;
+  border-radius: var(--studio-radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--studio-ink);
+}
+
+.md-sharing .md-footer-action:hover:not(:disabled) {
+  background: var(--studio-hover);
+}
+
+.md-sharing .md-footer-settings {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: -6px;
+  border-radius: var(--studio-radius-sm);
+  color: var(--studio-muted);
+}
+
+.md-sharing .md-footer-settings:hover:not(:disabled) {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.md-members-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.md-sharing .md-inline-add {
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--studio-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--studio-accent-ink);
+  background: var(--studio-accent-soft);
+}
+
+.md-sharing .md-inline-add svg {
+  width: 14px;
+  height: 14px;
+}
+
 .md-scopes,
 .md-members,
 .md-pending {
@@ -295,37 +559,39 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
   gap: 3px;
 }
 
-.md-link-section {
-  border-top: 1px solid var(--studio-line);
-  padding-top: 8px;
+.md-pending {
+  padding: 10px 12px;
+  border-radius: var(--studio-radius-md);
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-line);
 }
 
-.md-link-section button,
+.md-pending b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--studio-ink);
+  margin-bottom: 2px;
+}
+
 .md-scopes button {
   padding: 10px 8px;
   text-align: left;
   border-radius: 7px;
 }
 
-.md-link-section button > svg:last-child,
-.md-invite svg:last-child {
-  margin-left: auto;
-}
-
-.md-link-section small,
 .md-person small {
   display: block;
   font-size: 12px;
   color: var(--studio-muted);
 }
 
-.md-link-section small {
-  margin-top: 4px;
+.md-members {
+  max-height: 240px;
+  overflow-y: auto;
 }
 
-.md-members,
 .md-pending {
-  max-height: 180px;
+  max-height: 160px;
   overflow-y: auto;
 }
 
@@ -497,7 +763,7 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
 
 .md-sharing [role=alert],
 .md-gate [role=alert] {
-  color: var(--studio-danger);
+  color: var(--studio-destructive);
   margin: 0;
 }
 

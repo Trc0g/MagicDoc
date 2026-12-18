@@ -251,6 +251,8 @@ html[data-theme=dark] .markdown-preview {
 .markdown-preview :is(td, th) { border: 1px solid var(--studio-line); padding: 4px 9px; }
 .markdown-preview ul,
 .markdown-preview ol { padding-inline-start: 1.8em; }
+.markdown-preview ul:has(> li > input[type=checkbox]) { list-style: none; padding-inline-start: 0; }
+.markdown-preview li input[type=checkbox] { margin: 0 6px 0 0; width: 15px; height: 15px; vertical-align: -0.18em; accent-color: var(--studio-accent); }
 .markdown-page [role=alert] { padding: 1em; color: var(--studio-destructive); }
 
 /* Code Fence Syntax Palette (Light & Dark) */

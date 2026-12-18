@@ -590,6 +590,7 @@ html[data-theme=dark] .rich-canvas .rich-callout {
 .rich-canvas ul[data-type=taskList] {
   list-style: none;
   padding-inline-start: 0;
+  margin: .35em 0;
 }
 
 .rich-canvas li[data-type=taskItem],
@@ -599,8 +600,28 @@ html[data-theme=dark] .rich-canvas .rich-callout {
   gap: 8px;
 }
 
+.rich-canvas li[data-type=taskItem] > label,
+.rich-canvas ul[data-type=taskList] > li > label {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 1.75em;
+  user-select: none;
+  cursor: pointer;
+}
+
+.rich-canvas li[data-type=taskItem] > label > input[type=checkbox],
+.rich-canvas ul[data-type=taskList] > li > label > input[type=checkbox] {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--studio-accent);
+  cursor: pointer;
+}
+
 .rich-canvas ul[data-type=taskList] > li > div {
   flex: 1;
+  min-width: 0;
 }
 
 .rich-canvas li[data-checked=true] > div > p {
