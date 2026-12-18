@@ -215,3 +215,15 @@ ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS source_client text;
 CREATE TABLE IF NOT EXISTS sender_keys (
  registration text PRIMARY KEY, sealed bytea NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS document_attachments(
+ id text PRIMARY KEY CHECK(id ~ '^[a-f0-9]{32}$'),
+ doc_id text NOT NULL REFERENCES files(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+ name text NOT NULL,
+ size bigint NOT NULL CHECK(size >= 0),
+ content_type text NOT NULL DEFAULT 'application/octet-stream',
+ data bytea NOT NULL,
+ created_at bigint NOT NULL,
+ creator_id text REFERENCES workspace_users
+);
+CREATE INDEX IF NOT EXISTS document_attachments_doc ON document_attachments(doc_id);

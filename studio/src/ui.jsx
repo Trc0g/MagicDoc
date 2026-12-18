@@ -4,6 +4,7 @@ import {
   FileText, FilePenLine, Table2, Presentation, FileType2, ListChecks,
   ClipboardList, ChartColumn, NotebookPen, Files, FileCode2, Folder,
   CircleCheck, OctagonX, TriangleAlert, Info, Check, ChevronDown,
+  Image as ImageIcon, FileArchive, FileAudio, FileVideo, FileSpreadsheet, Paperclip,
 } from 'lucide-react';
 import { EXTRA_GLYPH_COLORS, FILE_KINDS } from './utils';
 import './dropdown.css';
@@ -12,6 +13,8 @@ const glyphs = {
   rich: FilePenLine, md: FileCode2, docx: FileText, xlsx: Table2,
   pptx: Presentation, pdf: FileType2, folder: Folder,
   meeting: NotebookPen, brief: ClipboardList, tasks: ListChecks, budget: ChartColumn,
+  image: ImageIcon, archive: FileArchive, audio: FileAudio, video: FileVideo,
+  csv: FileSpreadsheet, code: FileCode2, text: FileText, attachment: Paperclip,
 };
 
 export function Glyph({ kind, small = false }) {

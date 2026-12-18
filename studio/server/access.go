@@ -16,14 +16,20 @@ func (c *request) prepareAccess(path string) {
 	case "/", "/rich/", "/office/", "/knowledge/":
 		if !c.post {
 			c.listAccess()
+		} else if path == "/rich/" && docID.MatchString(str(c.body["copyFrom"])) {
+			c.documentAccess(str(c.body["copyFrom"]))
 		}
 		return
 	default:
-		_, key, _ = strings.Cut(path, "/")
-		if strings.HasPrefix(key, "personal/share/") {
-			_, key, _ = strings.Cut(key, ":")
-		} else if strings.Contains(key, "/") {
-			_, key, _ = strings.Cut(key, "/")
+		if doc, _, ok := parseAttachmentPath(path); ok {
+			key = doc
+		} else {
+			_, key, _ = strings.Cut(path, "/")
+			if strings.HasPrefix(key, "personal/share/") {
+				_, key, _ = strings.Cut(key, ":")
+			} else if strings.Contains(key, "/") {
+				_, key, _ = strings.Cut(key, "/")
+			}
 		}
 	}
 	if docID.MatchString(key) {

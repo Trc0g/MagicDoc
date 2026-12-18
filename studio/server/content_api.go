@@ -148,6 +148,7 @@ func (c *request) duplicate(f *file, parent, name string, staged *[]string) stri
 		var content M
 		check(json.Unmarshal([]byte(c.content(f)), &content))
 		c.body["content"] = content
+		c.body["copyFrom"] = f.id
 	}
 	return str(c.create(f.kind)["id"])
 }

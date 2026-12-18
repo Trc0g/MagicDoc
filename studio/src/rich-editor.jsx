@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FILE_KINDS } from './utils';
+import { describeAttachment } from './utils';
 import { Editor, Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -18,7 +18,7 @@ import { DocumentHeader } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
-import { documentAPI, newDocument } from './rich-api';
+import { documentAPI, downloadAttachment, newDocument, uploadAttachment } from './rich-api';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
 import { FindBar } from './rich/FindBar';
 import { OutlinePanel } from './rich/OutlinePanel';
@@ -73,6 +73,14 @@ export default function RichEditor({ id, notify, snapshot }) {
 function Document({ id, initial, notify }) {
   const [rights, setRights] = useState(initial.rights);
   const allowed = useRights(rights);
+  const allowedRef = useRef(allowed);
+  allowedRef.current = allowed;
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+  const toolbarWorkspace = useMemo(
+    () => ({ ...TOOLBAR_WORKSPACE, uploadAttachment: file => uploadAttachment(id, file) }),
+    [id],
+  );
   const canvas = useRef(null);
   const titleInput = useRef(null);
   const [editor, setEditor] = useState(null);
@@ -169,14 +177,17 @@ function Document({ id, initial, notify }) {
       editable: !readOnly,
       element: canvas.current,
       mountFileGlyph(container, ext) {
-        const kind = ['doc', 'xls', 'ppt'].includes(ext) ? ext + 'x' : ext;
+        const { kind, label } = describeAttachment(ext);
         const root = createRoot(container);
-        root.render(<Glyph kind={Object.hasOwn(FILE_KINDS, kind) ? kind : 'file'} small />);
+        root.render(<Glyph kind={kind} small />);
         return {
-          label: FILE_KINDS[kind]?.label,
+          label,
           destroy: () => queueMicrotask(() => root.unmount()),
         };
       },
+      downloadAttachment,
+      canDownload: () => allowedRef.current.download,
+      onFileError: message => notifyRef.current(message),
       extensions: [...extensions, collaboration],
       content: initial.content,
       editorProps: {
@@ -282,6 +293,7 @@ function Document({ id, initial, notify }) {
         d.content,
         d.icon,
         await fileNode(fileKey),
+        id,
       );
       leaving.current = true;
       location.assign(fileURL(key));
@@ -446,7 +458,7 @@ function Document({ id, initial, notify }) {
           insertOpen={insertOpen}
           setInsertOpen={setInsertOpen}
           ui={TOOLBAR_UI}
-          workspace={TOOLBAR_WORKSPACE}
+          workspace={toolbarWorkspace}
         />
       )}
       {conflict && (

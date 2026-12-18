@@ -106,6 +106,16 @@ func mdNode(v M, depth int) string {
 			return "![" + strings.ReplaceAll(str(a["alt"]), "]", "\\]") + "](" + mdURL(u) + ")"
 		}
 		return str(a["alt"])
+	case "fileCard":
+		label := str(a["name"])
+		if label == "" {
+			label = "附件文件"
+		}
+		u := str(a["href"])
+		if safeLink(u) || strings.HasPrefix(u, "/") {
+			return "[" + strings.ReplaceAll(label, "]", "\\]") + "](" + mdURL(u) + ")\n\n"
+		}
+		return label + "\n\n"
 	case "formula":
 		s := str(a["latex"])
 		if a["display"] == true {

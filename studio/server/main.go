@@ -239,7 +239,7 @@ func (c *request) publicRoute() {
 		c.media()
 		return
 	}
-	if c.post {
+	if c.post && !isAttachmentUpload(path) {
 		valid(strings.Split(r.Header.Get("Content-Type"), ";")[0] == "application/json")
 		b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 48<<20))
 		valid(e == nil && json.Unmarshal(b, &c.body) == nil && c.body != nil)
@@ -282,6 +282,18 @@ func (c *request) route(path string) any {
 		return c.resolveDocument(strings.TrimPrefix(path, bootstrapPath), true)
 	case strings.HasPrefix(path, "/resolve-document/"):
 		return c.resolveDocument(strings.TrimPrefix(path, "/resolve-document/"), false)
+	}
+	if doc, att, ok := parseAttachmentPath(path); ok {
+		if c.post {
+			found(att == "")
+			f := c.file(doc, false)
+			found(f.kind == "rich")
+			return c.uploadAttachment(f)
+		}
+		found(att != "")
+		f := c.file(doc, false)
+		found(f.kind == "rich")
+		return c.downloadAttachment(f, att)
 	}
 	kind, key := "md", strings.TrimPrefix(path, "/")
 	if strings.HasPrefix(path, "/rich/") {

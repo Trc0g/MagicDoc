@@ -155,7 +155,7 @@ export async function copyFile(key,name,node) {
  const [kind,id]=key.split(':');
  if(kind==='rich'){
   const doc=await documentAPI(id);
-  return newDocument((doc.name||'无标题文档').slice(0,155)+' 副本',doc.content,doc.icon,node);
+  return newDocument((doc.name||'无标题文档').slice(0,155)+' 副本',doc.content,doc.icon,node,id);
  }
  if(kind==='md'){
   const doc=await markdownAPI(id);

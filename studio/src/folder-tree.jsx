@@ -3,6 +3,7 @@ import {BookOpen,ChevronRight,Ellipsis,Files,FilePlus2,Folder,FolderOpen,FolderP
 import {Popup,Action,MenuSeparator,Dropdown} from './ui';
 import {knowledgeAPI} from './knowledge-api';
 import {loginURL} from './session';
+import {copyText} from './utils';
 import './folder-tree.css';
 
 export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify,menu,setMenu}){
@@ -49,8 +50,8 @@ export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify
  {selected.role!=='viewer'&&<>
  <Action onClick={()=>createDoc(selected.id)}><FilePlus2/>新建文档</Action>
  <Action onClick={()=>dialog({parent:selected.id})}><FolderPlus/>新建子目录</Action>
- <MenuSeparator/></>}
- <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+'/studio/?knowledge='+selected.id);notify('已复制链接，访问权限不变')}catch{notify('无法复制，请检查剪贴板权限')}}}><Link2/>复制链接</Action>
+ {selected.id!=='default'&&<MenuSeparator/>}</>}
+ {selected.id!=='default'&&<Action onClick={async()=>{if(await copyText(location.origin+'/studio/?knowledge='+selected.id))notify('已复制链接，访问权限不变');else notify('无法复制，请检查剪贴板权限')}}><Link2/>复制链接</Action>}
  {admin&&<Action onClick={()=>manage('permissions')}><ShieldCheck/>分享与权限</Action>}
  {(admin||legacy)&&<><MenuSeparator/><Action onClick={()=>manage('rename')}><Pencil/>重命名</Action>
  {lifecycle&&<><Action onClick={()=>manage('relocate')}><FolderInput/>移动到</Action>

@@ -235,6 +235,12 @@ func (c *request) createAt(kind, node string) M {
 		icon = str(b["icon"])
 		valid(size(icon) <= 16 && size(name) <= 160)
 		content = snapshot(b["content"])
+		if copyFrom := str(b["copyFrom"]); copyFrom != "" {
+			src := c.file(copyFrom, false)
+			found(src.kind == "rich")
+			allow(src.role != "" && src.perm(src.Copy) && src.perm(src.Download))
+			content = c.cloneAttachments(src.id, k, content)
+		}
 	case "office":
 		s := stringOf(b["storageName"])
 		found(c.available(s))
