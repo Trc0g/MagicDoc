@@ -615,34 +615,6 @@ html[data-theme=dark] .md-sharing button.md-scope-card:hover {
   cursor: pointer;
 }
 
-.md-sharing .share-options input[type=checkbox] {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  border: 1.5px solid var(--studio-line-strong);
-  border-radius: 4px;
-  background: var(--studio-surface);
-  display: inline-grid;
-  place-content: center;
-  cursor: pointer;
-  transition: background-color .12s ease, border-color .12s ease;
-}
-
-.md-sharing .share-options input[type=checkbox]:checked {
-  border-color: var(--studio-accent);
-  background: var(--studio-accent);
-}
-
-.md-sharing .share-options input[type=checkbox]:checked::after {
-  content: '';
-  width: 10px;
-  height: 10px;
-  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E");
-}
-
 .md-sharing .share-options .dropdown-trigger {
   height: 32px;
   padding: 0 8px;

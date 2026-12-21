@@ -130,6 +130,7 @@ export function FileTable({
   fileMeta,
   locations,
   trail,
+  libraryOf,
   onCreateTile,
   onOpenCreateFolder,
   onPickUpload,
@@ -330,7 +331,7 @@ export function FileTable({
                   </span>
                   {m.star && <Star size={13} className="file-star" />}
                 </button>
-                {home && <span className="file-kind">{trail(locations[key])[0]?.name || '—'}</span>}
+                {home && <span className="file-kind">{libraryOf(key, creator)}</span>}
                 {!grid && (
                   <span className="file-creator" title={creator || undefined}>
                     {creator || '—'}

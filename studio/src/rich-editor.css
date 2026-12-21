@@ -610,46 +610,10 @@ html[data-theme=dark] .rich-canvas .rich-callout {
   cursor: pointer;
 }
 
-.rich-canvas li[data-type=taskItem] > label > input[type=checkbox],
-.rich-canvas ul[data-type=taskList] > li > label > input[type=checkbox] {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  margin: 0;
-  width: 16px;
-  height: 16px;
-  border: 1.5px solid var(--studio-line-strong);
-  border-radius: 4px;
-  background: var(--studio-surface);
-  display: inline-grid;
-  place-content: center;
-  cursor: pointer;
-  transition: background-color .12s ease, border-color .12s ease;
-}
-
-.rich-canvas li[data-type=taskItem] > label > input[type=checkbox]:hover:not(:checked),
-.rich-canvas ul[data-type=taskList] > li > label > input[type=checkbox]:hover:not(:checked) {
-  border-color: var(--studio-muted);
-}
-
 .rich-canvas li[data-type=taskItem] > label > input[type=checkbox]:checked,
 .rich-canvas ul[data-type=taskList] > li > label > input[type=checkbox]:checked {
   border-color: transparent;
   background: color-mix(in srgb, var(--studio-muted) 68%, var(--studio-surface));
-}
-
-.rich-canvas li[data-type=taskItem] > label > input[type=checkbox]:checked::after,
-.rich-canvas ul[data-type=taskList] > li > label > input[type=checkbox]:checked::after {
-  content: '';
-  width: 10px;
-  height: 10px;
-  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E");
-}
-
-.rich-canvas li[data-type=taskItem] > label > input[type=checkbox]:focus-visible,
-.rich-canvas ul[data-type=taskList] > li > label > input[type=checkbox]:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--studio-ring);
 }
 
 .rich-canvas ul[data-type=taskList] > li > div {

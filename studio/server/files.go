@@ -293,7 +293,7 @@ func (c *request) office(f *file, bucket string) M {
 func (c *request) knowledge() M {
 	if !c.post {
 		nodes, trash := []M{}, []M{}
-		locations, roles, rights := M{}, M{}, M{}
+		locations, roles, rights, owners := M{}, M{}, M{}, M{}
 		c.listAccess()
 		nodes = c.catalogNodes()
 		for _, f := range c.files("", "") {
@@ -309,8 +309,11 @@ func (c *request) knowledge() M {
 			roles[f.key] = f.role
 			rights[f.key] = f.rights()
 			locations[f.key] = f.node
+			if f.ownerName != "" {
+				owners[f.key] = f.ownerName
+			}
 		}
-		return M{"files": locations, "nodes": nodes, "roles": roles, "rights": rights, "trash": trash}
+		return M{"files": locations, "nodes": nodes, "roles": roles, "rights": rights, "owners": owners, "trash": trash}
 	}
 	b := c.body
 	action := str(b["action"])

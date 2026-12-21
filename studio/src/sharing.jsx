@@ -17,7 +17,7 @@ import { Dropdown, Popup } from './ui';
 import { account, loginURL, workspaceFetch } from './session';
 import { copyText } from './share-dialog';
 
-const roles = { owner: '仅可管理及所有者', editor: '可编辑及以上成员', viewer: '所有可访问的人' };
+const roles = { owner: '可管理的用户', editor: '可编辑的用户', viewer: '可查看的用户' };
 const labels = { viewer: '可查看', editor: '可编辑', admin: '可管理', none: '移除权限' };
 const scopes = {
   private: '仅指定成员可访问',
@@ -80,7 +80,7 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
             谁可以添加协作者
             <ChoicePicker
               name="谁可以添加协作者"
-              choices={{ owner: '仅可管理及所有者', editor: '可编辑及以上成员' }}
+              choices={{ owner: roles.owner, editor: roles.editor }}
               value={p.reshare ? 'editor' : 'owner'}
               change={v => patch({ reshare: v === 'editor' })}
             />
