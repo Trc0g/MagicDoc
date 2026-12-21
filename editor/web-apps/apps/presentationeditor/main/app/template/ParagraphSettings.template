@@ -59,8 +59,8 @@
     <tr>
         <td colspan="2">
             <div class="separator horizontal"></div>
-            <details>
-                <summary style="cursor:pointer;line-height:32px;font-weight:600"><%= labels.strParagraphFont %></summary>
+            <details class="md-para-section">
+                <summary><%= labels.strParagraphFont %></summary>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin-bottom:8px">
                     <div id="paragraph-Strikeout"></div><div id="paragraph-DStrikeout"></div>
                     <div id="paragraph-Superscript"></div><div id="paragraph-Subscript"></div>
@@ -69,8 +69,8 @@
                 </div>
             </details>
             <div class="separator horizontal"></div>
-            <details>
-                <summary style="cursor:pointer;line-height:32px;font-weight:600"><%= labels.strTabs %></summary>
+            <details class="md-para-section">
+                <summary><%= labels.strTabs %></summary>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin-bottom:8px">
                     <label class="input-label"><%= labels.textDefault %></label><div id="paragraph-default"></div>
                     <div id="paragraph-stops" style="grid-column:1/-1"></div>

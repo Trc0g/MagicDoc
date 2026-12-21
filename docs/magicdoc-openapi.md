@@ -95,7 +95,7 @@ htu 使用规范化外部路径，排除查询和片段。ath 无 Base64 填充�
 
 **授权目标边界**　主站后端必须核实用户目标真实、可见且允许分享，群目标满足 can_share。使用主站小写 UUID。MagicDoc 没有调用者的通讯录令牌，用户授权按该 issuer 的 sub 建立映射，首次登录后更新资料。群授权会额外校验操作人当前的群成员身份。读取文档时重新按当前用户核验群关系。
 
-4. POST /permissions/check。按输入顺序返回 results，每项包含 id 和 allowed 权限字典。仅查询当前用户，支持 1 至 100 份文档。delete 表示当前用户能把文档移入回收站。个人、群组和继承授权的编辑者可以删除他人创建的文档，仅靠分享链接编辑的用户不能删除。恢复需要所有者或知识库管理员权限。删除和恢复均须另有 magicdoc.documents.delete Scope。share 指工作台的分享能力，成员管理接口仍要求所有者身份。
+4. POST /permissions/check。按输入顺序返回 results，每项包含 id 和 allowed 权限字典。仅查询当前用户，支持 1 至 100 份文档。delete 表示当前用户能把文档移入回收站。移入回收站和恢复均仅限所有者或管理员（含文档可管理成员与知识库管理员）操作，不含永久删除。删除和恢复均须另有 magicdoc.documents.delete Scope。share 指工作台的分享能力，成员管理接口要求所有者或管理员身份。
 
 ```json
 {"checks":[{"type":"document","id":"22222222222222222222222222222222","actions":["view","edit","delete","manage","share"]}]}

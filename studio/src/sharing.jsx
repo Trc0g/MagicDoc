@@ -3,22 +3,24 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
   Globe2,
   Info,
   Link,
   LockKeyhole,
   RefreshCw,
   Search,
+  Send,
   Settings,
   Users,
   X,
 } from 'lucide-react';
-import { Dropdown, Popup } from './ui';
+import { Action, Dropdown, Popup } from './ui';
 import { account, loginURL, workspaceFetch } from './session';
 import { copyText } from './share-dialog';
 
-const roles = { owner: '仅所有者', editor: '可编辑成员及所有者', viewer: '所有可访问的人' };
-const labels = { viewer: '可查看', editor: '可编辑', none: '移除权限' };
+const roles = { owner: '可管理的用户', editor: '可编辑的用户', viewer: '可查看的用户' };
+const labels = { viewer: '可查看', editor: '可编辑', admin: '可管理', none: '移除权限' };
 const scopes = {
   private: '仅指定成员可访问',
   orgView: '组织内获得链接的人可查看',
@@ -77,28 +79,31 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
       {advanced ? (
         <>
           <label>
-            谁可以继续分享
+            谁可以添加协作者
             <ChoicePicker
-              name="谁可以继续分享"
-              choices={{ owner: '仅所有者', editor: '所有者和可编辑成员' }}
+              name="谁可以添加协作者"
+              choices={{ owner: roles.owner, editor: roles.editor }}
               value={p.reshare ? 'editor' : 'owner'}
               change={v => patch({ reshare: v === 'editor' })}
             />
           </label>
           <p className="share-note md-setting-tip">
             <Info size={14} aria-hidden="true" />
-            <span>允许继续分享时，编辑成员可以邀请他人查看，不能修改已有成员的权限。</span>
+            <span>允许添加协作者时，编辑成员可以邀请他人查看或编辑，不能授予可管理或修改已有成员的权限。</span>
           </p>
-          {[
-            ['copy', '谁可以复制内容'],
-            ['download', '谁可以下载和导出'],
-            ['print', '谁可以打印'],
-          ].map(([key, name]) => (
-            <label key={key}>
-              {name}
-              <ChoicePicker name={name} value={p[key]} choices={roles} change={v => patch({ [key]: v })} />
-            </label>
-          ))}
+          <label>
+            谁可以复制内容
+            <ChoicePicker name="谁可以复制内容" value={p.copy} choices={roles} change={v => patch({ copy: v })} />
+          </label>
+          <label>
+            谁可以下载、导出和打印
+            <ChoicePicker
+              name="谁可以下载、导出和打印"
+              value={p.download}
+              choices={roles}
+              change={v => patch({ download: v, print: v })}
+            />
+          </label>
           <label>
             允许申请访问权限
             <input type="checkbox" role="switch" checked={p.requests} onChange={e => patch({ requests: e.target.checked })} />
@@ -302,6 +307,7 @@ function Panel({ fileKey, notify, close }) {
   const expired = policy?.expires > 0 && policy.expires <= Date.now();
   const ownerItem = isOwner ? account : { name: data?.owner || '' };
   const ScopeIcon = policy?.scope === 'private' ? LockKeyhole : policy?.scope === 'public' ? Globe2 : Users;
+  const scopeText = policy ? (expired ? '链接已过期' : scopes[policy.scope]) + (policy.protected ? ' · 有密码' : '') : '';
 
   const pendingBlock = data?.pending?.length > 0 && (
     <section className="md-pending">
@@ -341,7 +347,7 @@ function Panel({ fileKey, notify, close }) {
         {!data && !error && <div className="share-empty">正在读取分享权限…</div>}
         {data && (
           <fieldset disabled={busy}>
-            {data.reauthorize && ['main', 'add'].includes(page) && (
+            {data.reauthorize && (page === 'add' || (page === 'main' && members.length > 0)) && (
               <div className="share-note">
                 发送卡片需要重新授权。
                 <a href={loginURL('/studio/')} target="_blank" rel="noopener">
@@ -381,16 +387,6 @@ function Panel({ fileKey, notify, close }) {
                         <div className="md-person" key={t.id}>
                           <Avatar item={t} />
                           <span>{t.name}</span>
-                          {data.cards && t.canNotify && (
-                            <button
-                              type="button"
-                              className="md-send-card"
-                              aria-label={'向' + t.name + '发送卡片'}
-                              onClick={() => save({ action: 'notify', ids: [t.id] })}
-                            >
-                              发送卡片
-                            </button>
-                          )}
                           {owner ? (
                             <ChoicePicker
                               name={t.name + '的权限'}
@@ -400,6 +396,28 @@ function Panel({ fileKey, notify, close }) {
                             />
                           ) : (
                             <small>{labels[t.role]}</small>
+                          )}
+                          {data.cards && t.canNotify && (
+                            <Popup
+                              align="end"
+                              sideOffset={4}
+                              className="md-member-menu"
+                              trigger={
+                                <button
+                                  type="button"
+                                  className="md-member-more"
+                                  aria-label={'更多操作 ' + t.name}
+                                  title="更多操作"
+                                >
+                                  <Ellipsis size={15} aria-hidden="true" />
+                                </button>
+                              }
+                            >
+                              <Action disabled={busy} onClick={() => save({ action: 'notify', ids: [t.id] })}>
+                                <Send size={14} aria-hidden="true" />
+                                重新发送卡片
+                              </Action>
+                            </Popup>
                           )}
                         </div>
                       ))}
@@ -424,21 +442,27 @@ function Panel({ fileKey, notify, close }) {
                     <p className="share-note">
                       {data.role === 'legacy'
                         ? '历史文档沿用工作台共享权限。'
-                        : '当前权限为' + labels[data.role] + '，复制地址不会授予他人权限。'}
+                        : data.token && !expired
+                          ? '当前权限为' + labels[data.role] + '，复制链接将按当前分享范围生效。'
+                          : '当前权限为' + labels[data.role] + '，复制地址不会授予他人权限。'}
                     </p>
                   </div>
                 )}
-                {owner && (
+                {policy && data.role !== 'legacy' && (
                   <div className="md-section">
                     <strong className="md-section-title">分享范围</strong>
-                    <button type="button" className="md-scope-card" onClick={() => navigate('link')}>
-                      <ScopeIcon size={15} />
-                      <span>
-                        {expired ? '链接已过期' : scopes[policy.scope]}
-                        {policy.protected ? ' · 有密码' : ''}
-                      </span>
-                      <ChevronRight size={15} />
-                    </button>
+                    {owner ? (
+                      <button type="button" className="md-scope-card" onClick={() => navigate('link')}>
+                        <ScopeIcon size={15} />
+                        <span>{scopeText}</span>
+                        <ChevronRight size={15} />
+                      </button>
+                    ) : (
+                      <div className="md-scope-card is-readonly">
+                        <ScopeIcon size={15} />
+                        <span>{scopeText}</span>
+                      </div>
+                    )}
                   </div>
                 )}
                 {fallback && <input aria-label="文档链接" readOnly value={fallback} onFocus={e => e.target.select()} />}
@@ -509,18 +533,16 @@ function Panel({ fileKey, notify, close }) {
                       发送即应卡片
                     </label>
                   )}
-                  {owner ? (
-                    <ChoicePicker
-                      name="设置访问权限"
-                      value={role}
-                      choices={{ viewer: '可查看', editor: '可编辑' }}
-                      change={grant}
-                    />
-                  ) : (
-                    <span>可查看</span>
-                  )}
+                  <ChoicePicker
+                    name="设置访问权限"
+                    value={role}
+                    choices={owner ? { viewer: '可查看', editor: '可编辑', admin: '可管理' } : { viewer: '可查看', editor: '可编辑' }}
+                    change={grant}
+                  />
                 </div>
-                {owner && role === 'editor' && <div className="share-note">可编辑成员也可以将此文档移入回收站。</div>}
+                {owner && role === 'admin' && (
+                  <div className="share-note">可管理成员可以管理协作者、分享范围、高级权限，以及删除文档。</div>
+                )}
                 <button
                   type="button"
                   className="share-send-btn"

@@ -113,7 +113,7 @@ func stageOffice(storage string, data io.Reader, staged *[]string) {
 	check(closeErr)
 }
 func (c *request) copyDocument(f *file, staged *[]string) M {
-	allow(f.perm(f.Copy) && f.perm(f.Download))
+	allow(f.canDuplicate())
 	var b struct {
 		Title  string
 		Folder string `json:"folder_id"`
@@ -128,7 +128,7 @@ func (c *request) copyDocument(f *file, staged *[]string) M {
 }
 
 func (c *request) duplicate(f *file, parent, name string, staged *[]string) string {
-	allow(f.perm(f.Copy) && f.perm(f.Download))
+	allow(f.canDuplicate())
 	c.body = M{"node": parent, "name": name}
 	switch f.kind {
 	case "office":
@@ -148,6 +148,7 @@ func (c *request) duplicate(f *file, parent, name string, staged *[]string) stri
 		var content M
 		check(json.Unmarshal([]byte(c.content(f)), &content))
 		c.body["content"] = content
+		c.body["copyFrom"] = f.id
 	}
 	return str(c.create(f.kind)["id"])
 }

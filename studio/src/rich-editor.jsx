@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FILE_KINDS } from './utils';
+import { describeAttachment } from './utils';
 import { Editor, Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -18,7 +18,7 @@ import { DocumentHeader } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
-import { documentAPI, newDocument } from './rich-api';
+import { documentAPI, downloadAttachment, newDocument, uploadAttachment } from './rich-api';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
 import { FindBar } from './rich/FindBar';
 import { OutlinePanel } from './rich/OutlinePanel';
@@ -51,6 +51,39 @@ const dateStamp = new Intl.DateTimeFormat('zh-CN', {
 
 const formatDate = ms => dateStamp.format(new Date(ms));
 
+function hasDocAttachment(value, docId) {
+  const re = new RegExp(`/studio/api/documents/${docId}/attachments/[a-f0-9]{32}(?:$|[^a-f0-9])`);
+  let matched = false;
+  if (value?.descendants) {
+    value.descendants(node => {
+      if (matched) return false;
+      if (node.type.name === 'fileCard' && typeof node.attrs?.href === 'string' && re.test(node.attrs.href)) {
+        matched = true;
+        return false;
+      }
+      if (node.isText && node.marks?.some(mark => typeof mark.attrs?.href === 'string' && re.test(mark.attrs.href))) {
+        matched = true;
+        return false;
+      }
+    });
+    return matched;
+  }
+  const walk = node => {
+    if (matched || !node || typeof node !== 'object') return;
+    if (node.type === 'fileCard' && typeof node.attrs?.href === 'string' && re.test(node.attrs.href)) {
+      matched = true;
+      return;
+    }
+    if (Array.isArray(node.marks) && node.marks.some(mark => typeof mark.attrs?.href === 'string' && re.test(mark.attrs.href))) {
+      matched = true;
+      return;
+    }
+    if (Array.isArray(node.content)) node.content.forEach(walk);
+  };
+  walk(value);
+  return matched;
+}
+
 export default function RichEditor({ id, notify, snapshot }) {
   const [initial, setInitial] = useState(snapshot ?? null);
   const [error, setError] = useState('');
@@ -73,6 +106,14 @@ export default function RichEditor({ id, notify, snapshot }) {
 function Document({ id, initial, notify }) {
   const [rights, setRights] = useState(initial.rights);
   const allowed = useRights(rights);
+  const allowedRef = useRef(allowed);
+  allowedRef.current = allowed;
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+  const toolbarWorkspace = useMemo(
+    () => ({ ...TOOLBAR_WORKSPACE, uploadAttachment: file => uploadAttachment(id, file) }),
+    [id],
+  );
   const canvas = useRef(null);
   const titleInput = useRef(null);
   const [editor, setEditor] = useState(null);
@@ -169,14 +210,17 @@ function Document({ id, initial, notify }) {
       editable: !readOnly,
       element: canvas.current,
       mountFileGlyph(container, ext) {
-        const kind = ['doc', 'xls', 'ppt'].includes(ext) ? ext + 'x' : ext;
+        const { kind, label } = describeAttachment(ext);
         const root = createRoot(container);
-        root.render(<Glyph kind={Object.hasOwn(FILE_KINDS, kind) ? kind : 'file'} small />);
+        root.render(<Glyph kind={kind} small />);
         return {
-          label: FILE_KINDS[kind]?.label,
+          label,
           destroy: () => queueMicrotask(() => root.unmount()),
         };
       },
+      downloadAttachment,
+      canDownload: () => allowedRef.current.download,
+      onFileError: message => notifyRef.current(message),
       extensions: [...extensions, collaboration],
       content: initial.content,
       editorProps: {
@@ -282,6 +326,7 @@ function Document({ id, initial, notify }) {
         d.content,
         d.icon,
         await fileNode(fileKey),
+        id,
       );
       leaving.current = true;
       location.assign(fileURL(key));
@@ -372,6 +417,8 @@ function Document({ id, initial, notify }) {
         ? 'offline'
         : 'editing';
   const filteredTemplates = TEMPLATES.filter(([, label]) => label.includes(templateQuery.trim()));
+  const hasAttachments = hasDocAttachment(editor?.state.doc ?? draft.current.content, id);
+  const canDuplicate = allowed.copy && (!hasAttachments || allowed.download);
 
   return (
     <main
@@ -426,7 +473,7 @@ function Document({ id, initial, notify }) {
         findActive={finding}
         onFind={() => setFinding(value => !value)}
       >
-        {!guest && allowed.copy && (
+        {!guest && canDuplicate && (
           <Action onClick={copy}>
             <Copy />
             创建副本
@@ -446,13 +493,13 @@ function Document({ id, initial, notify }) {
           insertOpen={insertOpen}
           setInsertOpen={setInsertOpen}
           ui={TOOLBAR_UI}
-          workspace={TOOLBAR_WORKSPACE}
+          workspace={toolbarWorkspace}
         />
       )}
       {conflict && (
         <div className="rich-notice" role="status">
           {conflict}
-          {allowed.copy && <button onClick={copy}>为当前编辑创建副本</button>}
+          {!guest && canDuplicate && <button onClick={copy}>为当前编辑创建副本</button>}
         </div>
       )}
       {!conflict && status.includes('未保存') && (

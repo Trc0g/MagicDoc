@@ -465,20 +465,28 @@ html[data-theme=dark] .word-rename input {
   align-items: center;
   white-space: nowrap;
   gap: 0;
+  padding: 0 9px 0 0;
+}
+
+.doc-presence.peer-faces::before {
+  content: none;
 }
 
 .peer-faces > span {
   display: inline-grid;
   place-items: center;
   overflow: hidden;
-  margin-left: -5px;
   border-radius: 50%;
   height: 24px;
   width: 24px;
-  border: 2px solid var(--studio-surface);
+  border: 2px solid var(--studio-panel);
   font-size: 11px;
   background: var(--peer);
   color: #ffffff;
+}
+
+.peer-faces > span + span {
+  margin-left: -5px;
 }
 
 .peer-faces > span:last-child {

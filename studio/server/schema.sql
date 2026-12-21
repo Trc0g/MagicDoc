@@ -31,7 +31,13 @@ CREATE INDEX IF NOT EXISTS owned_files ON files(owner_id);
 CREATE TABLE IF NOT EXISTS changes(doc text REFERENCES files,version bigint,client text NOT NULL,data text NOT NULL,PRIMARY KEY(doc,version));
 CREATE TABLE IF NOT EXISTS user_file_state(user_id text REFERENCES workspace_users,file_key text REFERENCES files(file_key),favorite boolean NOT NULL DEFAULT false,opened bigint NOT NULL DEFAULT 0,PRIMARY KEY(user_id,file_key));
 CREATE TABLE IF NOT EXISTS state_imports(user_id text PRIMARY KEY REFERENCES workspace_users);
-CREATE TABLE IF NOT EXISTS file_grants(file_key text REFERENCES files(file_key),principal text,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(file_key,principal));
+CREATE TABLE IF NOT EXISTS file_grants(file_key text REFERENCES files(file_key),principal text,role text NOT NULL CHECK(role IN ('viewer','editor','admin')),PRIMARY KEY(file_key,principal));
+DO $$ BEGIN
+ IF EXISTS (SELECT FROM pg_constraint WHERE conrelid='file_grants'::regclass AND conname='file_grants_role_check') THEN
+  ALTER TABLE file_grants DROP CONSTRAINT file_grants_role_check,
+   ADD CONSTRAINT file_grants_roles CHECK(role IN ('viewer','editor','admin'));
+ END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS grants_principal ON file_grants(principal);
 CREATE TABLE IF NOT EXISTS policies(
  file_key text PRIMARY KEY REFERENCES files(file_key),scope text NOT NULL DEFAULT 'private' CHECK(scope IN ('private','orgView','orgEdit','public')),
@@ -39,6 +45,10 @@ CREATE TABLE IF NOT EXISTS policies(
  reshare boolean NOT NULL DEFAULT false,requests boolean NOT NULL DEFAULT true,
  copy_level text NOT NULL DEFAULT 'viewer',download_level text NOT NULL DEFAULT 'viewer',print_level text NOT NULL DEFAULT 'viewer',
  revision bigint NOT NULL DEFAULT 0);
+ALTER TABLE policies ALTER COLUMN reshare SET DEFAULT false,
+ ALTER COLUMN copy_level SET DEFAULT 'viewer',
+ ALTER COLUMN download_level SET DEFAULT 'viewer',
+ ALTER COLUMN print_level SET DEFAULT 'viewer';
 CREATE TABLE IF NOT EXISTS link_visits(digest text PRIMARY KEY,file_key text REFERENCES policies,revision bigint NOT NULL,actor text NOT NULL,expires bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS visits_expiry ON link_visits(expires);
 CREATE TABLE IF NOT EXISTS access_requests(file_key text REFERENCES files(file_key),user_id text REFERENCES workspace_users,role text NOT NULL CHECK(role IN ('editor','viewer')),PRIMARY KEY(file_key,user_id));
@@ -170,6 +180,9 @@ BEGIN
    IF EXISTS(SELECT FROM doc_spaces WHERE root=k) THEN kind:=CASE WHEN TG_OP='DELETE' THEN 'space.restored' ELSE 'space.archived' END;
    ELSIF TG_OP='DELETE' THEN kind:='folder.restored'; END IF;
   END IF;
+ ELSIF TG_TABLE_NAME='policies' THEN
+  IF TG_OP='INSERT' AND NEW.revision=0 THEN RETURN NULL; END IF;
+  k:=split_part(coalesce(NEW.file_key,OLD.file_key),':',2);
  ELSE k:=split_part(coalesce(NEW.file_key,OLD.file_key),':',2);
  END IF;
  IF nullif(current_setting('magicdoc.actor',true),'') IS NOT NULL THEN
@@ -215,3 +228,15 @@ ALTER TABLE api_jobs ADD COLUMN IF NOT EXISTS source_client text;
 CREATE TABLE IF NOT EXISTS sender_keys (
  registration text PRIMARY KEY, sealed bytea NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS document_attachments(
+ id text PRIMARY KEY CHECK(id ~ '^[a-f0-9]{32}$'),
+ doc_id text NOT NULL REFERENCES files(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+ name text NOT NULL,
+ size bigint NOT NULL CHECK(size >= 0),
+ content_type text NOT NULL DEFAULT 'application/octet-stream',
+ data bytea NOT NULL,
+ created_at bigint NOT NULL,
+ creator_id text REFERENCES workspace_users
+);
+CREATE INDEX IF NOT EXISTS document_attachments_doc ON document_attachments(doc_id);

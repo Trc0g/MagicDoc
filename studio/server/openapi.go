@@ -300,7 +300,7 @@ func (c *request) modifyGrants(f *file, ops []apiGrant, initial bool) {
 		}
 		valid(subjectID.MatchString(g.ID) && (g.Type == "group" || g.Type == "user") && !seen[g.Type+g.ID])
 		seen[g.Type+g.ID] = true
-		valid(ops[i].Action == "grant" && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && g.Type == "user" && f.kind == "folder" && c.libraryOwner(f.key)) || ops[i].Action == "revoke" && g.Role == "")
+		valid(ops[i].Action == "grant" && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && (f.kind != "folder" || g.Type == "user" && c.libraryOwner(f.key))) || ops[i].Action == "revoke" && g.Role == "")
 		if g.Type == "group" && ops[i].Action == "grant" {
 			allow(c.auth.directory)
 			groups = append(groups, g.ID)

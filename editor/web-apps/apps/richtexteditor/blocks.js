@@ -304,6 +304,43 @@ function safeHref(url) {
   } catch { return ''; }
 }
 
+const ATTACHMENT_PATH_RE = /^\/studio\/api\/documents\/[a-f0-9]{32}\/attachments\/[a-f0-9]{32}$/;
+
+function isAttachmentCard(attrs) {
+  if (attrs?.mode === 'attachment') return true;
+  if (!attrs?.href) return false;
+  try {
+    const parsed = new URL(attrs.href, location.origin);
+    return parsed.origin === location.origin && ATTACHMENT_PATH_RE.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function makeDownloadIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'rich-file-action-icon');
+  svg.setAttribute('width', '13');
+  svg.setAttribute('height', '13');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS(ns, 'path');
+  p.setAttribute('d', 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4');
+  const poly = document.createElementNS(ns, 'polyline');
+  poly.setAttribute('points', '7 10 12 15 17 10');
+  const line = document.createElementNS(ns, 'line');
+  line.setAttribute('x1', '12'); line.setAttribute('y1', '15');
+  line.setAttribute('x2', '12'); line.setAttribute('y2', '3');
+  svg.append(p, poly, line);
+  return svg;
+}
+
 export const FileCard = Node.create({
   name: 'fileCard',
   group: 'block',
@@ -315,13 +352,18 @@ export const FileCard = Node.create({
       href: {default: '', parseHTML: el => el.dataset.href || el.querySelector('a')?.getAttribute('href') || ''},
       ext: {default: '', parseHTML: el => el.dataset.ext || ''},
       size: {default: 0, parseHTML: el => Number(el.dataset.size) || 0},
+      mode: {default: '', parseHTML: el => el.dataset.mode || ''},
     };
   },
   parseHTML() { return [{tag: 'div[data-file-card]'}]; },
   renderHTML({node}) {
-    const {name, href, ext, size} = node.attrs;
-    return ['div', {'data-file-card': '', 'data-name': name, 'data-href': href, 'data-ext': ext, 'data-size': String(size || 0), class: 'rich-file-card'},
-      ['a', {href: safeHref(href) || '#', target: '_blank', rel: 'noopener noreferrer'}, name]];
+    const {name, href, ext, size, mode} = node.attrs;
+    const attachment = isAttachmentCard(node.attrs);
+    const linkAttrs = attachment
+      ? {href: safeHref(href) || '#', download: name}
+      : {href: safeHref(href) || '#', target: '_blank', rel: 'noopener noreferrer'};
+    return ['div', {'data-file-card': '', 'data-name': name, 'data-href': href, 'data-ext': ext, 'data-size': String(size || 0), ...(mode ? {'data-mode': mode} : {}), class: 'rich-file-card'},
+      ['a', linkAttrs, name]];
   },
   addNodeView() {
     return ({node, editor, getPos}) => {
@@ -329,21 +371,24 @@ export const FileCard = Node.create({
       dom.className = 'rich-file-card';
       dom.contentEditable = 'false';
 
-      const ext = (node.attrs.ext || (node.attrs.name || '').match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
+      const fileName = node.attrs.name || '未命名文件';
+      const ext = (node.attrs.ext || fileName.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
       const url = safeHref(node.attrs.href);
+      const attachment = isAttachmentCard(node.attrs);
       const sizeText = formatBytes(node.attrs.size);
+      if (attachment) dom.dataset.mode = 'attachment';
 
       const badge = document.createElement('span');
       badge.className = 'rich-file-badge';
       const glyph = editor.options.mountFileGlyph?.(badge, ext);
-      const kindLabel = glyph?.label || '附件文件';
+      const kindLabel = glyph?.label || (ext ? ext.toUpperCase() + ' 文件' : '附件文件');
 
       const info = document.createElement('div');
       info.className = 'rich-file-info';
       const title = document.createElement('span');
       title.className = 'rich-file-name';
-      title.textContent = node.attrs.name || '未命名文件';
-      title.title = title.textContent;
+      title.textContent = fileName;
+      title.title = fileName;
       const meta = document.createElement('span');
       meta.className = 'rich-file-meta';
       meta.textContent = [kindLabel, sizeText].filter(Boolean).join(' · ');
@@ -352,17 +397,63 @@ export const FileCard = Node.create({
       const actions = document.createElement('div');
       actions.className = 'rich-file-actions';
 
-      const openLink = document.createElement('a');
-      openLink.className = 'rich-file-open';
-      openLink.textContent = '打开';
-      if (url) {
-        openLink.href = url;
-        openLink.target = '_blank';
-        openLink.rel = 'noopener noreferrer';
+      const actionLink = document.createElement('a');
+      actionLink.className = 'rich-file-open';
+      const actionLabel = document.createElement('span');
+      if (attachment) {
+        actionLabel.textContent = '下载';
+        actionLink.append(makeDownloadIcon(), actionLabel);
       } else {
-        openLink.setAttribute('aria-disabled', 'true');
+        actionLabel.textContent = '打开';
+        actionLink.append(actionLabel);
       }
-      actions.append(openLink);
+
+      let busy = false;
+      async function triggerDownload(e) {
+        if (e) e.preventDefault();
+        if (!url || busy) return;
+        if (editor.options.canDownload?.() === false) {
+          editor.options.onFileError?.('文档所有者已限制下载');
+          return;
+        }
+        if (typeof editor.options.downloadAttachment === 'function') {
+          busy = true;
+          actionLink.dataset.busy = 'true';
+          actionLabel.textContent = '下载中…';
+          try {
+            await editor.options.downloadAttachment(url, fileName);
+          } catch (err) {
+            editor.options.onFileError?.(err?.message || '无法下载附件');
+          } finally {
+            busy = false;
+            delete actionLink.dataset.busy;
+            actionLabel.textContent = '下载';
+          }
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.click();
+      }
+
+      if (url) {
+        actionLink.href = url;
+        if (attachment) {
+          actionLink.download = fileName;
+          if (editor.options.canDownload?.() === false) {
+            actionLink.setAttribute('aria-disabled', 'true');
+            actionLink.title = '文档所有者已限制下载';
+          }
+          actionLink.addEventListener('click', triggerDownload);
+        } else {
+          actionLink.target = '_blank';
+          actionLink.rel = 'noopener noreferrer';
+        }
+      } else {
+        actionLink.setAttribute('aria-disabled', 'true');
+      }
+      actions.append(actionLink);
 
       if (editor.isEditable) {
         const del = document.createElement('button');
@@ -384,7 +475,11 @@ export const FileCard = Node.create({
       dom.append(info, actions);
       dom.addEventListener('click', e => {
         if (e.target.closest('a,button') || !url) return;
-        window.open(url, '_blank', 'noopener,noreferrer');
+        if (attachment) {
+          triggerDownload();
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
       });
 
       return {dom, destroy: glyph?.destroy, stopEvent: () => true, ignoreMutation: () => true};

@@ -47,7 +47,7 @@ function SideRow({item,active,setActive,onSelect,children}){
 
 export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notify,ui,workspace}){
   const {Popup}=ui;
-  const {fileURL,showTemplates,upload}=workspace;
+  const {fileURL,showTemplates,upload,uploadAttachment}=workspace;
   const [query,setQuery]=useState(''),[panel,setPanel]=useState(''),[side,setSide]=useState(''),[recent,setRecent]=useState(readRecent);
   const [size,setSize]=useState([3,3]),[latex,setLatex]=useState(''),[error,setError]=useState('');
   const search=useRef(null),fileInput=useRef(null);
@@ -75,10 +75,21 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
     const content=Array.from({length:count},()=>({type:'layoutColumn',content:[{type:'paragraph'}]}));
     finish('分栏',()=>run().insertContent({type:'layoutColumns',content}).run());
   }
+  function insertFileCard(name,attrs){
+    finish(name,()=>{
+      const chain=editor.chain().focus();
+      const {selection}=editor.state;
+      const content=[{type:'fileCard',attrs},{type:'paragraph'}];
+      if(selection.node?.type.name==='fileCard'){
+        return chain.insertContentAt(selection.to,content).run();
+      }
+      return chain.insertContent(content).run();
+    });
+  }
   function fileLink(name,file){
-    const href=new URL(fileURL(file.key),location.origin).href;
+    const href=fileURL(file.key);
     const ext=file.key?.startsWith('rich:')?'rich':(file.kind||(file.name||'').match(/\.([^.]+)$/)?.[1]||'').toLowerCase();
-    finish(name,()=>run().insertContent({type:'fileCard',attrs:{name:file.name,href,ext,size:file.size||0}}).run());
+    insertFileCard(name,{name:file.name,href,ext,size:file.size||0,mode:'document'});
   }
   async function insertTemplate(key,title){
     try{
@@ -135,7 +146,7 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
     if(name==='文件')return <><button className="action" onClick={()=>fileInput.current.click()}>本地文件</button><button className="action" onClick={()=>selectPanel('工作台文件')}>工作台文件</button></>;
     return [2,3].map(n=><button key={n} className="action" onClick={()=>insertColumns(n)}>{n} 栏</button>);
   }
-  return <Popup open={!!open} anchorRef={open==='caret'?caret:undefined} onOpenChange={reset} className="word-popover rich-insert" trigger={<button disabled={!enabled} aria-label="插入" onMouseDown={e=>e.preventDefault()}><CirclePlus size={16}/>插入</button>}>
+  return <><Popup open={!!open} anchorRef={open==='caret'?caret:undefined} onOpenChange={reset} className="word-popover rich-insert" trigger={<button disabled={!enabled} aria-label="插入" onMouseDown={e=>e.preventDefault()}><CirclePlus size={16}/>插入</button>}>
     <div onKeyDown={keys}>
       {panel?<button className="insert-back" onClick={()=>selectPanel('')}><ChevronLeft size={14}/>{panel}</button>:
         <div className="insert-search"><input ref={search} aria-label="搜索插入内容" placeholder="搜索内容" value={query} onChange={e=>{setQuery(e.target.value);setSide('')}}/></div>}
@@ -151,7 +162,23 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
       {panel==='公式'&&<form className="insert-options" onSubmit={e=>{e.preventDefault();try{formulaML(latex);finish(panel,()=>run().insertContent({type:'formula',attrs:{latex}}).run())}catch{setError('请检查 LaTeX 公式的语法')}}}><label>LaTeX 公式<input autoFocus required maxLength={2000} value={latex} onChange={e=>setLatex(e.target.value)}/></label>{error&&<small role="alert">{error}</small>}<button className="insert-confirm">插入公式</button></form>}
       {showTemplates&&panel==='模板内容'&&[['meeting','会议纪要'],['brief','项目简报']].map(([key,label])=><button className="action" key={key} onClick={()=>insertTemplate(key,label)}>{label}</button>)}
       {panel==='工作台文件'&&<WorkspaceFiles ui={ui} workspace={workspace} onPick={file=>fileLink('文件',file)}/>}
-      <input type="file" ref={fileInput} hidden accept=".docx,.xlsx,.pptx,.pdf,.md" onChange={async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;try{const key=await upload(file,file.name);if(!editor.isDestroyed)fileLink('文件',{key,name:file.name,size:file.size})}catch(err){notify(err.message)}}}/>
     </div>
-  </Popup>;
+  </Popup>
+  <input type="file" ref={fileInput} hidden onChange={async e=>{
+    const file=e.target.files?.[0];
+    e.target.value='';
+    if(!file)return;
+    reset(false);
+    try{
+      if(uploadAttachment){
+        const att=await uploadAttachment(file);
+        if(!editor.isDestroyed){
+          insertFileCard('文件',{name:att.name,href:att.href,ext:att.ext,size:att.size,mode:'attachment'});
+        }
+      }else{
+        const key=await upload(file,file.name);
+        if(!editor.isDestroyed)fileLink('文件',{key,name:file.name,size:file.size});
+      }
+    }catch(err){notify(err.message)}
+  }}/></>;
 }

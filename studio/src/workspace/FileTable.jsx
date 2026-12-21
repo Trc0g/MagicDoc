@@ -130,6 +130,7 @@ export function FileTable({
   fileMeta,
   locations,
   trail,
+  libraryOf,
   onCreateTile,
   onOpenCreateFolder,
   onPickUpload,
@@ -308,8 +309,8 @@ export function FileTable({
             const rights = catalog?.rights?.[key];
             const canConvert = rights?.download !== false && rights?.copy !== false && ext === 'docx';
             const canDuplicate =
-              rights?.copy !== false &&
-              (!key.startsWith('office:') || rights?.download !== false) &&
+              (rights?.duplicate ??
+                (rights?.copy !== false && (!key.startsWith('office:') || rights?.download !== false))) &&
               (!key.startsWith('office:') || ['docx', 'xlsx', 'pptx', 'pdf'].includes(ext));
             return (
               <div key={key} className="file-row">
@@ -330,7 +331,7 @@ export function FileTable({
                   </span>
                   {m.star && <Star size={13} className="file-star" />}
                 </button>
-                {home && <span className="file-kind">{trail(locations[key])[0]?.name || '—'}</span>}
+                {home && <span className="file-kind">{libraryOf(key, creator)}</span>}
                 {!grid && (
                   <span className="file-creator" title={creator || undefined}>
                     {creator || '—'}
@@ -362,7 +363,7 @@ export function FileTable({
                       创建副本
                     </Action>
                   )}
-                  {catalog && canManage(key) && (
+                  {catalog && (rights?.move ?? canManage(key)) && (
                     <Action onClick={() => onOpenDialog({ key, name })}>
                       <Folder />
                       调整知识库归属

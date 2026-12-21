@@ -3,7 +3,6 @@
 .popover.share-popover {
   width: min(368px, calc(100vw - 24px));
   padding: 12px;
-  border-radius: var(--studio-radius-lg);
 }
 
 .share-panel { display: grid; gap: 10px; }
@@ -252,7 +251,6 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
 .popover.md-share-pop {
   width: min(440px, calc(100vw - 24px));
   padding: 0;
-  border-radius: var(--studio-radius-xl);
   overflow: hidden;
 }
 
@@ -410,6 +408,9 @@ html[data-theme=dark] .md-sharing .md-invite-trigger {
 }
 
 .md-sharing .md-scope-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   width: 100%;
   height: 42px;
   padding: 0 12px;
@@ -426,17 +427,17 @@ html[data-theme=dark] .md-sharing .md-scope-card {
   background: var(--studio-panel);
 }
 
-.md-sharing .md-scope-card:hover {
+.md-sharing button.md-scope-card:hover {
   border-color: var(--studio-line-strong);
   background: var(--studio-panel);
 }
 
-html[data-theme=dark] .md-sharing .md-scope-card:hover {
+html[data-theme=dark] .md-sharing button.md-scope-card:hover {
   background: var(--studio-hover);
 }
 
-.md-sharing .md-scope-card > svg:first-child,
-.md-sharing .md-scope-card > svg:last-child {
+.md-sharing .md-scope-card > svg {
+  flex: none;
   color: var(--studio-muted);
 }
 
@@ -448,7 +449,7 @@ html[data-theme=dark] .md-sharing .md-scope-card:hover {
   white-space: nowrap;
 }
 
-.md-sharing .md-scope-card > svg:last-child {
+.md-sharing .md-scope-card > svg:not(:first-child) {
   margin-left: auto;
 }
 
@@ -591,6 +592,30 @@ html[data-theme=dark] .md-sharing .md-scope-card:hover {
   color: var(--studio-ink);
 }
 
+.md-person .md-member-more {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--studio-radius-sm);
+  color: var(--studio-muted);
+  flex: none;
+}
+
+.md-person .md-member-more:hover:not(:disabled) {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.md-member-menu {
+  min-width: 140px;
+}
+
+.md-member-menu .action {
+  align-items: center;
+  gap: 8px;
+}
+
 .md-sharing .share-list {
   height: auto;
   max-height: 216px;
@@ -609,14 +634,6 @@ html[data-theme=dark] .md-sharing .md-scope-card:hover {
 .md-sharing .share-options label {
   gap: 8px;
   min-height: 32px;
-  cursor: pointer;
-}
-
-.md-sharing .share-options input[type=checkbox] {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--studio-accent);
   cursor: pointer;
 }
 
@@ -727,18 +744,6 @@ html[data-theme=dark] .md-sharing .md-scope-card:hover {
   }
 }
 
-.md-sharing .share-note a,
-.md-person .md-send-card {
+.md-sharing .share-note a {
   color: var(--studio-accent-ink);
-}
-
-.md-person .md-send-card {
-  flex: none;
-  padding: 4px 6px;
-  border-radius: 5px;
-  font-size: 13px;
-}
-
-.md-person .md-send-card:hover {
-  background: var(--studio-accent-soft);
 }

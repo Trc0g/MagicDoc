@@ -412,13 +412,28 @@ define([
                 return this;
             },
 
+            calcTabBarDefPosition: function() {
+                var scrollEl = $('#status-tabs-scroll', this.el)[0];
+                var scrollWidth = scrollEl ? scrollEl.offsetWidth : 0;
+                if (scrollWidth <= 0) {
+                    return this.tabBarDefPosition;
+                }
+                var padProp = this.isRtlSheet ? 'padding-right' : 'padding-left';
+                var pos = scrollWidth + (parseFloat(this.cntStatusbar.css(padProp)) || 0);
+                var addEl = $('#status-addtabs-box', this.el)[0];
+                if (this.mode && this.mode.isEdit && addEl && addEl.offsetWidth > 0) {
+                    pos += addEl.offsetWidth;
+                }
+                this.tabBarDefPosition = Math.round(pos);
+                return this.tabBarDefPosition;
+            },
+
             setMode: function(mode) {
                 this.mode = _.extend({}, this.mode, mode);
 //                this.$el.find('.el-edit')[mode.isEdit?'show':'hide']();
                 //this.btnAddWorksheet.setVisible(this.mode.isEdit);
                 $('#status-addtabs-box')[(this.mode.isEdit) ? 'show' : 'hide']();
-                this.tabBarDefPosition = parseInt($('#status-tabs-scroll').css('width')) + parseInt(this.cntStatusbar.css('padding-left'));
-                this.tabBarDefPosition += this.mode.isEdit ? parseFloat($('#status-addtabs-box').css('width')) : 0;
+                this.calcTabBarDefPosition();
                 this.btnAddWorksheet.setDisabled(
                     this.mode.isDisconnected || this.mode.isBackgroundOpen || 
                     this.api && (this.api.asc_isWorkbookLocked() || this.api.isCellEdited) ||
@@ -785,6 +800,7 @@ define([
             },
 
             updateTabbarBorders: function() {
+                this.calcTabBarDefPosition();
                 var visible = false;
                 var right = parseFloat(this.boxZoom.css('width'));
                 if (this.boxMath.is(':visible')) {
@@ -895,6 +911,7 @@ define([
                 var edit = mode.isEdit,
                     styleLeft = this.isRtlSheet ? 'right' : 'left';
                 if (edit) {
+                    this.calcTabBarDefPosition();
                     this.tabBarBox.css(styleLeft, this.tabBarDefPosition + 'px');
                 } else {
                     this.tabBarBox.css(styleLeft, '');

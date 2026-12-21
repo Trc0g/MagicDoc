@@ -252,7 +252,16 @@ html[data-theme=dark] .markdown-preview {
 .markdown-preview ul,
 .markdown-preview ol { padding-inline-start: 1.8em; }
 .markdown-preview ul:has(> li > input[type=checkbox]) { list-style: none; padding-inline-start: 0; }
-.markdown-preview li input[type=checkbox] { margin: 0 6px 0 0; width: 15px; height: 15px; vertical-align: -0.18em; accent-color: var(--studio-accent); }
+.markdown-preview li input[type=checkbox] {
+  margin: 0 7px 0 0;
+  vertical-align: -0.22em;
+  opacity: 1;
+  cursor: default;
+}
+.markdown-preview li input[type=checkbox]:checked {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--studio-muted) 68%, var(--studio-surface));
+}
 .markdown-page [role=alert] { padding: 1em; color: var(--studio-destructive); }
 
 /* Code Fence Syntax Palette (Light & Dark) */

@@ -16,14 +16,20 @@ func (c *request) prepareAccess(path string) {
 	case "/", "/rich/", "/office/", "/knowledge/":
 		if !c.post {
 			c.listAccess()
+		} else if path == "/rich/" && docID.MatchString(str(c.body["copyFrom"])) {
+			c.documentAccess(str(c.body["copyFrom"]))
 		}
 		return
 	default:
-		_, key, _ = strings.Cut(path, "/")
-		if strings.HasPrefix(key, "personal/share/") {
-			_, key, _ = strings.Cut(key, ":")
-		} else if strings.Contains(key, "/") {
-			_, key, _ = strings.Cut(key, "/")
+		if doc, _, ok := parseAttachmentPath(path); ok {
+			key = doc
+		} else {
+			_, key, _ = strings.Cut(path, "/")
+			if strings.HasPrefix(key, "personal/share/") {
+				_, key, _ = strings.Cut(key, ":")
+			} else if strings.Contains(key, "/") {
+				_, key, _ = strings.Cut(key, "/")
+			}
 		}
 	}
 	if docID.MatchString(key) {
@@ -44,7 +50,7 @@ func (c *request) documentAccess(key string) {
  JOIN effective_grants g USING(file_key)
  LEFT JOIN file_grants u ON u.file_key=f.file_key AND u.principal=$2
  WHERE f.id=$1 AND f.owner_id<>$2 AND g.principal LIKE 'group:%'
- AND (u.role IS NULL OR (u.role='viewer' AND g.role='editor')) UNION SELECT s.principal FROM file_scope f JOIN space_nodes s ON f.node=s.node WHERE f.id=$1`, key, c.uid)
+ AND (u.role IS NULL OR g.role < u.role) UNION SELECT s.principal FROM file_scope f JOIN space_nodes s ON f.node=s.node WHERE f.id=$1`, key, c.uid)
 	check(err)
 	defer rows.Close()
 	var ids []string

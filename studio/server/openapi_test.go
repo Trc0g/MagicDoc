@@ -203,8 +203,8 @@ func TestOpenAPI(t *testing.T) {
 	checkEdit := func(want bool) {
 		m := call(200, "POST", "permissions/check", bob, "", M{"checks": []M{{"type": "document", "id": k, "actions": []string{"view", "edit", "delete", "manage", "share"}}}})
 		actions := obj(obj(arr(m["results"])[0])["allowed"])
-		if actions["edit"] != want || actions["delete"] != want || actions["manage"] != false {
-			t.Fatal("edit")
+		if actions["edit"] != want || actions["delete"] != false || actions["manage"] != false || actions["share"] != want {
+			t.Fatal("edit", actions)
 		}
 	}
 	checkEdit(true)
@@ -216,9 +216,10 @@ func TestOpenAPI(t *testing.T) {
 	call(403, "DELETE", "documents/"+k, bob, "", nil)
 	scope += " magicdoc.documents.delete magicdoc.documents.export magicdoc.documents.write magicdoc.folders.write magicdoc.folders.delete magicdoc.content.read magicdoc.content.write magicdoc.links.read magicdoc.links.write magicdoc.spaces.create magicdoc.spaces.read magicdoc.spaces.manage"
 	alice, bob = token(owner, scope), token(other, scope)
+	call(403, "DELETE", "documents/"+k, bob, "", nil)
+	call(200, "PATCH", path, alice, "", M{"operations": []M{{"action": "grant", "principal_type": "user", "principal_id": other, "role": "admin"}}})
 	call(200, "DELETE", "documents/"+k, bob, "", nil)
-	call(403, "POST", "documents/"+k+"/restore", bob, "", nil)
-	call(200, "POST", "documents/"+k+"/restore", alice, "", nil)
+	call(200, "POST", "documents/"+k+"/restore", bob, "", nil)
 	sub := str(call(201, "POST", "folders", alice, "sub", M{"name": "子目录", "parent_id": folder})["id"])
 	prefix := "folders/" + sub
 	call(200, "PATCH", prefix, alice, "", M{"name": "二级"})
@@ -273,6 +274,46 @@ func TestOpenAPI(t *testing.T) {
 	call(200, "POST", dp+"/move", alice, "", M{"folder_id": "default"})
 	call(200, "DELETE", dp, alice, "", nil)
 	call(200, "POST", dp+"/restore", alice, "", nil)
+
+	// Document-level admin cannot change library ownership via OpenAPI move; library admin can.
+	srcKB := str(studio(owner).api("/knowledge/", M{"action": "create", "name": "来源库"}, 201)["id"])
+	dstKB := str(studio(other).api("/knowledge/", M{"action": "create", "name": "目标库"}, 201)["id"])
+	kbDoc := str(call(201, "POST", "documents", alice, "kb-doc", M{"folder_id": srcKB, "title": "库内机密", "type": "rich"})["id"])
+	call(200, "PATCH", "resources/document/"+kbDoc+"/permissions", alice, "", M{"operations": []M{{"action": "grant", "principal_type": "user", "principal_id": other, "role": "admin"}}})
+	call(403, "POST", "documents/"+kbDoc+"/move", bob, "", M{"folder_id": "default"})
+	call(403, "POST", "documents/"+kbDoc+"/move", bob, "", M{"folder_id": dstKB})
+	if got := call(200, "GET", "documents/"+kbDoc, alice, "", nil); got["folder_id"] != srcKB {
+		t.Fatalf("kbDoc moved unexpectedly: %v", got)
+	}
+	call(200, "PATCH", "resources/folder/"+srcKB+"/permissions", alice, "", M{"operations": []M{{"action": "grant", "principal_type": "user", "principal_id": other, "role": "admin"}}})
+	call(200, "POST", "documents/"+kbDoc+"/move", bob, "", M{"folder_id": "default"})
+
+	// Copy policy for rich documents: plain rich doc allowed when copy=true & download=false; attached rich doc blocked.
+	copyDoc := str(call(201, "POST", "documents", alice, "copy-plain", M{"title": "可复制无附件", "type": "rich"})["id"])
+	call(200, "PATCH", "resources/document/"+copyDoc+"/permissions", alice, "", M{"operations": []M{{"action": "grant", "principal_type": "user", "principal_id": other, "role": "editor"}}})
+	call(200, "PATCH", "resources/document/"+copyDoc+"/policy", alice, "", M{"revision": 0, "copy": "editor", "download": "owner", "print": "owner"})
+	call(201, "POST", "documents/"+copyDoc+"/copy", bob, "copy-plain-ok", M{"title": "无附件副本"})
+	attID := id()
+	_, err = db.Exec("INSERT INTO document_attachments(id,doc_id,name,size,content_type,data,created_at) VALUES($1,$2,'a.zip',3,'application/octet-stream',$3,$4)", attID, copyDoc, []byte("zip"), now())
+	check(err)
+	_, err = db.Exec("UPDATE files SET content=$1 WHERE id=$2", encode(M{"type": "doc", "content": []any{M{"type": "fileCard", "attrs": M{"name": "a.zip", "href": attachmentHref(copyDoc, attID), "mode": "attachment"}}}}), copyDoc)
+	check(err)
+	call(403, "POST", "documents/"+copyDoc+"/copy", bob, "copy-att-blocked", M{"title": "附件禁止副本"})
+
+	// Legacy document without policies row preserves reshare=false in OpenAPI permissions/check.
+	legacyDoc := id()
+	_, err = db.Exec(`INSERT INTO files(id,kind,name,created,updated_at,node,owner_id,creator_id,content)
+ SELECT $1,'rich','存量文档','2025-01-01T00:00:00Z',1,'default',user_id,user_id,'{"type":"doc","content":[{"type":"paragraph"}]}'
+ FROM oidc_users WHERE issuer=$2 AND subject=$3`, legacyDoc, p.issuer, owner)
+	check(err)
+	_, err = db.Exec(`INSERT INTO file_grants(file_key,principal,role)
+ SELECT $1,user_id,'editor' FROM oidc_users WHERE issuer=$2 AND subject=$3`, "rich:"+legacyDoc, p.issuer, other)
+	check(err)
+	legacyCheck := call(200, "POST", "permissions/check", bob, "", M{"checks": []M{{"type": "document", "id": legacyDoc, "actions": []string{"view", "edit", "share"}}}})
+	legacyAllowed := obj(obj(arr(legacyCheck["results"])[0])["allowed"])
+	if legacyAllowed["view"] != true || legacyAllowed["edit"] != true || legacyAllowed["share"] != false {
+		t.Fatalf("legacy doc share right drifted: %v", legacyAllowed)
+	}
 	sp := "spaces/by-external/group/" + group
 	call(403, "PUT", sp, bob, "", M{"name": "未获准"})
 	adminGroup = group

@@ -3,6 +3,7 @@ import {BookOpen,ChevronRight,Ellipsis,Files,FilePlus2,Folder,FolderOpen,FolderP
 import {Popup,Action,MenuSeparator,Dropdown} from './ui';
 import {knowledgeAPI} from './knowledge-api';
 import {loginURL} from './session';
+import {copyText} from './utils';
 import './folder-tree.css';
 
 export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify,menu,setMenu}){
@@ -27,10 +28,16 @@ export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify
  const row=(n,depth=0)=>{
    const list=children.get(n.id)||[],personal=n.id==='default',open=expanded[n.id]??(!depth&&!personal);
    const Icon=personal?Files:n.parent?(open&&list.length?FolderOpen:Folder):BookOpen;
+   const toggle=()=>setExpanded(prev=>({...prev,[n.id]:!open}));
+   const select=()=>{
+     if(node===n.id&&list.length>0){toggle();return;}
+     choose(n.id);
+     if(list.length>0)setExpanded(prev=>({...prev,[n.id]:true}));
+   };
    return <React.Fragment key={n.id}>
-    <div className="knowledge-row branch" data-active={selected?.id===n.id} style={{paddingLeft:Math.min(depth,5)*14}} onContextMenu={e=>show(e,n)}>
-     {list.length?<button className="fold" aria-expanded={open} aria-label={(open?'折叠':'展开')+n.name} onClick={()=>setExpanded({...expanded,[n.id]:!open})}><ChevronRight size={14}/></button>:<span className="fold"/>}
-     <button className="knowledge-link" title={n.name} aria-current={node===n.id?'page':undefined} onClick={()=>{choose(n.id);setExpanded({...expanded,[n.id]:true})}}><Icon size={16}/><span>{n.name}</span>{n.restricted&&<LockKeyhole size={12} aria-label="已限制继承"/>}</button>
+    <div className="knowledge-row branch" data-personal={personal||undefined} data-active={selected?.id===n.id} style={depth?{paddingLeft:Math.min(depth,5)*16}:undefined} onContextMenu={e=>show(e,n)} onClick={e=>{if(!e.target.closest('button'))select()}}>
+     <button className="knowledge-link" title={n.name} aria-current={node===n.id?'page':undefined} onClick={select}><Icon size={16}/><span>{n.name}</span>{n.restricted&&<LockKeyhole size={12} aria-label="已限制继承"/>}</button>
+     {list.length>0&&<button className="fold" aria-expanded={open} aria-label={(open?'折叠':'展开')+n.name} onClick={toggle}><span className="fold-glyph"><ChevronRight size={14}/></span></button>}
      <button className="knowledge-more" aria-label={'管理'+n.name} disabled={busy} onClick={e=>show(e,n)}><Ellipsis size={16}/></button>
     </div>
     {open&&list.map(item=>row(item,depth+1))}
@@ -48,8 +55,8 @@ export function FolderTree({nodes,node,choose,trail,dialog,createDoc,busy,notify
  {selected.role!=='viewer'&&<>
  <Action onClick={()=>createDoc(selected.id)}><FilePlus2/>新建文档</Action>
  <Action onClick={()=>dialog({parent:selected.id})}><FolderPlus/>新建子目录</Action>
- <MenuSeparator/></>}
- <Action onClick={async()=>{try{await navigator.clipboard.writeText(location.origin+'/studio/?knowledge='+selected.id);notify('已复制链接，访问权限不变')}catch{notify('无法复制，请检查剪贴板权限')}}}><Link2/>复制链接</Action>
+ {selected.id!=='default'&&<MenuSeparator/>}</>}
+ {selected.id!=='default'&&<Action onClick={async()=>{if(await copyText(location.origin+'/studio/?knowledge='+selected.id))notify('已复制链接，访问权限不变');else notify('无法复制，请检查剪贴板权限')}}><Link2/>复制链接</Action>}
  {admin&&<Action onClick={()=>manage('permissions')}><ShieldCheck/>分享与权限</Action>}
  {(admin||legacy)&&<><MenuSeparator/><Action onClick={()=>manage('rename')}><Pencil/>重命名</Action>
  {lifecycle&&<><Action onClick={()=>manage('relocate')}><FolderInput/>移动到</Action>
@@ -115,7 +122,6 @@ export function FolderSettings({dialog,nodes,trail,onClose,onChange}){
        <div className="folder-control">成员权限
          <Dropdown {...selectProps} label="新增权限" value={role} options={choices(target)} onChange={setRole}/>
        </div>
-       {role==='editor'&&<p className="permission-note">可编辑成员也可以删除权限范围内的文档。</p>}
        {role==='admin'&&<p className="permission-note">管理员可以管理整个知识库，包括受限目录和文档。</p>}
        <div className="dialog-footer">
          <button className="dialog-cancel" disabled={busy} onClick={resetPicker}>取消</button>

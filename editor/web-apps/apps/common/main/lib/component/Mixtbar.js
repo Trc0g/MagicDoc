@@ -177,9 +177,11 @@ define([
                 $boxTabs.on('dblclick', '> .ribtab', onTabDblclick.bind(this));
                 $boxTabs.on('click', '> .ribtab', me.onTabClick.bind(this));
                 $boxTabs.on('mousewheel', onWheelTabs);
-                if (mode && !me.$el.find('[data-magicdoc-home]').length) ReaderRail.mount(me,mode);
+                const embedded = !!(mode && (mode.isEditDiagram || mode.isEditMailMerge || mode.isEditOle));
+                if (mode && !embedded && !me.$el.find('[data-magicdoc-home]').length) ReaderRail.mount(me,mode);
                 else me.releaseReaderRail?.();
-                if (mode) HostedFile.mount(me);
+                if (mode && !embedded) HostedFile.mount(me);
+                else me.releaseHostedFile?.();
             },
 
             isTabActive: function(tag) {

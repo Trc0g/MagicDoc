@@ -232,7 +232,8 @@ func TestSharing(t *testing.T) {
 		if m := writer.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "editor" {
 			t.Fatal(m)
 		}
-		writer.api(dir, M{"action": "trash-file", "key": key}, 200)
+		writer.api(dir, M{"action": "trash-file", "key": key}, 403)
+		owner.api(dir, M{"action": "trash-file", "key": key}, 200)
 		writer.api(dir, M{"action": "restore-file", "key": key}, 403)
 		owner.api(dir, M{"action": "restore-file", "key": key}, 200)
 		writer.api(dir, M{"action": "move", "key": key, "node": "default"}, 403)
@@ -289,6 +290,48 @@ func TestSharing(t *testing.T) {
 		owner.api("/rich/"+k, nil, 403)
 
 	})
+	t.Run("DocumentAdminMoveBoundary", func(t *testing.T) {
+		libA := str(owner.api(dir, M{"action": "create", "name": "源知识库"}, 201)["id"])
+		libB := str(writer.api(dir, M{"action": "create", "name": "目标知识库"}, 201)["id"])
+		docInLib := str(owner.api("/rich/", M{"node": libA, "name": "库内文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+		keyInLib := "rich:" + docInLib
+		owner.api("/personal/share/"+keyInLib, M{"ids": []string{uid}, "role": "admin"}, 200)
+
+		// Document-level admin without source library admin rights cannot move the doc out or across libraries.
+		if rights := obj(obj(writer.api(dir, nil, 200)["rights"])[keyInLib]); rights["move"] != false || rights["delete"] != true {
+			t.Fatalf("unexpected doc-level admin rights: %v", rights)
+		}
+		writer.api(dir, M{"action": "move", "key": keyInLib, "node": "default"}, 403)
+		writer.api(dir, M{"action": "move", "key": keyInLib, "node": libB}, 403)
+		if m := owner.api("/rich/"+docInLib, nil, 200); m["role"] != "owner" {
+			t.Fatalf("source owner lost access: %v", m)
+		}
+		if obj(owner.api(dir, nil, 200)["files"])[keyInLib] != libA {
+			t.Fatal("document left source library")
+		}
+
+		// Document-level admin on a personal document also cannot hijack it into their own library.
+		personalDoc := str(owner.api("/rich/", M{"name": "个人私有文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+		personalKey := "rich:" + personalDoc
+		owner.api("/personal/share/"+personalKey, M{"ids": []string{uid}, "role": "admin"}, 200)
+		if rights := obj(obj(writer.api(dir, nil, 200)["rights"])[personalKey]); rights["move"] != false {
+			t.Fatalf("personal doc-level admin should not have move right: %v", rights)
+		}
+		writer.api(dir, M{"action": "move", "key": personalKey, "node": libB}, 403)
+		if m := owner.api("/rich/"+personalDoc, nil, 200); m["role"] != "owner" {
+			t.Fatalf("personal owner lost access: %v", m)
+		}
+
+		// Once appointed as source library admin, moving out of libA is permitted.
+		owner.api(dir, M{"action": "grant", "node": libA, "principal": uid, "role": "admin"}, 200)
+		if rights := obj(obj(writer.api(dir, nil, 200)["rights"])[keyInLib]); rights["move"] != true {
+			t.Fatalf("library admin missing move right: %v", rights)
+		}
+		writer.api(dir, M{"action": "move", "key": keyInLib, "node": "default"}, 200)
+		if m := writer.api("/rich/"+docInLib, nil, 200); m["role"] != "owner" {
+			t.Fatalf("expected library admin to own exported doc: %v", m)
+		}
+	})
 	guest := browser{t, a, map[string]*http.Cookie{}}
 	doc := str(owner.api("/rich/", M{"name": "测试", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
 	route, share, link := "/rich/"+doc, "/personal/share/rich:"+doc, "/links/"+doc
@@ -299,20 +342,43 @@ func TestSharing(t *testing.T) {
 	}
 	owner.api(share, M{"ids": []string{uid}, "role": "editor"}, 200)
 	grant := M{"ids": []string{other}, "role": "viewer"}
-	writer.api(share, grant, 403)
 	p := obj(owner.api(share, nil, 200)["policy"])
-	p["scope"] = "public"
-	p["protected"] = true
-	p["copy"] = "owner"
-	p["reshare"] = true
+	if p["reshare"] != true || p["requests"] != true || p["copy"] != "editor" || p["download"] != "editor" || p["print"] != "editor" {
+		t.Fatalf("unexpected default policy: %v", p)
+	}
+	// Editor can add a new collaborator as viewer or editor, never admin, and cannot modify/remove existing grants.
+	writer.api(share, M{"ids": []string{other}, "role": "admin"}, 403)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 200)
+	writer.api(share, grant, 403)
+	writer.api(share, M{"ids": []string{other}, "role": "none"}, 403)
+	owner.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	writer.api(share, grant, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 403)
+	if rights := obj(reader.api(route, nil, 200)["rights"]); rights["copy"] != false || rights["download"] != false || rights["print"] != false {
+		t.Fatalf("unexpected default viewer rights: %v", rights)
+	}
 	save := func() M {
 		m := owner.api(share, M{"action": "settings", "policy": p, "password": "secret123"}, 200)
 		p = obj(m["policy"])
 		return m
 	}
+	owner.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	p["reshare"] = false
+	save()
+	writer.api(share, grant, 403)
+	p["scope"] = "public"
+	p["protected"] = true
+	p["copy"] = "owner"
+	p["reshare"] = true
 	settings := save()
 	writer.api(share, grant, 200)
 	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 403)
+	if m := writer.api(share, nil, 200); obj(m["policy"])["scope"] != "public" || m["token"] != settings["token"] {
+		t.Fatalf("editor missing share scope/token: %v", m)
+	}
+	if m := reader.api(share, nil, 200); obj(m["policy"])["scope"] != "public" || m["token"] != settings["token"] {
+		t.Fatalf("viewer missing public share scope/token: %v", m)
+	}
 	if obj(reader.api(route, nil, 200)["rights"])["copy"] != false {
 		t.Fatal("copy allowed")
 	}
@@ -332,6 +398,12 @@ func TestSharing(t *testing.T) {
 	p["scope"] = "orgEdit"
 	p["protected"] = false
 	settings = save()
+	if m := writer.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != settings["token"] {
+		t.Fatalf("editor missing orgEdit share token: %v", m)
+	}
+	if m := reader.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != nil {
+		t.Fatalf("viewer should see orgEdit scope without token: %v", m)
+	}
 	guest.api(route, nil, 403)
 	guest.bootstrap(doc, 403, shareHeaders)
 	if guest.api(link, M{"token": settings["token"]}, 200)["login"] != true {
@@ -341,10 +413,11 @@ func TestSharing(t *testing.T) {
 	if reader.api(route, nil, 200)["role"] != "editor" {
 		t.Fatal("link role missing")
 	}
-	if obj(reader.api(route, nil, 200)["rights"])["delete"] != false {
-		t.Fatal("link granted deletion")
+	if rights := obj(reader.api(route, nil, 200)["rights"]); rights["delete"] != false || rights["share"] != false {
+		t.Fatalf("link granted elevated rights: %v", rights)
 	}
 	reader.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 403)
+	reader.api(share, M{"ids": []string{uid}, "role": "viewer"}, 403)
 	_, e := db.Exec("UPDATE policies SET expires=1 WHERE file_key=$1", "rich:"+doc)
 	check(e)
 	if reader.api(route, nil, 200)["role"] != "viewer" {
@@ -357,24 +430,130 @@ func TestSharing(t *testing.T) {
 	p["requests"] = false
 	save()
 	reader.api(link, M{"action": "request", "role": "editor"}, 403)
+	// Plain editor cannot trash documents; document-level admin can manage permissions, trash, and restore.
+	if obj(obj(writer.api(dir, nil, 200)["rights"])["rich:"+doc])["delete"] != false {
+		t.Fatal("editor should not have trash permission")
+	}
+	writer.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 403)
+	owner.api(share, M{"ids": []string{uid}, "role": "admin"}, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	writer.api(share, M{"ids": []string{ownerID}, "role": "viewer"}, 403)
 	if os.Getenv("STUDIO_BROWSER_TEST") == "1" {
 		checkTrashBrowser(t, a, owner, writer, uid)
 	}
 	if obj(obj(writer.api(dir, nil, 200)["rights"])["rich:"+doc])["delete"] != true {
-		t.Fatal("missing trash permission")
+		t.Fatal("admin missing trash permission")
 	}
 	writer.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 200)
-	writer.api(dir, M{"action": "restore-file", "key": "rich:" + doc}, 403)
-	if len(arr(writer.api(dir, nil, 200)["trash"])) != 0 {
-		t.Fatal("editor can see trash")
-	}
 	trash := arr(owner.api(dir, nil, 200)["trash"])
 	if len(trash) != 1 || obj(trash[0])["deletedBy"] != uid || number(obj(trash[0])["deletedAt"]) == 0 {
 		t.Fatal(trash)
 	}
 	writer.api(route, nil, 404)
-	owner.api("/knowledge/", M{"action": "restore-file", "key": "rich:" + doc}, 200)
+	writer.api("/knowledge/", M{"action": "restore-file", "key": "rich:" + doc}, 200)
 	writer.api(route, nil, 200)
+}
+
+func TestLegacyPolicyUpgrade(t *testing.T) {
+	db := testDatabase(t)
+	// Simulate upgrading an older database that used legacy column defaults (reshare=false,
+	// copy/download/print='viewer') and contained both documents without policies rows and
+	// documents with explicit policies rows.
+	server := httptest.NewServer(http.HandlerFunc(mockSessions))
+	defer server.Close()
+	issuer := server.URL
+	a := &app{db, &provider{issuer: issuer, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}}
+	member := func() (browser, string) {
+		uid, code := id(), token()
+		_, e := db.Exec("INSERT INTO workspace_users VALUES($1,$2)", uid, uid)
+		check(e)
+		_, e = db.Exec("INSERT INTO oidc_users VALUES($1,$2,$2)", issuer, uid)
+		check(e)
+		_, e = db.Exec("INSERT INTO oidc_sessions VALUES($1,$2,'unit',$3,'test',$3,'',$4,$4)", digest(a.auth.origin+"|"+code), issuer, uid, time.Now().Unix()+120)
+		check(e)
+		return browser{t, a, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}, uid
+	}
+	owner, ownerID := member()
+	editor, editorID := member()
+	viewer, viewerID := member()
+	_, inviteeID := member()
+
+	// 1. Pre-upgrade legacy document WITHOUT any row in policies.
+	legacyImplicit := id()
+	_, err := db.Exec(`INSERT INTO files(id,kind,name,content,created,updated_at,node,owner_id,creator_id)
+ VALUES($1,'rich','存量默认文档','{"type":"doc","content":[{"type":"paragraph"}]}','2025-01-01T00:00:00Z',1,'default',$2,$2)`, legacyImplicit, ownerID)
+	check(err)
+	_, err = db.Exec("INSERT INTO file_grants VALUES($1,$2,'editor'),($1,$3,'viewer')", "rich:"+legacyImplicit, editorID, viewerID)
+	check(err)
+
+	// 2. Pre-upgrade legacy document WITH an explicit policies row (including split download/print).
+	legacyExplicit := id()
+	_, err = db.Exec(`INSERT INTO files(id,kind,name,content,created,updated_at,node,owner_id,creator_id)
+ VALUES($1,'rich','存量显式策略文档','{"type":"doc","content":[{"type":"paragraph"}]}','2025-01-01T00:00:00Z',2,'default',$2,$2)`, legacyExplicit, ownerID)
+	check(err)
+	_, err = db.Exec("INSERT INTO file_grants VALUES($1,$2,'editor'),($1,$3,'viewer')", "rich:"+legacyExplicit, editorID, viewerID)
+	check(err)
+	_, err = db.Exec(`INSERT INTO policies(file_key,scope,reshare,requests,copy_level,download_level,print_level,revision)
+ VALUES($1,'private',false,true,'owner','viewer','owner',2)`, "rich:"+legacyExplicit)
+	check(err)
+
+	// Re-apply schema.sql as an in-place upgrade.
+	_, err = db.Exec(schema)
+	check(err)
+
+	// Verify legacyImplicit kept original pre-upgrade permissions (reshare=false, copy/download/print='viewer').
+	impPol := obj(owner.api("/personal/share/rich:"+legacyImplicit, nil, 200)["policy"])
+	if impPol["reshare"] != false || impPol["requests"] != true || impPol["copy"] != "viewer" || impPol["download"] != "viewer" || impPol["print"] != "viewer" {
+		t.Fatalf("legacy implicit policy drifted after upgrade: %v", impPol)
+	}
+	impViewerRights := obj(viewer.api("/rich/"+legacyImplicit, nil, 200)["rights"])
+	if impViewerRights["copy"] != true || impViewerRights["download"] != true || impViewerRights["print"] != true {
+		t.Fatalf("legacy implicit viewer lost permissions: %v", impViewerRights)
+	}
+	impEditorRights := obj(editor.api("/rich/"+legacyImplicit, nil, 200)["rights"])
+	if impEditorRights["share"] != false {
+		t.Fatalf("legacy implicit editor gained share permission: %v", impEditorRights)
+	}
+	editor.api("/personal/share/rich:"+legacyImplicit, M{"ids": []string{inviteeID}, "role": "editor"}, 403)
+
+	// Verify legacyExplicit kept its exact explicit policy and rights.
+	expPol := obj(owner.api("/personal/share/rich:"+legacyExplicit, nil, 200)["policy"])
+	if expPol["reshare"] != false || expPol["copy"] != "owner" || expPol["download"] != "viewer" || expPol["print"] != "owner" || number(expPol["revision"]) != 2 {
+		t.Fatalf("legacy explicit policy drifted after upgrade: %v", expPol)
+	}
+	expViewerRights := obj(viewer.api("/rich/"+legacyExplicit, nil, 200)["rights"])
+	if expViewerRights["copy"] != false || expViewerRights["download"] != true || expViewerRights["print"] != false {
+		t.Fatalf("legacy explicit viewer rights wrong: %v", expViewerRights)
+	}
+	expEditorRights := obj(editor.api("/rich/"+legacyExplicit, nil, 200)["rights"])
+	if expEditorRights["copy"] != false || expEditorRights["download"] != true || expEditorRights["print"] != false || expEditorRights["share"] != false {
+		t.Fatalf("legacy explicit editor rights wrong: %v", expEditorRights)
+	}
+
+	// 3. Newly created document after upgrade receives the new default policy (reshare=true, editor-level copy/download/print)
+	// without emitting a spurious policy.changed activity event.
+	newDoc := str(owner.api("/rich/", M{"name": "新建文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+	var policyEvents int
+	check(db.QueryRow("SELECT count(*) FROM activity WHERE resource=$1 AND event_type='policy.changed'", newDoc).Scan(&policyEvents))
+	if policyEvents != 0 {
+		t.Fatalf("expected no policy.changed event on initial creation, got %d", policyEvents)
+	}
+	owner.api("/personal/share/rich:"+newDoc, M{"ids": []string{editorID}, "role": "editor"}, 200)
+	owner.api("/personal/share/rich:"+newDoc, M{"ids": []string{viewerID}, "role": "viewer"}, 200)
+	newPol := obj(owner.api("/personal/share/rich:"+newDoc, nil, 200)["policy"])
+	if newPol["reshare"] != true || newPol["requests"] != true || newPol["copy"] != "editor" || newPol["download"] != "editor" || newPol["print"] != "editor" {
+		t.Fatalf("new document policy wrong: %v", newPol)
+	}
+	newViewerRights := obj(viewer.api("/rich/"+newDoc, nil, 200)["rights"])
+	if newViewerRights["copy"] != false || newViewerRights["download"] != false || newViewerRights["print"] != false {
+		t.Fatalf("new document viewer rights wrong: %v", newViewerRights)
+	}
+	newEditorRights := obj(editor.api("/rich/"+newDoc, nil, 200)["rights"])
+	if newEditorRights["copy"] != true || newEditorRights["download"] != true || newEditorRights["print"] != true || newEditorRights["share"] != true {
+		t.Fatalf("new document editor rights wrong: %v", newEditorRights)
+	}
+	editor.api("/personal/share/rich:"+newDoc, M{"ids": []string{inviteeID}, "role": "editor"}, 200)
 }
 func TestOIDC(t *testing.T) {
 	db := testDatabase(t)

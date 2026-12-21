@@ -70,11 +70,12 @@
         button.md-num-trigger:after { content:''; flex:none; width:0; height:0; border:3.5px solid transparent; border-bottom:0; border-top-color:var(--md-caret); }
         .md-command-anchor { position:relative; display:inline-flex; align-items:center; }
         // Keep hidden command hosts inside the row. Fixed dropdowns use the viewport.
-        .md-command-anchor>span { position:absolute; bottom:0; left:0; width:1px; height:1px; overflow:clip; line-height:0; }
+        .md-command-anchor>span { position:absolute; bottom:0; left:0; width:1px; height:1px; overflow:clip; }
         .md-command-anchor>span>.btn-group { display:block; width:1px; height:1px; min-height:0; }
+        .md-command-anchor>span .dropdown-menu { line-height:var(--line-height-base,1.5); }
         .md-sheet-pane { min-width:0; overflow-anchor:none; }
         .md-sheet-pane>.md-group { height:100%; overflow-y:clip; }
-        .md-command-anchor>span button { opacity:0; pointer-events:none; height:1px!important; min-height:0!important; padding:0!important; overflow:hidden; }
+        .md-command-anchor>span>.btn-group>button,.md-command-anchor>span>button { opacity:0; pointer-events:none; height:1px!important; min-height:0!important; padding:0!important; overflow:hidden; }
         .md-control-icon { display:inline-block; vertical-align:middle; width:16px; height:16px; pointer-events:none; overflow:visible; }
         .md-yuan { width:24px; height:24px; border:0; border-radius:6px; background:none; color:var(--md-ink); font:16px/24px Arial,sans-serif; padding:0; }
         .md-yuan:hover:not(:disabled) { background:var(--md-hover); }

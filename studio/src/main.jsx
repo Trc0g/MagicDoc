@@ -275,6 +275,13 @@ function Workspace({ notify }) {
 
   const roleOf = key => catalog?.roles?.[key] || 'legacy';
   const canManage = key => ['owner', 'admin', 'legacy'].includes(roleOf(key));
+  const libraryOf = (key, creator) => {
+    if (account && locations[key] === 'default' && roleOf(key) !== 'owner') {
+      const owner = catalog?.owners?.[key] || creator;
+      return owner ? owner + '的知识库' : '—';
+    }
+    return trail(locations[key])[0]?.name || '—';
+  };
   const visibleHere = (key, m) => {
     if (!account) return node ? locations[key] === node : view !== '收藏' || m.star;
     if (node === 'default') return roleOf(key) === 'owner' && locations[key] === 'default';
@@ -289,7 +296,7 @@ function Workspace({ notify }) {
       const m = fileMeta[key] || {};
       return (
         visibleHere(key, m) &&
-        matchesQuery([name, creator, trail(locations[key])[0]?.name]) &&
+        matchesQuery([name, creator, libraryOf(key, creator)]) &&
         (filter === '全部类型' || (kind || extOf(name)) === filter)
       );
     })
@@ -421,6 +428,7 @@ function Workspace({ notify }) {
               fileMeta={fileMeta}
               locations={locations}
               trail={trail}
+              libraryOf={libraryOf}
               onCreateTile={tile =>
                 act(
                   targetNode => create(tile, targetNode),
@@ -446,7 +454,6 @@ function Workspace({ notify }) {
       {pendingDelete && (
         <DeleteFileDialog
           file={pendingDelete}
-          canRestore={canManage(pendingDelete.key)}
           busy={busy}
           onClose={() => setPendingDelete(null)}
           onConfirm={key => changeTrash(key, false)}

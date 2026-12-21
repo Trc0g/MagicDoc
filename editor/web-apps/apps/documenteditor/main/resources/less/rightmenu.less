@@ -29,39 +29,6 @@
             .margin-left-5();
         }
 
-        .md-para-section {
-            > summary {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                cursor: pointer;
-                list-style: none;
-                line-height: 32px;
-                font-weight: 600;
-                user-select: none;
-
-                &::-webkit-details-marker {
-                    display: none;
-                }
-
-                &::after {
-                    content: '';
-                    width: 5px;
-                    height: 5px;
-                    margin-inline-end: 4px;
-                    border-right: 1.5px solid currentColor;
-                    border-bottom: 1.5px solid currentColor;
-                    opacity: 0.6;
-                    transform: rotate(45deg);
-                    transition: transform 0.15s ease;
-                }
-            }
-
-            &[open] > summary::after {
-                transform: translateY(2px) rotate(-135deg);
-            }
-        }
-
         .md-para-checks {
             display: grid;
             gap: 6px;

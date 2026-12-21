@@ -25,7 +25,7 @@
 | `magicdoc.documents.read` | `GET /documents/{id}`、列表、批量查询、搜索 | 仅元数据，如标题、类型和打开地址，不返回正文片段 |
 | `magicdoc.documents.create` | `POST /documents` | 在有创建权的目录新建空白文档、表格、幻灯片或 Markdown，使用默认权限 |
 | `magicdoc.documents.write` | `PATCH /documents/{id}`、移动 | 修改标题等属性，移动时检查源和目标目录权限 |
-| `magicdoc.documents.delete` | `DELETE /documents/{id}`、恢复 | 个人、群组或继承授权的编辑者可移入回收站。恢复仅限所有者或知识库管理员，不含永久删除 |
+| `magicdoc.documents.delete` | `DELETE /documents/{id}`、恢复 | 移入回收站和恢复均仅限所有者或管理员，不含永久删除 |
 | `magicdoc.content.read` | `GET /documents/{id}/content` | 读取正文、Markdown 和版本对应的章节索引、表格数据等内容 |
 | `magicdoc.content.write` | 创建时写入初始正文、全量替换、追加、插入和章节替换 | 不含创建文件和修改成员权限 |
 | `magicdoc.documents.export` | `POST /documents/{id}/export`、下载原件 | 仍受文档下载及导出策略限制 |
