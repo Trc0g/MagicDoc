@@ -10,19 +10,19 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
         ['紫罗兰','AD84C6 8784C7 5D739A 6997AF 84ACB6 6F8183','E6E3E6','4A5C7B'],
         ['新视点','F07F09 9F2936 1B587C 4E8542 604878 C19859','EBE8DF','164663']
     ];
-    function mount(view,ctl,layoutName){
+    function mount(view,ctl,layoutName,openOrigin){
         let panel,anchor,body,title,frame,api,lastState;
         const props=()=>view.api?.getSelectedElements().find(item=>item.get_ObjectType()===Asc.c_oAscTypeSelectElement.Slide)?.get_ObjectValue();
         function el(tag,parent,text){const n=document.createElement(tag);if(text)n.textContent=text;parent.append(n);return n;}
         function section(text){
             const d=el('details',body);d.open=true;el('summary',d,text).onclick=e=>e.preventDefault();return d;
         }
-        function button(parent,text,fn,disabled){
-            const b=el('button',parent,text);b.type='button';b.disabled=!!disabled;b.onclick=()=>{fn();schedule();};return b;
+        function button(parent,text,fn,disabled,cls){
+            const b=el('button',parent,text);b.type='button';b.disabled=!!disabled;if(cls)b.className=cls;b.setAttribute('oo_editor_input','true');b.onclick=e=>{e.stopPropagation();fn(e);schedule();};return b;
         }
-        function row(parent,text){const r=el('label',parent);el('span',r,text);return r;}
+        function row(parent,text,tag='label'){const r=el(tag,parent);if(tag!=='label')r.className='md-prop-row';r.setAttribute('oo_editor_input','true');el('span',r,text);return r;}
         function color(parent,label,value,apply,locked){
-            const c=el('input',row(parent,label));c.type='color';c.setAttribute('aria-label',label);c.value=value;c.disabled=locked;
+            const c=el('input',row(parent,label));c.type='color';c.setAttribute('aria-label',label);c.setAttribute('oo_editor_input','true');c.value=value;c.disabled=locked;
             c.onchange=()=>apply(c.value.slice(1));return c;
         }
         function colorHex(c,fallback){
@@ -43,7 +43,7 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
             const types=Asc.c_oAscFill;
             const bg=section('背景填充'), fill=pr.get_background(), fillType=fill?.get_type(), inner=fill?.get_fill(), locked=pr.get_LockBackground();
             const changeImage=()=>view.api.ChangeSlideImageFromFile(Asc.c_oAscFillBlipType.STRETCH);
-            Popover.choice(row(bg,'类型'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
+            Popover.choice(row(bg,'类型','div'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
                 fillType===types.FILL_TYPE_NOFILL?types.FILL_TYPE_SOLID:fillType,v=>{
                     const type=Number(v);if(type===types.FILL_TYPE_BLIP){changeImage();schedule(true);}
                     else {setFill(type,type===types.FILL_TYPE_GRAD?['4472C4','FFFFFF']:['FFFFFF']);schedule();}
@@ -55,9 +55,17 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
                 color(bg,'结束颜色',last,v=>setFill(fillType,[first.slice(1),v]),locked);
             }else color(bg,'颜色',colorHex(inner?.get_color?.(),'#ffffff'),v=>setFill(types.FILL_TYPE_SOLID,[v]),locked);
             button(bg,'应用于全部',()=>{const p=new Asc.CAscSlideProps();p.put_ApplyBackgroundToAll(true);view.api.SetSlideProps(p);},locked);
+            const rmCtl=PE.getController('RightMenu');
+            const canSlideSettings=!!rmCtl?.rightmenu?.btnSlide&&!rmCtl.rightmenu.btnSlide.isDisabled();
+            button(bg,'更多背景设置',()=>{
+                close();
+                rmCtl?.tryToShowRightMenu?.();
+                rmCtl?.rightmenu?.SetActivePane?.(Common.Utils.documentSettingsType.Slide,true);
+                requestAnimationFrame(()=>view.api?.Resize?.());
+            },!canSlideSettings,'md-prop-more');
         }
         function theme(){
-            const grid=el('div',section('主题配色'));grid.className='md-theme-cards';
+            const sec=section('主题配色'), grid=el('div',sec);grid.className='md-theme-cards';
             const current=view.api.getCurrentTheme()?.themeElements.clrScheme;
             for(const [name,accents,bg,fg] of themes){
                 const b=button(grid,name,()=>{
@@ -71,6 +79,13 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
                 },!current||view.btnColorSchemas.isDisabled());
                 b.setAttribute('aria-pressed',String(current?.name===name));b.style.background='#'+bg;b.style.color='#'+fg;
                 const strip=el('span',b);for(const hex of accents.split(' '))el('i',strip).style.background='#'+hex;
+            }
+            if(openOrigin){
+                button(sec,'更多配色方案',()=>{
+                    const savedAnchor=anchor;
+                    close();
+                    openOrigin('design',savedAnchor,'#slot-btn-colorschemas button',220);
+                },view.btnColorSchemas.isDisabled(),'md-prop-more');
             }
         }
         function render(force){
@@ -104,7 +119,7 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
             isOpen:()=>!!panel,
             inside:target=>panel?.contains(target)||anchor?.contains(target),
             onClose:focus=>close(focus),
-            ignoreEscape:()=>Common.Utils.ModalWindow.isVisible()
+            ignoreEscape:()=>!!panel?.querySelector('.md-choice-list')||Common.Utils.ModalWindow.isVisible()
         });
         return {open,close,destroy(){close();api?.asc_unregisterCallback('asc_onFocusObject',schedule);Common.NotificationCenter.off('app:ready',ready);releaseDismiss();}};
     }

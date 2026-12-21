@@ -21,6 +21,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         layout:'M3 4h18v16H3z M3 10h18M10 10v10',
         format:'m5 15 10-10 4 4L9 19l-6 2z M12 8l4 4',
         theme:'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-11-6-12z M7 10h1m2-3h1m4 1h1',
+        master:'M3 7h14v12H3z M7 4h14v12',
         size:'M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4',
         transit:'M4 6h10v12H4z M16 9l4 3-4 3',
         animate:'M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
@@ -57,7 +58,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             'Title and Vertical Text':'标题与竖排文本','Vertical Title and Text':'竖排标题与文本'
         };
         const layoutName=layout=>layoutNames[layout.get('title')]||layout.get('title');
-        const panels=Panels.mount(view,ctl,layoutName);
+        const panels=Panels.mount(view,ctl,layoutName,openOrigin);
 
         // Left persistent quick actions in row 1: + 新建幻灯片 ⌄ | 撤销 重做
         const quick=document.createElement('div');quick.className='md-slide-quick';tabRow.append(quick);
@@ -124,7 +125,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         addBtn(insPane,'图片','image',imageButton,()=>ctl.onInsertImageClick('file'),'md-slide-cmd');
         addBtn(insPane,'表格','table',tableBtn,b=>openOrigin('ins',b,tableBtn,240),'md-slide-cmd');
         sep(insPane);
-        addBtn(insPane,'图表','chart','#slot-btn-insertchart button',()=>source('#slot-btn-insertchart button').click(),'md-slide-cmd');
+        addBtn(insPane,'图表','chart','#slot-btn-insertchart button',b=>openOrigin('ins',b,'#slot-btn-insertchart button',364),'md-slide-cmd');
         addBtn(insPane,'图标','icon',shapes,b=>{
             const enabled=allowed(shapes);
             const quickShapes=[['五角星','star5'],['爱心','heart'],['闪电','lightningBolt'],['向右箭头','rightArrow']];
@@ -137,22 +138,80 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         sep(insPane);
         addBtn(insPane,'链接','link','#slot-btn-insertlink button',()=>source('#slot-btn-insertlink button').click(),'md-slide-cmd');
         addBtn(insPane,'公式','equation','#slot-btn-insertequation button',()=>source('#slot-btn-insertequation button').click(),'md-slide-cmd');
-        addBtn(insPane,'符号','symbol',symbol,()=>source(symbol).click(),'md-slide-cmd');
+        addBtn(insPane,'符号','symbol',symbol,b=>openOrigin('ins',b,symbol,200),'md-slide-cmd');
         addBtn(insPane,'页眉页脚','header','#slot-btn-editheader button',()=>source('#slot-btn-editheader button').click(),'md-slide-cmd');
         addBtn(insPane,'批注','comment','.slot-comment button',()=>source('.slot-comment button').click(),'md-slide-cmd');
 
-        // 3. 设计 (design): layout, background popover, color scheme popover, native themes, slide size
+        // 3. 设计 (design): inline theme strip + more themes, color schemes, background, layout, slide size, master
         const designPane=panes.get('design');
+        const themeStrip=document.createElement('div');
+        themeStrip.className='md-slide-themes';
+        themeStrip.setAttribute('role','group');
+        themeStrip.setAttribute('aria-label','内置主题');
+        themeStrip.hidden=true;
+        designPane.append(themeStrip);
+        const themeStore=PE.getCollection('SlideThemes');
+        const syncThemeActive=activeId=>{
+            const cur=activeId!==undefined?activeId:ctl._state?.themeId;
+            for(const b of themeStrip.querySelectorAll('.md-slide-theme-thumb')){
+                b.setAttribute('aria-pressed',String(cur!==undefined&&String(b.dataset.themeId)===String(cur)));
+            }
+        };
+        const renderThemes=()=>{
+            const models=(themeStore?.models||[]).slice(0,5);
+            themeStrip.replaceChildren();
+            themeStrip.hidden=!models.length;
+            const dis=!allowed('#slot-field-styles .open-menu');
+            for(const m of models){
+                const tid=m.get('themeId'), tip=m.get('tip')||'主题', img=m.get('imageUrl'), off=m.get('offsety')||0;
+                const b=document.createElement('button');
+                b.type='button';b.className='md-slide-theme-thumb';b.dataset.themeId=String(tid);
+                b.title=tip;b.setAttribute('aria-label',tip);b.disabled=dis;
+                const thumb=document.createElement('span');thumb.className='item-theme';
+                if(img)thumb.style.backgroundImage='url('+img+')';
+                thumb.style.backgroundPosition='0 -'+off+'px';
+                b.append(thumb);
+                b.onclick=e=>{
+                    e.stopPropagation();
+                    if(!allowed('#slot-field-styles .open-menu'))return;
+                    close();panels.close();
+                    ctl.onListThemeSelect(view.listTheme,m);
+                    syncThemeActive(tid);
+                };
+                themeStrip.append(b);
+            }
+            syncThemeActive();
+        };
+        themeStore?.on('reset',renderThemes);
+        addBtn(designPane,'更多主题','layout','#slot-field-styles .open-menu',b=>openOrigin('design',b,'#slot-field-styles .open-menu',420),'md-slide-cmd');
+        sep(designPane);
+        addBtn(designPane,'主题配色','theme',null,b=>panels.open('主题',b),'md-slide-cmd');
+        addBtn(designPane,'背景','format',null,b=>panels.open('背景',b),'md-slide-cmd');
+        sep(designPane);
         addBtn(designPane,'版式','layout','#slot-changeslide button',anchor=>{
             const layouts=PE.getCollection('SlideLayouts').models.map(layout=>[
                 layoutName(layout),()=>ctl.onChangeSlide(layout.get('data').idx),allowed('#slot-changeslide button'),layout.get('imageUrl')
             ]);
             pop(anchor,layouts,'md-slide-layouts');
         },'md-slide-cmd');
-        addBtn(designPane,'背景','format',null,b=>panels.open('背景',b),'md-slide-cmd');
-        addBtn(designPane,'主题配色','theme',null,b=>panels.open('主题',b),'md-slide-cmd');
-        addBtn(designPane,'内置主题','layout','#slot-field-styles .open-menu',b=>openOrigin('design',b,'#slot-field-styles .open-menu',420),'md-slide-cmd');
         addBtn(designPane,'幻灯片尺寸','size','#slot-btn-slidesize button',b=>openOrigin('design',b,'#slot-btn-slidesize button',240),'md-slide-cmd');
+        const masterBtn=addBtn(designPane,'母版','master',null,()=>{
+            panels.close();
+            const viewCtl=PE.getController('ViewTab');
+            if(!viewCtl?.view?.btnSlideMaster)RibbonCore.fireTabActive(view,'view');
+            if(!viewCtl?.view?.btnSlideMaster||viewCtl.view.btnSlideMaster.isDisabled())return;
+            viewCtl.changeViewMode(viewCtl._state?.slideMasterMode?'normal':'master');
+            syncMaster();
+        },'md-slide-cmd');
+        const syncMaster=()=>{
+            const viewCtl=PE.getController('ViewTab');
+            const btn=viewCtl?.view?.btnSlideMaster;
+            masterBtn.disabled=!!btn&&btn.isDisabled();
+            masterBtn.setAttribute('aria-pressed',String(!!viewCtl?._state?.slideMasterMode));
+        };
+        const viewTabView=PE.getController('ViewTab')?.view;
+        viewTabView?.on('viewmode:change',syncMaster);
+        renderThemes();syncMaster();
 
         // 4. 切换 (transit) & 5. 动画 (animate): gallery picker + flat native timing/effect controls
         const transitPane=panes.get('transit');
@@ -192,7 +251,13 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             }
         };
 
-        const sync=()=>bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
+        const sync=()=>{
+            bindings.forEach(([b,s])=>{b.disabled=!allowed(s);});
+            const themesDisabled=!allowed('#slot-field-styles .open-menu');
+            for(const b of themeStrip.querySelectorAll('.md-slide-theme-thumb'))b.disabled=themesDisabled;
+            syncThemeActive();
+            syncMaster();
+        };
         const locks=new MutationObserver(sync);
         for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}
 
@@ -213,7 +278,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         const start=(fromCurrent=false)=>SlideSkin.startSlideshow(getApi,fromCurrent);
         const releaseIPC=SlideSkin.bindSlideshowIPC(getApi);
         const ready=()=>{
-            surface();hydrateLazy(activeTab);sync();
+            surface();hydrateLazy(activeTab);renderThemes();sync();
             const w=view.api?.WordControl,split=w?.splitters?.[0];
             if(split?.position>0&&innerWidth>=640){
                 const mm=Math.min(190,innerWidth*.17)*25.4/96;split.setPosition(mm);w.onSplitterResize();
@@ -229,6 +294,8 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             releaseRightPanel();
             releaseIPC();
             slotClaimer.restore();
+            themeStore?.off('reset',renderThemes);
+            viewTabView?.off('viewmode:change',syncMaster);
             panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');
             Common.NotificationCenter.off('app:ready',ready);Common.NotificationCenter.off('uitheme:changed',surface);
         };

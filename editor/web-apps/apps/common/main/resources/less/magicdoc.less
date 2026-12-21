@@ -170,6 +170,33 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
     }
 }
 
+.right-panel .settings-panel {
+    .btn-toolbar.align-left {
+        display: inline-flex;
+        align-items: center;
+        box-sizing: border-box;
+        height: 28px;
+        padding: 0 4px;
+        border-radius: 6px;
+
+        svg.icon {
+            flex: none;
+        }
+    }
+
+    .btn-group[style*="width"] > .btn-toolbar.align-left {
+        display: flex;
+        width: 100%;
+
+        .inner-box-caret {
+            display: inline-flex;
+            align-items: center;
+            margin-inline-start: auto;
+            padding: 0 4px;
+        }
+    }
+}
+
 /* Shared 82px two-row tabbed toolbar (36px tabs + 45px tools) across Word, Excel, and PPT */
 #toolbar {
     :is(.md-word-tabrow,.md-sheet-tabrow,.md-slide-tabrow){

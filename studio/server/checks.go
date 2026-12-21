@@ -159,7 +159,9 @@ func (q *checkQueue) lookup(ctx context.Context, p *provider, keys []checkKey) m
 		}
 		e.touched = t
 		entries = append(entries, e)
-		if !e.fresh(t) {
+		// Refresh near-expiry positive leases synchronously (e.g., when a caller returns after
+		// sitting idle past sweep's active window) so checkAccess doesn't fail mid-request.
+		if !e.fresh(t) || (e.allowed && t >= e.renew) {
 			if e.ready == nil && e.retry <= t {
 				q.enqueue(p, e)
 			}

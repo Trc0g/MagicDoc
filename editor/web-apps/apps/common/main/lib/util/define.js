@@ -987,6 +987,7 @@ define(function(){ 'use strict';
                         id: 'menu-smart-art-group-other',
                         sectionId: Asc.c_oAscSmartArtSectionNames.OfficeCom,
                         caption: this.textOther,
+                        icon: 'btn-plugin-panel-default',
                         items: [
                             { type: Asc.c_oAscSmartArtTypes.PictureOrganizationChart, tip: this.textPictureOrganizationChart},
                             { type: Asc.c_oAscSmartArtTypes.ChevronAccentProcess, tip: this.textChevronAccentProcess},
