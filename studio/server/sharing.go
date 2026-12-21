@@ -69,8 +69,16 @@ func (c *request) share(key string) M {
 	allow(f.role != "")
 	b := c.body
 	owner := f.administer()
-	manager := owner || f.role == "editor" && f.Reshare
-	result := M{"role": f.role, "targets": []M{}, "manager": manager, "owner": f.ownerName, "creator": f.creator, "library": f.library != "", "rights": f.rights(), "publicAllowed": os.Getenv("STUDIO_PUBLIC_LINKS") != "0"}
+	manager := owner || f.role == "editor" && !f.linkEditor && f.Reshare
+	result := M{
+		"role": f.role, "targets": []M{}, "manager": manager, "owner": f.ownerName,
+		"creator": f.creator, "library": f.library != "", "rights": f.rights(),
+		"publicAllowed": os.Getenv("STUDIO_PUBLIC_LINKS") != "0",
+		"policy":        M{"scope": f.Scope, "protected": f.Protected, "expires": f.Expires},
+	}
+	if f.active() && (owner || f.Scope != "orgEdit" || f.editable()) {
+		result["token"] = f.token
+	}
 	if !manager {
 		allow(!c.post)
 		return result
@@ -107,8 +115,8 @@ func (c *request) share(key string) M {
 			c.exec("DELETE FROM access_requests WHERE file_key=$1 AND user_id=$2", key, str(b["id"]))
 		case "grant", nil:
 			ids, role := arr(b["ids"]), str(b["role"])
-			valid(len(ids) > 0 && len(ids) <= 100 && (role == "editor" || role == "viewer" || role == "none"))
-			allow(owner || role == "viewer")
+			valid(len(ids) > 0 && len(ids) <= 100 && (role == "admin" || role == "editor" || role == "viewer" || role == "none"))
+			allow(owner || role == "viewer" || role == "editor")
 			for i, v := range ids {
 				uid := stringOf(v)
 				allow(uid != f.owner && uid != c.uid)
@@ -137,7 +145,12 @@ func (c *request) share(key string) M {
 						allow(owner && known)
 					}
 				}
-				c.exec("INSERT INTO file_grants VALUES($1,$2,$3) ON CONFLICT(file_key,principal) DO UPDATE SET role=excluded.role WHERE $4 OR file_grants.role='viewer'", key, uid, role, owner)
+				if !owner {
+					var existing bool
+					check(c.row("SELECT EXISTS(SELECT 1 FROM file_grants WHERE file_key=$1 AND principal=$2)", key, uid).Scan(&existing))
+					allow(!existing)
+				}
+				c.exec("INSERT INTO file_grants VALUES($1,$2,$3) ON CONFLICT(file_key,principal) DO UPDATE SET role=excluded.role WHERE $4", key, uid, role, owner)
 				if owner {
 					c.exec("DELETE FROM access_requests WHERE file_key=$1 AND user_id=$2", key, uid)
 				}
@@ -161,6 +174,8 @@ func (c *request) share(key string) M {
 		result["policy"] = f.policy
 		if f.active() {
 			result["token"] = f.token
+		} else {
+			delete(result, "token")
 		}
 		pending := []M{}
 		c.each("SELECT user_id,display_name,role FROM access_requests JOIN workspace_users ON user_id=id WHERE file_key=$1", func(r *sql.Rows) {

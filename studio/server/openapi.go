@@ -300,7 +300,7 @@ func (c *request) modifyGrants(f *file, ops []apiGrant, initial bool) {
 		}
 		valid(subjectID.MatchString(g.ID) && (g.Type == "group" || g.Type == "user") && !seen[g.Type+g.ID])
 		seen[g.Type+g.ID] = true
-		valid(ops[i].Action == "grant" && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && g.Type == "user" && f.kind == "folder" && c.libraryOwner(f.key)) || ops[i].Action == "revoke" && g.Role == "")
+		valid(ops[i].Action == "grant" && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && (f.kind != "folder" || g.Type == "user" && c.libraryOwner(f.key))) || ops[i].Action == "revoke" && g.Role == "")
 		if g.Type == "group" && ops[i].Action == "grant" {
 			allow(c.auth.directory)
 			groups = append(groups, g.ID)
@@ -395,7 +395,7 @@ func (c *request) apiChecks() M {
 		c.verifyGroups(groups)
 	}
 	roles := map[string]*file{}
-	c.each(`SELECT f.id,coalesce(p.reshare,false),CASE WHEN f.owner_id=$2 THEN 'owner' ELSE coalesce((SELECT min(role) FROM effective_grants g WHERE g.file_key=f.file_key AND principal=ANY($3)),'') END
+	c.each(`SELECT f.id,coalesce(p.reshare,true),CASE WHEN f.owner_id=$2 THEN 'owner' ELSE coalesce((SELECT min(role) FROM effective_grants g WHERE g.file_key=f.file_key AND principal=ANY($3)),'') END
  FROM file_scope f LEFT JOIN policies p ON p.file_key=f.file_key JOIN oidc_users u ON f.owner_id=u.user_id WHERE f.id=ANY($1) AND f.deleted_at IS NULL AND u.issuer=$4 AND f.node NOT IN (SELECT node FROM hidden_nodes) AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($3)))`, func(r *sql.Rows) {
 		f := new(file)
 		check(r.Scan(&f.id, &f.Reshare, &f.role))

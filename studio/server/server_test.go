@@ -299,20 +299,43 @@ func TestSharing(t *testing.T) {
 	}
 	owner.api(share, M{"ids": []string{uid}, "role": "editor"}, 200)
 	grant := M{"ids": []string{other}, "role": "viewer"}
-	writer.api(share, grant, 403)
 	p := obj(owner.api(share, nil, 200)["policy"])
-	p["scope"] = "public"
-	p["protected"] = true
-	p["copy"] = "owner"
-	p["reshare"] = true
+	if p["reshare"] != true || p["requests"] != true || p["copy"] != "editor" || p["download"] != "editor" || p["print"] != "editor" {
+		t.Fatalf("unexpected default policy: %v", p)
+	}
+	// Editor can add a new collaborator as viewer or editor, never admin, and cannot modify/remove existing grants.
+	writer.api(share, M{"ids": []string{other}, "role": "admin"}, 403)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 200)
+	writer.api(share, grant, 403)
+	writer.api(share, M{"ids": []string{other}, "role": "none"}, 403)
+	owner.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	writer.api(share, grant, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 403)
+	if rights := obj(reader.api(route, nil, 200)["rights"]); rights["copy"] != false || rights["download"] != false || rights["print"] != false {
+		t.Fatalf("unexpected default viewer rights: %v", rights)
+	}
 	save := func() M {
 		m := owner.api(share, M{"action": "settings", "policy": p, "password": "secret123"}, 200)
 		p = obj(m["policy"])
 		return m
 	}
+	owner.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	p["reshare"] = false
+	save()
+	writer.api(share, grant, 403)
+	p["scope"] = "public"
+	p["protected"] = true
+	p["copy"] = "owner"
+	p["reshare"] = true
 	settings := save()
 	writer.api(share, grant, 200)
 	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 403)
+	if m := writer.api(share, nil, 200); obj(m["policy"])["scope"] != "public" || m["token"] != settings["token"] {
+		t.Fatalf("editor missing share scope/token: %v", m)
+	}
+	if m := reader.api(share, nil, 200); obj(m["policy"])["scope"] != "public" || m["token"] != settings["token"] {
+		t.Fatalf("viewer missing public share scope/token: %v", m)
+	}
 	if obj(reader.api(route, nil, 200)["rights"])["copy"] != false {
 		t.Fatal("copy allowed")
 	}
@@ -332,6 +355,12 @@ func TestSharing(t *testing.T) {
 	p["scope"] = "orgEdit"
 	p["protected"] = false
 	settings = save()
+	if m := writer.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != settings["token"] {
+		t.Fatalf("editor missing orgEdit share token: %v", m)
+	}
+	if m := reader.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != nil {
+		t.Fatalf("viewer should see orgEdit scope without token: %v", m)
+	}
 	guest.api(route, nil, 403)
 	guest.bootstrap(doc, 403, shareHeaders)
 	if guest.api(link, M{"token": settings["token"]}, 200)["login"] != true {
@@ -341,10 +370,11 @@ func TestSharing(t *testing.T) {
 	if reader.api(route, nil, 200)["role"] != "editor" {
 		t.Fatal("link role missing")
 	}
-	if obj(reader.api(route, nil, 200)["rights"])["delete"] != false {
-		t.Fatal("link granted deletion")
+	if rights := obj(reader.api(route, nil, 200)["rights"]); rights["delete"] != false || rights["share"] != false {
+		t.Fatalf("link granted elevated rights: %v", rights)
 	}
 	reader.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 403)
+	reader.api(share, M{"ids": []string{uid}, "role": "viewer"}, 403)
 	_, e := db.Exec("UPDATE policies SET expires=1 WHERE file_key=$1", "rich:"+doc)
 	check(e)
 	if reader.api(route, nil, 200)["role"] != "viewer" {
@@ -357,23 +387,28 @@ func TestSharing(t *testing.T) {
 	p["requests"] = false
 	save()
 	reader.api(link, M{"action": "request", "role": "editor"}, 403)
+	// Plain editor cannot trash documents; document-level admin can manage permissions, trash, and restore.
+	if obj(obj(writer.api(dir, nil, 200)["rights"])["rich:"+doc])["delete"] != false {
+		t.Fatal("editor should not have trash permission")
+	}
+	writer.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 403)
+	owner.api(share, M{"ids": []string{uid}, "role": "admin"}, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "editor"}, 200)
+	writer.api(share, M{"ids": []string{other}, "role": "none"}, 200)
+	writer.api(share, M{"ids": []string{ownerID}, "role": "viewer"}, 403)
 	if os.Getenv("STUDIO_BROWSER_TEST") == "1" {
 		checkTrashBrowser(t, a, owner, writer, uid)
 	}
 	if obj(obj(writer.api(dir, nil, 200)["rights"])["rich:"+doc])["delete"] != true {
-		t.Fatal("missing trash permission")
+		t.Fatal("admin missing trash permission")
 	}
 	writer.api(dir, M{"action": "trash-file", "key": "rich:" + doc}, 200)
-	writer.api(dir, M{"action": "restore-file", "key": "rich:" + doc}, 403)
-	if len(arr(writer.api(dir, nil, 200)["trash"])) != 0 {
-		t.Fatal("editor can see trash")
-	}
 	trash := arr(owner.api(dir, nil, 200)["trash"])
 	if len(trash) != 1 || obj(trash[0])["deletedBy"] != uid || number(obj(trash[0])["deletedAt"]) == 0 {
 		t.Fatal(trash)
 	}
 	writer.api(route, nil, 404)
-	owner.api("/knowledge/", M{"action": "restore-file", "key": "rich:" + doc}, 200)
+	writer.api("/knowledge/", M{"action": "restore-file", "key": "rich:" + doc}, 200)
 	writer.api(route, nil, 200)
 }
 func TestOIDC(t *testing.T) {

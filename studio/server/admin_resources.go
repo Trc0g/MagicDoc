@@ -154,7 +154,7 @@ func (c *request) adminPermissions(f *file) M {
 	valid(b.Mode == "" || b.Mode == "inherit" || b.Mode == "restricted")
 	seen := map[string]bool{}
 	for i, g := range b.Grants {
-		valid(g.Action == "" && subjectID.MatchString(g.ID) && (g.Type == "user" || g.Type == "group") && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && g.Type == "user" && f.kind == "folder" && c.libraryOwner(f.key)) && !seen[g.Type+g.ID])
+		valid(g.Action == "" && subjectID.MatchString(g.ID) && (g.Type == "user" || g.Type == "group") && (g.Role == "viewer" || g.Role == "editor" || g.Role == "admin" && (f.kind != "folder" || g.Type == "user" && c.libraryOwner(f.key))) && !seen[g.Type+g.ID])
 		seen[g.Type+g.ID] = true
 		b.Grants[i].Action = "grant"
 	}

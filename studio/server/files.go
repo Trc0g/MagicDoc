@@ -35,13 +35,13 @@ func (f *file) administer() bool { return f.role == "owner" || f.role == "admin"
 func (f *file) manage() bool     { return f.administer() || f.role == "legacy" }
 func (f *file) editable() bool   { return f.manage() || f.role == "editor" }
 
-// A link ticket may upgrade a viewer for content edits only.
-func (f *file) canTrash() bool { return f.editable() && !f.linkEditor }
+// Only document owners, admins, and legacy unowned files can move files to trash.
+func (f *file) canTrash() bool { return f.manage() }
 func (f *file) perm(level string) bool {
 	return f.manage() || f.role == "editor" && (level == "editor" || level == "viewer") || f.role == "viewer" && level == "viewer"
 }
 func (f *file) rights() M {
-	return M{"delete": f.canTrash(), "copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.administer() || f.role == "editor" && f.Reshare}
+	return M{"delete": f.canTrash(), "copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare}
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
@@ -105,7 +105,7 @@ func (c *request) files(key, kind string) []*file {
 		c.listAccess()
 	}
 	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
- COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0),
+ COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,true),coalesce(p.requests,true),coalesce(p.copy_level,'editor'),coalesce(p.download_level,'editor'),coalesce(p.print_level,'editor'),coalesce(p.revision,0),
  CASE WHEN f.deleted_at IS NULL THEN '' ELSE coalesce((
    SELECT w.display_name FROM activity a LEFT JOIN workspace_users w ON w.id=a.actor
    WHERE a.resource=f.id AND a.event_type='document.trashed' ORDER BY a.event_id DESC LIMIT 1

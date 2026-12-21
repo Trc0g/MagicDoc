@@ -50,7 +50,7 @@ func (c *request) documentAccess(key string) {
  JOIN effective_grants g USING(file_key)
  LEFT JOIN file_grants u ON u.file_key=f.file_key AND u.principal=$2
  WHERE f.id=$1 AND f.owner_id<>$2 AND g.principal LIKE 'group:%'
- AND (u.role IS NULL OR (u.role='viewer' AND g.role='editor')) UNION SELECT s.principal FROM file_scope f JOIN space_nodes s ON f.node=s.node WHERE f.id=$1`, key, c.uid)
+ AND (u.role IS NULL OR g.role < u.role) UNION SELECT s.principal FROM file_scope f JOIN space_nodes s ON f.node=s.node WHERE f.id=$1`, key, c.uid)
 	check(err)
 	defer rows.Close()
 	var ids []string

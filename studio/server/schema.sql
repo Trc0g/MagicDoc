@@ -31,14 +31,24 @@ CREATE INDEX IF NOT EXISTS owned_files ON files(owner_id);
 CREATE TABLE IF NOT EXISTS changes(doc text REFERENCES files,version bigint,client text NOT NULL,data text NOT NULL,PRIMARY KEY(doc,version));
 CREATE TABLE IF NOT EXISTS user_file_state(user_id text REFERENCES workspace_users,file_key text REFERENCES files(file_key),favorite boolean NOT NULL DEFAULT false,opened bigint NOT NULL DEFAULT 0,PRIMARY KEY(user_id,file_key));
 CREATE TABLE IF NOT EXISTS state_imports(user_id text PRIMARY KEY REFERENCES workspace_users);
-CREATE TABLE IF NOT EXISTS file_grants(file_key text REFERENCES files(file_key),principal text,role text NOT NULL CHECK(role IN ('viewer','editor')),PRIMARY KEY(file_key,principal));
+CREATE TABLE IF NOT EXISTS file_grants(file_key text REFERENCES files(file_key),principal text,role text NOT NULL CHECK(role IN ('viewer','editor','admin')),PRIMARY KEY(file_key,principal));
+DO $$ BEGIN
+ IF EXISTS (SELECT FROM pg_constraint WHERE conrelid='file_grants'::regclass AND conname='file_grants_role_check') THEN
+  ALTER TABLE file_grants DROP CONSTRAINT file_grants_role_check,
+   ADD CONSTRAINT file_grants_roles CHECK(role IN ('viewer','editor','admin'));
+ END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS grants_principal ON file_grants(principal);
 CREATE TABLE IF NOT EXISTS policies(
  file_key text PRIMARY KEY REFERENCES files(file_key),scope text NOT NULL DEFAULT 'private' CHECK(scope IN ('private','orgView','orgEdit','public')),
  token text UNIQUE, password_hash text NOT NULL DEFAULT '',expires bigint NOT NULL DEFAULT 0,
- reshare boolean NOT NULL DEFAULT false,requests boolean NOT NULL DEFAULT true,
- copy_level text NOT NULL DEFAULT 'viewer',download_level text NOT NULL DEFAULT 'viewer',print_level text NOT NULL DEFAULT 'viewer',
+ reshare boolean NOT NULL DEFAULT true,requests boolean NOT NULL DEFAULT true,
+ copy_level text NOT NULL DEFAULT 'editor',download_level text NOT NULL DEFAULT 'editor',print_level text NOT NULL DEFAULT 'editor',
  revision bigint NOT NULL DEFAULT 0);
+ALTER TABLE policies ALTER COLUMN reshare SET DEFAULT true,
+ ALTER COLUMN copy_level SET DEFAULT 'editor',
+ ALTER COLUMN download_level SET DEFAULT 'editor',
+ ALTER COLUMN print_level SET DEFAULT 'editor';
 CREATE TABLE IF NOT EXISTS link_visits(digest text PRIMARY KEY,file_key text REFERENCES policies,revision bigint NOT NULL,actor text NOT NULL,expires bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS visits_expiry ON link_visits(expires);
 CREATE TABLE IF NOT EXISTS access_requests(file_key text REFERENCES files(file_key),user_id text REFERENCES workspace_users,role text NOT NULL CHECK(role IN ('editor','viewer')),PRIMARY KEY(file_key,user_id));

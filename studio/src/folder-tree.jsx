@@ -122,7 +122,6 @@ export function FolderSettings({dialog,nodes,trail,onClose,onChange}){
        <div className="folder-control">成员权限
          <Dropdown {...selectProps} label="新增权限" value={role} options={choices(target)} onChange={setRole}/>
        </div>
-       {role==='editor'&&<p className="permission-note">可编辑成员也可以删除权限范围内的文档。</p>}
        {role==='admin'&&<p className="permission-note">管理员可以管理整个知识库，包括受限目录和文档。</p>}
        <div className="dialog-footer">
          <button className="dialog-cancel" disabled={busy} onClick={resetPicker}>取消</button>

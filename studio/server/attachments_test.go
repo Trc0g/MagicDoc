@@ -160,18 +160,19 @@ func TestDocumentAttachments(t *testing.T) {
 	sharePath := "/personal/share/rich:" + docA
 	owner.api(sharePath, M{"action": "grant", "ids": []string{viewerID}, "role": "viewer"}, 200)
 	viewer.uploadAttachment(docA, "nope.txt", []byte("x"), 403)
+	// Default download policy restricts downloads to editors and owners -> viewer must get 403.
+	viewer.send("/rich/"+docA+"/attachments/"+attID, nil, 403)
+	owner.send("/rich/"+docA+"/attachments/"+attID, nil, 200)
+
+	// Allow viewers to download -> viewer must get 200.
+	state := owner.api(sharePath, nil, 200)
+	pol := obj(state["policy"])
+	pol["download"] = "viewer"
+	state = owner.api(sharePath, M{"action": "settings", "policy": pol}, 200)
 	dlViewer := viewer.send("/rich/"+docA+"/attachments/"+attID, nil, 200)
 	if !bytes.Equal(dlViewer.Body.Bytes(), zipBytes) {
 		t.Fatal("viewer download mismatch")
 	}
-
-	// Restrict download to editors only -> viewer must get 403.
-	state := owner.api(sharePath, nil, 200)
-	pol := obj(state["policy"])
-	pol["download"] = "editor"
-	state = owner.api(sharePath, M{"action": "settings", "policy": pol}, 200)
-	viewer.send("/rich/"+docA+"/attachments/"+attID, nil, 403)
-	owner.send("/rich/"+docA+"/attachments/"+attID, nil, 200)
 
 	// 5. Public share link anonymous reader can download when policy permits, never upload.
 	pol = obj(state["policy"])

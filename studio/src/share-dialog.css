@@ -410,6 +410,9 @@ html[data-theme=dark] .md-sharing .md-invite-trigger {
 }
 
 .md-sharing .md-scope-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   width: 100%;
   height: 42px;
   padding: 0 12px;
@@ -426,17 +429,17 @@ html[data-theme=dark] .md-sharing .md-scope-card {
   background: var(--studio-panel);
 }
 
-.md-sharing .md-scope-card:hover {
+.md-sharing button.md-scope-card:hover {
   border-color: var(--studio-line-strong);
   background: var(--studio-panel);
 }
 
-html[data-theme=dark] .md-sharing .md-scope-card:hover {
+html[data-theme=dark] .md-sharing button.md-scope-card:hover {
   background: var(--studio-hover);
 }
 
-.md-sharing .md-scope-card > svg:first-child,
-.md-sharing .md-scope-card > svg:last-child {
+.md-sharing .md-scope-card > svg {
+  flex: none;
   color: var(--studio-muted);
 }
 
@@ -448,7 +451,7 @@ html[data-theme=dark] .md-sharing .md-scope-card:hover {
   white-space: nowrap;
 }
 
-.md-sharing .md-scope-card > svg:last-child {
+.md-sharing .md-scope-card > svg:not(:first-child) {
   margin-left: auto;
 }
 

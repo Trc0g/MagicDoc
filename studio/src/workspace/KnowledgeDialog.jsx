@@ -28,7 +28,7 @@ export function DeleteFileDialog({ file, canRestore, busy, onClose, onConfirm })
         <h2 id="delete-file-title">删除文件</h2>
         <p>
           将「{file.name}」移入回收站？
-          {canRestore ? '之后可以恢复。' : '删除后，只有所有者或知识库管理员可以恢复。'}
+          {canRestore ? '之后可以恢复。' : '删除后，只有所有者或管理员可以恢复。'}
         </p>
         <div className="dialog-footer">
           <button type="button" className="dialog-cancel" autoFocus disabled={busy} onClick={onClose}>
