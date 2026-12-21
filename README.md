@@ -107,7 +107,7 @@ curl -fsS http://127.0.0.1:8084/healthcheck  # 使用默认绑定时返回 true
 
 ## 即应单点登录（可选，联调用）
 
-启用后，打开工作台或文档链接会跳转即应主站，登录后返回原页面。「我的文档」只列出当前账号创建的文件。「共享给我」列出获授权的文件。登录后新建的文件默认私有，所有者可在「分享」中授权其他已登录过本工作台的即应用户查看、编辑或撤销授权。默认链接仅供指定成员使用。所有者可开启组织内查看、组织内编辑或任何人只读，并设置有效期、密码和复制、下载、打印权限。将 `STUDIO_PUBLIC_LINKS=0` 写入 .env 并重建 editor 可关闭匿名链接。组织范围以同一个即应 issuer 为边界。收藏和最近打开记录按账号同步。
+启用后，独立窗口打开工作台或文档链接时，未登录用户可点击「使用即应账号登录」前往即应主站，登录后返回原页面。主站 iframe 仍会优先尝试静默登录。「我的文档」只列出当前账号创建的文件。「共享给我」列出获授权的文件。登录后新建的文件默认私有，所有者可在「分享」中授权其他已登录过本工作台的即应用户查看、编辑或撤销授权。默认链接仅供指定成员使用。所有者可开启组织内查看、组织内编辑或任何人只读，并设置有效期、密码和复制、下载、打印权限。将 `STUDIO_PUBLIC_LINKS=0` 写入 .env 并重建 editor 可关闭匿名链接。组织范围以同一个即应 issuer 为边界。收藏和最近打开记录按账号同步。
 
 **历史数据与部署边界**：没有创建人记录的旧文件继续在「全部」中共享，未自动指定所有者。保留 OIDC 配置及入口访问限制。工作台检查 Office 编辑器入口与原文件下载权限，独立 DocumentServer 的附件直链、版本和已建立的协作连接还没有统一的权限撤销机制。Office 原文件仍存放在示例服务的数据卷中，跨设备访问由工作台按已注册的存储名定位目录。请在受控网络使用。可选的即应通讯录、群聊和卡片接口见 [工作台说明](studio/README.md)。
 
@@ -129,6 +129,8 @@ MAGICDOC_OIDC_CLIENT_ID=magicdoc
 MAGICDOC_OIDC_ORIGIN=https://docs.example.com
 MAGICDOC_OIDC_CLIENT_SECRET='替换为主站提供的值'
 ```
+
+等待主站登记客户端时，可先配置 Issuer、Client ID 和文档站地址，将 `MAGICDOC_OIDC_CLIENT_SECRET=` 显式留空，保留 OIDC 配置启动。此时工作台显示即应登录入口，可以跳转主站。回调只校验并消费登录请求，不兑换令牌、不建立会话，页面提供重试入口。旧会话、匿名分享链接和文档接口均不可用。填入主站提供的 Secret 后，用下方命令加上 `--force-recreate editor` 重建文档服务。健康检查通过只表示服务已启动，需通过真实登录验证授权完成。
 
 4. 启动和升级时都要加载 OIDC 配置。使用包含该功能的已提交源码时执行以下命令，使用预构建部署包时去掉 `-f deploy/compose.source.yaml`。
 
@@ -165,4 +167,11 @@ curl -fsS https://docs.example.com/studio/auth/session
 - [仓库协作约定](AGENTS.md)：修改边界、界面约定、已知回归及验证方法。
 - [工作台开发说明](studio/README.md)：单独构建工作台、生成模板及数据存储。
 - [编辑器维护说明](editor/README.md)：上游版本对齐、升级、镜像发布与回退。
-- 工作台采用 [AGPL-3.0-only](studio/public/LICENSE.txt)。上游组件与素材的署名及许可见 [NOTICE](studio/public/NOTICE)；运行中的版本可从[关于与源码](http://localhost:8084/studio/about.html)下载对应源码。
+
+### 对应源码与版权声明
+
+访问部署站点的 `/studio/magicdoc-source.tar.gz` 可免费下载该版本的完整源码及构建脚本。[工作台源码包](http://localhost:8084/studio/studio-source.zip)单独提供工作台代码。使用其他部署地址时，将链接中的主机和端口替换为实际站点。
+
+MagicDoc 的工作台采用 [AGPL-3.0-only](studio/public/LICENSE.txt)。Office 编辑器基于 [Euro-Office DocumentServer](https://github.com/Euro-Office/DocumentServer/tree/8f3597157ce1c91009f5bb9e20ffedb252742a92) 和 [web-apps](https://github.com/Euro-Office/web-apps/tree/f8d4506c130d06f9939dee66f939e0e5bce13b99)，定制了工具栏、加载界面、文档导航和演示转场。配套版本见 [upstream.env](editor/upstream.env)。
+
+Euro-Office 源自 Ascensio System SIA 开发的 ONLYOFFICE。原始版权归 Ascensio System SIA（2009–2026）及 Euro-Office 贡献者（2026）所有。ONLYOFFICE 是 Ascensio System SIA 的商标。上游插图、图标集和文档内容采用 [CC BY-SA 4.0](studio/public/LICENSE-CC.txt)，字体及其他第三方组件各自的许可和署名见 [NOTICE](studio/public/NOTICE) 及相应目录中的许可文件。

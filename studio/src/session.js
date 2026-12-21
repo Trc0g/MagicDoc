@@ -126,11 +126,12 @@ export async function startSession(onChange, initial) {
   let session = initial ?? await readSession();
   if (!session.enabled) return true;
   if (!session.user) {
-    if(linkToken){guest=true;return true}
-    if (!framed) {
-      location.replace(loginURL());
+    const retry = location.hash === '#login-unavailable';
+    if (session.loginOnly || retry || (!framed && !linkToken)) {
+      onChange({signIn: true, retry});
       return false;
     }
+    if(linkToken){guest=true;return true}
     onChange({restoring:true});
     session = await silentLogin().catch(() => null);
     if (!session?.enabled || !session.user) {

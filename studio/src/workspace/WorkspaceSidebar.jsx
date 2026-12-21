@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { House, Info, LogOut, Search, Trash2, UserRound, X } from 'lucide-react';
+import { House, LogOut, Search, Trash2, UserRound, X } from 'lucide-react';
 import { AppearancePicker } from '../appearance';
 import { FolderTree } from '../folder-tree';
 import { loadCurrentUser } from '../im-bridge';
@@ -65,9 +65,6 @@ export function WorkspaceSidebar({
     <aside>
       <div className="brandline">
         <Brand />
-        <a className="tool workspace-about" href="/studio/about.html" title="关于与源码" aria-label="关于与源码">
-          <Info size={15} />
-        </a>
       </div>
       <form className="search sidebar-search" role="search" aria-label="文件搜索" onSubmit={onSearchSubmit}>
         <Search size={16} />

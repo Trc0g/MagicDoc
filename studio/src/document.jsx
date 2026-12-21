@@ -14,7 +14,10 @@ delete window.magicdocBootstrap;
 
 async function readBootstrap(request) {
   const res = await request;
-  if (res?.status === 401) return { session: { enabled: true, user: null } };
+  if (res?.status === 401) {
+    const data = await res.json().catch(() => null);
+    return { session: { enabled: true, user: null, loginOnly: data?.session?.loginOnly === true } };
+  }
   if (!res?.ok) return null;
 
   const data = await res.json();

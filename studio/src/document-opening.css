@@ -67,3 +67,33 @@ dialog.session-expired {
   text-decoration:none;
 }
 .session-expired a:focus-visible {outline:2px solid var(--studio-link,#576b95);outline-offset:4px}
+
+.studio-sign-in {
+  min-height:100vh;
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  background:var(--studio-surface);
+  color:var(--studio-ink);
+  text-align:center;
+}
+.studio-sign-in-content {width:min(100%,280px)}
+.studio-sign-in-content img {display:block;margin:auto;border-radius:var(--studio-radius-xl)}
+.studio-sign-in h1 {margin:18px 0 0;font-size:24px;font-weight:600}
+.studio-sign-in p {margin:8px 0 28px;color:var(--studio-muted);font-size:14px;line-height:1.6}
+.studio-sign-in-action {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:44px;
+  border-radius:var(--studio-radius-lg);
+  font-weight:500;
+  font-size:15px;
+  text-decoration:none;
+  background:var(--studio-primary);
+  color:var(--studio-primary-ink);
+}
+.studio-sign-in-action:hover {opacity:.88}
+.studio-sign-in a:focus-visible {outline:2px solid var(--studio-link);outline-offset:4px}

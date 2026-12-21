@@ -409,11 +409,6 @@
   padding: 8px;
 }
 
-.workspace .workspace-about {
-  margin-inline-start: auto;
-  flex-shrink: 0;
-}
-
 /* Home Segmented Tabs */
 .workspace .home-tabs {
   display: inline-flex;

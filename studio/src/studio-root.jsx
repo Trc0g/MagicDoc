@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LockKeyhole } from 'lucide-react';
+import { ArrowRight, LockKeyhole } from 'lucide-react';
 import './appearance.css';
 import './primitives.css';
 import './studio.css';
@@ -24,6 +24,26 @@ function App({ Content, initial }) {
       <Content notify={notify} initial={initial} />
       {toast && <Toast message={toast.message} tone={toast.tone} />}
     </>
+  );
+}
+
+function SignIn({ retry, documentId }) {
+  React.useEffect(() => {
+    document.title = '登录 · 即应文档';
+  }, []);
+  return (
+    <main className="studio-sign-in">
+      <div className="studio-sign-in-content">
+        <img src="/studio/jiying-logo.webp" width="56" height="56" alt="" />
+        <h1>即应文档</h1>
+        <p>{retry ? '暂时无法完成登录，请稍后重试。' :
+          documentId ? '登录后继续访问这份文档' : '登录后访问你的文档和知识库'}</p>
+        <a className="studio-sign-in-action" href={loginURL()}>
+          {retry ? '重新登录' : '使用即应账号登录'}
+          <ArrowRight size={17} aria-hidden="true" />
+        </a>
+      </div>
+    </main>
   );
 }
 
@@ -69,6 +89,10 @@ export function mountStudio(Content, { documentId, bootstrap } = {}) {
   const root = createRoot(document.getElementById('root'));
 
   function renderSession(lock, initial) {
+    if (lock?.signIn) {
+      root.render(<SignIn documentId={documentId} retry={lock.retry} />);
+      return;
+    }
     root.render(
       <>
         {(!lock || lock.draft) && <App Content={Content} initial={initial} />}

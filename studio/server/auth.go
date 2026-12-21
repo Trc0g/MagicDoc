@@ -30,6 +30,7 @@ type provider struct {
 	gate                                   admissionGate
 	apiKeys                                signingKeys
 	issuer, client, origin, secret, cookie string
+	loginOnly                              bool
 	http                                   *http.Client
 	mu                                     sync.Mutex
 	sessions, memberships                  checkQueue
@@ -63,12 +64,13 @@ func configure() *provider {
 		check(e)
 		p.secret = strings.TrimRight(string(b), "\r\n")
 	}
-	if p.client+p.issuer+p.origin+p.secret == "" {
+	if p.client+p.issuer+p.origin+p.secret == "" && os.Getenv("MAGICDOC_OIDC_CLIENT_SECRET_FILE") == "" {
 		return nil
 	}
-	if p.client == "" || p.secret == "" {
-		log.Fatal("Missing OIDC credentials")
+	if p.client == "" {
+		log.Fatal("Missing OIDC client ID")
 	}
+	p.loginOnly = strings.TrimSpace(p.secret) == ""
 	policy, err := sessionConfig()
 	if err != nil {
 		log.Fatal(err)
@@ -278,6 +280,12 @@ func (c *request) login(callback bool) {
 	var verifier, nonce, dest, renew, silentCookie, expected string
 	valid(exists(c.db.QueryRow("DELETE FROM oidc_login WHERE digest=$1 AND expires>extract(epoch from now()) RETURNING verifier,nonce,destination,renew_session,silent_cookie,expected_user", key(state, c.cookie(name))).Scan(&verifier, &nonce, &dest, &renew, &silentCookie, &expected)))
 	c.setCookie(name, "", -1)
+	// Consume the browser-bound state, but never exchange a code without
+	// client credentials. Keep codes and provider errors out of the return URL.
+	if p.loginOnly || (q.Has("error") && renew == "" && silentCookie == "") {
+		c.redirect(dest + "#login-unavailable")
+		return
+	}
 	if renew != "" {
 		valid(c.cookie(p.cookie) != "" && digest(p.origin+"|"+c.cookie(p.cookie)) == renew)
 	}
@@ -289,7 +297,16 @@ func (c *request) login(callback bool) {
 		}
 	}
 	valid(!q.Has("error") && len(q["code"]) == 1)
-	t := p.exchange(url.Values{"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {redirect}, "code_verifier": {verifier}})
+	var t M
+	exchange := func() {
+		t = p.exchange(url.Values{"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {redirect}, "code_verifier": {verifier}})
+	}
+	if silentCookie != "" || renew != "" {
+		exchange()
+	} else if !optional(exchange) {
+		c.redirect(dest + "#login-unavailable")
+		return
+	}
 	claims := p.verify(stringOf(t["id_token"]))
 	access := stringOf(t["access_token"])
 	valid(claims["nonce"] == nonce && claims["events"] == nil && access != "")
@@ -389,6 +406,10 @@ func (c *request) sessionInfo() M {
 		return M{"enabled": false}
 	}
 	info := M{"enabled": true, "user": nil}
+	if c.auth.loginOnly {
+		info["loginOnly"] = true
+		return info
+	}
 	if c.uid != "" {
 		info["user"] = M{"id": c.uid, "name": c.name, "avatar": c.avatar, "authenticated": true}
 		info["renewGrant"] = c.grantDue || c.grantExpired

@@ -206,6 +206,25 @@ func (a *app) serve(w http.ResponseWriter, r *http.Request, route func(*request)
 }
 func (c *request) publicRoute() {
 	r, w := c.r, c.w
+	// A registered origin and client ID suffice for the authorization redirect.
+	// Until the secret arrives, never load old sessions or accept share tickets.
+	if c.auth != nil && c.auth.loginOnly {
+		if r.Method == http.MethodGet {
+			switch r.URL.Path {
+			case "/auth/session":
+				respond(w, 200, c.sessionInfo())
+				return
+			case "/auth/login", "/auth/callback":
+				c.login(r.URL.Path == "/auth/callback")
+				return
+			}
+			if strings.HasPrefix(r.URL.Path, bootstrapPath) {
+				respond(w, 401, M{"error": "请先登录即应", "session": c.sessionInfo()})
+				return
+			}
+		}
+		fail(401, "请先登录即应")
+	}
 	if r.URL.Path == senderJWKSPath {
 		found(c.auth != nil && c.auth.sender != nil)
 		if r.Method != "GET" && r.Method != "HEAD" {
@@ -409,14 +428,15 @@ func main() {
 	if auth == nil && loaded {
 		log.Fatal("OIDC must be configured for this workspace")
 	}
+	loginOnly := auth != nil && auth.loginOnly
 	if len(os.Args) > 1 && os.Args[1] == "sender-keys" {
-		if len(os.Args) != 3 || auth == nil {
+		if len(os.Args) != 3 || auth == nil || loginOnly {
 			log.Fatal("sender-keys requires OIDC and init|prepare|activate|retire|replace-lost")
 		}
 		auth.manageKeys(db, os.Args[2])
 		return
 	}
-	if os.Getenv("MAGICDOC_SENDER") == "1" {
+	if !loginOnly && os.Getenv("MAGICDOC_SENDER") == "1" {
 		if auth == nil {
 			log.Fatal("Sender requires OIDC")
 		}
@@ -427,7 +447,7 @@ func main() {
 		auth.sender = newSender(auth, db)
 	}
 	a := &app{db, auth}
-	if auth != nil {
+	if auth != nil && !loginOnly {
 		go a.refreshLoop()
 		if os.Getenv("MAGICDOC_OPENAPI") == "1" {
 			auth.replay.init(db, env("MAGICDOC_DPOP_STATE_DIR", "/var/lib/euro-office/documentserver/markdown/dpop"))
@@ -439,7 +459,7 @@ func main() {
 			go h.run(db)
 		}
 	}
-	if os.Getenv("MAGICDOC_ADMIN_LISTEN") != "" {
+	if !loginOnly && os.Getenv("MAGICDOC_ADMIN_LISTEN") != "" {
 		go a.runAdmin()
 	}
 	srv := http.Server{Addr: "127.0.0.1:3017", Handler: a, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second}

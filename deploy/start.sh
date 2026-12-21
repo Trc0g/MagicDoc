@@ -39,8 +39,13 @@ fi
 if [ -n "${MAGICDOC_OIDC_CLIENT_SECRET_FILE:-}" ]; then
     test -x /usr/local/bin/magicdoc-studio || { echo "Release does not support OIDC" >&2; exit 1; }
     install -d -m 0700 -o ds -g ds /run/magicdoc-oidc
-    test -s /run/secrets/magicdoc_oidc_secret || { echo "Missing OIDC client secret" >&2; exit 1; }
-    install -m 0400 -o ds -g ds /run/secrets/magicdoc_oidc_secret "$MAGICDOC_OIDC_CLIENT_SECRET_FILE"
+    secret=/run/secrets/magicdoc_oidc_secret
+    # Compose may omit the mount for an explicitly empty environment secret.
+    if [ ! -s "$secret" ]; then
+        echo "OIDC client secret unavailable. Sign-in can start, but sessions and data access are disabled." >&2
+        secret=/dev/null
+    fi
+    install -m 0400 -o ds -g ds "$secret" "$MAGICDOC_OIDC_CLIENT_SECRET_FILE"
 fi
 # The official entrypoint generates http://localhost/example/ URLs for both
 # conversion and save callbacks. Its TLS template omits the example proxy on

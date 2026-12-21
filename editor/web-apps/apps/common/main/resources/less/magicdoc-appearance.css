@@ -1,5 +1,7 @@
 /* The native theme paints the SDK. These are MagicDoc's custom Office editor controls. */
 @media screen {
+  /* SideMenu also excludes hidden buttons from the overflow menu. */
+  #view-left-menu #left-btn-about {display:none!important}
   html:root[data-theme=dark] {
     --md-surface:#191919; --md-dialog-surface:#1f1f1f; --md-canvas:#111111; --md-paper-surround:#111111;
     --md-field:#262626; --md-hover:#2c2c2c; --md-active:#333333;
