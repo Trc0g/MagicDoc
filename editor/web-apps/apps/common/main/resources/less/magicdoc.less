@@ -133,6 +133,43 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
     >.content-box{top:0!important;height:calc(100% - 38px)!important}
 }
 
+.right-panel .settings-panel .md-para-section {
+    > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        list-style: none;
+        line-height: 32px;
+        font-weight: 600;
+        user-select: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::after {
+            content: '';
+            width: 5px;
+            height: 5px;
+            margin-inline-end: 4px;
+            border-right: 1.5px solid currentColor;
+            border-bottom: 1.5px solid currentColor;
+            opacity: 0.6;
+            transform: rotate(45deg);
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+
+        &:hover::after {
+            opacity: 0.9;
+        }
+    }
+
+    &[open] > summary::after {
+        transform: translateY(2px) rotate(-135deg);
+    }
+}
+
 /* Shared 82px two-row tabbed toolbar (36px tabs + 45px tools) across Word, Excel, and PPT */
 #toolbar {
     :is(.md-word-tabrow,.md-sheet-tabrow,.md-slide-tabrow){

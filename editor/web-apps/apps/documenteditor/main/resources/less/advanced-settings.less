@@ -1,6 +1,24 @@
 .icon-advanced-wrap {
 }
 
+#id-adv-image-wrap {
+    > .inner-content:first-child {
+        > div.padding-small {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+
+            > div {
+                margin: 0 !important;
+            }
+
+            &:last-child {
+                padding-bottom: 0;
+            }
+        }
+    }
+}
+
 .header-styles-tableview {
     .list-item > div{
         &:nth-child(1) {

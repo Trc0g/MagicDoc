@@ -3,7 +3,6 @@
 .popover.share-popover {
   width: min(368px, calc(100vw - 24px));
   padding: 12px;
-  border-radius: var(--studio-radius-lg);
 }
 
 .share-panel { display: grid; gap: 10px; }
@@ -252,7 +251,6 @@ html[data-theme=dark] .share-copy-btn { background: var(--studio-panel); }
 .popover.md-share-pop {
   width: min(440px, calc(100vw - 24px));
   padding: 0;
-  border-radius: var(--studio-radius-xl);
   overflow: hidden;
 }
 
@@ -722,18 +720,6 @@ html[data-theme=dark] .md-sharing button.md-scope-card:hover {
   }
 }
 
-.md-sharing .share-note a,
-.md-person .md-send-card {
+.md-sharing .share-note a {
   color: var(--studio-accent-ink);
-}
-
-.md-person .md-send-card {
-  flex: none;
-  padding: 4px 6px;
-  border-radius: 5px;
-  font-size: 13px;
-}
-
-.md-person .md-send-card:hover {
-  background: var(--studio-accent-soft);
 }

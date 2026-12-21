@@ -344,7 +344,7 @@ function Panel({ fileKey, notify, close }) {
         {!data && !error && <div className="share-empty">正在读取分享权限…</div>}
         {data && (
           <fieldset disabled={busy}>
-            {data.reauthorize && ['main', 'add'].includes(page) && (
+            {data.reauthorize && page === 'add' && (
               <div className="share-note">
                 发送卡片需要重新授权。
                 <a href={loginURL('/studio/')} target="_blank" rel="noopener">
@@ -384,16 +384,6 @@ function Panel({ fileKey, notify, close }) {
                         <div className="md-person" key={t.id}>
                           <Avatar item={t} />
                           <span>{t.name}</span>
-                          {data.cards && t.canNotify && (
-                            <button
-                              type="button"
-                              className="md-send-card"
-                              aria-label={'向' + t.name + '发送卡片'}
-                              onClick={() => save({ action: 'notify', ids: [t.id] })}
-                            >
-                              发送卡片
-                            </button>
-                          )}
                           {owner ? (
                             <ChoicePicker
                               name={t.name + '的权限'}

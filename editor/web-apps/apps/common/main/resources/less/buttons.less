@@ -1025,6 +1025,9 @@
 
 
 .btn-options {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 0;
     margin:0;
     border: 0 none;
@@ -1047,16 +1050,19 @@
         background-repeat: no-repeat;
     }
 
-    .pixel-ratio__2_5 & {
-        svg.icon {
-            width: 100%;
-        }
+    svg.icon {
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+
+    &.huge {
+        width: 37px;
     }
 
     &.huge-1 {
-        .pixel-ratio__2_5 & {
-            width: 40px;
-        }
+        width: 40px;
     }
 
     &.svg-chartlist {

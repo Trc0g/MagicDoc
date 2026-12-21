@@ -1243,10 +1243,20 @@
 }
 
 .menu-iconsets {
-    margin: 5px 5px 0 10px;
+    margin: 5px 5px 4px 10px;
 
     .rtl & {
-        margin: 5px 10px 0 5px;
+        margin: 5px 10px 4px 5px;
+    }
+
+    .group-description {
+        padding: 4px 0 3px 4px;
+        line-height: 16px;
+        font-weight: 500;
+
+        .rtl & {
+            padding: 4px 4px 3px 0;
+        }
     }
 
     .group-items-container > div {
@@ -1263,12 +1273,12 @@
         }
     }
     .item-iconset {
-        img {
-            margin: 2px;
+        display: flex;
+        align-items: center;
 
-            .rtl & {
-                float: right;
-            }
+        img {
+            flex: none;
+            margin: 2px;
         }
 
         width: 100px;
