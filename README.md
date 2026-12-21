@@ -139,6 +139,8 @@ sh deploy/compose.sh -f deploy/compose.source.yaml -f deploy/compose.oidc.yaml u
 curl -fsS https://docs.example.com/studio/auth/session
 ```
 
+如果在 WAF 或反向代理上终止 HTTPS，请保留原始 Host，支持 WebSocket 升级，并转发 `X-Forwarded-Proto: https`。当 `MAGICDOC_OIDC_ORIGIN` 为 HTTPS 时，编辑器也会按该主机名生成 HTTPS 跳转和下载链接，避免代理遗漏协议头导致浏览器拦截下载。容器内的 localhost 回调仍走 HTTP。
+
 若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。该证书仅供 OIDC 客户端验证主站。
 
 跨服务用户委托见 [MagicDoc 接收调用](docs/magicdoc-openapi.md) 和 [Sender 配置与轮换](docs/magicdoc-sender.md)。

@@ -47,6 +47,27 @@ if [ -n "${MAGICDOC_OIDC_CLIENT_SECRET_FILE:-}" ]; then
     fi
     install -m 0400 -o ds -g ds "$secret" "$MAGICDOC_OIDC_CLIENT_SECRET_FILE"
 fi
+# A TLS-terminating proxy may omit X-Forwarded-Proto on WebSocket upgrades.
+# DocumentServer uses $the_scheme for redirects and signed Editor.bin URLs.
+# Match only the configured public host, leaving local HTTP callbacks alone.
+origin_conf=/etc/nginx/includes/ds-magicdoc-origin.conf
+case "${MAGICDOC_OIDC_ORIGIN:-}" in
+    https://*)
+        python3 - "$MAGICDOC_OIDC_ORIGIN" > "$origin_conf" <<'PYTHON'
+import re
+import sys
+from urllib.parse import urlsplit
+
+host = urlsplit(sys.argv[1]).hostname
+if not host or not re.fullmatch(r'[a-z0-9_.:-]+', host):
+    raise SystemExit("Invalid MagicDoc public host")
+if ':' in host:
+    host = f'[{host}]'
+print(f'if ($host = "{host}") {{ set $the_scheme https; }}')
+PYTHON
+        ;;
+    *) rm -f "$origin_conf" ;;
+esac
 # The official entrypoint generates http://localhost/example/ URLs for both
 # conversion and save callbacks. Its TLS template omits the example proxy on
 # the loopback HTTP server. Keep the public TLS server and its ACLs unchanged.
