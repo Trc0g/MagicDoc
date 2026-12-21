@@ -37,11 +37,12 @@ func (f *file) editable() bool   { return f.manage() || f.role == "editor" }
 
 // Only document owners, admins, and legacy unowned files can move files to trash.
 func (f *file) canTrash() bool { return f.manage() }
+func (f *file) canShare() bool { return f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare }
 func (f *file) perm(level string) bool {
 	return f.manage() || f.role == "editor" && (level == "editor" || level == "viewer") || f.role == "viewer" && level == "viewer"
 }
 func (f *file) rights() M {
-	return M{"delete": f.canTrash(), "copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare}
+	return M{"delete": f.canTrash(), "copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.canShare()}
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}

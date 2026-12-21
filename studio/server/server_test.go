@@ -232,7 +232,8 @@ func TestSharing(t *testing.T) {
 		if m := writer.api("/rich/"+k, nil, 200); m["creator"] != uid || m["role"] != "editor" {
 			t.Fatal(m)
 		}
-		writer.api(dir, M{"action": "trash-file", "key": key}, 200)
+		writer.api(dir, M{"action": "trash-file", "key": key}, 403)
+		owner.api(dir, M{"action": "trash-file", "key": key}, 200)
 		writer.api(dir, M{"action": "restore-file", "key": key}, 403)
 		owner.api(dir, M{"action": "restore-file", "key": key}, 200)
 		writer.api(dir, M{"action": "move", "key": key, "node": "default"}, 403)

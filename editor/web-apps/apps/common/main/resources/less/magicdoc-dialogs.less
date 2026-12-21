@@ -265,10 +265,12 @@
     }
 
     .btn-options {
+        --md-opt-bg: var(--md-surface);
+        --md-opt-border: var(--md-border);
         box-sizing: border-box;
         border-radius: 6px;
-        background-color: var(--md-surface);
-        box-shadow: inset 0 0 0 1px var(--md-border);
+        background-color: var(--md-opt-bg);
+        box-shadow: inset 0 0 0 1px var(--md-opt-border);
         transition: background-color 0.15s, box-shadow 0.15s;
 
         &.huge-1:not(.svg-chartlist) {
@@ -278,12 +280,19 @@
         }
 
         &.border-off {
-            background-color: transparent;
+            --md-opt-bg: transparent;
             box-shadow: none;
         }
 
-        &:hover:not(.disabled):not([disabled]),
-        &.over:not(.disabled) {
+        &:focus:not(.disabled) {
+            box-shadow: inset 0 0 0 1px var(--md-opt-border);
+
+            &.border-off {
+                box-shadow: none;
+            }
+        }
+
+        &:is(:hover, .over):not(.disabled, [disabled]) {
             background-color: var(--md-hover);
 
             &:not(.border-off) {
@@ -291,8 +300,7 @@
             }
         }
 
-        &:active:not(.disabled),
-        &.active:not(.disabled) {
+        &:is(.active, :active):not(.disabled) {
             background-color: var(--md-active);
 
             &:not(.border-off) {
@@ -300,32 +308,12 @@
             }
         }
 
-        &:focus:not(.disabled) {
-            box-shadow: inset 0 0 0 1px var(--md-border);
-
-            &.border-off {
-                box-shadow: none;
-            }
-
-            &:hover:not(.border-off) {
-                box-shadow: inset 0 0 0 1px var(--md-border-strong);
-            }
-
-            &.active,
-            &:active {
-                box-shadow: inset 0 0 0 1.5px var(--md-ink);
-
-                &.border-off {
-                    box-shadow: none;
-                }
-            }
-        }
-
         &:focus-visible:not(.disabled) {
-            box-shadow: inset 0 0 0 1px var(--md-ink), 0 0 0 2px var(--md-focus-ring);
+            &:not(.border-off) {
+                box-shadow: inset 0 0 0 1px var(--md-ink), 0 0 0 2px var(--md-focus-ring);
+            }
 
-            &.active,
-            &:active {
+            &:is(.active, :active):not(.border-off) {
                 box-shadow: inset 0 0 0 1.5px var(--md-ink), 0 0 0 2px var(--md-focus-ring);
             }
 
@@ -418,36 +406,7 @@ html[data-theme=dark] .asc-window,
     }
 
     .btn-options:not(.border-off) {
-        background-color: var(--md-field);
-        box-shadow: inset 0 0 0 1px var(--md-border-strong);
-
-        &:hover:not(.disabled):not([disabled]),
-        &.over:not(.disabled) {
-            background-color: var(--md-hover);
-        }
-
-        &:active:not(.disabled),
-        &.active:not(.disabled) {
-            background-color: var(--md-active);
-            box-shadow: inset 0 0 0 1.5px var(--md-ink);
-        }
-
-        &:focus:not(.disabled):not(:focus-visible) {
-            box-shadow: inset 0 0 0 1px var(--md-border-strong);
-
-            &.active,
-            &:active {
-                box-shadow: inset 0 0 0 1.5px var(--md-ink);
-            }
-        }
-
-        &:focus-visible:not(.disabled) {
-            box-shadow: inset 0 0 0 1px var(--md-ink), 0 0 0 2px var(--md-focus-ring);
-
-            &.active,
-            &:active {
-                box-shadow: inset 0 0 0 1.5px var(--md-ink), 0 0 0 2px var(--md-focus-ring);
-            }
-        }
+        --md-opt-bg: var(--md-field);
+        --md-opt-border: var(--md-border-strong);
     }
 }

@@ -253,8 +253,7 @@ function Panel({ fileKey, notify, close }) {
       const reauth = result.reauthorize || result.notificationError === 'reauthorize';
       set({ ...result, reauthorize: reauth, cards: result.cards && !reauth });
       if (page !== 'main') navigate('main');
-      const cardOnly = body.action === 'notify';
-      if ((body.notify || cardOnly) && result.sent !== body.ids.length) {
+      if (body.notify && result.sent !== body.ids.length) {
         const reasons = {
           reauthorize: '请重新登录即应后发送卡片',
           target_unavailable: '对方暂时无法接收卡片',
@@ -269,16 +268,14 @@ function Panel({ fileKey, notify, close }) {
             : `卡片已发送至 ${result.sent}/${body.ids.length} 个目标`
           : '暂时无法确认卡片发送结果';
         const message = result.sent > 0 || !reasons[code] ? summary : reasons[code];
-        notify(cardOnly ? message : '已授权，' + message, 'warning');
+        notify('已授权，' + message, 'warning');
       } else {
         notify(
-          cardOnly
-            ? '卡片已发送'
-            : body.notify
-              ? '已授权并发送卡片'
-              : body.action === 'settings'
-                ? '分享设置已更新'
-                : '权限已更新',
+          body.notify
+            ? '已授权并发送卡片'
+            : body.action === 'settings'
+              ? '分享设置已更新'
+              : '权限已更新',
           'success',
         );
       }
@@ -305,6 +302,7 @@ function Panel({ fileKey, notify, close }) {
   const expired = policy?.expires > 0 && policy.expires <= Date.now();
   const ownerItem = isOwner ? account : { name: data?.owner || '' };
   const ScopeIcon = policy?.scope === 'private' ? LockKeyhole : policy?.scope === 'public' ? Globe2 : Users;
+  const scopeText = policy ? (expired ? '链接已过期' : scopes[policy.scope]) + (policy.protected ? ' · 有密码' : '') : '';
 
   const pendingBlock = data?.pending?.length > 0 && (
     <section className="md-pending">
@@ -429,19 +427,13 @@ function Panel({ fileKey, notify, close }) {
                     {owner ? (
                       <button type="button" className="md-scope-card" onClick={() => navigate('link')}>
                         <ScopeIcon size={15} />
-                        <span>
-                          {expired ? '链接已过期' : scopes[policy.scope]}
-                          {policy.protected ? ' · 有密码' : ''}
-                        </span>
+                        <span>{scopeText}</span>
                         <ChevronRight size={15} />
                       </button>
                     ) : (
                       <div className="md-scope-card is-readonly">
                         <ScopeIcon size={15} />
-                        <span>
-                          {expired ? '链接已过期' : scopes[policy.scope]}
-                          {policy.protected ? ' · 有密码' : ''}
-                        </span>
+                        <span>{scopeText}</span>
                       </div>
                     )}
                   </div>
