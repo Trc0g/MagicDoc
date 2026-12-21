@@ -42,13 +42,13 @@ CREATE INDEX IF NOT EXISTS grants_principal ON file_grants(principal);
 CREATE TABLE IF NOT EXISTS policies(
  file_key text PRIMARY KEY REFERENCES files(file_key),scope text NOT NULL DEFAULT 'private' CHECK(scope IN ('private','orgView','orgEdit','public')),
  token text UNIQUE, password_hash text NOT NULL DEFAULT '',expires bigint NOT NULL DEFAULT 0,
- reshare boolean NOT NULL DEFAULT true,requests boolean NOT NULL DEFAULT true,
- copy_level text NOT NULL DEFAULT 'editor',download_level text NOT NULL DEFAULT 'editor',print_level text NOT NULL DEFAULT 'editor',
+ reshare boolean NOT NULL DEFAULT false,requests boolean NOT NULL DEFAULT true,
+ copy_level text NOT NULL DEFAULT 'viewer',download_level text NOT NULL DEFAULT 'viewer',print_level text NOT NULL DEFAULT 'viewer',
  revision bigint NOT NULL DEFAULT 0);
-ALTER TABLE policies ALTER COLUMN reshare SET DEFAULT true,
- ALTER COLUMN copy_level SET DEFAULT 'editor',
- ALTER COLUMN download_level SET DEFAULT 'editor',
- ALTER COLUMN print_level SET DEFAULT 'editor';
+ALTER TABLE policies ALTER COLUMN reshare SET DEFAULT false,
+ ALTER COLUMN copy_level SET DEFAULT 'viewer',
+ ALTER COLUMN download_level SET DEFAULT 'viewer',
+ ALTER COLUMN print_level SET DEFAULT 'viewer';
 CREATE TABLE IF NOT EXISTS link_visits(digest text PRIMARY KEY,file_key text REFERENCES policies,revision bigint NOT NULL,actor text NOT NULL,expires bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS visits_expiry ON link_visits(expires);
 CREATE TABLE IF NOT EXISTS access_requests(file_key text REFERENCES files(file_key),user_id text REFERENCES workspace_users,role text NOT NULL CHECK(role IN ('editor','viewer')),PRIMARY KEY(file_key,user_id));
@@ -180,6 +180,9 @@ BEGIN
    IF EXISTS(SELECT FROM doc_spaces WHERE root=k) THEN kind:=CASE WHEN TG_OP='DELETE' THEN 'space.restored' ELSE 'space.archived' END;
    ELSIF TG_OP='DELETE' THEN kind:='folder.restored'; END IF;
   END IF;
+ ELSIF TG_TABLE_NAME='policies' THEN
+  IF TG_OP='INSERT' AND NEW.revision=0 THEN RETURN NULL; END IF;
+  k:=split_part(coalesce(NEW.file_key,OLD.file_key),':',2);
  ELSE k:=split_part(coalesce(NEW.file_key,OLD.file_key),':',2);
  END IF;
  IF nullif(current_setting('magicdoc.actor',true),'') IS NOT NULL THEN

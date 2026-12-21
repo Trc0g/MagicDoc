@@ -3,17 +3,19 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
   Globe2,
   Info,
   Link,
   LockKeyhole,
   RefreshCw,
   Search,
+  Send,
   Settings,
   Users,
   X,
 } from 'lucide-react';
-import { Dropdown, Popup } from './ui';
+import { Action, Dropdown, Popup } from './ui';
 import { account, loginURL, workspaceFetch } from './session';
 import { copyText } from './share-dialog';
 
@@ -71,7 +73,7 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
       className="md-settings"
       onSubmit={e => {
         e.preventDefault();
-        save({ action: 'settings', policy: advanced ? { ...p, print: p.download } : p, password, rotate });
+        save({ action: 'settings', policy: p, password, rotate });
       }}
     >
       {advanced ? (
@@ -253,7 +255,8 @@ function Panel({ fileKey, notify, close }) {
       const reauth = result.reauthorize || result.notificationError === 'reauthorize';
       set({ ...result, reauthorize: reauth, cards: result.cards && !reauth });
       if (page !== 'main') navigate('main');
-      if (body.notify && result.sent !== body.ids.length) {
+      const cardOnly = body.action === 'notify';
+      if ((body.notify || cardOnly) && result.sent !== body.ids.length) {
         const reasons = {
           reauthorize: '请重新登录即应后发送卡片',
           target_unavailable: '对方暂时无法接收卡片',
@@ -268,14 +271,16 @@ function Panel({ fileKey, notify, close }) {
             : `卡片已发送至 ${result.sent}/${body.ids.length} 个目标`
           : '暂时无法确认卡片发送结果';
         const message = result.sent > 0 || !reasons[code] ? summary : reasons[code];
-        notify('已授权，' + message, 'warning');
+        notify(cardOnly ? message : '已授权，' + message, 'warning');
       } else {
         notify(
-          body.notify
-            ? '已授权并发送卡片'
-            : body.action === 'settings'
-              ? '分享设置已更新'
-              : '权限已更新',
+          cardOnly
+            ? '卡片已发送'
+            : body.notify
+              ? '已授权并发送卡片'
+              : body.action === 'settings'
+                ? '分享设置已更新'
+                : '权限已更新',
           'success',
         );
       }
@@ -342,7 +347,7 @@ function Panel({ fileKey, notify, close }) {
         {!data && !error && <div className="share-empty">正在读取分享权限…</div>}
         {data && (
           <fieldset disabled={busy}>
-            {data.reauthorize && page === 'add' && (
+            {data.reauthorize && (page === 'add' || (page === 'main' && members.length > 0)) && (
               <div className="share-note">
                 发送卡片需要重新授权。
                 <a href={loginURL('/studio/')} target="_blank" rel="noopener">
@@ -391,6 +396,28 @@ function Panel({ fileKey, notify, close }) {
                             />
                           ) : (
                             <small>{labels[t.role]}</small>
+                          )}
+                          {data.cards && t.canNotify && (
+                            <Popup
+                              align="end"
+                              sideOffset={4}
+                              className="md-member-menu"
+                              trigger={
+                                <button
+                                  type="button"
+                                  className="md-member-more"
+                                  aria-label={'更多操作 ' + t.name}
+                                  title="更多操作"
+                                >
+                                  <Ellipsis size={15} aria-hidden="true" />
+                                </button>
+                              }
+                            >
+                              <Action disabled={busy} onClick={() => save({ action: 'notify', ids: [t.id] })}>
+                                <Send size={14} aria-hidden="true" />
+                                重新发送卡片
+                              </Action>
+                            </Popup>
                           )}
                         </div>
                       ))}

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Dropdown } from '../ui';
 
-export function DeleteFileDialog({ file, canRestore, busy, onClose, onConfirm }) {
+export function DeleteFileDialog({ file, busy, onClose, onConfirm }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -26,10 +26,7 @@ export function DeleteFileDialog({ file, canRestore, busy, onClose, onConfirm })
         }}
       >
         <h2 id="delete-file-title">删除文件</h2>
-        <p>
-          将「{file.name}」移入回收站？
-          {canRestore ? '之后可以恢复。' : '删除后，只有所有者或管理员可以恢复。'}
-        </p>
+        <p>将「{file.name}」移入回收站？之后可以恢复。</p>
         <div className="dialog-footer">
           <button type="button" className="dialog-cancel" autoFocus disabled={busy} onClick={onClose}>
             取消

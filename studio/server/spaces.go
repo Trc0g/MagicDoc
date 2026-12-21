@@ -341,7 +341,7 @@ func (c *request) detachLibraryTree(node string, parent any) {
 	c.exec("UPDATE files SET owner_id=$1 WHERE node IN (SELECT node FROM folder_tree WHERE ancestor=$2) AND owner_id IS DISTINCT FROM $1", c.uid, node)
 }
 func (c *request) moveFileTo(f *file, to string) {
-	allow(f.manage())
+	allow(f.canMove())
 	if f.library != "" && !c.inLibrary(to) {
 		c.exec("UPDATE files SET node=$1,owner_id=$2,updated_at=$3 WHERE id=$4", to, c.uid, now(), f.id)
 	} else {

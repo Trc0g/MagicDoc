@@ -51,6 +51,39 @@ const dateStamp = new Intl.DateTimeFormat('zh-CN', {
 
 const formatDate = ms => dateStamp.format(new Date(ms));
 
+function hasDocAttachment(value, docId) {
+  const re = new RegExp(`/studio/api/documents/${docId}/attachments/[a-f0-9]{32}(?:$|[^a-f0-9])`);
+  let matched = false;
+  if (value?.descendants) {
+    value.descendants(node => {
+      if (matched) return false;
+      if (node.type.name === 'fileCard' && typeof node.attrs?.href === 'string' && re.test(node.attrs.href)) {
+        matched = true;
+        return false;
+      }
+      if (node.isText && node.marks?.some(mark => typeof mark.attrs?.href === 'string' && re.test(mark.attrs.href))) {
+        matched = true;
+        return false;
+      }
+    });
+    return matched;
+  }
+  const walk = node => {
+    if (matched || !node || typeof node !== 'object') return;
+    if (node.type === 'fileCard' && typeof node.attrs?.href === 'string' && re.test(node.attrs.href)) {
+      matched = true;
+      return;
+    }
+    if (Array.isArray(node.marks) && node.marks.some(mark => typeof mark.attrs?.href === 'string' && re.test(mark.attrs.href))) {
+      matched = true;
+      return;
+    }
+    if (Array.isArray(node.content)) node.content.forEach(walk);
+  };
+  walk(value);
+  return matched;
+}
+
 export default function RichEditor({ id, notify, snapshot }) {
   const [initial, setInitial] = useState(snapshot ?? null);
   const [error, setError] = useState('');
@@ -384,6 +417,8 @@ function Document({ id, initial, notify }) {
         ? 'offline'
         : 'editing';
   const filteredTemplates = TEMPLATES.filter(([, label]) => label.includes(templateQuery.trim()));
+  const hasAttachments = hasDocAttachment(editor?.state.doc ?? draft.current.content, id);
+  const canDuplicate = allowed.copy && (!hasAttachments || allowed.download);
 
   return (
     <main
@@ -438,7 +473,7 @@ function Document({ id, initial, notify }) {
         findActive={finding}
         onFind={() => setFinding(value => !value)}
       >
-        {!guest && allowed.copy && (
+        {!guest && canDuplicate && (
           <Action onClick={copy}>
             <Copy />
             创建副本
@@ -464,7 +499,7 @@ function Document({ id, initial, notify }) {
       {conflict && (
         <div className="rich-notice" role="status">
           {conflict}
-          {allowed.copy && <button onClick={copy}>为当前编辑创建副本</button>}
+          {!guest && canDuplicate && <button onClick={copy}>为当前编辑创建副本</button>}
         </div>
       )}
       {!conflict && status.includes('未保存') && (

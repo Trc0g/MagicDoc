@@ -592,6 +592,30 @@ html[data-theme=dark] .md-sharing button.md-scope-card:hover {
   color: var(--studio-ink);
 }
 
+.md-person .md-member-more {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  justify-content: center;
+  border-radius: var(--studio-radius-sm);
+  color: var(--studio-muted);
+  flex: none;
+}
+
+.md-person .md-member-more:hover:not(:disabled) {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.md-member-menu {
+  min-width: 140px;
+}
+
+.md-member-menu .action {
+  align-items: center;
+  gap: 8px;
+}
+
 .md-sharing .share-list {
   height: auto;
   max-height: 216px;

@@ -454,7 +454,6 @@ function Workspace({ notify }) {
       {pendingDelete && (
         <DeleteFileDialog
           file={pendingDelete}
-          canRestore={canManage(pendingDelete.key)}
           busy={busy}
           onClose={() => setPendingDelete(null)}
           onConfirm={key => changeTrash(key, false)}

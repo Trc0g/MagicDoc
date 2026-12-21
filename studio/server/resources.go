@@ -119,6 +119,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 				c.rename(f, n)
 			} else {
 				d.need("permissions.write")
+				allow(f.canMove())
 				var b struct {
 					Folder string `json:"folder_id"`
 				}

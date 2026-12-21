@@ -133,6 +133,15 @@ func (c *request) downloadAttachment(f *file, att string) any {
 	return nil
 }
 
+func hasSourceAttachments(sourceDocID, contentJSON string) bool {
+	for _, m := range attachmentHrefRE.FindAllStringSubmatch(contentJSON, -1) {
+		if m[1] == sourceDocID {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *request) cloneAttachments(sourceDocID, targetDocID, contentJSON string) string {
 	matches := attachmentHrefRE.FindAllStringSubmatch(contentJSON, -1)
 	if len(matches) == 0 {

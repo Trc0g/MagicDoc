@@ -27,7 +27,7 @@ type file struct {
 	id, kind, key, name, icon, storage, owner, ownerName, creator, library, node, role, issuer, created string
 	version, updated, deleted                                                                           int64
 	deletedBy                                                                                           string
-	linkEditor                                                                                          bool
+	linkEditor, libraryAdmin, hasAttachments                                                            bool
 	policy
 }
 
@@ -37,12 +37,30 @@ func (f *file) editable() bool   { return f.manage() || f.role == "editor" }
 
 // Only document owners, admins, and legacy unowned files can move files to trash.
 func (f *file) canTrash() bool { return f.manage() }
+func (f *file) canMove() bool {
+	if f.role == "legacy" {
+		return true
+	}
+	if f.library != "" {
+		return f.libraryAdmin
+	}
+	return f.role == "owner"
+}
 func (f *file) canShare() bool { return f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare }
+func (f *file) canDuplicate() bool {
+	if !f.perm(f.Copy) {
+		return false
+	}
+	if f.kind == "office" || f.kind == "rich" && f.hasAttachments {
+		return f.perm(f.Download)
+	}
+	return true
+}
 func (f *file) perm(level string) bool {
 	return f.manage() || f.role == "editor" && (level == "editor" || level == "viewer") || f.role == "viewer" && level == "viewer"
 }
 func (f *file) rights() M {
-	return M{"delete": f.canTrash(), "copy": f.perm(f.Copy), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.canShare()}
+	return M{"delete": f.canTrash(), "move": f.canMove(), "copy": f.perm(f.Copy), "duplicate": f.canDuplicate(), "print": f.perm(f.Print), "download": f.perm(f.Download), "share": f.canShare()}
 }
 func (f *file) meta() M {
 	m := M{"id": f.id, "name": f.name, "updatedAt": f.updated, "creator": f.creator, "role": f.role, "rights": f.rights(), "version": f.version}
@@ -106,7 +124,9 @@ func (c *request) files(key, kind string) []*file {
 		c.listAccess()
 	}
 	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
- COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,true),coalesce(p.requests,true),coalesce(p.copy_level,'editor'),coalesce(p.download_level,'editor'),coalesce(p.print_level,'editor'),coalesce(p.revision,0),
+ COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),EXISTS(SELECT FROM knowledge_managers WHERE node=f.library_id AND principal=$4),
+ f.kind='rich' AND EXISTS(SELECT 1 FROM document_attachments a JOIN files d ON d.id=a.doc_id WHERE a.doc_id=f.id AND strpos(d.content,'/studio/api/documents/'||f.id||'/attachments/'||a.id)>0),
+ coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0),
  CASE WHEN f.deleted_at IS NULL THEN '' ELSE coalesce((
    SELECT w.display_name FROM activity a LEFT JOIN workspace_users w ON w.id=a.actor
    WHERE a.resource=f.id AND a.event_type='document.trashed' ORDER BY a.event_id DESC LIMIT 1
@@ -121,11 +141,12 @@ func (c *request) files(key, kind string) []*file {
 	result := []*file{}
 	c.each(q, func(r *sql.Rows) {
 		f := new(file)
-		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy))
+		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.libraryAdmin, &f.hasAttachments, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy))
 		f.Protected = f.hash != ""
 		switch {
 		case c.auth != nil && c.uid == "":
 			f.role = ""
+			f.libraryAdmin = false
 		case f.owner == "":
 			f.role = "legacy"
 		case f.owner == c.uid:
@@ -239,8 +260,11 @@ func (c *request) createAt(kind, node string) M {
 		if copyFrom := str(b["copyFrom"]); copyFrom != "" {
 			src := c.file(copyFrom, false)
 			found(src.kind == "rich")
-			allow(src.role != "" && src.perm(src.Copy) && src.perm(src.Download))
-			content = c.cloneAttachments(src.id, k, content)
+			allow(src.role != "" && src.perm(src.Copy))
+			if hasSourceAttachments(src.id, content) {
+				allow(src.perm(src.Download))
+				content = c.cloneAttachments(src.id, k, content)
+			}
 		}
 	case "office":
 		s := stringOf(b["storageName"])
@@ -260,6 +284,7 @@ func (c *request) createAt(kind, node string) M {
 	}
 	created := time.Now().UTC()
 	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, created.Format(time.RFC3339Nano), created.UnixMilli(), node, c.uid)
+	c.exec("INSERT INTO policies(file_key,reshare,requests,copy_level,download_level,print_level) VALUES($1,true,true,'editor','editor','editor')", kind+":"+k)
 	if kind == "office" && strings.HasPrefix(c.r.URL.Path, "/openapi/") {
 		c.exec("INSERT INTO office_drafts VALUES($1)", k)
 	}
@@ -325,22 +350,19 @@ func (c *request) knowledge() M {
 	switch action {
 	case "move", "trash-file", "restore-file":
 		f := c.byKey(str(b["key"]), action == "restore-file")
-		if action == "trash-file" {
-			allow(f.canTrash())
-		} else {
-			allow(f.manage())
-		}
-		if action == "move" {
+		switch action {
+		case "move":
+			allow(f.canMove())
 			valid(n != "")
 			c.compatibleMove(f.node, n)
 			c.moveFileTo(f, c.node(n))
-		} else {
-			var deleted any
-			if action == "trash-file" {
-				deleted = now()
-				c.exec("UPDATE policies SET token=NULL,scope='private',revision=revision+1 WHERE file_key=$1", f.key)
-			}
-			c.exec("UPDATE files SET deleted_at=$1 WHERE id=$2", deleted, f.id)
+		case "trash-file":
+			allow(f.canTrash())
+			c.exec("UPDATE policies SET token=NULL,scope='private',revision=revision+1 WHERE file_key=$1 AND (scope<>'private' OR token IS NOT NULL)", f.key)
+			c.exec("UPDATE files SET deleted_at=$1 WHERE id=$2", now(), f.id)
+		default:
+			allow(f.manage())
+			c.exec("UPDATE files SET deleted_at=NULL WHERE id=$1", f.id)
 		}
 	case "create":
 		k := id()

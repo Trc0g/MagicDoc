@@ -218,4 +218,77 @@ func TestDocumentAttachments(t *testing.T) {
 	if !bytes.Equal(owner.send("/rich/"+docC+"/attachments/"+clonedAttID, nil, 200).Body.Bytes(), zipBytes) {
 		t.Fatal("cloned attachment did not survive source trash")
 	}
+
+	// 7. Copy permission vs attachment download permission (with and without attachments).
+	editor, editorID := member()
+	plainDoc := str(owner.api("/rich/", M{"name": "无附件文档", "content": M{"type": "doc", "content": []M{{"type": "paragraph"}}}}, 201)["id"])
+	attDoc := str(owner.api("/rich/", M{"name": "含附件文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
+	wAtt := owner.uploadAttachment(attDoc, "清单.zip", zipBytes, 201)
+	var upAtt M
+	check(json.Unmarshal(wAtt.Body.Bytes(), &upAtt))
+	attDocID := str(upAtt["id"])
+	attDocContent := M{
+		"type": "doc",
+		"content": []any{
+			M{"type": "fileCard", "attrs": M{
+				"name": "清单.zip",
+				"href": attachmentHref(attDoc, attDocID),
+				"ext":  "zip",
+				"size": len(zipBytes),
+				"mode": "attachment",
+			}},
+		},
+	}
+	owner.api("/rich/"+attDoc, M{"version": 0, "name": "含附件文档", "content": attDocContent}, 200)
+
+	for _, doc := range []string{plainDoc, attDoc} {
+		sp := "/personal/share/rich:" + doc
+		owner.api(sp, M{"action": "grant", "ids": []string{editorID}, "role": "editor"}, 200)
+		s := owner.api(sp, nil, 200)
+		p := obj(s["policy"])
+		p["copy"] = "editor"
+		p["download"] = "owner"
+		p["print"] = "owner"
+		owner.api(sp, M{"action": "settings", "policy": p}, 200)
+	}
+
+	// Without attachments: copy=true, download=false -> duplicate allowed and rights.duplicate=true.
+	editorKnowledge := editor.api("/knowledge/", nil, 200)
+	plainRights := obj(obj(editorKnowledge["rights"])["rich:"+plainDoc])
+	attRights := obj(obj(editorKnowledge["rights"])["rich:"+attDoc])
+	if plainRights["copy"] != true || plainRights["download"] != false || plainRights["duplicate"] != true {
+		t.Fatalf("unexpected plain doc rights: %v", plainRights)
+	}
+	if attRights["copy"] != true || attRights["download"] != false || attRights["duplicate"] != false {
+		t.Fatalf("unexpected attached doc rights: %v", attRights)
+	}
+	editor.api("/rich/", M{"name": "无附件副本", "content": M{"type": "doc", "content": []M{{"type": "paragraph"}}}, "copyFrom": plainDoc}, 201)
+
+	// With attachments: copy=true, download=false -> copying attachment fails with 403.
+	editor.api("/rich/", M{"name": "禁止复制附件副本", "content": attDocContent, "copyFrom": attDoc}, 403)
+
+	// Enabling download for editor makes rights.duplicate=true and cloning succeed.
+	attShare := "/personal/share/rich:" + attDoc
+	attPol := obj(owner.api(attShare, nil, 200)["policy"])
+	attPol["download"] = "editor"
+	owner.api(attShare, M{"action": "settings", "policy": attPol}, 200)
+	if r := obj(editor.api("/rich/"+attDoc, nil, 200)["rights"]); r["duplicate"] != true {
+		t.Fatalf("expected duplicate=true once download enabled, got %v", r)
+	}
+	clonedByEditor := str(editor.api("/rich/", M{"name": "允许附件副本", "content": attDocContent, "copyFrom": attDoc}, 201)["id"])
+	clonedMeta := editor.api("/rich/"+clonedByEditor, nil, 200)
+	if m := attachmentHrefRE.FindStringSubmatch(encode(clonedMeta["content"])); m == nil || m[1] != clonedByEditor || m[2] == attDocID {
+		t.Fatalf("editor copy did not clone attachment: %s", encode(clonedMeta["content"]))
+	}
+
+	// Copy disabled even when download allowed -> duplicate=false and 403.
+	plainShare := "/personal/share/rich:" + plainDoc
+	plainPol := obj(owner.api(plainShare, nil, 200)["policy"])
+	plainPol["copy"] = "owner"
+	plainPol["download"] = "editor"
+	owner.api(plainShare, M{"action": "settings", "policy": plainPol}, 200)
+	if r := obj(editor.api("/rich/"+plainDoc, nil, 200)["rights"]); r["duplicate"] != false {
+		t.Fatalf("expected duplicate=false when copy restricted, got %v", r)
+	}
+	editor.api("/rich/", M{"name": "禁止复制无附件副本", "content": M{"type": "doc", "content": []M{}}, "copyFrom": plainDoc}, 403)
 }
