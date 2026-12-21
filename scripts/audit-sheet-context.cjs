@@ -1,11 +1,12 @@
 // Input: a disposable XLSX with A1 inside a formatted table, first-column styling off.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const [input,out]=process.argv.slice(2),origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
 (async()=>{const b=await chromium.launch({channel:'chrome'});try{
     const p=await b.newPage(),errors=[];p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
     const r=await p.request.post(origin+'/example/upload',{multipart:{uploadedFile:{name:`样式验收-${Date.now()}.xlsx`,mimeType:'application/octet-stream',buffer:fs.readFileSync(input)}}});
     await p.goto(origin+'/studio/?file='+encodeURIComponent((await r.json()).filename));
-    const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]'),panel=f.locator('[data-md-sheet-panel=commands]'),more=f.locator('[data-sheet-menu="更多"]');
+    const f=await officeFrame(p),panel=f.locator('[data-md-sheet-panel=commands]'),more=f.locator('[data-sheet-menu="更多"]');
     await f.locator('#id-toolbar-btn-bold:not(.disabled)').waitFor({timeout:30000});
     const open=async(name)=>{await more.click();await f.getByRole('menuitem',{name,exact:true}).click();};
     const bounds=async()=>{

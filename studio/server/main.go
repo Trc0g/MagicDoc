@@ -114,7 +114,9 @@ func (c *request) begin() {
 	var e error
 	var opts *sql.TxOptions
 	if !c.post && !strings.HasPrefix(c.r.URL.Path, "/personal/share/") && c.r.URL.Path != "/auth/callback" {
-		opts = &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: c.r.URL.Path != "/native" && !strings.HasPrefix(c.r.URL.Path, "/openapi/")}
+		path := c.r.URL.Path
+		// Opening Office for editing closes its draft to further API writes.
+		opts = &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: path != "/native" && !strings.HasPrefix(path, bootstrapPath) && !strings.HasPrefix(path, "/openapi/")}
 	}
 	c.tx, e = c.db.BeginTx(c.r.Context(), opts)
 	check(e)
@@ -165,6 +167,8 @@ func respond(w http.ResponseWriter, status int, v any) {
 }
 
 var docID = regexp.MustCompile("^[a-f0-9]{32}$")
+
+const bootstrapPath = "/bootstrap/"
 
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	a.serve(w, r, (*request).publicRoute)
@@ -221,6 +225,13 @@ func (c *request) publicRoute() {
 		fail(405, "请求方式不支持")
 	}
 	path := r.URL.Path
+	if strings.HasPrefix(path, bootstrapPath) {
+		if c.post {
+			fail(405, "请求方式不支持")
+		}
+		// Ordinary navigations and link prefetches must never consume an Office draft.
+		valid(r.Header.Get("X-MagicDoc-Initial") == "1")
+	}
 	if c.authenticate(path) {
 		return
 	}
@@ -267,26 +278,10 @@ func (c *request) route(path string) any {
 		return c.share(strings.TrimPrefix(path, "/personal/share/"))
 	case strings.HasPrefix(path, "/links/"):
 		return c.visit(strings.TrimPrefix(path, "/links/"))
+	case strings.HasPrefix(path, bootstrapPath):
+		return c.resolveDocument(strings.TrimPrefix(path, bootstrapPath), true)
 	case strings.HasPrefix(path, "/resolve-document/"):
-		f := c.file(strings.TrimPrefix(path, "/resolve-document/"), false)
-		if f.role == "" {
-			fail(403, "你没有访问此文档的权限")
-		}
-		result := M{"kind": f.kind, "rights": f.rights()}
-		// Read the first snapshot in the same authorized transaction as routing.
-		if !c.post && c.r.Header.Get("X-MagicDoc-Initial") == "1" {
-			switch f.kind {
-			case "office":
-				result["initial"] = c.office(f)
-			case "rich":
-				result["initial"] = c.rich(f)
-			case "md":
-				if c.r.URL.RawQuery == "" {
-					result["initial"] = c.markdown(f)
-				}
-			}
-		}
-		return result
+		return c.resolveDocument(strings.TrimPrefix(path, "/resolve-document/"), false)
 	}
 	kind, key := "md", strings.TrimPrefix(path, "/")
 	if strings.HasPrefix(path, "/rich/") {
@@ -307,13 +302,54 @@ func (c *request) route(path string) any {
 	allow(f.role != "")
 	switch kind {
 	case "office":
-		return c.office(f)
+		return c.office(f, c.officeBucket(f.storage))
 	case "md":
 		return c.markdown(f)
 	default:
 		return c.rich(f)
 	}
 }
+
+func (c *request) resolveDocument(key string, bootstrap bool) M {
+	var mode string
+	if bootstrap {
+		q, err := url.ParseQuery(c.r.URL.RawQuery)
+		mode = q.Get("mode")
+		valid(err == nil && (len(q) == 0 || len(q) == 1 && len(q["mode"]) == 1 && (mode == "view" || mode == "edit" || mode == "review")))
+	}
+	f := c.file(key, false)
+	if f.role == "" {
+		fail(403, "你没有访问此文档的权限")
+	}
+	result := M{"kind": f.kind, "rights": f.rights()}
+	if c.post || c.r.Header.Get("X-MagicDoc-Initial") != "1" {
+		return result
+	}
+	// Keep routing, the snapshot and the optional signed configuration under one ACL.
+	var bucket string
+	switch f.kind {
+	case "office":
+		bucket = c.officeBucket(f.storage)
+		result["initial"] = c.office(f, bucket)
+	case "rich":
+		result["initial"] = c.rich(f)
+	case "md":
+		if bootstrap || c.r.URL.RawQuery == "" {
+			result["initial"] = c.markdownInitial(f)
+		}
+	}
+	if !bootstrap {
+		return result
+	}
+	reply := M{"session": c.sessionInfo(), "resolved": result}
+	if f.kind == "office" {
+		if office := c.bootstrapOffice(f, bucket, mode); office != nil {
+			reply["office"] = office
+		}
+	}
+	return reply
+}
+
 func connect() *sql.DB {
 	address := url.URL{Scheme: "postgres", Host: env("DB_HOST", "postgres") + ":" + env("DB_PORT", "5432"), Path: "/" + env("DB_NAME", "magicdoc"), User: url.UserPassword(env("DB_USER", "magicdoc"), os.Getenv("DB_PWD"))}
 	q := address.Query()

@@ -197,7 +197,7 @@ func (c *request) loadSession() {
  floor(least(s.expires,s.issued_at+$4))::bigint,
  s.authorized_at<=extract(epoch from now())-82800,
  CASE WHEN $5 THEN NOT EXISTS(SELECT 1 FROM oauth_tokens WHERE digest=$1 AND expires_at>$6) ELSE false END
- FROM oidc_sessions s JOIN workspace_users u ON u.id=s.user_id WHERE digest=$1 AND issuer=$2 AND client=$3 AND expires>extract(epoch from now()) AND issued_at+$4>extract(epoch from now())`, c.session, p.issuer, p.client, p.policy().maximum, c.r.URL.Path == "/auth/session", now()).Scan(&c.uid, &c.name, &c.avatar, &c.identity.Subject, &c.identity.SID, &c.deadline, &c.grantDue, &c.grantExpired)) {
+ FROM oidc_sessions s JOIN workspace_users u ON u.id=s.user_id WHERE digest=$1 AND issuer=$2 AND client=$3 AND expires>extract(epoch from now()) AND issued_at+$4>extract(epoch from now())`, c.session, p.issuer, p.client, p.policy().maximum, c.r.URL.Path == "/auth/session" || strings.HasPrefix(c.r.URL.Path, bootstrapPath), now()).Scan(&c.uid, &c.name, &c.avatar, &c.identity.Subject, &c.identity.SID, &c.deadline, &c.grantDue, &c.grantExpired)) {
 		return
 	}
 	if p.lease(c.r.Context(), c.identity) == 0 {
@@ -384,6 +384,20 @@ func (c *request) backchannel() {
 	c.auth.invalidate(checkKey{Subject: str(m["sub"]), SID: str(m["sid"])})
 	respond(c.w, 200, M{})
 }
+func (c *request) sessionInfo() M {
+	if c.auth == nil {
+		return M{"enabled": false}
+	}
+	info := M{"enabled": true, "user": nil}
+	if c.uid != "" {
+		info["user"] = M{"id": c.uid, "name": c.name, "avatar": c.avatar, "authenticated": true}
+		info["renewGrant"] = c.grantDue || c.grantExpired
+		info["grantExpired"] = c.grantExpired
+		info["activitySeconds"] = max(int64(1), min(int64(60), c.auth.policy().before/2))
+	}
+	return info
+}
+
 func (c *request) authenticate(path string) bool {
 	if path == "/auth/check" {
 		c.w.Header().Set("X-Office-Bucket", c.r.Header.Get("X-MagicDoc-Office-Client"))
@@ -391,7 +405,7 @@ func (c *request) authenticate(path string) bool {
 	p := c.auth
 	if p == nil {
 		if path == "/auth/session" {
-			respond(c.w, 200, M{"enabled": false})
+			respond(c.w, 200, c.sessionInfo())
 			return true
 		}
 		if path == "/auth/check" {
@@ -427,17 +441,7 @@ func (c *request) authenticate(path string) bool {
 		return true
 	}
 	if path == "/auth/session" {
-		var user any
-		if c.uid != "" {
-			user = M{"id": c.uid, "name": c.name, "avatar": c.avatar, "authenticated": true}
-		}
-		info := M{"enabled": true, "user": user}
-		if c.uid != "" {
-			info["renewGrant"] = c.grantDue || c.grantExpired
-			info["grantExpired"] = c.grantExpired
-			info["activitySeconds"] = max(int64(1), min(int64(60), p.policy().before/2))
-		}
-		respond(c.w, 200, info)
+		respond(c.w, 200, c.sessionInfo())
 		return true
 	}
 	if c.post && path == "/auth/logout" {
@@ -465,6 +469,14 @@ func (c *request) authenticate(path string) bool {
 			return false
 		}
 		// Anonymous readers can only access a single file with an exchanged public link.
+		if key, ok := strings.CutPrefix(path, bootstrapPath); ok {
+			// A previous visit's cookie alone must not turn a direct login into a guest session.
+			// file() checks the ticket's actor, revision, scope and expiry in the transaction.
+			if c.r.Header.Get("X-MagicDoc-Share") != "1" || !docID.MatchString(key) || c.cookie("mdlink-"+key) == "" {
+				fail(401, "请先登录即应")
+			}
+			return false
+		}
 		if !strings.HasPrefix(path, "/resolve-document/") && !strings.HasPrefix(path, "/rich/") && !strings.HasPrefix(path, "/office/") && path != "/native" && path != "/auth/check" && !docID.MatchString(strings.TrimPrefix(path, "/")) || path == "/rich/" || path == "/office/" {
 			fail(401, "请先登录即应")
 		}

@@ -1,15 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { ChevronRight, LockKeyhole, PanelLeftOpen } from 'lucide-react';
-import './appearance.css';
-import './primitives.css';
-import './studio.css';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, PanelLeftOpen } from 'lucide-react';
+import { mountStudio } from './studio-root';
 import './workspace.css';
-import { AccessRequest, LinkReader } from './link-access';
-import { DocumentOpening } from './document-opening';
-import { Editor } from './editor';
 import { FolderSettings } from './folder-tree';
-import { Toast } from './ui';
 import {
   convertOfficeDocument,
   copyFile,
@@ -19,22 +12,18 @@ import {
   listFiles,
   meta,
   renameFile,
-  resolveDocument,
-  startMeta,
   subscribeFileMeta,
   onlineTiles,
   update,
   upload,
 } from './files';
-import { account, loginURL, logout, startSession } from './session';
+import { account, logout } from './session';
 import { importDocument } from './rich-api';
 import { knowledgeAPI } from './knowledge-api';
 import { WorkspaceSidebar } from './workspace/WorkspaceSidebar';
 import { FileTable, TrashTable } from './workspace/FileTable';
 import { DeleteFileDialog, KnowledgeDialog } from './workspace/KnowledgeDialog';
 
-const RichEditor = React.lazy(() => import('./rich-editor'));
-const MarkdownEditor = React.lazy(() => import('./markdown-editor'));
 const qs = new URLSearchParams(location.search);
 // 即应桌面端也可能使用顶层 WebContentsView。
 const embedded = window.self !== window.top
@@ -43,7 +32,6 @@ const embedded = window.self !== window.top
     /\b(?:jiying-desktop-next|jiying|magicchat)\//i.test(navigator.userAgent)
     || (typeof window.desktop?.openHomepage === 'function' && typeof window.desktop?.openWebLink === 'function')
   ));
-const documentId = location.pathname.match(/^\/studio\/docs\/([a-f0-9]{32})$/)?.[1];
 
 function Workspace({ notify }) {
   const [rows, setRows] = useState([]);
@@ -140,10 +128,7 @@ function Workspace({ notify }) {
     }
   }, [mobile]);
 
-  const recordOpen = key => update(key, { opened: Date.now() });
-
   const openFile = key => {
-    recordOpen(key);
     window.open(fileURL(key), '_blank', 'noopener');
   };
 
@@ -192,13 +177,12 @@ function Workspace({ notify }) {
       if (openEdit && key.startsWith('office:')) target.searchParams.set('mode', 'edit');
       if (tab && !tab.closed) {
         if (focusTitle) tab.sessionStorage.setItem('magicdoc.new-title', key);
-        recordOpen(key);
         tab.location.replace(target.href);
       } else {
         notify(
           <>
             文件已创建。
-            <a href={target.href} target="_blank" rel="noopener" onClick={() => recordOpen(key)}>
+            <a href={target.href} target="_blank" rel="noopener">
               在新标签页打开
             </a>
           </>,
@@ -519,121 +503,15 @@ function Workspace({ notify }) {
   );
 }
 
-function DocumentRoute({ id, notify }) {
-  const [resolved, setResolved] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    resolveDocument(id, controller.signal)
-      .then(setResolved)
-      .catch(e => {
-        if (!controller.signal.aborted) setError(e);
-      });
-    return () => controller.abort();
-  }, [id]);
-
-  if (error) {
-    return error.status === 403 ? (
-      <AccessRequest id={id} message={error.message} />
-    ) : (
-      <DocumentOpening error={error.message} />
+function WorkspaceRoute({ notify }) {
+  if (qs.has('doc') || qs.has('md') || qs.has('file')) {
+    return (
+      <p role="alert">
+        此链接已停用，请从 <a href="/studio/">工作台</a> 重新打开文档。
+      </p>
     );
   }
-  const View = { rich: RichEditor, md: MarkdownEditor, office: Editor }[resolved?.kind];
-  const loading = <DocumentOpening />;
-  return View ? (
-    <React.Suspense fallback={loading}>
-      <View id={id} notify={notify} snapshot={resolved.initial} />
-    </React.Suspense>
-  ) : (
-    loading
-  );
+  return <Workspace notify={notify} />;
 }
 
-function App() {
-  const [toast, setToast] = useState(null);
-  const timerRef = useRef(null);
-
-  const notify = useCallback((message, tone) => {
-    setToast({ message, tone });
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setToast(null), 3200);
-  }, []);
-
-  return (
-    <>
-      {documentId ? (
-        <LinkReader id={documentId}>
-          <DocumentRoute id={documentId} notify={notify} />
-        </LinkReader>
-      ) : qs.has('doc') || qs.has('md') || qs.has('file') ? (
-        <p role="alert">
-          此链接已停用，请从 <a href="/studio/">工作台</a> 重新打开文档。
-        </p>
-      ) : (
-        <Workspace notify={notify} />
-      )}
-      {toast && <Toast message={toast.message} tone={toast.tone} />}
-    </>
-  );
-}
-
-function SessionExpired({ draft, restoring }) {
-  const framed = window.self !== window.top;
-  const heading = restoring ? '正在连接即应' : framed ? '请在即应中登录' : '登录已失效';
-  const dialog = useRef(null);
-  React.useLayoutEffect(() => {
-    const el = dialog.current;
-    const title = document.title;
-    document.title = heading + ' · 即应文档';
-    el.showModal();
-    return () => {
-      el.close();
-      document.title = title;
-    };
-  }, [heading]);
-  return (
-    <dialog className="session-expired" ref={dialog} aria-label={heading} onCancel={e => e.preventDefault()}>
-      {restoring ? <DocumentOpening message="正在连接即应…" /> : (
-        <div className="document-opening">
-          <div className="document-opening-content">
-            <span className="document-opening-icon">
-              <LockKeyhole size={26} aria-hidden="true" />
-            </span>
-            <h1>{heading}</h1>
-            <p>
-              {draft
-                ? '有未保存的修改，请保留此标签页。在新标签页登录原账号后，返回这里继续编辑。'
-                : framed ? '登录后可返回这里继续访问。' : '请重新登录即应，继续访问' + (documentId ? '这份文档。' : '工作台。')}
-            </p>
-            <a href={draft ? loginURL('/studio/') : loginURL()} target={draft ? '_blank' : '_self'} rel="noopener">
-              {framed ? '登录即应' : '重新登录'}
-            </a>
-          </div>
-        </div>
-      )}
-    </dialog>
-  );
-}
-
-const root = createRoot(document.getElementById('root'));
-
-function renderSession(lock) {
-  root.render(
-    <>
-      {(!lock || lock.draft) && <App />}
-      {lock && <SessionExpired {...lock} />}
-    </>,
-  );
-}
-
-if (documentId) root.render(<DocumentOpening />);
-startSession(renderSession)
-  .then(ready => {
-    if (ready) {
-      startMeta();
-      renderSession(null);
-    }
-  })
-  .catch(() => root.render(<DocumentOpening error="暂时无法验证即应登录，请稍后重试" />));
+mountStudio(WorkspaceRoute);

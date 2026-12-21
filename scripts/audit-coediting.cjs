@@ -1,4 +1,5 @@
 // Check actual content propagation across two local Studio clients on a disposable file.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs');
 const origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
 (async()=>{const b=await chromium.launch({channel:'chrome'});try{
@@ -6,7 +7,7 @@ const origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
     const upload=await a.request.post(origin+'/example/upload',{multipart:{uploadedFile:{name:`双窗口-${Date.now()}.docx`,mimeType:'application/octet-stream',buffer:fs.readFileSync('studio/public/templates/writing.docx')}}});
     const url=origin+'/studio/?file='+encodeURIComponent((await upload.json()).filename);
     async function load(p){
-        await p.goto(url);const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
+        await p.goto(url);const f=await officeFrame(p);
         await f.locator('.md-word-ribbon-ready .md-word').waitFor({timeout:30000});
         const fr=p.frames().find(x=>/editor\/main\/index/.test(x.url()));await fr.waitForFunction(()=>DE.getController('Main')._isDocReady&&Common.Controllers.LaunchController.isScriptLoaded());
         await f.locator('.asc-loadmask:visible,.modals-mask:visible').first().waitFor({state:'hidden',timeout:25000});

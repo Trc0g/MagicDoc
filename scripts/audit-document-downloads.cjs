@@ -1,4 +1,5 @@
 // Exercise every offered Word export format through the title menu on a test copy.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
 const [url,out]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
 (async()=>{const b=await chromium.launch({channel:'chrome'});try{
@@ -14,7 +15,7 @@ const [url,out]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
             const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),(async()=>{
                 await action.click();
                 if(ext==='TXT'||ext==='RTF'){
-                    const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
+                    const f=await officeFrame(p);
                     const confirm=()=>f.locator('.asc-window:visible').last().getByText('确定',{exact:true}).click();
                     await confirm();if(ext==='TXT')await confirm();
                 }

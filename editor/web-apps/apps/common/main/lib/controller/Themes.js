@@ -28,8 +28,9 @@
  */
 
 define([
+    'common/main/lib/util/MagicDocStudio',
     'core'
-], function () {
+], function (Studio) {
     'use strict';
 
     !Common.UI && (Common.UI = {});
@@ -193,7 +194,7 @@ define([
 
             // The SDK paints the surround onto a bitmap. Apply these colors on every
             // skin update, including late theme initialization and Retina canvas rebuilds.
-            if (window.parent !== window.top && /\/documenteditor\/main\//.test(location.pathname) &&
+            if (Studio.host && /\/documenteditor\/main\//.test(location.pathname) &&
                 !window.uitheme?.iscontentdark && !document.body.classList.contains('theme-type-dark')) {
                 out_object['canvas-background'] = '#f4f5f4';
                 out_object['canvas-page-border'] = '#e2e4e8';

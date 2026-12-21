@@ -2,7 +2,7 @@
 /* Shared desktop command rail for PDF, Visio, read-only/restricted modes, and adapter-hosted editors.
    Editor-specific hooks (e.g. Presentation desk/media/skin) are registered via registerAppAdapter()
    from their own editor package so common/ never statically bundles presentationeditor code. */
-define(['common/main/lib/component/MagicDocRibbonCore', 'common/main/lib/component/MagicDocPopover'], function (RibbonCore, Popover) {
+define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDocRibbonCore', 'common/main/lib/component/MagicDocPopover'], function (Studio, RibbonCore, Popover) {
     'use strict';
     const profiles = {
         presentationeditor: ['幻灯片', 'PPTX'],
@@ -37,10 +37,10 @@ define(['common/main/lib/component/MagicDocRibbonCore', 'common/main/lib/compone
         rail.className = 'md-reader-rail';
         rail.setAttribute('aria-label', label + '工具栏');
         const isSlideDesk = app === 'presentationeditor' && mode.isEdit && !mode.isRestrictedEdit;
-        const isHostedPreview = parent !== top && !isSlideDesk &&
+        const isHostedPreview = !!Studio.host && !isSlideDesk &&
             (main().editorConfig?.mode === 'view' || !mode.isEdit || (app === 'pdfeditor' && !mode.isPDFEdit && !mode.isPDFAnnotate));
         root.classList.add('md-reader');
-        root.classList.toggle('md-reader-hosted', parent !== top);
+        root.classList.toggle('md-reader-hosted', !!Studio.host);
         root.classList.toggle('md-reader-preview', isHostedPreview);
         root.classList.toggle('md-slide-preview', app === 'presentationeditor' && isHostedPreview);
 
@@ -136,7 +136,7 @@ define(['common/main/lib/component/MagicDocRibbonCore', 'common/main/lib/compone
                 if (permissions.canPrint && api?.asc_Print) {
                     add('打印', () => api.asc_Print(new Asc.asc_CDownloadOptions(null, Common.Utils.isChrome || Common.Utils.isOpera)));
                 }
-                add('返回工作台', () => window.top.location.assign('/studio/'));
+                add('返回工作台', () => (Studio.host || window.top).location.assign('/studio/'));
                 document.body.append(menu);
                 position(menu, file, 178);
                 menu.firstChild?.focus();

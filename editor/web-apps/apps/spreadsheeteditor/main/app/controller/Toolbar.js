@@ -2935,6 +2935,7 @@ define([
                 listStyles.fillComboView(rec ? rec : menuPicker.store.at(0), true, true);
             }
             window.styles_loaded = true;
+            Common.NotificationCenter.trigger('sheet:styles-ready');
         },
 
         onHomeOpen: function() {

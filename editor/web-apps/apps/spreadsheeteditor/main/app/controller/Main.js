@@ -32,6 +32,7 @@
  */
 
 define([
+    'common/main/lib/util/MagicDocStudio',
     'core',
     'irregularstack',
     'common/main/lib/component/Window',
@@ -54,7 +55,7 @@ define([
     'common/main/lib/controller/LaunchController',
     'common/main/lib/view/OpenDialog',
     'common/main/lib/view/UserNameDialog',
-], function () {
+], function (Studio) {
     'use strict';
 
     SSE.Controllers.Main = Backbone.Controller.extend(_.extend((function() {
@@ -270,6 +271,7 @@ define([
                 Common.Gateway.on('opendocumentfrombinary', _.bind(this.loadBinary, this));
                 Common.Gateway.on('internalcommand', _.bind(this.onInternalCommand, this));
                 Common.Gateway.on('grabfocus',      _.bind(this.onGrabFocus, this));
+                performance.mark('sheet:gateway');
                 Common.Gateway.appReady();
 
                 this.getApplication().getController('Viewport').setApi(this.api);
@@ -982,6 +984,9 @@ define([
                 var me = this,
                     value;
 
+                performance.mark('sheet:content');
+                if (performance.getEntriesByName('sheet:request', 'mark').length)
+                    performance.measure('sheet:load', 'sheet:request', 'sheet:content');
                 me._isDocReady = true;
                 Common.NotificationCenter.trigger('app:ready', this.appOptions);
 
@@ -1110,42 +1115,45 @@ define([
                         toolbarController.onApiCoAuthoringDisconnect();
                     }
 
-                    var timer_sl = setInterval(function(){
-                        if (window.styles_loaded || me.appOptions.isEditDiagram || me.appOptions.isEditMailMerge || me.appOptions.isEditOle) {
-                            clearInterval(timer_sl);
+                    // Run after the SDK callback has unwound. Styles can arrive
+                    // before or after document content, including on cached opens.
+                    const finishControls = function() {
+                        Common.NotificationCenter.trigger('comments:updatefilter', ['doc', 'sheet' + me.api.asc_getActiveWorksheetId()]);
+                        documentHolderView.createDelayedElements();
+                        toolbarController.createDelayedElements();
+                        // me.setLanguages();
 
-                            
-                            Common.NotificationCenter.trigger('comments:updatefilter', ['doc', 'sheet' + me.api.asc_getActiveWorksheetId()]);
-                            documentHolderView.createDelayedElements();
-                            toolbarController.createDelayedElements();
-                            // me.setLanguages();
+                        if (!me.appOptions.isEditMailMerge && !me.appOptions.isEditDiagram && !me.appOptions.isEditOle) {
+                            var shapes = me.api.asc_getPropertyEditorShapes();
+                            if (shapes)
+                                me.fillAutoShapes(shapes[0], shapes[1]);
 
-                            if (!me.appOptions.isEditMailMerge && !me.appOptions.isEditDiagram && !me.appOptions.isEditOle) {
-                                var shapes = me.api.asc_getPropertyEditorShapes();
-                                if (shapes)
-                                    me.fillAutoShapes(shapes[0], shapes[1]);
-
-                                me.updateThemeColors();
-                                toolbarController.activateControls();
-                            } else if (me.appOptions.isEditOle || me.appOptions.isEditDiagram) {
-                                me.updateThemeColors();
-                            }
-
-                            rightmenuController.createDelayedElements();
-
-                            me.api.asc_registerCallback('asc_onDocumentCanSaveChanged',  _.bind(me.onDocumentCanSaveChanged, me));
-                            me.api.asc_registerCallback('asc_OnTryUndoInFastCollaborative',_.bind(me.onTryUndoInFastCollaborative, me));
-                            me.onDocumentModifiedChanged(me.api.asc_isDocumentModified());
-
-                            var formulasDlgController = application.getController('FormulaDialog');
-                            formulasDlgController && formulasDlgController.setApi(me.api);
-                            if (me.needToUpdateVersion)
-                                toolbarController.onApiCoAuthoringDisconnect();
-
-                            Common.NotificationCenter.trigger('document:ready', 'main');
-                            me.applyLicense();
+                            me.updateThemeColors();
+                            toolbarController.activateControls();
+                        } else if (me.appOptions.isEditOle || me.appOptions.isEditDiagram) {
+                            me.updateThemeColors();
                         }
-                    }, 50);
+
+                        rightmenuController.createDelayedElements();
+
+                        me.api.asc_registerCallback('asc_onDocumentCanSaveChanged',  _.bind(me.onDocumentCanSaveChanged, me));
+                        me.api.asc_registerCallback('asc_OnTryUndoInFastCollaborative',_.bind(me.onTryUndoInFastCollaborative, me));
+                        me.onDocumentModifiedChanged(me.api.asc_isDocumentModified());
+
+                        var formulasDlgController = application.getController('FormulaDialog');
+                        formulasDlgController && formulasDlgController.setApi(me.api);
+                        if (me.needToUpdateVersion)
+                            toolbarController.onApiCoAuthoringDisconnect();
+
+                        Common.NotificationCenter.trigger('document:ready', 'main');
+                        me.applyLicense();
+                        performance.measure('sheet:controls', 'sheet:content');
+                    };
+                    const scheduleControls = () => Promise.resolve().then(finishControls);
+                    if (window.styles_loaded || me.appOptions.isEditDiagram || me.appOptions.isEditMailMerge || me.appOptions.isEditOle)
+                        scheduleControls();
+                    else
+                        Common.NotificationCenter.once('sheet:styles-ready', scheduleControls);
                 } else {
                     var formulasDlgController = application.getController('FormulaDialog');
                     formulasDlgController && formulasDlgController.setApi(me.api);
@@ -1530,7 +1538,7 @@ define([
 
                 this.loadCoAuthSettings();
                 this.applyModeCommonElements();
-                this.applyModeEditorElements();
+                const renderAfterRequest = this.applyModeEditorElements();
 
                 this._isPermissionsInited = true;
                 if ( !this.appOptions.isEdit ) {
@@ -1543,7 +1551,16 @@ define([
                 this.api.asc_setViewMode(!this.appOptions.isEdit && !this.appOptions.isRestrictedEdit);
                 this.api.asc_setCanSendChanges(this.appOptions.canSaveToFile);
                 (this.appOptions.isRestrictedEdit && this.appOptions.canComments) && this.api.asc_setRestriction(Asc.c_oAscRestrictionType.OnlyComments);
+                if (performance.getEntriesByName('sheet:gateway', 'mark').length)
+                    performance.measure('sheet:handshake', 'sheet:gateway');
+                performance.mark('sheet:request');
                 this.api.asc_LoadDocument();
+                if (renderAfterRequest) {
+                    Common.NotificationCenter.trigger('app:face', this.appOptions);
+                    this.hidePreloader(true);
+                    this.onLongActionBegin(Asc.c_oAscAsyncActionType.BlockInteraction, LoadingDocument);
+                    performance.measure('sheet:render', 'sheet:request');
+                }
             },
 
             loadCoAuthSettings: function() {
@@ -1678,6 +1695,7 @@ define([
             },
 
             applyModeEditorElements: function(prevmode) {
+                let renderAfterRequest = false;
                 /** coauthoring begin **/
                 var commentsController  = this.getApplication().getController('Common.Controllers.Comments');
                 if (commentsController) {
@@ -1755,6 +1773,13 @@ define([
 
                     if (me.stackLongActions.exist({id: ApplyEditRights, type: Asc.c_oAscAsyncActionType['BlockInteraction']})) {
                         me.onLongActionEnd(Asc.c_oAscAsyncActionType['BlockInteraction'], ApplyEditRights);
+                    } else if (!this._isDocReady && !me.appOptions.isEditMailMerge &&
+                               !me.appOptions.isEditDiagram && !me.appOptions.isEditOle &&
+                               !me.appOptions.isDesktopApp && !me.appOptions.isOffline &&
+                               me.appOptions.spreadsheet.fileType.toLowerCase() === 'xlsx') {
+                        // All permission and collaboration handlers are installed.
+                        // Start the online XLSX request before laying out the ribbon.
+                        renderAfterRequest = true;
                     } else if (!this._isDocReady) {
                         Common.NotificationCenter.trigger('app:face', this.appOptions);
 
@@ -1768,6 +1793,7 @@ define([
                 }
                 if (!this.appOptions.isEdit)
                     window.onbeforeunload = _.bind(me.onBeforeUnloadView, me);
+                return renderAfterRequest;
             },
 
             onExternalMessage: function(msg, options) {
@@ -2383,7 +2409,7 @@ define([
             },
 
             reportSheetStatus: function(state) {
-                if(window.parent!==window.top)window.top.postMessage({type:'magicdoc:sheet-status',state:state},location.origin);
+                if(Studio.host)Studio.send({type:'magicdoc:sheet-status',state:state});
             },
 
             showTips: function(strings, options) {

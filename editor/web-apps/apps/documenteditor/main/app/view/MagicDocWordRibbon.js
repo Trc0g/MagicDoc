@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocPopover','common/main/lib/component/MagicDocIcons','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (MagicDocCombo,RibbonCore,Popover,Icons,pickers,colorMenu) {
+define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDocCombo','common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocPopover','common/main/lib/component/MagicDocIcons','documenteditor/main/app/view/MagicDocInsertPickers','documenteditor/main/app/view/MagicDocColorMenu'], function (Studio, MagicDocCombo,RibbonCore,Popover,Icons,pickers,colorMenu) {
     'use strict';
     const tabs = [['home','开始'],['ins','插入'],['layout','页面'],['links','引用'],['view','视图']];
     const styles = [['Normal','正文',14],['Title','标题',30],['Subtitle','副标题',24],
@@ -297,7 +297,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
         const deliverList=()=>{const e=pendingList;pendingList=null;if(e)titleMenu(e);};
         Common.NotificationCenter.on('document:ready',deliverList);
         function titleMenu(event){
-            if(event.origin!==location.origin||event.source!==window.top||window.parent===window.top||event.data?.type!=='magicdoc:title-menu')return;
+            if(!Studio.accepts(event)||event.data?.type!=='magicdoc:title-menu')return;
             if(!Common.Controllers.LaunchController.isScriptLoaded()||!DE.getController('Main')._isDocReady){
                 if(event.data.request==='list')pendingList=event;
                 return;
@@ -325,7 +325,7 @@ define(['common/main/lib/component/MagicDocCombo','common/main/lib/component/Mag
             if(allowed('history'))list.push(cmd('版本历史','file:history',null,()=>left.clickMenuFileItem(null,'history',false)));
             if(allowed('info'))list.push(cmd('文件详情','file:info',null,()=>fileMenu.show('info')));
             if(start)list[start].divide=true;
-            if(window.top===window.parent){
+            if(!Studio.host){
                 const glyphs={'查找':'search','保存':'save','打印':'print','页面设置':'settings'};
                 list.push(...toolItems().filter(i=>!list.some(x=>x.label===i.label)).map(i=>({...i,glyph:'file:'+glyphs[i.label]})),cmd('专业选项卡','file:tabs',null,null,tabItems()));
             }

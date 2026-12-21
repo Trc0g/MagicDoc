@@ -268,8 +268,7 @@ func (c *request) rename(f *file, name string) {
 	f.updated = max(now(), f.updated+1)
 	c.exec("UPDATE files SET name=$1,updated_at=$2 WHERE id=$3", name, f.updated, f.id)
 }
-func (c *request) office(f *file) M {
-	bucket := c.officeBucket(f.storage)
+func (c *request) office(f *file, bucket string) M {
 	found(bucket != "")
 	if stat, e := os.Stat(filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), bucket, f.storage)); e == nil {
 		f.updated = max(f.updated, stat.ModTime().UnixMilli())

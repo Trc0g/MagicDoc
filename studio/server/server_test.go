@@ -135,8 +135,22 @@ func TestSharing(t *testing.T) {
 	}
 	owner, ownerID := member()
 	writer, uid := member()
+	t.Run("OfficeBootstrap", func(t *testing.T) {
+		checkOfficeBootstrap(t, owner, writer, ownerID, uid)
+	})
 	t.Run("InitialSnapshot", func(t *testing.T) {
 		key := str(owner.api("/", M{"name": "加载.md", "text": "private snapshot"}, 201)["id"])
+		reply := owner.bootstrap(key+"?mode=view", 200, map[string]string{"X-MagicDoc-Account": ownerID})
+		if reply["office"] != nil || encode(reply["session"]) != encode(owner.api("/auth/session", nil, 200)) ||
+			obj(obj(reply["resolved"])["initial"])["text"] != "private snapshot" {
+			t.Fatal("bootstrap snapshot or login differs")
+		}
+		owner.bootstrap(key, 401, map[string]string{"X-MagicDoc-Account": uid})
+		owner.bootstrap(key+"?mode=edit&mode=view", 400, nil)
+		owner.bootstrap(key+"?fileName=other", 400, nil)
+		owner.send("/bootstrap/"+key, M{}, 405)
+		writer.bootstrap(key, 403, nil)
+		owner.bootstrap(id(), 404, nil)
 		path := "/resolve-document/" + key
 		if owner.api(path, nil, 200)["initial"] != nil {
 			t.Fatal("unexpected content without opt-in")
@@ -304,7 +318,14 @@ func TestSharing(t *testing.T) {
 	}
 	reader.api(route, M{"sync": true, "version": 0, "client": strings.Repeat("a", 36), "meta": M{"name": "x"}}, 403)
 	guest.api(link, M{"token": settings["token"], "password": "bad"}, 403)
+	shareHeaders := map[string]string{"X-MagicDoc-Share": "1"}
+	guest.bootstrap(doc, 401, shareHeaders)
 	guest.api(link, M{"token": settings["token"], "password": "secret123"}, 200)
+	guest.bootstrap(doc, 401, nil)
+	shared := guest.bootstrap(doc, 200, shareHeaders)
+	if obj(shared["session"])["user"] != nil || obj(obj(shared["resolved"])["initial"])["role"] != "viewer" {
+		t.Fatal("guest ticket not honored")
+	}
 	guest.api(route, nil, 200)
 	guest.api("/knowledge/", nil, 401)
 	guest.api(route, M{"version": 0}, 403)
@@ -312,6 +333,7 @@ func TestSharing(t *testing.T) {
 	p["protected"] = false
 	settings = save()
 	guest.api(route, nil, 403)
+	guest.bootstrap(doc, 403, shareHeaders)
 	if guest.api(link, M{"token": settings["token"]}, 200)["login"] != true {
 		t.Fatal("organization link accepted guest")
 	}

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* Presentation-only SDK skin sync, slide-pane layout bounds patch, and slideshow IPC.
    Shared between Presentation edit desk (MagicDocSlideDesk) and Presentation preview mode. */
-define([], function () {
+define(['common/main/lib/util/MagicDocStudio'], function (Studio) {
     'use strict';
 
     const LIGHT_SKIN = {
@@ -29,7 +29,7 @@ define([], function () {
 
     function bindSlideshowIPC(getApi) {
         const onMessage = e => {
-            if (e.origin !== location.origin || e.source !== top) return;
+            if (!Studio.accepts(e)) return;
             if (e.data?.type === 'magicdoc:start-slides') startSlideshow(getApi, e.data.fromCurrent === true);
             else if (e.data?.type === 'magicdoc:end-slides' && PE.getController('Viewport')?.previewPanel?.isVisible()) {
                 getApi()?.EndDemonstration?.();
@@ -103,7 +103,7 @@ define([], function () {
         const sync = () => syncSlideSkin(getApi);
         const announce = () => {
             sync();
-            top.postMessage({ type: 'magicdoc:slides-ready' }, location.origin);
+            Studio.send({ type: 'magicdoc:slides-ready' });
         };
         const releaseIPC = bindSlideshowIPC(getApi);
         Common.NotificationCenter.on('app:ready', announce);

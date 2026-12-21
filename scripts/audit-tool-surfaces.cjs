@@ -1,6 +1,7 @@
 // Inspect the deployed desktop editors, using disposable files (the probes can edit them).
 // Usage: node scripts/audit-tool-surfaces.cjs <files.json> <output-dir> [extension]
 // files.json maps docx/xlsx/pptx/pdf/vsdx to uploaded, disposable file names.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path');
 const [manifest,out,only]=process.argv.slice(2), files=JSON.parse(fs.readFileSync(manifest));
@@ -29,7 +30,7 @@ async function audit(browser,ext,mode='edit'){
     const normal=mode==='edit'||ext==='vsdx',url=normal?`${base}/studio/?file=${file}`:`${base}/example/editor?fileName=${file}&mode=${mode}&lang=zh`;
     const persist=()=>fs.writeFileSync(path.join(out,id+'.json'),JSON.stringify({id,groups,rows,errors,failures},null,2));
     try{
-        await p.goto(url);const f=(normal?p.frameLocator('iframe[title]'):p).frameLocator('[name=frameEditor]');
+        await p.goto(url);const f=await officeFrame(p);
         const surface=normal?rootFor[ext]:'.md-reader-rail';
         await f.locator(surface).waitFor({timeout:35000});await f.locator('#loading-mask').waitFor({state:'detached',timeout:35000});
         const app={evaluate:(...args)=>p.frames().find(x=>/editor\/main\/index/.test(x.url())).evaluate(...args)};

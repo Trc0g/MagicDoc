@@ -20,6 +20,7 @@ export function useOfficeBridge({
   sheet,
   slides,
   mode,
+  direct,
   canCopy,
   menuOpen,
   setMenuOpen,
@@ -44,7 +45,9 @@ export function useOfficeBridge({
   // Inbound postMessage bridge from the Office iframe (strict same-origin & child-frame verification).
   useEffect(() => {
     const read = e => {
-      if (e.origin !== location.origin || e.source?.parent !== host.current?.contentWindow) return;
+      const frame = host.current?.contentWindow;
+      if (!frame || !e.source || e.origin !== location.origin) return;
+      if (direct ? e.source !== frame : e.source.parent !== frame) return;
       const data = e.data;
       if (data?.type === 'magicdoc:hosted-file') {
         hostedEditor.current = e.source;
@@ -92,7 +95,7 @@ export function useOfficeBridge({
     };
     window.addEventListener('message', read);
     return () => window.removeEventListener('message', read);
-  }, [fileKey, sheet, notify]);
+  }, [fileKey, sheet, direct, notify]);
 
   // Periodically poll server metadata so external renames and updatedAt stay current.
   useEffect(() => {

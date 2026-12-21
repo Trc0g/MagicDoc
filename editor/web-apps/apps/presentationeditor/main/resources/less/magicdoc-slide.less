@@ -5,10 +5,14 @@
 
 .md-reader-menu.md-slide-compact { min-width:136px; }
 
-.md-slide-desk {
+// Reserve both rows even when the shared 45px reader rules are loaded last.
+.md-reader.md-slide-desk {
     #toolbar { height:82px!important; border-bottom:1px solid var(--md-border); }
     #viewport-vbox-layout>.middle { top:110px!important; }
     &.md-reader-hosted #viewport-vbox-layout>.middle { top:82px!important; }
+}
+
+.md-slide-desk {
     .md-reader-rail { height:81px; display:flex; flex-direction:column; align-items:stretch; background:var(--md-surface); gap:0; padding:0; }
     .md-reader-kind,.md-reader-groups,.md-reader-zoom,.md-reader-access { display:none; }
     .md-slide-tabrow { gap:12px; padding:0 16px; }

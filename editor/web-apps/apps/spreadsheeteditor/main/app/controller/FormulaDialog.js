@@ -120,19 +120,7 @@ define([
 
                 if (!this.mode.isEdit || loadTranslations) return;
 
-                var me = this;
-
-                this.formulas = new SSE.Views.FormulaDialog({
-                    api             : this.api,
-                    toolclose       : 'hide',
-                    formulasGroups  : this.formulasGroups,
-                    handler         : _.bind(this.applyFunction, this)
-                });
-                this.formulas.on({
-                    'hide': function () {
-                        me._cleanCell = undefined; // _cleanCell - clean cell when change formula in formatted table total row
-                    }
-                });
+                this.dialogEnabled = true;
             }
 
             if (this.formulaTab) {
@@ -229,7 +217,27 @@ define([
             return null;
         },
 
+        ensureDialog: function () {
+            if (!this.formulas && this.dialogEnabled && this.mode.isEdit) {
+                var me = this;
+
+                this.formulas = new SSE.Views.FormulaDialog({
+                    api             : this.api,
+                    toolclose       : 'hide',
+                    formulasGroups  : this.formulasGroups,
+                    handler         : _.bind(this.applyFunction, this)
+                });
+                this.formulas.on({
+                    'hide': function () {
+                        me._cleanCell = undefined; // _cleanCell - clean cell when change formula in formatted table total row
+                    }
+                });
+            }
+            return this.formulas;
+        },
+
         showDialog: function (group, clean) {
+            this.ensureDialog();
             if (this.formulas) {
                 if ( this.needUpdateFormula ) {
                     this.needUpdateFormula = false;
@@ -280,7 +288,7 @@ define([
                 })).show();
                 this._cleanCell = undefined;
             } else
-                this.formulas.show(this._formulagroup);
+                this.ensureDialog()?.show(this._formulagroup);
             this._formulagroup = undefined;
         },
 

@@ -1,4 +1,5 @@
 // End-to-end checks on copies only. Set FIXTURE_PDF and FIXTURE_VSDX to actual fixtures.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const out=process.argv[2],origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
 const input={docx:'studio/public/templates/writing.docx',xlsx:'studio/public/templates/grid.xlsx',pptx:'studio/public/templates/presentation.pptx',pdf:process.env.FIXTURE_PDF,vsdx:process.env.FIXTURE_VSDX};
@@ -10,7 +11,7 @@ try{
         async function load(buf,stage){
             const r=await p.request.post(origin+'/example/upload',{multipart:{uploadedFile:{name:`验证-${stage}-${Date.now()}.${ext}`,mimeType:'application/octet-stream',buffer:buf}}});
             const file=(await r.json()).filename;assert(file);await p.goto(origin+'/studio/?file='+encodeURIComponent(file));
-            const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
+            const f=await officeFrame(p);
             await f.locator('.md-word-ribbon-ready .md-word,.md-reader-rail,.md-sheet').first().waitFor({timeout:30000});
             await f.locator('#loading-mask').waitFor({state:'detached',timeout:30000});
             await p.frames().find(x=>/editor\/main\/index/.test(x.url())).waitForFunction(()=> (window.SSE||window.PE||window.PDFE||window.VE||window.DE)?.getController('Main')?._isDocReady,null,{timeout:30000});

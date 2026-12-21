@@ -1,11 +1,12 @@
 // Apply effects to an actual selected shape/slide, then verify the exported OOXML.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const out=process.argv[2],origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
 (async()=>{const b=await chromium.launch({channel:'chrome'});try{
     const p=await b.newPage({viewport:{width:1360,height:800}});p.setDefaultTimeout(9000);
     const r=await p.request.post(origin+'/example/upload',{multipart:{uploadedFile:{name:`效果验收-${Date.now()}.pptx`,mimeType:'application/octet-stream',buffer:fs.readFileSync('studio/public/templates/presentation.pptx')}}});
     await p.goto(origin+'/studio/?file='+encodeURIComponent((await r.json()).filename));
-    const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
+    const f=await officeFrame(p);
     await f.locator('.md-slide-add:not(:disabled)').waitFor({timeout:30000});
     const canvas=f.locator('#id_viewer'),area=await canvas.boundingBox(),slide=await canvas.evaluate(()=>PE.getController('Main').api.WordControl.m_oDrawingDocument.SlideCurrectRect);
     await p.mouse.click(area.x+slide.left+.23*(slide.right-slide.left),area.y+slide.top+.42*(slide.bottom-slide.top));

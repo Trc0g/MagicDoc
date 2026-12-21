@@ -122,8 +122,8 @@ function check() {
   return pending;
 }
 
-export async function startSession(onChange) {
-  let session = await readSession();
+export async function startSession(onChange, initial) {
+  let session = initial ?? await readSession();
   if (!session.enabled) return true;
   if (!session.user) {
     if(linkToken){guest=true;return true}
@@ -153,7 +153,8 @@ export async function startSession(onChange) {
     };
     channel.postMessage('check');
   }
-  for (const event of ['focus','online','pageshow']) window.addEventListener(event, check);
+  for (const event of ['focus','online']) window.addEventListener(event, check);
+  window.addEventListener('pageshow', event => { if (event.persisted) check(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   setInterval(check, 5000);
   return true;

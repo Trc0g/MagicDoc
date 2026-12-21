@@ -1,4 +1,5 @@
 // A 3-page PDF and an XLSX table with numbers allow navigation and chart insertion.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 const [pdf,sheet,out]=process.argv.slice(2),origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
 (async()=>{const b=await chromium.launch({channel:'chrome'});try{
@@ -7,7 +8,7 @@ const [pdf,sheet,out]=process.argv.slice(2),origin=process.env.STUDIO_ORIGIN||'h
         try{
             const r=await p.request.post(origin+'/example/upload',{multipart:{uploadedFile:{name:`选择器验收-${Date.now()}.${ext}`,mimeType:'application/octet-stream',buffer:fs.readFileSync(fixture)}}});
             await p.goto(origin+'/studio/?file='+encodeURIComponent((await r.json()).filename));
-            const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
+            const f=await officeFrame(p);
             if(ext==='pdf'){
                 const home=f.locator('[data-command-group=home]');await home.waitFor({timeout:30000});await home.click();
                 const field=f.locator('#slot-btn-pages input:not([readonly])'),read=()=>f.locator('body').evaluate(()=>PDFE.getController('Main').api.getCurrentPage()+1);

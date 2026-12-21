@@ -1,4 +1,5 @@
 // Check real title actions, popup bounds, and canvas context menus on disposable copies.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path');
 const [manifest,out]=process.argv.slice(2),files=JSON.parse(fs.readFileSync(manifest));
 const origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
@@ -8,7 +9,7 @@ const origin=process.env.STUDIO_ORIGIN||'http://localhost:8084';
         p.setDefaultTimeout(5500);
         try{
             const url=origin+'/studio/?file='+encodeURIComponent(file);await p.goto(url);
-            const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');
+            const f=await officeFrame(p);
             await f.locator('.md-reader-rail,.md-word,.md-sheet').first().waitFor({timeout:30000});
             const frame=p.frames().find(x=>/editor\/main\/index/.test(x.url()));
             await frame.waitForFunction(()=>(window.DE||window.SSE||window.PE||window.PDFE||window.VE)?.getController('Main')?._isDocReady,null,{timeout:30000});

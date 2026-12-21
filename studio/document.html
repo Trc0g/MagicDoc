@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f4">
+  <script>
+    // Start the same-origin request before the React bundles and CSS. Share
+    // links need a separate exchange, and prerenders must never open a file.
+    (() => {
+      const id = location.pathname.match(/^\/studio\/docs\/([a-f0-9]{32})$/)?.[1];
+      if (!id) return;
+      const params = new URLSearchParams(location.search);
+      const shared = params.has('resumeShare') || new URLSearchParams(location.hash.slice(1)).has('share');
+      const mode = params.get('mode');
+      const url = '/studio/api/bootstrap/' + id + (mode === null ? '' : '?mode=' + (['edit', 'review'].includes(mode) ? mode : 'view'));
+      const headers = {'X-MagicDoc-Initial': '1'};
+      const response = !shared && !document.prerendering
+        ? fetch(url, {headers, cache: 'no-store', signal: AbortSignal.timeout(20000)}).catch(() => null)
+        : null;
+      window.magicdocBootstrap = {id, url, headers, response};
+    })();
+  </script>
+  <link rel="icon" type="image/webp" href="/studio/jiying-logo.webp">
+  <style media="screen">html[data-theme=dark]{color-scheme:dark;background:#111;color:#e5e5e5}</style>
+  <script src="/studio/appearance.js"></script>
+  <title>即应文档</title>
+</head>
+<body style="margin:0">
+  <div id="root"></div>
+  <script type="module" src="/src/document.jsx"></script>
+</body>
+</html>

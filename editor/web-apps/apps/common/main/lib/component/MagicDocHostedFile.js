@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([], function () {
+define(['common/main/lib/util/MagicDocStudio'], function (Studio) {
     'use strict';
     const editors = {
         documenteditor: ['DE', ['DOCX', 'PDF', 'MD', 'HTML', 'JPG', 'PNG']],
@@ -11,7 +11,7 @@ define([], function () {
 
     function mount(view) {
         view.releaseHostedFile?.();
-        if (window.parent === window.top) return;
+        if (!Studio.host) return;
         const type = location.pathname.split('/').find(segment => Object.hasOwn(editors, segment));
         if (!type) return;
         const [app, formats] = editors[type];
@@ -61,11 +61,11 @@ define([], function () {
             const serialized = JSON.stringify(state);
             if (serialized === lastState) return;
             lastState = serialized;
-            window.top.postMessage({type:'magicdoc:hosted-file', ...state}, location.origin);
+            Studio.send({type:'magicdoc:hosted-file', ...state});
         }
 
         function run(event) {
-            if (event.origin !== location.origin || event.source !== window.top ||
+            if (!Studio.accepts(event) ||
                 event.data?.type !== 'magicdoc:hosted-file-command') return;
             const current = capabilities();
             if (!current) return;
@@ -92,7 +92,7 @@ define([], function () {
                 return;
             }
             if (command === 'original' && current.canDownloadOriginal) {
-                window.top.postMessage({type:'magicdoc:download-original'}, location.origin);
+                Studio.send({type:'magicdoc:download-original'});
             } else if (command === 'print' && current.canPrint) {
                 window.focus();
                 if (typeof current.main.onPrint === 'function') {

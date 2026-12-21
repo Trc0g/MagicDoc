@@ -154,6 +154,11 @@ func apply(text string, sections []any) string {
 	valid(len(result) <= 2<<20)
 	return result
 }
+func (c *request) markdownInitial(f *file) M {
+	m := f.meta()
+	m["text"] = c.content(f)
+	return m
+}
 func (c *request) markdown(f *file) M {
 	b := c.body
 	if c.post && b["rename"] != nil {
@@ -173,9 +178,7 @@ func (c *request) markdown(f *file) M {
 		allow(len(updates) == 0 || f.editable())
 	} else {
 		if c.r.URL.RawQuery == "" {
-			m := f.meta()
-			m["text"] = c.content(f)
-			return m
+			return c.markdownInitial(f)
 		}
 		n, e := strconv.ParseInt(c.r.URL.Query().Get("since"), 10, 64)
 		valid(e == nil && n >= 0)

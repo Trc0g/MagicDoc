@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable','documenteditor/main/app/view/MagicDocMarkdown','documenteditor/main/app/view/MagicDocBlankDocument','documenteditor/main/app/view/MagicDocHeading'], function (WordRibbon,MagicDocTable,Markdown,BlankDocument,Heading) {
+define(['common/main/lib/util/MagicDocStudio','documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable','documenteditor/main/app/view/MagicDocMarkdown','documenteditor/main/app/view/MagicDocBlankDocument','documenteditor/main/app/view/MagicDocHeading'], function (Studio, WordRibbon,MagicDocTable,Markdown,BlankDocument,Heading) {
     'use strict';
     function attach(view) {
         var home = view.$el.find('.md-word');
@@ -7,14 +7,14 @@ define(['documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/a
         view.magicWritingAttached = true;
         var api = view.api, root = document.documentElement;
         root.classList.add('md-writing');
-        if (window.parent !== window.top) root.classList.add('md-workspace-frame');
+        if (Studio.host) root.classList.add('md-workspace-frame');
         function sendState(disconnected) {
-            if (window.parent === window.top) return;
-            window.top.postMessage({type:'magicdoc:writing-state', state:disconnected === true ? 'offline' :
-                api.isDocumentModified() ? 'editing' : 'ready'}, location.origin);
+            if (!Studio.host) return;
+            Studio.send({type:'magicdoc:writing-state', state:disconnected === true ? 'offline' :
+                api.isDocumentModified() ? 'editing' : 'ready'});
         }
         function saveBeforeMode(e) {
-            if(e.origin!==location.origin || e.source!==window.top || e.data?.type!=='magicdoc:save-before-mode')return;
+            if(!Studio.accepts(e) || e.data?.type!=='magicdoc:save-before-mode')return;
             if(api.isDocumentModified())api.asc_Save();
             sendState();
         }

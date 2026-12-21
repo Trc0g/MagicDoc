@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"github.com/golang-jwt/jwt/v5"
 	"io"
@@ -72,49 +73,101 @@ func (c *request) editor() any {
 	q, e := url.ParseQuery(c.r.URL.RawQuery)
 	valid(e == nil)
 	var f *file
+	bucket := c.r.Header.Get("X-Forwarded-For")
 	if c.auth != nil {
 		f = c.nativeFile(q)
-		if f.editable() && q.Get("mode") != "view" {
-			c.exec("DELETE FROM office_drafts WHERE doc=$1", f.id)
-		}
 		allow(f.editable() || q.Get("mode") == "view")
-	}
-	r, e := http.NewRequestWithContext(c.r.Context(), "GET", "http://127.0.0.1:3000/editor?"+q.Encode(), nil)
-	check(e)
-	for _, k := range []string{"X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Path", "X-Forwarded-For", "User-Agent", "Accept-Language"} {
-		r.Header.Set(k, c.r.Header.Get(k))
-	}
-	if f != nil {
-		bucket := c.officeBucket(f.storage)
+		bucket = c.officeBucket(f.storage)
 		found(bucket != "")
-		r.Header.Set("X-Forwarded-For", bucket)
 	}
-	res, e := (&http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(r)
-	check(e)
-	defer res.Body.Close()
-	found(res.StatusCode == 200)
-	data, e := io.ReadAll(io.LimitReader(res.Body, 16<<20))
-	check(e)
+	data := c.editorHTML(c.r.Context(), q, bucket)
 	if f != nil {
-		data = c.restrictConfig(data, f)
+		cfg, start, end := c.restrictConfig(data, f)
+		data = bytes.Join([][]byte{data[:start], []byte(encode(cfg)), data[end:]}, nil)
+		c.closeDraft(f, q.Get("mode"))
 	}
 	c.after = func() { c.w.Header().Set("Content-Type", "text/html; charset=utf-8"); c.w.Write(data) }
 	return nil
 }
 
+func (c *request) closeDraft(f *file, mode string) {
+	if c.auth != nil && f.editable() && mode != "view" {
+		c.exec("DELETE FROM office_drafts WHERE doc=$1", f.id)
+	}
+}
+
+// Only extensions accepted by storageRE can reach the Office editor.
+func (f *file) officeMode(requested string) string {
+	if !f.editable() {
+		return "view"
+	}
+	ext := filepath.Ext(f.storage)
+	if requested == "edit" || requested == "" && (ext == ".docx" || ext == ".xlsx" || ext == ".pptx") {
+		return "edit"
+	}
+	if requested == "review" && ext == ".docx" {
+		return "review"
+	}
+	return "view"
+}
+
+func (c *request) bootstrapOffice(f *file, bucket, requested string) M {
+	mode := f.officeMode(requested)
+	q := url.Values{"fileName": {f.storage}, "lang": {"zh"}}
+	if mode != "edit" {
+		q.Set("mode", mode)
+	}
+	// Only the local example request and config verification are optional.
+	// On failure the client uses /example/editor with its own permission checks.
+	var cfg M
+	if !optional(func() {
+		ctx, cancel := context.WithTimeout(c.r.Context(), 2*time.Second)
+		defer cancel()
+		data := c.editorHTML(ctx, q, bucket)
+		cfg, _, _ = c.restrictConfig(data, f)
+	}) {
+		return nil
+	}
+	c.closeDraft(f, mode)
+	return M{"config": cfg, "mode": mode}
+}
+
+var officeClient = &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+func (c *request) editorHTML(ctx context.Context, q url.Values, bucket string) []byte {
+	r, e := http.NewRequestWithContext(ctx, "GET", "http://127.0.0.1:3000/editor?"+q.Encode(), nil)
+	check(e)
+	for _, k := range []string{"X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Path", "User-Agent", "Accept-Language"} {
+		r.Header.Set(k, c.r.Header.Get(k))
+	}
+	r.Header.Set("X-Forwarded-For", bucket)
+	res, e := officeClient.Do(r)
+	check(e)
+	defer res.Body.Close()
+	found(res.StatusCode == 200)
+	data, e := io.ReadAll(io.LimitReader(res.Body, 16<<20))
+	check(e)
+	return data
+}
+
 // Only rewrite a verified config from the local, pinned DocumentServer example.
 // Never sign JSON supplied by a browser. Set both SDK and signed permissions.
-func (c *request) restrictConfig(data []byte, f *file) []byte {
+func (c *request) restrictConfig(data []byte, f *file) (M, int, int) {
 	index := bytes.Index(data, []byte("config = {"))
 	found(index >= 0)
 	start := index + len("config = ")
 	dec := json.NewDecoder(bytes.NewReader(data[start:]))
 	var cfg M
 	check(dec.Decode(&cfg))
+	end := start + int(dec.InputOffset())
 	key := dsSecret("browser")
 	claims := signedClaims(str(cfg["token"]), key)
 	doc, editor := obj(claims["document"]), obj(claims["editorConfig"])
 	allow(doc["title"] == f.storage)
+	if c.auth == nil {
+		// Standalone installations retain the original example user and signed config.
+		return cfg, start, end
+	}
 	perm := obj(doc["permissions"])
 	for _, k := range []string{"copy", "download", "print"} {
 		perm[k] = f.rights()[k] == true && perm[k] != false
@@ -136,8 +189,7 @@ func (c *request) restrictConfig(data []byte, f *file) []byte {
 	value, e := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(key)
 	check(e)
 	cfg["token"] = value
-	tail := data[start+int(dec.InputOffset()):]
-	return bytes.Join([][]byte{data[:start], []byte(encode(cfg)), tail}, nil)
+	return cfg, start, end
 }
 
 var mediaName = regexp.MustCompile(`^/slide-media/([a-zA-Z0-9_-]+)\.(mp3|mp4)$`)

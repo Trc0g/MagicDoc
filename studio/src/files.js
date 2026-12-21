@@ -49,12 +49,13 @@ export function syncMeta(body){
  queue=job.catch(()=>{});
  return job;
 }
-export function startMeta(){
+export function startMeta({documentId}={}){
  if(!account)return;
  const entries=Object.entries(localMeta()).filter(([,v])=>v?.opened||v?.star).slice(0,5000);
  const refresh=()=>syncMeta().catch(()=>{});
  const first=entries.length?{'import':Object.fromEntries(entries.map(([k,v])=>[k,{star:v.star,opened:v.opened}]))}:undefined;
- syncMeta(first).catch(()=>{});
+ // Each editor already writes opened once, which returns the full personal state.
+ if(first||!documentId)syncMeta(first).catch(()=>{});
  window.addEventListener('focus',refresh);
  window.addEventListener('storage',e=>{if(e.key===fileMetaKey()+'.refresh')refresh()});
  setInterval(()=>{if(!document.hidden)refresh()},15000);

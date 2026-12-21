@@ -1,4 +1,5 @@
 // Deployed Studio: exercise creation, simultaneous edits, reload, export, and Word formatting.
+const officeFrame=require('./office-frame.cjs');
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const origin=process.env.STUDIO_ORIGIN||'http://localhost:8084',out=process.argv[2]||'.artifacts/markdown';
 fs.mkdirSync(out,{recursive:true});
@@ -31,7 +32,7 @@ try{
  const fileResponse=await p.request.post(origin+'/studio/api/office/',{headers:{Origin:origin},data:{storageName,name:'Markdown 语法.docx'}});
  assert.equal(fileResponse.status(),201);
  await p.goto(origin+'/studio/docs/'+(await fileResponse.json()).id+'?mode=edit');
- const f=p.frameLocator('iframe[title]').frameLocator('[name=frameEditor]');await f.locator('.md-word').waitFor();
+ const f=await officeFrame(p);await f.locator('.md-word').waitFor();
  const fr=p.frames().find(x=>x.url().includes('editor/main/'));await fr.waitForFunction(()=>DE.getController('Main')._isDocReady&&Common.Controllers.LaunchController.isScriptLoaded());
  await f.locator('#area_id').focus();
  for(let level=1;level<=6;level++){await p.keyboard.type('#'.repeat(level)+' Heading'+level);await p.keyboard.press('Enter');}

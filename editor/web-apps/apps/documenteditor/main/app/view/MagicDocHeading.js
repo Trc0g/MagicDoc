@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define([],function () {
+define(['common/main/lib/util/MagicDocStudio'],function (Studio) {
     'use strict';
     // Studio reserves a 39 pt gap under the editable title for document details.
     // Imported Word files keep their own pagination and title formatting.
@@ -30,7 +30,7 @@ define([],function () {
         const doc=()=>api.WordControl.m_oLogicDocument;
         const canRename=()=>main._isDocReady && api.canEdit() && !main.appOptions.isReviewOnly && !AscCommon.CollaborativeEditing.Get_GlobalLock();
         function title(p){return p?clean(p.GetText()):clean(api.asc_getCoreProps()?.asc_getTitle()) || (main.document?.title||'').replace(/\.[^.]+$/,'');}
-        function notify(msg){window.top.postMessage({type:'magicdoc:title-feedback',message:msg},location.origin);}
+        function notify(msg){Studio.send({type:'magicdoc:title-feedback',message:msg});}
         function setTitle(text,expected,restoreBody=false){
             const logic=doc(),p=titleParagraph(logic),value=clean(text)||'无标题文档';
             if(!canRename() || title(p)!==expected){notify('标题已被修改或暂时无法编辑，请重新打开标题。');return;}
@@ -90,8 +90,8 @@ define([],function () {
             const caption=[owner,stamp&&format(stamp)+(created?' 创建':' 上传')].filter(Boolean).join('   │   ');
             if(details.textContent!==caption)details.textContent=caption;
             const state=JSON.stringify({title:modelTitle,owner,created:created||null,modified:updated||null,canRename:canRename()});
-            if(state!==lastState && window.top!==window.parent){
-                lastState=state;window.top.postMessage({type:'magicdoc:document-details',...JSON.parse(state)},location.origin);
+            if(state!==lastState && !!Studio.host){
+                lastState=state;Studio.send({type:'magicdoc:document-details',...JSON.parse(state)});
             }
             wrapper.classList.toggle('untitled',modelTitle==='无标题文档');
             wrapper.hidden=!p || document.documentElement.classList.contains('md-file-open');
@@ -109,7 +109,7 @@ define([],function () {
             if(!editing){input.value=modelTitle==='无标题文档'?'':modelTitle;input.readOnly=!canRename();}
         }
         function message(e){
-            if(e.origin!==location.origin||e.source!==window.top)return;
+            if(!Studio.accepts(e))return;
             if(e.data?.type==='magicdoc:focus-title' && canRename() && !wrapper.hidden){input.focus();return;}
             if(e.data?.type!=='magicdoc:rename-title')return;
             if(typeof e.data.value==='string'&&typeof e.data.expected==='string')setTitle(e.data.value,e.data.expected,true);

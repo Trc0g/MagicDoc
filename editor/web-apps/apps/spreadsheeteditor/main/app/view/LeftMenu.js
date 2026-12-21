@@ -203,6 +203,13 @@ define([
                        if (this.btnChat.$el.hasClass('notify'))
                            this.btnChat.$el.removeClass('notify');
 
+                       // The controller continues collecting messages and users
+                       // while the collapsed panel has no layout or scrollbars.
+                       if (!this.panelChat.panelMessages) {
+                           this.panelChat.render('#left-panel-chat');
+                           this.panelChat._onResetUsers();
+                           this.panelChat._onResetMessages(this.panelChat.storeMessages);
+                       }
                        this.panelChat.show();
                        this.panelChat.focus();
                    } else
@@ -237,7 +244,7 @@ define([
 
         setOptionsPanel: function(name, panel) {
             if (name == 'chat') {
-                this.panelChat = panel.render('#left-panel-chat');
+                this.panelChat = panel;
             } else if (name == 'comment') {
                 this.panelComments = panel;
             } else

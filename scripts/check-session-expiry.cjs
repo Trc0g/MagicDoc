@@ -26,7 +26,11 @@ async function run(){
       if(p==='/example/')return route.fulfill({body:'<html></html>',contentType:'text/html'});
       if(p.startsWith('/studio/api/')){
         if(p.endsWith("/personal/state"))return route.fulfill({json:{}});
-        if(p.includes('resolve-document'))return route.fulfill({json:{kind:p.endsWith('b')?'md':'rich'}});
+        if(p.includes('/bootstrap/')){
+          assert.equal(req.headers()['x-magicdoc-initial'],'1');
+          return route.fulfill({json:{session:{enabled:true,user:user&&{id:user,name:'测试账号'}},resolved:{kind:p.endsWith('b')?'md':'rich'}}});
+        }
+        if(p.includes('resolve-document'))throw Error('unexpected second lookup');
         if(p.includes('knowledge'))return route.fulfill({json:{nodes:[],locations:{},trash:[]}});
         if(p.endsWith('/'))return route.fulfill({json:[]});
         const metadata={created:Date.now(),updatedAt:Date.now(),name:'联调测试',icon:'',peers:[],online:1,version:versions[p]||0};
@@ -38,7 +42,7 @@ async function run(){
         if(edit){recovered++;versions[p]=++metadata.version}
         return route.fulfill({json:{...metadata,changes:edit?[{client:data.client,steps:data.steps}]:[],updates:data.updates||[]}});
       }
-      const file=p.startsWith('/studio/docs/')||p==='/studio/'?'index.html':p.slice('/studio/'.length);
+      const file=p.startsWith('/studio/docs/')?'document.html':p==='/studio/'?'index.html':p.slice('/studio/'.length);
       if(!p.startsWith('/studio/')||!path.resolve(dist,file).startsWith(dist+path.sep))return route.abort();
       return route.fulfill({path:path.join(dist,file)});
     });

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocPopover','spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(RibbonCore,Popover,Surface,Colors){
+define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDocRibbonCore','common/main/lib/component/MagicDocPopover','spreadsheeteditor/main/app/view/MagicDocSheetSurface','spreadsheeteditor/main/app/view/MagicDocSheetColors'],function(Studio, RibbonCore,Popover,Surface,Colors){
     'use strict';
     const formats=[
         ['常规','General'],['文本','@'],null,
@@ -10,7 +10,7 @@ define(['common/main/lib/component/MagicDocRibbonCore','common/main/lib/componen
     function bind(view,mode){
         const bar=view.el,home=bar.querySelector('.md-sheet');if(!home||home.dataset.bound)return;
         home.dataset.bound='1';document.documentElement.classList.add('md-sheet-editor');
-        if(window.parent!==window.top)document.documentElement.classList.add('md-sheet-workspace');
+        if(Studio.host)document.documentElement.classList.add('md-sheet-workspace');
         Surface.bind(view,home);
         Colors.bind(view,home);
         const glyphs={top:'top',middle:'middle',bottom:'bottom',undo:'undo',redo:'redo',merge:'merge','digit-inc':'decimals-plus','digit-dec':'decimals-minus'};
@@ -40,31 +40,44 @@ define(['common/main/lib/component/MagicDocRibbonCore','common/main/lib/componen
         const listButton=home.querySelector('[data-validation-list]');
         const imageButton=home.querySelector('[data-insert-image]');
         const indentButtons=[...home.querySelectorAll('[data-indent]')];
+        const fontSlot=home.querySelector('#slot-field-fontname');
+        const freezeButton=home.querySelector('[data-sheet-menu="冻结"]');
+        const currencyButton=home.querySelector('[data-yuan]');
+        const duplicatesButton=home.querySelector('[data-sheet-menu="重复项"]');
+        const formulaButton=home.querySelector('[data-sheet-menu="公式"]');
+        // SDK callbacks can repeat the same state for every selection update.
+        // Skip redundant DOM mutations without delaying permission changes.
+        function disable(button,value){
+            if(button.disabled!==value)button.disabled=value;
+        }
+        function label(element,value){
+            if(element.textContent!==value)element.textContent=value;
+        }
         let indent=0;
         function syncIndent(){
             const unlocked=enabled(native('#slot-btn-align-left'));
-            for(const b of indentButtons)b.disabled=!unlocked||(b.dataset.indent==='1'?indent>=250:indent<=0);
+            for(const b of indentButtons)disable(b,!unlocked||(b.dataset.indent==='1'?indent>=250:indent<=0));
         }
         function sync(){
             syncIndent();
-            home.querySelector('[data-sheet-menu="公式"]').disabled=!enabled(native('#slot-btn-formula'));
-            if(imageButton)imageButton.disabled=!enabled(native('#slot-btn-insimage'));
-            home.querySelector('[data-sheet-menu="重复项"]').disabled=!enabled(native('#slot-btn-rem-duplicates'))&&!enabled(native('#slot-btn-condformat'));
-            listButton.disabled=!enabled(native('#slot-btn-data-validation'));
-            for(const b of tools)b.disabled=!enabled(native(target(b)));
-            formatButton.disabled=!view.cmbNumberFormat||view.cmbNumberFormat.isDisabled();
-            wrapButton.disabled=!enabled(native('#slot-btn-wrap'));
-            home.querySelector('[data-yuan]').disabled=formatButton.disabled;
-            home.querySelector('[data-sheet-menu="冻结"]').disabled=!enabled(native('#slot-btn-freeze'));
+            disable(formulaButton,!enabled(native('#slot-btn-formula')));
+            if(imageButton)disable(imageButton,!enabled(native('#slot-btn-insimage')));
+            disable(duplicatesButton,!enabled(native('#slot-btn-rem-duplicates'))&&!enabled(native('#slot-btn-condformat')));
+            disable(listButton,!enabled(native('#slot-btn-data-validation')));
+            for(const b of tools)disable(b,!enabled(native(target(b))));
+            disable(formatButton,!view.cmbNumberFormat||view.cmbNumberFormat.isDisabled());
+            disable(wrapButton,!enabled(native('#slot-btn-wrap')));
+            disable(currencyButton,formatButton.disabled);
+            disable(freezeButton,!enabled(native('#slot-btn-freeze')));
         }
         function selection(xfs){
             indent=xfs?.asc_getIndent()||0;syncIndent();
-            const font=xfs?.asc_getFontName(),slot=home.querySelector('#slot-field-fontname');
+            const font=xfs?.asc_getFontName(),slot=fontSlot;
             slot.classList.toggle('md-default-font',!!font&&font===view.api?.getDefaultFontFamily?.());
             const code=xfs?.asc_getNumFormat();
             if(!code)return;
-            formatButton.firstElementChild.textContent=formats.find(f=>f&&f[1]===code)?.[0]||'自定义';
-            wrapButton.querySelector('span').textContent=xfs.asc_getWrapText()?'自动换行':'溢出';
+            label(formatButton.firstElementChild,formats.find(f=>f&&f[1]===code)?.[0]||'自定义');
+            label(wrapButton.querySelector('span'),xfs.asc_getWrapText()?'自动换行':'溢出');
         }
         Common.NotificationCenter.on('fonts:change',selection);
         const locks=new MutationObserver(sync);
@@ -258,7 +271,7 @@ define(['common/main/lib/component/MagicDocRibbonCore','common/main/lib/componen
             }
             const key=anchor.dataset.sheetMenu;
             if(key==='文件'){
-                const hosted=window.parent!==window.top;
+                const hosted=!!Studio.host;
                 if(!hosted){
                     section('表格',()=>{
                         section('下载为',()=>{download('Excel 表格 (.xlsx)','XLSX');download('PDF 文档 (.pdf)','PDF');download('CSV 数据 (.csv)','CSV');download('PNG 图片 (.png)','PNG');});

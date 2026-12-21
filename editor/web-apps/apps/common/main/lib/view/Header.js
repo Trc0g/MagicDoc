@@ -35,9 +35,10 @@ if (Common === undefined)
 Common.Views = Common.Views || {};
 
 define([
+    'common/main/lib/util/MagicDocStudio',
     'backbone',
     'core'
-], function (Backbone) { 'use strict';
+], function (Studio, Backbone) { 'use strict';
 
     Common.Views.Header =  Backbone.View.extend(_.extend(function(){
         var storeUsers, appConfig;
@@ -190,7 +191,7 @@ define([
 
             applyUsers( usercount, collection.getVisibleEditingOriginalCount() );
 
-            if (window.top && window.top !== window) {
+            if (Studio.host) {
                 var visibleUsers = collection.chain()
                     .filter(function(item){ return item.get('online') && !item.get('view') && !item.get('hidden'); })
                     .map(function(item){
@@ -201,12 +202,12 @@ define([
                     })
                     .value();
                 try {
-                    window.top.postMessage({
+                    Studio.send({
                         type: 'magicdoc:office-presence',
                         count: usercount,
                         originalCount: collection.getVisibleEditingOriginalCount(),
                         users: visibleUsers
-                    }, window.location.origin);
+                    });
                 } catch (_) {}
             }
         };

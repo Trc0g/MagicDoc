@@ -1,6 +1,8 @@
 # 即应文档工作台
 
-工作台负责文件入口、新建模板、星标及导航；Office 文件通过 iframe 打开。工作台不访问编辑器内部 DOM，不渲染格式工具栏。桌面编辑器代码位于 `../editor/web-apps`。生产账号、文件 ACL 与邀请服务尚未接入；当前使用 Euro-Office 示例宿主，只供本机体验。
+工作台负责文件入口、新建模板、星标及导航。文档直链 `/studio/docs/{id}` 使用独立的 `document.html`，不依赖工作台预热。普通直链在页面加载时请求 `GET /studio/api/bootstrap/{id}`，由服务端校验会话和文档权限，再一起返回当前身份、首份文档数据及可用的 Office 签名配置。分享链接先交换访问凭证。浏览器预渲染时等到页面激活再发请求。启动响应不能缓存，也不能提前请求可编辑文件的配置，因为打开编辑器会结束该文件的 API 草稿阶段。
+
+Studio 通过 `DocsAPI.DocEditor` 创建 Office 编辑器 iframe。配置不可用、脚本加载失败或初始化握手超时时，回退到 `/example/editor`。工作台通过同源且校验来源窗口的消息与编辑器通信，不访问内部 DOM。工具栏和编辑命令位于 `../editor/web-apps`。修改启动流程后需要一起发布 Studio 页面、Go 服务、Nginx 配置和桌面编辑器资源。
 
 发布及启动请见[仓库根 README](../README.md)。仅构建工作台时，在 `studio/` 下运行 `npm ci && sh build.sh`；此操作不会更新运行中的派生镜像。若需重新生成模板，运行 `python3 ../scripts/build-templates.py`（依赖 `openpyxl` 和 `python-pptx`）。Office 原文件存储在示例服务卷中，原生文档、账号收藏和访问记录保存在 PostgreSQL。回收站由服务端保存，移入后文档从工作台隐藏，恢复时回到原位置。此操作不永久删除原文件，也不会撤销已发出的 Office 原始文件链接。
 
