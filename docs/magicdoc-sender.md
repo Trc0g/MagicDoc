@@ -23,7 +23,7 @@ MAGICDOC_MEETING_CLIENT_ID=magicmeet
 
 ```sh
 curl -fsS https://docs.example.com/.well-known/magicchat-delegation-jwks.json
-docker exec -u ds magicdoc-editor-1 magicdoc-studio delegation-check
+sh deploy/compose.sh exec -u ds editor magicdoc-studio delegation-check
 ```
 
 第一项返回本服务的 P-256 公钥。第二项用容器实际信任链核对主站 Discovery，检查主站委托签名 JWKS 是否非空，无需用户凭据。没有验签公钥时检查主站委托开关、迁移确认及签名密钥。诊断成功仍须验证真实交换、目标端授权及撤销。
@@ -52,8 +52,8 @@ console.log(response.status, await response.json())
 
 按顺序分别执行，切勿连续自动执行三步。
 
-1. `docker exec -u ds magicdoc-editor-1 magicdoc-studio sender-keys prepare` 发布新旧公钥，仍用旧私钥。主站正常每 30 秒同步，快照最多有效 120 秒。核对主站已同步新指纹后再切换。
-2. `docker exec -u ds magicdoc-editor-1 magicdoc-studio sender-keys activate` 切换新私钥并保留旧公钥，验证新交换和会议读取。
-3. 等待至少 310 秒，再执行 `docker exec -u ds magicdoc-editor-1 magicdoc-studio sender-keys retire` 移除旧公钥。
+1. `sh deploy/compose.sh exec -u ds editor magicdoc-studio sender-keys prepare` 发布新旧公钥，仍用旧私钥。主站正常每 30 秒同步，快照最多有效 120 秒。核对主站已同步新指纹后再切换。
+2. `sh deploy/compose.sh exec -u ds editor magicdoc-studio sender-keys activate` 切换新私钥并保留旧公钥，验证新交换和会议读取。
+3. 等待至少 310 秒，再执行 `sh deploy/compose.sh exec -u ds editor magicdoc-studio sender-keys retire` 移除旧公钥。
 
 重置 OIDC Secret 会使原密文无法解密。先核对 Secret 文件、备份和所有副本配置，排除误配。确已重置时停用旧凭据，使用新配置单次运行 `magicdoc-studio sender-keys replace-lost`，仅允许替换无法解密的记录。确认新公钥同步并重新登录。不要用此操作代替常规轮换。

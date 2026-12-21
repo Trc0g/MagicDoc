@@ -16,8 +16,8 @@
 以下示例沿用 .env.oidc 和即应内部 CA 配置。若 OIDC 变量均在 .env，去掉第二个 --env-file 及对应文件名。若即应使用公共可信证书，去掉 compose.oidc-ca.yaml 对应的 -f 参数。
 
 ```sh
-docker compose --env-file .env --env-file .env.oidc --env-file .env.https \
-  -f compose.deploy.yaml -f deploy/compose.oidc.yaml -f deploy/compose.oidc-ca.yaml \
+sh deploy/compose.sh --env-file .env --env-file .env.oidc --env-file .env.https \
+  -f deploy/compose.oidc.yaml -f deploy/compose.oidc-ca.yaml \
   -f deploy/compose.https.yaml up -d --wait
 curl --cacert .env.magicdoc-tls/ca.crt https://10.10.4.141:18084/healthcheck
 ```

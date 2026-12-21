@@ -48,11 +48,24 @@ docker compose up -d --wait
 
 启动后打开 [即应文档工作台](http://localhost:8084/studio/)。[`scripts/build-image.sh`](scripts/build-image.sh) 从**已提交的 `HEAD`** 编译工作台和五种桌面前端，生成 `magicdoc/editor:local` 镜像。修改源码后，要让改动进入本机服务，先提交，再重新运行构建和启动命令。
 
-本机服务仅监听 `127.0.0.1:8084`。Office 文件保存在 Compose 的 `examples` 卷，原生文档和工作台元数据保存在 PostgreSQL 的 `studio` schema；星标和最近打开状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。默认匿名模式使用共享链接。需要账号和文件授权时请启用下方的即应登录。
+开发容器默认为 `md-dev-editor` 和 `md-dev-pg`，可通过 `MAGICDOC_DEV_CONTAINER_PREFIX` 更换前缀。本机服务仅监听 `127.0.0.1:8084`。Office 文件保存在 Compose 的 `examples` 卷，原生文档和工作台元数据保存在 PostgreSQL 的 `studio` schema；星标和最近打开状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。默认匿名模式使用共享链接。需要账号和文件授权时请启用下方的即应登录。
 
 ## 用 Docker Compose 部署到服务器
 
-服务器需要 Docker Engine 和 Compose v2。运行服务直接使用 Euro-Office 项目的官方 `ghcr.io/euro-office/documentserver` 镜像，Compose 已固定镜像摘要。部署启动四个常驻服务：`editor` 运行工作台、Nginx、编辑和转换服务；`postgres`、`rabbitmq`、`redis` 分别使用 Docker 官方镜像并独立持久化。仅工作台端口映射到宿主机。PostgreSQL 的独立 `studio` schema 保存工作台内容、身份、权限和协作记录，DocumentServer 继续使用原有表，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
+服务器需要 Docker Engine 和 Compose v2。[服务器配置](compose.deploy.yaml)默认启动四个服务，仅工作台端口映射到宿主机。编辑器内置 Nginx，已有 WAF 或反向代理可直接回源，无需额外网关。
+
+| 服务 | 默认容器名 | 启动后的镜像标签 |
+|---|---|---|
+| editor | `md-editor` | `magicdoc/editor:9.3.8` |
+| postgres | `md-pg` | `postgres:16.16-alpine` |
+| rabbitmq | `md-mq` | `rabbitmq:4.4.2-alpine` |
+| redis | `md-redis` | `redis:7.4.12-alpine` |
+
+[部署脚本](deploy/compose.sh)在启动前按 [上游版本文件](editor/upstream.env) 中的摘要获取 Euro-Office 官方镜像，给它添加本地标签，并在已有标签指向其他镜像时中止。无需构建或从远端拉取 `magicdoc/editor`。直接运行 `docker compose -f compose.deploy.yaml` 仍使用官方摘要，部分 Docker 版本会显示镜像 ID。
+
+同机部署多套时，每套在自己的 `.env` 中设置不同的 `COMPOSE_PROJECT_NAME`、`MAGICDOC_CONTAINER_PREFIX` 和 `MAGICDOC_PORT`。例如 `MAGICDOC_CONTAINER_PREFIX=qa` 对应 `qa-editor`。升级已有环境请保持项目名，首次更名会重建容器并沿用原有数据卷。
+
+PostgreSQL 的独立 `studio` schema 保存工作台内容、身份、权限和协作记录，DocumentServer 继续使用原有表，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
 
 **旧版升级**：原工作台如有 SQLite 数据，请先按照[迁移步骤](studio/README.md#迁移旧工作台)备份和导入。检测到未导入的旧库时 Go 服务会停止启动，防止误用空库。
 
@@ -60,19 +73,19 @@ docker compose up -d --wait
 
 ```sh
 sh deploy/init-env.sh
-docker compose -f compose.deploy.yaml up -d --wait
+sh deploy/compose.sh up -d --wait
 ```
 
-包内已包含 `deploy/` 和预编译的 `magicdoc-assets/`。初始化脚本在本机 `.env` 中生成三个随机密码，重复执行会保留已有值。保存该文件以供重建及恢复使用。就绪后 `docker compose -f compose.deploy.yaml ps` 应显示四个健康服务。
+包内已包含 `deploy/` 和预编译的 `magicdoc-assets/`。初始化脚本在本机 `.env` 中生成三个随机密码，重复执行会保留已有值。保存该文件以供重建及恢复使用。就绪后 `sh deploy/compose.sh ps` 应显示四个健康服务。
 
 **从项目源码部署**：在完整 Git 克隆的根目录运行：
 
 ```sh
 sh deploy/init-env.sh
-docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --wait
+sh deploy/compose.sh -f deploy/compose.source.yaml up -d --wait
 ```
 
-首次启动时，`prepare-go` 使用官方 `golang:1.25-bookworm` 镜像构建 amd64 和 arm64 的 Go 服务，`prepare` 使用 Docker 官方 `node:24-bookworm` 镜像从当前已提交的 HEAD 编译资源，完成后退出。服务器需要能下载 Docker 镜像和构建依赖。再次运行会复用相同提交的编译结果。更新代码后，运行 `docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml up -d --force-recreate --wait` 以启用新版本。编译完成后可运行 `sh scripts/package-deploy.sh /tmp/magicdoc-deploy.tar.gz` 生成可上传到服务器的完整包。编译产物保存在部署目录的 `magicdoc-assets/`，更新基础镜像时需同步核对 `editor/upstream.env` 和 Compose 中的摘要。
+首次启动时，`prepare-go` 使用官方 `golang:1.25-bookworm` 镜像构建 amd64 和 arm64 的 Go 服务，`prepare` 使用 Docker 官方 `node:24-bookworm` 镜像从当前已提交的 HEAD 编译资源，完成后退出。服务器需要能下载 Docker 镜像和构建依赖。再次运行会复用相同提交的编译结果。更新代码后，运行 `sh deploy/compose.sh -f deploy/compose.source.yaml up -d --force-recreate --wait` 以启用新版本。编译完成后可运行 `sh scripts/package-deploy.sh /tmp/magicdoc-deploy.tar.gz` 生成可上传到服务器的完整包。编译产物保存在部署目录的 `magicdoc-assets/`，更新基础镜像时需同步核对 `editor/upstream.env` 和 Compose 中的摘要。
 
 若从旧版单容器部署迁移，保留原卷并先备份数据。三个外部服务使用新的数据卷；需要保留原有后台状态时，应先将 PostgreSQL 的数据库导出、恢复到新实例，并处理未完成的队列任务。
 
@@ -86,11 +99,11 @@ MAGICDOC_PORT=8084
 上述示例对应 `http://192.168.1.20:8084/studio/`。使用同机反向代理时可保留回环监听。默认允许匿名访问，可选接入下方的即应登录。工作台仍是共享空间，反向代理需配置 HTTPS 和访问控制，并转发整个站点及 WebSocket 连接。
 
 ```sh
-docker compose -f compose.deploy.yaml ps -a
+sh deploy/compose.sh ps -a
 curl -fsS http://127.0.0.1:8084/healthcheck  # 使用默认绑定时返回 true
 ```
 
-部署项目名为 `magicdoc`。Office 文件、工作台数据库、编辑器状态、JWT 密钥和后台服务数据均使用命名卷，普通 `down` 会保留数据，`down -v` 会删除这些卷。升级已打包的部署时，沿用项目名和数据卷，解压新包后执行 `docker compose -f compose.deploy.yaml up --force-recreate -d --wait`。
+部署项目名为 `magicdoc`。Office 文件、工作台数据库、编辑器状态、JWT 密钥和后台服务数据均使用命名卷，普通 `down` 会保留数据，`down -v` 会删除这些卷。升级已打包的部署时，沿用项目名和数据卷，解压新包后执行 `sh deploy/compose.sh up --force-recreate -d --wait`。
 
 ## 即应单点登录（可选，联调用）
 
@@ -120,7 +133,7 @@ MAGICDOC_OIDC_CLIENT_SECRET='替换为主站提供的值'
 4. 启动和升级时都要加载 OIDC 配置。使用包含该功能的已提交源码时执行以下命令，使用预构建部署包时去掉 `-f deploy/compose.source.yaml`。
 
 ```sh
-docker compose -f compose.deploy.yaml -f deploy/compose.source.yaml -f deploy/compose.oidc.yaml up -d --wait
+sh deploy/compose.sh -f deploy/compose.source.yaml -f deploy/compose.oidc.yaml up -d --wait
 curl -fsS https://docs.example.com/studio/auth/session
 ```
 

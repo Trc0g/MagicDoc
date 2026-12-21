@@ -2,6 +2,7 @@ name: magicdoc
 
 services:
   editor:
+    container_name: ${MAGICDOC_CONTAINER_PREFIX:-md}-editor
     image: ghcr.io/euro-office/documentserver@sha256:0f19cb676d48f85b826e199ac9e773ea12130f7d32bfc9a45e86aea320441b8a
     entrypoint: ["/bin/sh", "/opt/magicdoc-start.sh"]
     depends_on:
@@ -45,7 +46,8 @@ services:
       retries: 12
 
   postgres:
-    image: postgres:16-alpine
+    container_name: ${MAGICDOC_CONTAINER_PREFIX:-md}-pg
+    image: postgres:16.16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: magicdoc
@@ -60,7 +62,8 @@ services:
       retries: 20
 
   rabbitmq:
-    image: rabbitmq:4-alpine
+    container_name: ${MAGICDOC_CONTAINER_PREFIX:-md}-mq
+    image: rabbitmq:4.4.2-alpine
     hostname: rabbitmq
     restart: unless-stopped
     environment:
@@ -76,7 +79,8 @@ services:
       retries: 20
 
   redis:
-    image: redis:7-alpine
+    container_name: ${MAGICDOC_CONTAINER_PREFIX:-md}-redis
+    image: redis:7.4.12-alpine
     restart: unless-stopped
     environment:
       REDISCLI_AUTH: ${MAGICDOC_REDIS_PASSWORD:?Run sh deploy/init-env.sh first}

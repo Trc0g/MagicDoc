@@ -1,0 +1,5 @@
+# deploy/compose.sh creates this local tag from the pinned official image.
+services:
+  editor:
+    image: magicdoc/editor:${PRODUCT_VERSION:?Use sh deploy/compose.sh}
+    pull_policy: never

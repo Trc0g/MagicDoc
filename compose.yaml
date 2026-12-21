@@ -1,6 +1,7 @@
 name: eurooffice-local
 services:
   editor:
+    container_name: ${MAGICDOC_DEV_CONTAINER_PREFIX:-md-dev}-editor
     image: ${MAGICDOC_IMAGE:-magicdoc/editor:local}
     pull_policy: never
     ports: ["127.0.0.1:8084:80"]
@@ -25,7 +26,8 @@ services:
       timeout: 3s
       retries: 30
   postgres:
-    image: postgres:16-alpine
+    container_name: ${MAGICDOC_DEV_CONTAINER_PREFIX:-md-dev}-pg
+    image: postgres:16.16-alpine
     environment:
       POSTGRES_DB: magicdoc
       POSTGRES_USER: magicdoc
