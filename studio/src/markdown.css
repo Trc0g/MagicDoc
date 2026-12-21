@@ -252,7 +252,29 @@ html[data-theme=dark] .markdown-preview {
 .markdown-preview ul,
 .markdown-preview ol { padding-inline-start: 1.8em; }
 .markdown-preview ul:has(> li > input[type=checkbox]) { list-style: none; padding-inline-start: 0; }
-.markdown-preview li input[type=checkbox] { margin: 0 6px 0 0; width: 15px; height: 15px; vertical-align: -0.18em; accent-color: var(--studio-accent); }
+.markdown-preview li input[type=checkbox] {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0 7px 0 0;
+  width: 15px;
+  height: 15px;
+  vertical-align: -0.2em;
+  border: 1.5px solid var(--studio-line-strong);
+  border-radius: 4px;
+  background: var(--studio-surface);
+  display: inline-grid;
+  place-content: center;
+}
+.markdown-preview li input[type=checkbox]:checked {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--studio-muted) 68%, var(--studio-surface));
+}
+.markdown-preview li input[type=checkbox]:checked::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 6.2 4.8 8.8 9.8 3.4'/%3E%3C/svg%3E");
+}
 .markdown-page [role=alert] { padding: 1em; color: var(--studio-destructive); }
 
 /* Code Fence Syntax Palette (Light & Dark) */

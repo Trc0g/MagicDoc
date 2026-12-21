@@ -3,8 +3,12 @@ html:root .workspace aside nav .workspace-nav-items > button{height:36px;padding
 html:root .workspace nav .branch{gap:2px;height:36px;min-width:0;cursor:pointer}
 html:root .workspace nav .branch :is(button,.fold){height:32px;display:flex;justify-content:center;align-items:center;padding:0}
 html:root .workspace nav .branch .knowledge-link{flex:0 1 auto;min-width:0;height:36px;padding:0 2px 0 10px;gap:9px;justify-content:flex-start}
-html:root .workspace nav .branch .fold{width:22px;height:22px;flex:none;border-radius:5px;color:var(--studio-muted)}
-html:root .workspace aside nav .branch .fold:hover{background:color-mix(in srgb,var(--studio-ink) 8%,transparent);color:var(--studio-ink)}
+html:root .workspace nav .branch .fold{flex:1 0 32px;min-width:32px;height:36px;padding:0 4px 0 2px;justify-content:flex-start;border-radius:0;background:transparent;color:var(--studio-muted)}
+html:root .workspace aside nav .branch .fold:hover{background:transparent;color:var(--studio-ink)}
+.branch .fold .fold-glyph{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:5px;transition:background-color .12s ease}
+html:root .workspace aside nav .branch .fold:is(:hover,:focus-visible) .fold-glyph{background:color-mix(in srgb,var(--studio-ink) 8%,transparent);color:var(--studio-ink)}
+html:root .workspace aside nav .branch .fold:focus-visible{outline:none}
+html:root .workspace aside nav .branch .fold:focus-visible .fold-glyph{outline:2px solid var(--studio-accent);outline-offset:0}
 .branch .fold svg{transition:transform .15s}
 .branch .fold[aria-expanded=true] svg{transform:rotate(90deg)}
 .branch svg{flex:none}
