@@ -62,6 +62,7 @@ const {chromium}=require('playwright');
  await body(pages[i]).locator('p').last().click({timeout:10000})
  await pages[i].keyboard.insertText(text)
  await check(pages[1-i],text)
+ await pages[1-i].locator('.rich-peer-caret').waitFor({state:'attached',timeout:6000})
  }
  await pages[0].reload()
  await check(pages[0],'协同甲')

@@ -1,6 +1,7 @@
 import {trackDraft,waitForSession} from './session';
 import {sendableSteps, receiveTransaction} from 'prosemirror-collab';
 import {Step} from '@tiptap/pm/transform';
+import {hasUploads} from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
 import {paintCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {documentAPI} from './rich-api';
 import {loadCurrentUser} from './im-bridge';
@@ -92,7 +93,7 @@ export function connectDocument({editor, id, client, version, onMeta, onStatus, 
     if (!running) running = exchange().finally(()=>{running=null});
     return running;
   }
-  const untrack = trackDraft(dirty);
+  const untrack = trackDraft(() => dirty() || hasUploads(editor.state));
   schedule(0);
   return {
     flush, dirty,

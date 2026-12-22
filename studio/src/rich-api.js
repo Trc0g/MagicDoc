@@ -1,4 +1,4 @@
-import {workspaceFetch} from './session';
+import {workspaceFetch,workspaceUpload} from './session';
 export async function documentAPI(id = '', body, signal) {
   const options = {cache: 'no-store', signal};
   if (body !== undefined) {
@@ -19,7 +19,7 @@ export async function renameDocument(id, name, client) {
   return {name: result.name};
 }
 
-export async function uploadMedia(docId, file, kind, limits) {
+export async function uploadMedia(docId, file, kind, limits, progress) {
   const limit = limits?.[kind];
   if (limit && file.size > limit) {
     throw new Error('单个' + (kind === 'images' ? '图片' : '附件') + '不能超过 ' +
@@ -27,13 +27,17 @@ export async function uploadMedia(docId, file, kind, limits) {
   }
   const data = new FormData();
   data.append('file', file, file.name);
-  const response = await workspaceFetch(
-    '/studio/api/documents/' + encodeURIComponent(docId) + '/' + kind,
-    { method: 'POST', body: data },
-  );
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw Object.assign(new Error(result.error || (response.status === 413 ? '文件超过上传限制' : '文件上传失败')), { status: response.status });
+  const url = '/studio/api/documents/' + encodeURIComponent(docId) + '/' + kind;
+  let status, result;
+  if (progress) {
+    ({status, result} = await workspaceUpload(url, data, progress));
+  } else {
+    const response = await workspaceFetch(url, {method:'POST', body:data});
+    status = response.status;
+    result = await response.json().catch(() => ({}));
+  }
+  if (status !== 201 || !result?.href) {
+    throw Object.assign(new Error(result?.error || (status === 413 ? '文件超过上传限制' : '文件上传失败')), {status});
   }
   return result;
 }

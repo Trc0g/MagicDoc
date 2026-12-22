@@ -1,5 +1,5 @@
 import {Slice} from '@tiptap/pm/model';
-import {TextSelection} from '@tiptap/pm/state';
+import {insertUpload} from './upload-placeholder';
 
 export const storedImage = /^\/studio\/api\/documents\/[a-f0-9]{32}\/images\/[a-f0-9]{32}$/;
 
@@ -26,34 +26,45 @@ export async function uploadEmbeddedImages(doc, upload) {
   }
 }
 
-export function imageInput(getEditor, upload, notify) {
+export function insertFiles(editor, workspace, files, kind, pos) {
+  if (!files.length) return;
+  insertUpload(editor, workspace, {
+    pos, count:files.length,
+    async prepare(upload) {
+      const content = [];
+      for (const file of files) {
+        const image = kind ? kind === 'images' : file.type.startsWith('image/');
+        const {href, name, ext, size} = await upload(file, image);
+        if (image) content.push({type:'image', attrs:{src:href, alt:file.name}});
+        else content.push({type:'fileCard', attrs:{href, name, ext, size, mode:'attachment'}}, {type:'paragraph'});
+      }
+      return Slice.fromJSON(editor.schema, {content});
+    },
+  });
+}
+
+export function mediaInput(getEditor, workspace) {
   function insert(view, transfer, slice, point) {
     if (!view.editable || !transfer) return false;
-    const files = Array.from(transfer.files).filter(file => file.type.startsWith('image/'));
-    let json;
+    const files = Array.from(transfer.files);
+    let embedded = false;
     slice.content.descendants(node => {
-      if (node.type.name === 'image' && node.attrs.src?.startsWith('data:image/')) json ??= slice.toJSON();
+      if (node.type.name === 'image' && node.attrs.src?.startsWith('data:image/')) embedded = true;
     });
-    if (!json && !files.length) return false;
+    if (!embedded && !files.length) return false;
     const editor = getEditor();
-    let bookmark = (point ? TextSelection.near(view.state.doc.resolve(point.pos)) : view.state.selection).getBookmark();
-    const track = ({transaction}) => { bookmark = bookmark.map(transaction.mapping); };
-    editor.on('transaction', track);
-    async function finish() {
-      if (json) {
-        await uploadEmbeddedImages(json, upload);
-      } else {
-        json = {content: []};
-        for (const file of files) {
-          const {href} = await upload(file);
-          json.content.push({type:'image', attrs:{src:href, alt:file.name}});
-        }
-      }
-      if (editor.isDestroyed || !view.editable) return;
-      const tr = view.state.tr.setSelection(bookmark.resolve(view.state.doc));
-      view.dispatch(tr.replaceSelection(Slice.fromJSON(view.state.schema, json)).scrollIntoView());
+    if (embedded) {
+      insertUpload(editor, workspace, {
+        pos:point?.pos,
+        async prepare(upload) {
+          const json = slice.toJSON();
+          await uploadEmbeddedImages(json, file => upload(file, true));
+          return Slice.fromJSON(view.state.schema, json);
+        },
+      });
+    } else {
+      insertFiles(editor, workspace, files, null, point?.pos);
     }
-    finish().catch(err => notify(err.message)).finally(() => editor.off('transaction', track));
     return true;
   }
   return {

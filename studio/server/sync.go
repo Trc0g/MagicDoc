@@ -280,7 +280,9 @@ func (c *request) presence(f *file, out M, client string, caret any, accepted bo
 			people = append(people, p.user)
 			seen[uid] = true
 		}
-		if p.client != client && p.version == f.version && p.cursor != nil {
+		// Tabs need distinct collaboration clients, but share a signed-in identity.
+		// Anonymous standalone editors have no account ID to compare.
+		if p.client != client && (uid == "" || uid != c.uid) && p.version == f.version && p.cursor != nil {
 			peers = append(peers, p.cursor)
 		}
 	}

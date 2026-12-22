@@ -19,7 +19,8 @@ import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
 import { documentAPI, downloadAttachment, newDocument, uploadMedia } from './rich-api';
-import { imageInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
+import { hasUploads, uploadPlaceholders } from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
+import { mediaInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
 import { FindBar } from './rich/FindBar';
 import { OutlinePanel } from './rich/OutlinePanel';
@@ -113,10 +114,10 @@ function Document({ id, initial, notify }) {
   notifyRef.current = notify;
   const toolbarWorkspace = useMemo(
     () => {
-      const uploadImage = file => uploadMedia(id, file, 'images', initial.uploadLimits);
+      const uploadImage = (file, progress) => uploadMedia(id, file, 'images', initial.uploadLimits, progress);
       return {
         ...TOOLBAR_WORKSPACE,
-        uploadAttachment: file => uploadMedia(id, file, 'attachments', initial.uploadLimits),
+        uploadAttachment: (file, progress) => uploadMedia(id, file, 'attachments', initial.uploadLimits, progress),
         uploadImage,
         prepareImages: doc => uploadEmbeddedImages(doc, uploadImage),
       };
@@ -214,7 +215,7 @@ function Document({ id, initial, notify }) {
     const client = newClientID();
     const collaboration = Extension.create({
       name: 'documentCollaboration',
-      addProseMirrorPlugins: () => [collab({ clientID: client }), peerCursors, findHighlight],
+      addProseMirrorPlugins: () => [collab({ clientID: client }), peerCursors, findHighlight, uploadPlaceholders],
     });
     const instance = new Editor({
       editable: !readOnly,
@@ -234,7 +235,7 @@ function Document({ id, initial, notify }) {
       extensions: [...extensions, collaboration],
       content: initial.content,
       editorProps: {
-        ...imageInput(() => instance, toolbarWorkspace.uploadImage, message => notifyRef.current(message)),
+        ...mediaInput(() => instance, toolbarWorkspace),
         attributes: { role: 'textbox', 'aria-label': '文档正文', 'aria-multiline': 'true' },
         handleKeyDown(editorView, e) {
           if (
@@ -290,7 +291,7 @@ function Document({ id, initial, notify }) {
       titleInput.current.focus();
     }
     function beforeUnload(e) {
-      if (!leaving.current && sync.current?.dirty()) {
+      if (!leaving.current && (sync.current?.dirty() || hasUploads(instance.state))) {
         e.preventDefault();
         e.returnValue = '';
         flush();
@@ -420,16 +421,18 @@ function Document({ id, initial, notify }) {
   }
   const textSize = [9, 10, 11, 12, 14, 16, 18].includes(layout.baseFontSize) ? layout.baseFontSize : 11;
   const gap = [0, 4, 6, 12].includes(layout.paragraphGap) ? layout.paragraphGap + 'pt' : '.55em';
+  const uploading = hasUploads(editor?.state);
+  const pendingMedia = uploading && status === '已保存';
   const syncState = readOnly
     ? 'readonly'
-    : status === '已保存'
+    : !uploading && status === '已保存'
       ? 'ready'
       : status.includes('未保存') || status === '正在重连' || conflict
         ? 'offline'
         : 'editing';
   const filteredTemplates = TEMPLATES.filter(([, label]) => label.includes(templateQuery.trim()));
   const hasAttachments = hasDocAttachment(editor?.state.doc ?? draft.current.content, id);
-  const canDuplicate = allowed.copy && (!hasAttachments || allowed.download);
+  const canDuplicate = !uploading && allowed.copy && (!hasAttachments || allowed.download);
 
   return (
     <main
@@ -460,7 +463,7 @@ function Document({ id, initial, notify }) {
                 return flush();
               }
         }
-        status={readOnly ? '只读' : status}
+        status={readOnly ? '只读' : pendingMedia ? '有文件待插入' : status}
         state={syncState}
         downloads={allowed.download ? [{ label: '导出 Word (.docx)', run: exportWord }] : []}
         onPrint={allowed.print ? () => window.print() : undefined}
@@ -581,13 +584,13 @@ function Document({ id, initial, notify }) {
               </span>
             </div>
             <div className="rich-body">
-              <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty} data-readonly={readOnly} />
+              <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} />
               {editor && !readOnly && <TableTools editor={editor} canvas={canvas} />}
             </div>
           </article>
         </div>
       </div>
-      {showTemplates && editor?.isEmpty && !readOnly && !templatesClosed && (
+      {showTemplates && !uploading && editor?.isEmpty && !readOnly && !templatesClosed && (
         <section className="rich-templates" aria-label="文档模板">
           <div>
             <label>

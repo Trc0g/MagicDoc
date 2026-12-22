@@ -1,3 +1,4 @@
+import {insertFiles} from './media';
 import React,{useEffect,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
 import {CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
@@ -165,21 +166,20 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
       {panel==='工作台文件'&&<WorkspaceFiles ui={ui} workspace={workspace} onPick={file=>fileLink('文件',file)}/>}
     </div>
   </Popup>
-  <input type="file" ref={fileInput} hidden onChange={async e=>{
-    const file=e.target.files?.[0];
+  <input type="file" ref={fileInput} multiple={!!uploadAttachment} hidden onChange={async e=>{
+    const files=Array.from(e.target.files);
     e.target.value='';
-    if(!file)return;
+    if(!files.length)return;
     reset(false);
+    if(uploadAttachment){
+      insertFiles(editor,workspace,files,'attachments');
+      remember('文件');
+      return;
+    }
     try{
-      if(uploadAttachment){
-        const att=await uploadAttachment(file);
-        if(!editor.isDestroyed){
-          insertFileCard('文件',{name:att.name,href:att.href,ext:att.ext,size:att.size,mode:'attachment'});
-        }
-      }else{
-        const key=await upload(file,file.name);
-        if(!editor.isDestroyed)fileLink('文件',{key,name:file.name,size:file.size});
-      }
+      const file=files[0];
+      const key=await upload(file,file.name);
+      if(!editor.isDestroyed)fileLink('文件',{key,name:file.name,size:file.size});
     }catch(err){notify(err.message)}
   }}/></>;
 }

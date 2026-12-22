@@ -170,14 +170,45 @@ export async function waitForSession() {
   await paused;
 }
 
+function workspaceHeaders(initial) {
+  if (account && locked) throw Error('登录已失效');
+  const headers = new Headers(initial);
+  if (account) headers.set('X-MagicDoc-Account', account.id);
+  return headers;
+}
+
 export async function workspaceFetch(url, options = {}) {
   if (!account) return fetch(url, options);
-  if (locked) throw Error('登录已失效');
-  const headers = new Headers(options.headers);
-  headers.set('X-MagicDoc-Account', account.id);
+  const headers = workspaceHeaders(options.headers);
   const response = await fetch(url, {...options, headers});
   if (response.status === 401) expire();
   return response;
+}
+
+// XHR reports actual multipart upload progress. Reuse session handling and
+// never replay a file upload automatically after an account change.
+export function workspaceUpload(url, body, {signal, onProgress}) {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    workspaceHeaders().forEach((value, name) => xhr.setRequestHeader(name, value));
+    xhr.responseType = 'json';
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable && event.total) onProgress(Math.floor(event.loaded * 100 / event.total));
+    };
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onload = () => {
+      if (account && xhr.status === 401) expire();
+      resolve({status: xhr.status, result: xhr.response || {}});
+    };
+    xhr.onerror = () => reject(Error('网络异常，上传失败'));
+    xhr.onabort = () => reject(signal.reason);
+    const abort = () => xhr.abort();
+    signal.addEventListener('abort', abort, {once:true});
+    xhr.onloadend = () => signal.removeEventListener('abort', abort);
+    xhr.send(body);
+  });
 }
 
 export async function logout() {
