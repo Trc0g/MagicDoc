@@ -19,15 +19,45 @@ export async function renameDocument(id, name, client) {
   return {name: result.name};
 }
 
+// Hash incrementally so large attachments never need a full ArrayBuffer.
+async function directUpload(url, file, {signal = new AbortController().signal, onProgress = () => {}} = {}) {
+  const request = async body => {
+    const response = await workspaceFetch(url, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || '文件上传失败');
+    return result;
+  };
+  onProgress(null);
+  const {sha256} = await import('@noble/hashes/sha256');
+  const hash = sha256.create();
+  const chunk = 1024 * 1024;
+  for (let i = 0; i < file.size; i += chunk) {
+    signal.throwIfAborted();
+    hash.update(new Uint8Array(await file.slice(i, i + chunk).arrayBuffer()));
+  }
+  const checksum = btoa(String.fromCharCode(...hash.digest()));
+  const init = await request({action:'init', name:file.name, size:file.size, checksum});
+  if (!init.ticket || !init.url) throw new Error('无法获取上传地址');
+  onProgress(0);
+  const {status} = await workspaceUpload(init.url, file, {signal, onProgress, checksum});
+  if (status !== 200) throw new Error('文件直传失败，请重试');
+  const result = await request({action:'complete', ticket:init.ticket});
+  if (!result.href) throw new Error('无法确认上传结果');
+  return result;
+}
+
 export async function uploadMedia(docId, file, kind, limits, progress) {
   const limit = limits?.[kind];
   if (limit && file.size > limit) {
     throw new Error('单个' + (kind === 'images' ? '图片' : '附件') + '不能超过 ' +
       (limit % 1048576 ? limit + ' 字节' : (limit / 1048576) + ' MiB'));
   }
+  const url = '/studio/api/documents/' + encodeURIComponent(docId) + '/' + kind;
+  if (limits?.direct) return directUpload(url, file, progress);
   const data = new FormData();
   data.append('file', file, file.name);
-  const url = '/studio/api/documents/' + encodeURIComponent(docId) + '/' + kind;
   let status, result;
   if (progress) {
     ({status, result} = await workspaceUpload(url, data, progress));

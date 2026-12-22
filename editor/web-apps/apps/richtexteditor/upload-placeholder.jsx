@@ -17,7 +17,7 @@ function UploadCard({file, image, percent, error, cancel, retry, index, count}) 
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file, image]);
-  const status = error || (percent === 100 ? '正在处理' : '上传中 ' + percent + '%');
+  const status = error || (percent === null ? '正在校验' : percent === 100 ? '正在处理' : '上传中 ' + percent + '%');
   const Icon = image ? Image : File;
   return <span className="rich-upload-content" data-large={large}>
     {preview && <img className="rich-upload-preview" src={preview} alt="" draggable={false}
@@ -36,7 +36,7 @@ function UploadCard({file, image, percent, error, cancel, retry, index, count}) 
       <button type="button" onClick={cancel} title="取消上传" aria-label="取消上传"><X size={16}/></button>
       {!error && <span className="rich-upload-track" role="progressbar" aria-label="上传进度"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-        <span style={{width: percent + '%'}}/>
+        <span style={{width: (percent ?? 0) + '%'}}/>
       </span>}
     </span>
   </span>;

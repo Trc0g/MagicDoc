@@ -45,9 +45,9 @@ func attachmentHref(doc, att string) string {
 func imageHref(doc, att string) string { return "/studio/api/documents/" + doc + "/images/" + att }
 
 type mediaUpload struct {
-	name, typ     string
-	object, thumb storedObject
-	image         bool
+	name, typ, ticket string
+	object, thumb     storedObject
+	image             bool
 }
 
 // Do not hold a document lock, database connection or an expired permission
@@ -64,7 +64,12 @@ func (c *request) prepareUpload(path string) {
 	check(c.tx.Rollback())
 	c.tx = nil
 	uid := c.uid
-	up := c.readUpload(isImagePath(path))
+	var up *mediaUpload
+	if c.body != nil {
+		up = c.finishDirect(doc, isImagePath(path))
+	} else {
+		up = c.readUpload(isImagePath(path))
+	}
 	*c = request{app: c.app, r: c.r, w: c.w, status: 200, post: true, upload: up}
 	if c.authenticate(path) || c.uid != uid {
 		fail(401, "登录状态已变化，请重新上传")
@@ -114,12 +119,18 @@ func (c *request) linkUpload(doc string, u *mediaUpload) string {
 func (c *request) attachUpload(f *file) M {
 	allow(f.editable())
 	u := c.upload
-	att := c.linkUpload(f.id, u)
-	href := attachmentHref(f.id, att)
-	if u.image {
-		href = imageHref(f.id, att)
+	if u.ticket != "" {
+		c.consumeDirect(f.id, u)
 	}
+	att := c.linkUpload(f.id, u)
 	c.status = 201
+	return uploadInfo(f.id, att, u)
+}
+func uploadInfo(doc, att string, u *mediaUpload) M {
+	href := attachmentHref(doc, att)
+	if u.image {
+		href = imageHref(doc, att)
+	}
 	return M{"id": att, "name": u.name, "size": u.object.size, "ext": attachmentExt(u.name), "href": href}
 }
 
@@ -147,6 +158,10 @@ func (c *request) downloadAttachment(f *file, att string, image bool) any {
 		} else {
 			h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 			h.Set("Content-Type", "application/octet-stream")
+		}
+		if d := c.storage.direct; d != nil && d.download && o.id != "" && o.backend == c.storage.active {
+			d.redirect(c, o)
+			return
 		}
 		var src io.ReadSeeker = bytes.NewReader(legacy)
 		if o.id != "" {

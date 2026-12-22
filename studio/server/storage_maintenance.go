@@ -147,6 +147,7 @@ func (a *app) maintainStorage(command string) {
 // Recheck the actual snapshot under the same row lock used by document
 // writers. A trashed file may be restored and retains all its references.
 func (a *app) collectStorage(ctx context.Context) {
+	a.collectDirect(ctx)
 	a.storageTx(ctx, func(c *request) {
 		c.exec(`WITH candidates AS (
    SELECT f.id,a.id AS att FROM document_attachments a JOIN files f ON f.id=a.doc_id

@@ -185,21 +185,28 @@ export async function workspaceFetch(url, options = {}) {
   return response;
 }
 
-// XHR reports actual multipart upload progress. Reuse session handling and
+// XHR reports actual upload progress. Reuse session handling and
 // never replay a file upload automatically after an account change.
-export function workspaceUpload(url, body, {signal, onProgress}) {
+export function workspaceUpload(url, body, {signal, onProgress, checksum}) {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', url);
-    workspaceHeaders().forEach((value, name) => xhr.setRequestHeader(name, value));
-    xhr.responseType = 'json';
+    if (checksum) {
+      // The signed PUT has its own credentials. Never forward Studio headers.
+      xhr.open('PUT', url);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.setRequestHeader('x-amz-checksum-sha256', checksum);
+    } else {
+      xhr.open('POST', url);
+      workspaceHeaders().forEach((value, name) => xhr.setRequestHeader(name, value));
+      xhr.responseType = 'json';
+    }
     xhr.upload.onprogress = event => {
       if (event.lengthComputable && event.total) onProgress(Math.floor(event.loaded * 100 / event.total));
     };
     xhr.upload.onload = () => onProgress(100);
     xhr.onload = () => {
-      if (account && xhr.status === 401) expire();
+      if (!checksum && account && xhr.status === 401) expire();
       resolve({status: xhr.status, result: xhr.response || {}});
     };
     xhr.onerror = () => reject(Error('网络异常，上传失败'));

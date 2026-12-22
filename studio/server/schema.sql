@@ -241,6 +241,15 @@ CREATE TABLE IF NOT EXISTS document_attachments(
 );
 CREATE INDEX IF NOT EXISTS document_attachments_doc ON document_attachments(doc_id);
 
+-- Staging keys are separate from immutable objects. Retain consumed tickets
+-- until the signed PUT has expired so a second PUT cannot leak a staging file.
+CREATE TABLE IF NOT EXISTS media_uploads(
+ id text PRIMARY KEY, doc_id text NOT NULL, actor text NOT NULL, backend text NOT NULL,
+ name text NOT NULL, is_image boolean NOT NULL, size bigint NOT NULL, checksum text NOT NULL,
+ expires_at timestamptz NOT NULL, consumed boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS media_upload_expiry ON media_uploads(expires_at);
+
 -- Object rows outlive individual document references. A tombstone makes failed
 -- backend deletions retryable without ever reusing a key that is being removed.
 CREATE TABLE IF NOT EXISTS storage_objects(

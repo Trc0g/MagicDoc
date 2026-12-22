@@ -9,6 +9,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"os"
 	"strings"
 
 	_ "golang.org/x/image/bmp"
@@ -21,6 +22,11 @@ var imageWorkers = make(chan struct{}, 2)
 func (s *storage) prepareImage(ctx context.Context, u *mediaUpload, r io.Reader, limit int64) {
 	tmp, o := s.stage(ctx, r, limit)
 	defer tmp.Close()
+	s.validateImage(ctx, u, tmp, o)
+	u.object = s.persist(ctx, tmp, o)
+}
+
+func (s *storage) validateImage(ctx context.Context, u *mediaUpload, tmp *os.File, o storedObject) {
 	cfg, kind, err := image.DecodeConfig(tmp)
 	if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 32768 || cfg.Height > 32768 || int64(cfg.Width)*int64(cfg.Height) > 32_000_000 {
 		fail(415, "请选择有效的 PNG、JPEG、GIF 或 BMP 图片（最多 3200 万像素）")
@@ -43,7 +49,6 @@ func (s *storage) prepareImage(ctx context.Context, u *mediaUpload, r io.Reader,
 		fail(415, "图片无法解码")
 	}
 	u.typ = "image/" + kind
-	u.object = s.persist(ctx, tmp, o)
 	// Preserve animation. For other large images the smaller variant is returned
 	// only for preview requests; exports and copies retain the original bytes.
 	if kind == "gif" || kind == "bmp" || max(cfg.Width, cfg.Height) <= 960 {

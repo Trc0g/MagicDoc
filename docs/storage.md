@@ -34,7 +34,27 @@ MAGICDOC_S3_ACCESS_KEY=replace-me
 MAGICDOC_S3_SECRET_KEY=replace-me
 ```
 
-上传以流式方式写入临时文件，校验大小和 SHA-256 后再写到目标存储。请预留容器临时磁盘空间，按并发上传总量估算。本地落盘还需要目标目录的临时写入空间。WAF 和反向代理的请求体上限要覆盖文件及 multipart 开销，建议至少多留 2 MiB。正文 JSON、Word 导入、OpenAPI 请求体和远程 Markdown 图片的原有限制仍单独生效。图片支持 PNG、JPEG、GIF、BMP，最多 3200 万像素，长宽各不超过 32768。大尺寸 PNG、JPEG 在能减小体积时生成最长边 960 像素的预览。服务端导出内嵌原图的总预算为 64 MiB。
+默认模式下，Studio 接收上传并以流式方式写入临时文件，校验大小和 SHA-256 后再写到目标存储。请预留容器临时磁盘空间，按并发上传总量估算。本地落盘还需要目标目录的临时写入空间。WAF 和反向代理的请求体上限要覆盖文件及 multipart 开销，建议至少多留 2 MiB。正文 JSON、Word 导入、OpenAPI 请求体和远程 Markdown 图片的原有限制仍单独生效。图片支持 PNG、JPEG、GIF、BMP，最多 3200 万像素，长宽各不超过 32768。大尺寸 PNG、JPEG 在能减小体积时生成最长边 960 像素的预览。服务端导出内嵌原图的总预算为 64 MiB。
+
+## 在线文档的图片和附件直传直下
+
+仅在 S3 模式下启用。直传和直下默认均关闭，可以分别打开。示例中 `MAGICDOC_S3_ENDPOINT` 仍指向服务端访问的原地址，浏览器使用独立的 HTTPS 域名。
+
+```dotenv
+MAGICDOC_S3_PUBLIC_ENDPOINT=https://assets.example.com
+MAGICDOC_S3_DIRECT_UPLOAD=true
+MAGICDOC_S3_DIRECT_DOWNLOAD=true
+MAGICDOC_S3_UPLOAD_URL_TTL=900
+MAGICDOC_S3_DOWNLOAD_URL_TTL=300
+```
+
+有效期单位为秒，允许 1 到 3600。公开端点只填源地址，不含桶名或路径。S3 凭据和桶保持私有。浏览器只拿到针对单个对象的短期签名。启用前核对以下条件。
+
+- WAF 保留签名中的 Host、路径、查询参数和请求头，支持 PUT、GET、OPTIONS 和所需的请求大小。放行文档站来源的跨域请求及 Content-Type、x-amz-checksum-sha256 请求头。代理不缓存跳转和文件响应，日志中避免记录签名参数。
+- S3 服务支持带 SHA-256 校验的单次 PUT、带校验值的 HeadObject 和条件 CopyObject。账号可以在同一前缀下访问 `uploads/` 和 `objects/`。建议额外为 `uploads/` 设置至少一天的过期清理规则。
+- 上传时浏览器分块计算摘要，通过原图片或附件接口申请签名，直接 PUT 到临时对象，再向 Studio 确认。Studio 在申请和关联时复核权限，校验大小和摘要，复用已有对象或在桶内复制。图片需要回读以解码和生成缩略图。未完成上传由每小时的回收任务在过期一小时后清理。
+- 正文继续保存文档内的稳定链接。已在当前 S3 存储的历史附件、原图和缩略图通过权限检查后返回 302，浏览器从对象存储下载。撤销权限会阻止获取新签名，已签发的下载链接在到期前仍然有效。
+- 本地磁盘、旧客户端的表单上传、导入文档内嵌图片和 Office 协同保存沿用现有流程。关闭开关并重新创建 editor，刷新页面即可回到服务端中转，不需要迁移数据。
 
 ## Office 编辑和保存
 

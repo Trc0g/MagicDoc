@@ -45,7 +45,7 @@ func (c *request) rich(f *file) M {
 		m := f.meta()
 		m["content"] = json.RawMessage(c.content(f))
 		if c.storage != nil {
-			m["uploadLimits"] = M{"images": c.storage.imageLimit, "attachments": c.storage.attachmentLimit}
+			m["uploadLimits"] = M{"images": c.storage.imageLimit, "attachments": c.storage.attachmentLimit, "direct": c.storage.direct != nil && c.storage.direct.upload}
 		}
 		return m
 	}

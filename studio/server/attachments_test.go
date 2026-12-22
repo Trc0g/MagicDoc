@@ -6,6 +6,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -110,6 +111,9 @@ func TestDocumentAttachments(t *testing.T) {
 	viewer, viewerID := member()
 	stranger, _ := member()
 	checkDocumentMedia(t, owner, viewer, viewerID, stranger)
+	if os.Getenv("MAGICDOC_TEST_S3") != "" {
+		checkDirectMedia(t, owner, viewer, viewerID, stranger)
+	}
 
 	docA := str(owner.api("/rich/", M{"name": "方案文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
 	docB := str(owner.api("/rich/", M{"name": "其他文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])

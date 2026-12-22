@@ -273,7 +273,17 @@ func (c *request) publicRoute() {
 	if c.post && path == "/office/upload" {
 		c.prepareOfficeUpload()
 	} else if c.post && isAttachmentUpload(path) {
-		c.prepareUpload(path)
+		if strings.Split(r.Header.Get("Content-Type"), ";")[0] == "application/json" {
+			b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
+			valid(e == nil && json.Unmarshal(b, &c.body) == nil && c.body != nil)
+			found(c.storage.direct != nil && c.storage.direct.upload)
+			valid(c.body["action"] == "init" || c.body["action"] == "complete")
+			if c.body["action"] == "complete" {
+				c.prepareUpload(path)
+			}
+		} else {
+			c.prepareUpload(path)
+		}
 	} else if c.post {
 		valid(strings.Split(r.Header.Get("Content-Type"), ";")[0] == "application/json")
 		b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 48<<20))
@@ -329,6 +339,9 @@ func (c *request) route(path string) any {
 			found(att == "")
 			f := c.file(doc, false)
 			found(f.kind == "rich")
+			if c.upload == nil {
+				return c.initDirect(f, isImagePath(path))
+			}
 			return c.attachUpload(f)
 		}
 		found(att != "")

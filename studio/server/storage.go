@@ -96,6 +96,7 @@ func (s *s3Backend) remove(ctx context.Context, key string) error {
 type storage struct {
 	pool                        *sql.DB
 	active                      string
+	direct                      *directMedia
 	backends                    map[string]objectBackend
 	attachmentLimit, imageLimit int64
 }
@@ -147,9 +148,11 @@ func newStorage(pool *sql.DB) *storage {
 			panic("invalid MAGICDOC_S3_PREFIX")
 		}
 		name := "s3:" + digest(u.String()+"/"+bucket+"/"+prefix)
-		s.backends[name] = &s3Backend{client, bucket, prefix}
+		backend := &s3Backend{client, bucket, prefix}
+		s.backends[name] = backend
 		if s.active == "s3" {
 			s.active = name
+			s.direct = directSettings(backend, access, secret, lookup)
 		}
 	}
 	return s
@@ -213,6 +216,14 @@ func (s *storage) stage(ctx context.Context, r io.Reader, limit int64) (*os.File
 	return tmp, storedObject{backend: s.active, hash: hex.EncodeToString(h.Sum(nil)), size: n}
 }
 func (s *storage) persist(ctx context.Context, tmp *os.File, o storedObject) storedObject {
+	return s.persistWith(ctx, o, func(dest storedObject) error {
+		if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
+		return s.backend(dest.backend).put(ctx, dest.key(), tmp, dest.size)
+	})
+}
+func (s *storage) persistWith(ctx context.Context, o storedObject, put func(storedObject) error) storedObject {
 	// Never wait indefinitely on a secondary connection during import.
 	reserve, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -223,9 +234,7 @@ func (s *storage) persist(ctx context.Context, tmp *os.File, o storedObject) sto
 	if ready {
 		return o
 	}
-	_, err := tmp.Seek(0, io.SeekStart)
-	check(err)
-	check(s.backend(o.backend).put(ctx, o.key(), tmp, o.size))
+	check(put(o))
 	result, err := s.pool.ExecContext(ctx, "UPDATE storage_objects SET ready=true,touched_at=now() WHERE id=$1 AND NOT deleting", o.id)
 	check(err)
 	n, err := result.RowsAffected()

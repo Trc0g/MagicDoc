@@ -17,6 +17,12 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict')
   const context=await browser.newContext()
   const page=await context.newPage()
   page.setDefaultTimeout(10000)
+  const direct=process.env.DIRECT_ORIGIN
+  const transfers=[]
+  page.on('request',r=>{
+    if (direct && new URL(r.url()).origin===direct)
+      transfers.push([r.method(),r.headers()['x-magicdoc-account']])
+  })
   page.on('pageerror',e=>console.error(e.message))
   page.on('response',r=>{if(r.status()>=400 && r.url().includes('/studio/api/')) console.error(r.status(),new URL(r.url()).pathname)})
   await page.context().addCookies([{url:new URL(url).origin+'/',name:'test',value:process.env.SESSION}])
@@ -109,6 +115,11 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict')
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByText('导出 Word (.docx)',{exact:true}).click()])
   const zip=require('node:child_process').execFileSync('unzip',['-p',await download.path(),'word/media/*'])
   assert.ok(zip.includes(original),'Word must contain the original image')
+  if(direct){
+    assert(transfers.some(([method])=>method==='PUT'))
+    assert(transfers.some(([method])=>method==='GET'))
+    assert(transfers.every(([,account])=>!account))
+  }
   await doc.click()
   await picker.setInputFiles([{...binary,name:'order1.bin'},{...binary,name:'order2.bin'}])
   await page.waitForFunction(()=>document.querySelectorAll('.rich-file-card').length===3)
@@ -124,6 +135,9 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})`)
 	cmd.Env = append(os.Environ(), "DOC_URL="+root+"/studio/docs/"+doc, "SESSION="+owner.cookies["test"].Value, "IMAGE="+inline)
+	if owner.a.storage.direct != nil {
+		cmd.Env = append(cmd.Env, "DIRECT_ORIGIN="+os.Getenv("MAGICDOC_S3_PUBLIC_ENDPOINT"))
+	}
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
