@@ -24,6 +24,7 @@ type policy struct {
 }
 
 type file struct {
+	officeKey                                                                                           string
 	id, kind, key, name, icon, storage, owner, ownerName, creator, library, node, role, issuer, created string
 	version, updated, deleted                                                                           int64
 	deletedBy                                                                                           string
@@ -46,7 +47,9 @@ func (f *file) canMove() bool {
 	}
 	return f.role == "owner"
 }
-func (f *file) canShare() bool { return f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare }
+func (f *file) canShare() bool {
+	return f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare
+}
 func (f *file) canDuplicate() bool {
 	if !f.perm(f.Copy) {
 		return false
@@ -69,6 +72,7 @@ func (f *file) meta() M {
 	}
 	if f.kind == "office" {
 		m["storageName"] = f.storage
+		m["managedOffice"] = f.officeKey != ""
 	}
 	if f.kind == "rich" {
 		m["icon"] = f.icon
@@ -110,6 +114,12 @@ func (c *request) officeBucket(name string) string {
 	}
 	return ip
 }
+func (c *request) fileBucket(f *file) string {
+	if f.officeKey != "" {
+		return ""
+	}
+	return c.officeBucket(f.storage)
+}
 func (c *request) principals() []string {
 	p := []string{c.uid}
 	for g := range c.verified {
@@ -130,7 +140,7 @@ func (c *request) files(key, kind string) []*file {
  CASE WHEN f.deleted_at IS NULL THEN '' ELSE coalesce((
    SELECT w.display_name FROM activity a LEFT JOIN workspace_users w ON w.id=a.actor
    WHERE a.resource=f.id AND a.event_type='document.trashed' ORDER BY a.event_id DESC LIMIT 1
- ),'') END
+ ),'') END, coalesce((SELECT edit_key FROM office_objects WHERE doc=f.id AND slot='current'),'')
  FROM file_scope f LEFT JOIN workspace_users author ON author.id=f.creator_id LEFT JOIN workspace_users u ON u.id=f.owner_id LEFT JOIN oidc_users o ON o.user_id=u.id LEFT JOIN policies p ON p.file_key=f.file_key
  WHERE NOT EXISTS(SELECT FROM hidden_nodes WHERE node=f.node)
  AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($1)))
@@ -141,7 +151,7 @@ func (c *request) files(key, kind string) []*file {
 	result := []*file{}
 	c.each(q, func(r *sql.Rows) {
 		f := new(file)
-		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.libraryAdmin, &f.hasAttachments, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy))
+		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.libraryAdmin, &f.hasAttachments, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy, &f.officeKey))
 		f.Protected = f.hash != ""
 		switch {
 		case c.auth != nil && c.uid == "":
@@ -203,7 +213,7 @@ func (c *request) byKey(key string, trash bool) *file {
 func (c *request) list(kind string) []M {
 	out := []M{}
 	for _, f := range c.files("", kind) {
-		if f.deleted != 0 || kind == "office" && c.officeBucket(f.storage) == "" {
+		if f.deleted != 0 || kind == "office" && f.officeKey == "" && c.officeBucket(f.storage) == "" {
 			continue
 		}
 		m := f.meta()
@@ -265,7 +275,10 @@ func (c *request) createAt(kind, node string) M {
 		}
 	case "office":
 		s := stringOf(b["storageName"])
-		found(c.available(s))
+		valid(storageRE.MatchString(s))
+		if c.officeSource.id == "" {
+			found(c.available(s))
+		}
 		name = title(name, 255)
 		valid(strings.EqualFold(filepath.Ext(name), filepath.Ext(s)) && len(name) > len(filepath.Ext(s)))
 		storage = s
@@ -285,6 +298,15 @@ func (c *request) createAt(kind, node string) M {
 	if kind == "rich" {
 		c.syncMedia(k, content)
 	}
+	if kind == "office" {
+		if c.officeSource.id == "" {
+			// Older workbench clients registered an Example upload separately.
+			c.importOffice(k, stringOf(b["storageName"]))
+		} else {
+			c.putOffice(k, c.officeSource)
+			c.officeSource = storedObject{}
+		}
+	}
 	if kind == "office" && strings.HasPrefix(c.r.URL.Path, "/openapi/") {
 		c.exec("INSERT INTO office_drafts VALUES($1)", k)
 	}
@@ -301,9 +323,11 @@ func (c *request) rename(f *file, name string) {
 	c.exec("UPDATE files SET name=$1,updated_at=$2 WHERE id=$3", name, f.updated, f.id)
 }
 func (c *request) office(f *file, bucket string) M {
-	found(bucket != "")
-	if stat, e := os.Stat(filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), bucket, f.storage)); e == nil {
-		f.updated = max(f.updated, stat.ModTime().UnixMilli())
+	if f.officeKey == "" {
+		found(bucket != "")
+		if stat, e := os.Stat(filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), bucket, f.storage)); e == nil {
+			f.updated = max(f.updated, stat.ModTime().UnixMilli())
+		}
 	}
 	if c.post {
 		n := title(str(c.body["name"]), 255)
@@ -323,7 +347,7 @@ func (c *request) knowledge() M {
 		c.listAccess()
 		nodes = c.catalogNodes()
 		for _, f := range c.files("", "") {
-			if f.kind == "office" && c.officeBucket(f.storage) == "" {
+			if f.kind == "office" && f.officeKey == "" && c.officeBucket(f.storage) == "" {
 				continue
 			}
 			if f.deleted > 0 {

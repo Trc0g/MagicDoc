@@ -5,7 +5,6 @@ import (
 	"io"
 	"mime"
 	"net/http"
-	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -82,7 +81,7 @@ func (c *request) apiContent(f *file, op string) M {
 type exportData struct {
 	name   string
 	data   []byte
-	reader *os.File
+	reader io.ReadCloser
 }
 
 func (e *exportData) send(w http.ResponseWriter) {
@@ -100,19 +99,7 @@ func (c *request) officePath(f *file) string {
 	found(b != "")
 	return filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), b, f.storage)
 }
-func stageOffice(storage string, data io.Reader, staged *[]string) {
-	dir := filepath.Join(env("STUDIO_OFFICE_ROOT", "/var/lib/euro-office/documentserver-example/files"), "127.0.0.1")
-	check(os.MkdirAll(dir, 0750))
-	path := filepath.Join(dir, storage)
-	fh, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0640)
-	check(e)
-	*staged = append(*staged, path)
-	_, e = io.Copy(fh, data)
-	closeErr := fh.Close()
-	check(e)
-	check(closeErr)
-}
-func (c *request) copyDocument(f *file, staged *[]string) M {
+func (c *request) copyDocument(f *file) M {
 	allow(f.canDuplicate())
 	var b struct {
 		Title  string
@@ -121,24 +108,20 @@ func (c *request) copyDocument(f *file, staged *[]string) M {
 	c.decodeAPI(&b)
 	k := c.replay(b)
 	if k == "" {
-		k = c.duplicate(f, c.apiFolder(b.Folder), title(b.Title, 160), staged)
+		k = c.duplicate(f, c.apiFolder(b.Folder), title(b.Title, 160))
 		c.recordCreation(b, k)
 	}
 	return c.documentInfo(c.apiFile(k))
 }
 
-func (c *request) duplicate(f *file, parent, name string, staged *[]string) string {
+func (c *request) duplicate(f *file, parent, name string) string {
 	allow(f.canDuplicate())
 	c.body = M{"node": parent, "name": name}
 	switch f.kind {
 	case "office":
 		ext := filepath.Ext(f.storage)
 		storage := id() + ext
-		data, e := os.Open(c.officePath(f))
-		check(e)
-		defer data.Close()
-		stageOffice(storage, data, staged)
-		c.r.Header.Set("X-MagicDoc-Office-Client", "127.0.0.1")
+		c.officeSource = c.copyOfficeObject(f)
 		c.body["storageName"] = storage
 		c.body["name"] = withExtension(name, ext)
 	case "md":

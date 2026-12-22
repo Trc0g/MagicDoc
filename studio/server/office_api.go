@@ -53,7 +53,7 @@ type officePatch struct {
 	ImageIndex int          `json:"image_index"`
 }
 
-func (c *request) officeAPI(d *delegated, p []string, staged *[]string) M {
+func (c *request) officeAPI(d *delegated, p []string) M {
 	if c.post {
 		d.need("content.write")
 	} else {
@@ -77,7 +77,8 @@ func (c *request) officeAPI(d *delegated, p []string, staged *[]string) M {
 		allow(f.perm(f.Copy))
 	}
 	res := M{"version": f.version}
-	path := c.officePath(f)
+	path, cleanup := c.materializeOffice(f)
+	defer cleanup()
 	ext := filepath.Ext(f.storage)
 	var data []byte
 	if ext == ".xlsx" && p[2] == "sheets" {
@@ -151,10 +152,11 @@ func (c *request) officeAPI(d *delegated, p []string, staged *[]string) M {
 		}
 	}
 	valid(len(data) > 0)
-	storage := id() + ext
-	stageOffice(storage, bytes.NewReader(data), staged)
-	c.exec("UPDATE files SET storage_name=$1,version=version+1,updated_at=$2 WHERE id=$3", storage, now(), f.id)
-	c.after = func() { os.Remove(path) }
+	if f.officeKey == "" {
+		c.importOffice(f.id, f.storage)
+	}
+	o := c.storage.save(c.r.Context(), bytes.NewReader(data), officeLimit, "")
+	c.replaceOffice(f.id, o, true, 0)
 	res["id"] = f.id
 	res["version"] = f.version + 1
 	return res

@@ -430,6 +430,11 @@ func (c *request) authenticate(path string) bool {
 			return true
 		}
 		if path == "/auth/check" {
+			u, err := url.ParseRequestURI(c.r.Header.Get("X-MagicDoc-Original"))
+			allow(err == nil)
+			for _, name := range u.Query()["fileName"] {
+				c.legacyOnly(name)
+			}
 			respond(c.w, 200, M{})
 			return true
 		}

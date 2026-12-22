@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"time"
 )
@@ -79,14 +78,10 @@ func (a *app) runJob() (worked bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	var c *request
-	var staged []string
 	defer func() {
 		if v := recover(); v != nil {
 			if c != nil && c.tx != nil {
 				c.tx.Rollback()
-				for _, file := range staged {
-					os.Remove(file)
-				}
 			}
 			if k != "" {
 				code := "dependency_unavailable"
@@ -125,7 +120,7 @@ func (a *app) runJob() (worked bool) {
 	var data []byte
 	var filename string
 	if kind == "copy" {
-		result = c.copyFolder(&delegated{Scope: copyScopes}, src, &staged)
+		result = c.copyFolder(&delegated{Scope: copyScopes}, src)
 	} else {
 		f := c.apiFile(src)
 		allow(f.perm(f.Download))
@@ -138,7 +133,6 @@ func (a *app) runJob() (worked bool) {
 	}
 	c.refreshAPI()
 	found(c.exec(`UPDATE api_jobs SET state='completed',ready=now()+interval '1 hour',result=$1,download=$2,filename=$3,completed=greatest(total,1),total=greatest(total,1) WHERE id=$4 AND state='running' AND attempt=$5`, encode(result), data, filename, k, attempt) == 1)
-	staged = nil
 	check(c.tx.Commit())
 	c.tx = nil
 	return true

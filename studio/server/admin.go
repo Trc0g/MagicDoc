@@ -137,7 +137,7 @@ func (c *request) adminCreate() {
 			if b.Markdown != nil {
 				doc.Content = &apiContent{Format: "markdown", Value: *b.Markdown}
 			}
-			k = c.newDocumentAt(doc, nil, parent)
+			k = c.newDocumentAt(doc, parent)
 		}
 		if idem {
 			c.recordCreation(b, k)

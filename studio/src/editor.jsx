@@ -9,7 +9,7 @@ import { DocumentHeader } from './document-header';
 import { Action, Popup, PRODUCT_NAME } from './ui';
 import { extOf, getOfficeFile, nativeURL, renameFile, showTemplates, update } from './files';
 import { useOfficeBridge } from './use-office-bridge';
-import { mountOffice } from './office-api';
+import { mountOffice, refreshOffice } from './office-api';
 
 const WORD_EXTS = new Set(['docx', 'doc', 'docm', 'dotx', 'dotm', 'odt', 'ott', 'rtf', 'txt']);
 const SHEET_EXTS = new Set(['xlsx', 'xls', 'xlsm', 'xlsb', 'xltx', 'xltm', 'ods', 'ots', 'csv']);
@@ -55,7 +55,7 @@ export function Editor({ id, notify, snapshot, office }) {
   return file ? <OfficeEditor key={id} file={file} setFile={setFile} notify={notify} office={office} /> : <DocumentOpening />;
 }
 
-function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, creator, role, rights }, setFile, notify, office }) {
+function OfficeEditor({ file: { id, name, storageName, managedOffice, updatedAt, createdAt, creator, role, rights }, setFile, notify, office }) {
   const allowed = useRights(rights);
   const fileKey = 'office:' + id;
   const ext = extOf(name);
@@ -71,7 +71,18 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, cre
   if (canEdit && word && queryMode === 'review') mode = 'review';
   const container = useRef(null);
   const [legacy, setLegacy] = useState(false);
-  const direct = !legacy && !!office?.config?.document && office.mode === mode;
+  const [fresh, setFresh] = useState(null);
+  const [openError, setOpenError] = useState('');
+  const config = fresh ?? office;
+  const direct = !legacy && !!config?.config?.document && config.mode === mode;
+  useEffect(() => {
+    if (!managedOffice || direct || legacy) return;
+    const ctrl = new AbortController();
+    refreshOffice(id, mode, ctrl.signal)
+      .then(config => setFresh({config, mode}))
+      .catch(error => { if (!ctrl.signal.aborted) setOpenError(error.message); });
+    return () => ctrl.abort();
+  }, [id, mode, managedOffice, direct, legacy]);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -113,9 +124,9 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, cre
   useEffect(() => {
     if (!direct) return;
     return mountOffice(container.current, host, {
-      office, id, mode, canEdit, notify, fallback: () => setLegacy(true),
+      office: config, id, mode, canEdit, notify, fallback: () => setLegacy(true),
     });
-  }, [direct, host, office, id, mode, canEdit, notify]);
+  }, [direct, host, config, id, mode, canEdit, notify]);
 
   useEffect(() => {
     document.title = name + ' · ' + PRODUCT_NAME;
@@ -327,6 +338,8 @@ function OfficeEditor({ file: { id, name, storageName, updatedAt, createdAt, cre
       />
       {direct ? (
         <div key="direct" className="editor-host" ref={container} />
+      ) : managedOffice ? (
+        <DocumentOpening error={legacy ? '编辑器加载失败，请刷新重试' : openError} />
       ) : (
         <div key="legacy" className="editor-host">
           <iframe ref={host} title="Office 编辑器" src={nativeURL(storageName, mode)} />

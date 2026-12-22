@@ -265,3 +265,23 @@ END $$;
 CREATE INDEX IF NOT EXISTS storage_original ON document_attachments(object_id);
 CREATE INDEX IF NOT EXISTS storage_thumbnail ON document_attachments(thumbnail_id) WHERE thumbnail_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS storage_unlinked ON document_attachments(unlinked_at) WHERE unlinked_at IS NOT NULL;
+
+-- Current Office payload, previous committed revisions and original Example
+-- history files all participate in deduplication and garbage collection.
+CREATE TABLE IF NOT EXISTS office_objects (
+ doc text REFERENCES files(id) ON DELETE CASCADE,
+ slot text NOT NULL, object_id text NOT NULL REFERENCES storage_objects(id),
+ edit_key text UNIQUE, force_time bigint NOT NULL DEFAULT 0,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(doc,slot), CHECK((slot='current')=(edit_key IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS office_payload ON office_objects(object_id);
+CREATE TABLE IF NOT EXISTS office_saves (
+ doc text REFERENCES files(id) ON DELETE CASCADE,
+ edit_key text NOT NULL, receipt text NOT NULL, saved_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(doc,edit_key,receipt)
+);
+CREATE OR REPLACE VIEW storage_references AS
+ SELECT object_id FROM document_attachments WHERE object_id IS NOT NULL
+ UNION ALL SELECT thumbnail_id FROM document_attachments WHERE thumbnail_id IS NOT NULL
+ UNION ALL SELECT object_id FROM office_objects;

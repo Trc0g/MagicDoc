@@ -66,16 +66,10 @@ func (c *request) openAPI() {
 		c.actor()
 	}
 	var result M
-	var staged []string
 	var download *exportData
 	defer func() {
 		if download != nil && download.reader != nil {
 			download.reader.Close()
-		}
-		if c.tx != nil {
-			for _, path := range staged {
-				os.Remove(path)
-			}
 		}
 	}()
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/openapi/v1/"), "/")
@@ -117,7 +111,7 @@ func (c *request) openAPI() {
 		}
 		k := c.replay(b)
 		if k == "" {
-			k = c.newDocument(b, &staged)
+			k = c.newDocument(b)
 			c.recordCreation(b, k)
 		}
 		f := c.apiFile(k)
@@ -130,7 +124,7 @@ func (c *request) openAPI() {
 		d.need("permissions.check")
 		result = c.apiChecks()
 	default:
-		result = c.moreAPI(d, parts, &staged, &download)
+		result = c.moreAPI(d, parts, &download)
 	}
 	if !c.post || download != nil {
 		// Successful reads are audited without creating a webhook.
@@ -140,9 +134,6 @@ func (c *request) openAPI() {
 	if !time.Now().Before(d.ExpiresAt.Time) {
 		fail(401, "invalid_token")
 	}
-	// A commit error can mean the acknowledgement was lost. Never remove
-	// a file that may already be referenced by a committed row.
-	staged = nil
 	check(c.tx.Commit())
 	c.tx = nil
 	if c.after != nil {
@@ -228,14 +219,14 @@ func (c *request) documentInfo(f *file) M {
 	return m
 }
 
-func (c *request) newDocument(b apiDocument, staged *[]string) string {
+func (c *request) newDocument(b apiDocument) string {
 	b.Folder = c.apiFolder(b.Folder)
 	if (len(b.Grants) > 0 || b.Mode == "restricted") && c.inLibrary(b.Folder) {
 		c.folderAdmin(b.Folder)
 	}
-	return c.newDocumentAt(b, staged, "")
+	return c.newDocumentAt(b, "")
 }
-func (c *request) newDocumentAt(b apiDocument, staged *[]string, node string) string {
+func (c *request) newDocumentAt(b apiDocument, node string) string {
 	name := title(b.Title, 160)
 	c.body = M{"name": name, "node": b.Folder}
 	kind := b.Type
@@ -257,13 +248,11 @@ func (c *request) newDocumentAt(b apiDocument, staged *[]string, node string) st
 		}
 		ext := filepath.Ext(template)
 		storage := id() + ext
-		const bucket = "127.0.0.1"
-		c.r.Header.Set("X-MagicDoc-Office-Client", bucket)
 		c.body["name"] = withExtension(name, ext)
 		c.body["storageName"] = storage
 		data, e := os.ReadFile(filepath.Join(env("STUDIO_TEMPLATE_ROOT", "/srv/studio/templates"), template))
 		check(e)
-		stageOffice(storage, bytes.NewReader(data), staged)
+		c.officeSource = c.storage.save(c.r.Context(), bytes.NewReader(data), officeLimit, "")
 	default:
 		valid(false)
 	}

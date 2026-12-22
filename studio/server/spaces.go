@@ -220,7 +220,7 @@ func (c *request) listDelegatedGroups() {
 }
 
 // Snapshot only the visible subtree; copies inherit destination permissions.
-func (c *request) copyFolder(d *delegated, k string, staged *[]string) M {
+func (c *request) copyFolder(d *delegated, k string) M {
 	for _, s := range []string{"folders.read", "folders.create", "documents.read", "documents.create"} {
 		d.need(s)
 	}
@@ -296,7 +296,7 @@ func (c *request) copyFolder(d *delegated, k string, staged *[]string) M {
 			step()
 			original := c.file(f, false)
 			if original.role != "" && original.issuer == c.auth.issuer {
-				c.duplicate(original, node, original.name, staged)
+				c.duplicate(original, node, original.name)
 			}
 		}
 		for _, child := range children[src] {

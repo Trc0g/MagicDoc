@@ -48,7 +48,7 @@ docker compose up -d --wait
 
 启动后打开 [即应文档工作台](http://localhost:8084/studio/)。[`scripts/build-image.sh`](scripts/build-image.sh) 从**已提交的 `HEAD`** 编译工作台和五种桌面前端，生成 `magicdoc/editor:local` 镜像。修改源码后，要让改动进入本机服务，先提交，再重新运行构建和启动命令。
 
-开发容器默认为 `md-dev-editor` 和 `md-dev-pg`，可通过 `MAGICDOC_DEV_CONTAINER_PREFIX` 更换前缀。本机服务仅监听 `127.0.0.1:8084`。Office 文件保存在 Compose 的 `examples` 卷，原生文档和工作台元数据保存在 PostgreSQL 的 `studio` schema；星标和最近打开状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。默认匿名模式使用共享链接。需要账号和文件授权时请启用下方的即应登录。
+开发容器默认为 `md-dev-editor` 和 `md-dev-pg`，可通过 `MAGICDOC_DEV_CONTAINER_PREFIX` 更换前缀。本机服务仅监听 `127.0.0.1:8084`。Office 原文件、历史文件和在线文档附件共用本地 `storage` 卷或私有 S3 桶，原生文档和工作台元数据保存在 PostgreSQL 的 `studio` schema；星标和最近打开状态保存在浏览器本地。`docker compose stop` 可停止服务并保留数据。默认匿名模式使用共享链接。需要账号和文件授权时请启用下方的即应登录。
 
 ## 用 Docker Compose 部署到服务器
 
@@ -65,7 +65,7 @@ docker compose up -d --wait
 
 同机部署多套时，每套在自己的 `.env` 中设置不同的 `COMPOSE_PROJECT_NAME`、`MAGICDOC_CONTAINER_PREFIX` 和 `MAGICDOC_PORT`。例如 `MAGICDOC_CONTAINER_PREFIX=qa` 对应 `qa-editor`。升级已有环境请保持项目名，首次更名会重建容器并沿用原有数据卷。
 
-在线文档的附件、图片和缩略图默认使用 `storage` 持久卷，可切换到 S3 兼容存储。升级已有环境前请阅读[存储配置、迁移和备份说明](docs/storage.md)。
+Office 原文件与历史版本、在线文档的附件、图片和缩略图默认使用 `storage` 持久卷，可切换到 S3 兼容存储。升级已有环境前请阅读[存储配置、迁移和备份说明](docs/storage.md)。
 
 PostgreSQL 的独立 `studio` schema 保存工作台内容、身份、权限和协作记录，DocumentServer 继续使用原有表，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
 
@@ -111,7 +111,7 @@ curl -fsS http://127.0.0.1:8084/healthcheck  # 使用默认绑定时返回 true
 
 启用后，独立窗口打开工作台或文档链接时，未登录用户可点击「使用即应账号登录」前往即应主站，登录后返回原页面。主站 iframe 仍会优先尝试静默登录。「我的文档」只列出当前账号创建的文件。「共享给我」列出获授权的文件。登录后新建的文件默认私有，所有者可在「分享」中授权其他已登录过本工作台的即应用户查看、编辑或撤销授权。默认链接仅供指定成员使用。所有者可开启组织内查看、组织内编辑或任何人只读，并设置有效期、密码和复制、下载、打印权限。将 `STUDIO_PUBLIC_LINKS=0` 写入 .env 并重建 editor 可关闭匿名链接。组织范围以同一个即应 issuer 为边界。收藏和最近打开记录按账号同步。
 
-**历史数据与部署边界**：没有创建人记录的旧文件继续在「全部」中共享，未自动指定所有者。保留 OIDC 配置及入口访问限制。工作台检查 Office 编辑器入口与原文件下载权限，独立 DocumentServer 的附件直链、版本和已建立的协作连接还没有统一的权限撤销机制。Office 原文件仍存放在示例服务的数据卷中，跨设备访问由工作台按已注册的存储名定位目录。请在受控网络使用。可选的即应通讯录、群聊和卡片接口见 [工作台说明](studio/README.md)。
+**历史数据与部署边界**：没有创建人记录的旧文件继续在「全部」中共享，未自动指定所有者。保留 OIDC 配置及入口访问限制。工作台检查 Office 编辑器入口与原文件下载权限，独立 DocumentServer 的附件直链、版本和已建立的协作连接还没有统一的权限撤销机制。新建及迁移后的 Office 文件由工作台统一读写，旧示例服务卷须保留到迁移和备份核验完成。请在受控网络使用。可选的即应通讯录、群聊和卡片接口见 [工作台说明](studio/README.md)。
 
 1. 为即应和文档站分别配置稳定的 HTTPS 地址，确保文档容器能验证即应的 TLS 证书，主站能访问退出通知地址。外层代理应保留请求来源并关闭对 `/studio/auth/` 的查询串日志。
 2. 在即应管理后台「设置 → OIDC 身份服务」启用服务并添加客户端，填写名称、Client ID 和集成 ID，按实际域名配置下表。保存后立即保管主站一次性展示的 Client Secret。使用旧公钥登记的客户端需在后台「重置 Secret」，此操作会使旧凭据和已有授权失效。

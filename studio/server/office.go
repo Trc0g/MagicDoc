@@ -46,6 +46,20 @@ func (c *request) nativeFile(q url.Values) *file {
 	allow(f.role != "")
 	return f
 }
+
+// Archived Example originals must not be served or edited after cutover.
+func (c *request) legacyOnly(name string) {
+	if !storageRE.MatchString(name) {
+		return
+	}
+	var managed bool
+	query := c.db.QueryRowContext
+	if c.tx != nil {
+		query = c.tx.QueryRowContext
+	}
+	check(query(c.r.Context(), "SELECT EXISTS(SELECT FROM files f JOIN office_objects a ON a.doc=f.id AND a.slot='current' WHERE f.storage_name=$1)", name).Scan(&managed))
+	allow(!managed)
+}
 func (c *request) native() M {
 	u, e := url.ParseRequestURI(c.r.Header.Get("X-MagicDoc-Original"))
 	allow(e == nil)
@@ -59,9 +73,11 @@ func (c *request) native() M {
 	// Only the local document converter can retrieve the source without a browser session.
 	client := c.r.Header.Get("X-MagicDoc-Client")
 	if (client == "127.0.0.1" || client == "::1") && q.Has("useraddress") && storageRE.MatchString(q.Get("fileName")) {
+		c.legacyOnly(q.Get("fileName"))
 		return M{}
 	}
 	f := c.nativeFile(q)
+	found(f.officeKey == "")
 	allow(f.perm(f.Download))
 	bucket := c.officeBucket(f.storage)
 	allow(bucket != "")
@@ -74,8 +90,11 @@ func (c *request) editor() any {
 	valid(e == nil)
 	var f *file
 	bucket := c.r.Header.Get("X-Forwarded-For")
-	if c.auth != nil {
+	if c.auth == nil {
+		c.legacyOnly(q.Get("fileName"))
+	} else {
 		f = c.nativeFile(q)
+		found(f.officeKey == "")
 		allow(f.editable() || q.Get("mode") == "view")
 		bucket = c.officeBucket(f.storage)
 		found(bucket != "")
@@ -113,6 +132,9 @@ func (f *file) officeMode(requested string) string {
 
 func (c *request) bootstrapOffice(f *file, bucket, requested string) M {
 	mode := f.officeMode(requested)
+	if f.officeKey != "" {
+		return c.storedOfficeConfig(f, mode)
+	}
 	q := url.Values{"fileName": {f.storage}, "lang": {"zh"}}
 	if mode != "edit" {
 		q.Set("mode", mode)

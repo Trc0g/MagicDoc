@@ -108,8 +108,24 @@ func (a *app) maintainStorage(command string) {
 		a.collectStorage(ctx)
 		return
 	}
-	count := 0
 	var cursor string
+	office, moved := 0, 0
+	for {
+		a.storageTx(ctx, func(c *request) { cursor = c.migrateOffice(cursor) })
+		if cursor == "" {
+			break
+		}
+		office++
+	}
+	for {
+		a.storageTx(ctx, func(c *request) { cursor = c.relocateOffice(cursor) })
+		if cursor == "" {
+			break
+		}
+		moved++
+	}
+	log.Printf("Office storage: imported %d documents, relocated %d objects", office, moved)
+	count := 0
 	for {
 		a.storageTx(ctx, func(c *request) { cursor = c.migrateMedia(cursor) })
 		if cursor == "" {
@@ -143,14 +159,14 @@ func (a *app) collectStorage(ctx context.Context) {
 		var pending []storedObject
 		a.storageTx(ctx, func(c *request) {
 			// A writer refreshes touched_at before linking. Lock reservations first
-			// and recheck both reference columns in a fresh READ COMMITTED snapshot.
+			// and recheck all object references in a fresh READ COMMITTED snapshot.
 			var ids []string
 			c.each(`SELECT id FROM storage_objects o WHERE backend=$1 AND
    (deleting OR (touched_at<now()-interval '1 day' AND
-    NOT EXISTS (SELECT FROM document_attachments WHERE object_id=o.id OR thumbnail_id=o.id)))
+    NOT EXISTS (SELECT FROM storage_references WHERE object_id=o.id)))
     ORDER BY touched_at LIMIT 500 FOR UPDATE SKIP LOCKED`, func(r *sql.Rows) { var k string; check(r.Scan(&k)); ids = append(ids, k) }, name)
 			c.each(`UPDATE storage_objects o SET deleting=true,touched_at=now() WHERE id=ANY($1)
-    AND NOT EXISTS(SELECT FROM document_attachments WHERE object_id=o.id OR thumbnail_id=o.id)
+    AND NOT EXISTS(SELECT FROM storage_references WHERE object_id=o.id)
     RETURNING id`, func(r *sql.Rows) { var o storedObject; check(r.Scan(&o.id)); pending = append(pending, o) }, ids)
 		})
 		for _, o := range pending {

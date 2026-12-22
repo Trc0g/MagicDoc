@@ -135,6 +135,9 @@ func TestSharing(t *testing.T) {
 	}
 	owner, ownerID := member()
 	writer, uid := member()
+	t.Run("OfficeStorage", func(t *testing.T) {
+		checkManagedOffice(t, owner, writer, uid)
+	})
 	t.Run("OfficeBootstrap", func(t *testing.T) {
 		checkOfficeBootstrap(t, owner, writer, ownerID, uid)
 	})

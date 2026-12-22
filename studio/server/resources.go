@@ -2,11 +2,10 @@ package main
 
 import (
 	"encoding/json"
-	"os"
 	"path/filepath"
 )
 
-func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **exportData) M {
+func (c *request) moreAPI(d *delegated, p []string, out **exportData) M {
 	method := c.r.Method
 	switch p[0] {
 	case "tasks":
@@ -19,7 +18,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 			return c.folderPath(p[1])
 		}
 		if len(p) == 3 && p[2] == "copy" && method == "POST" {
-			return c.copyFolder(d, p[1], staged)
+			return c.copyFolder(d, p[1])
 		}
 		return c.folderChange(d, p)
 	case "resources":
@@ -37,7 +36,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 			return c.documentPage("", M{})
 		}
 		if len(p) >= 3 && (p[2] == "word" || p[2] == "slides" || p[2] == "sheets") {
-			return c.officeAPI(d, p, staged)
+			return c.officeAPI(d, p)
 		}
 		if len(p) >= 4 && p[2] == "content" {
 			d.need("content.write")
@@ -78,9 +77,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 			}
 			e := &exportData{name: f.name}
 			if f.kind == "office" {
-				var err error
-				e.reader, err = os.Open(c.officePath(f))
-				check(err)
+				e.reader = c.officeReader(f)
 			} else {
 				e.data = []byte(c.content(f))
 				if f.kind == "rich" {
@@ -92,7 +89,7 @@ func (c *request) moreAPI(d *delegated, p []string, staged *[]string, out **expo
 		case "POST copy":
 			d.need("documents.create")
 			d.need("documents.read")
-			return c.copyDocument(c.apiFile(k), staged)
+			return c.copyDocument(c.apiFile(k))
 		case "DELETE", "POST restore":
 			d.need("documents.delete")
 			restore := op == "POST restore"

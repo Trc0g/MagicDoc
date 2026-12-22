@@ -79,7 +79,7 @@ func TestOpenAPI(t *testing.T) {
 	defer mock.Close()
 	p := &provider{cookie: "test", client: "magicdoc", issuer: mock.URL, http: mock.Client(), origin: "https://doc.invalid", directory: true}
 	p.replay.init(db, t.TempDir())
-	a := &app{db: db, auth: p}
+	a := &app{db: db, storage: testStorage(t, db), auth: p}
 	root := t.TempDir()
 	t.Setenv("STUDIO_OFFICE_ROOT", root)
 	t.Setenv("STUDIO_TEMPLATE_ROOT", "../public/templates")
@@ -154,13 +154,22 @@ func TestOpenAPI(t *testing.T) {
 		call(201, "POST", "documents", alice, typ, M{"title": "测试", "type": typ, "folder_id": folder})
 	}
 	call(403, "POST", "documents", alice, "rollback", M{"title": "拒绝", "type": "slide", "folder_id": folder, "grants": []M{{"principal_type": "user", "principal_id": owner, "role": "viewer"}}})
-	files, err := filepath.Glob(filepath.Join(root, "*", "*"))
+	rows, err := db.Query("SELECT f.storage_name,s.id FROM office_objects a JOIN storage_objects s ON s.id=a.object_id JOIN files f ON f.id=a.doc WHERE s.backend=$1 AND a.slot='current'", a.storage.active)
 	check(err)
+	files := map[string]string{}
+	for rows.Next() {
+		var file string
+		var o storedObject
+		check(rows.Scan(&file, &o.id))
+		files[file] = filepath.Join(string(a.storage.backend(a.storage.active).(diskBackend)), o.key())
+	}
+	check(rows.Err())
+	check(rows.Close())
 	if len(files) != 2 || len(arr(call(200, "GET", "folders/"+folder+"/children", alice, "", nil)["items"])) != 4 {
 		t.Fatal("rollback")
 	}
-	for _, file := range files {
-		z, e := zip.OpenReader(file)
+	for file, path := range files {
+		z, e := zip.OpenReader(path)
 		check(e)
 		part := "xl/workbook.xml"
 		if filepath.Ext(file) == ".pptx" {

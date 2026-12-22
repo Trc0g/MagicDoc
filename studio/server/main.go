@@ -53,6 +53,8 @@ type request struct {
 	status                     int
 	after                      func()
 	upload                     *mediaUpload
+	officeSource               storedObject
+	closeOffice                io.Closer
 }
 type failure struct {
 	status  int
@@ -181,6 +183,9 @@ func (a *app) serve(w http.ResponseWriter, r *http.Request, route func(*request)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	defer func() {
+		if c.closeOffice != nil {
+			c.closeOffice.Close()
+		}
 		if c.tx != nil {
 			c.tx.Rollback()
 		}
@@ -227,6 +232,10 @@ func (c *request) publicRoute() {
 		}
 		fail(401, "请先登录即应")
 	}
+	if strings.HasPrefix(r.URL.Path, "/office-internal/") {
+		c.officeInternal()
+		return
+	}
 	if r.URL.Path == senderJWKSPath {
 		found(c.auth != nil && c.auth.sender != nil)
 		if r.Method != "GET" && r.Method != "HEAD" {
@@ -243,7 +252,7 @@ func (c *request) publicRoute() {
 		return
 	}
 	_, mediaID, media := parseAttachmentPath(r.URL.Path)
-	if !c.post && r.Method != "GET" && !(r.Method == "HEAD" && media && mediaID != "") {
+	if !c.post && r.Method != "GET" && !(r.Method == "HEAD" && (media && mediaID != "" || strings.HasPrefix(r.URL.Path, "/office/download/"))) {
 		fail(405, "请求方式不支持")
 	}
 	path := r.URL.Path
@@ -261,7 +270,9 @@ func (c *request) publicRoute() {
 		c.media()
 		return
 	}
-	if c.post && isAttachmentUpload(path) {
+	if c.post && path == "/office/upload" {
+		c.prepareOfficeUpload()
+	} else if c.post && isAttachmentUpload(path) {
 		c.prepareUpload(path)
 	} else if c.post {
 		valid(strings.Split(r.Header.Get("Content-Type"), ";")[0] == "application/json")
@@ -290,6 +301,12 @@ func (c *request) publicRoute() {
 }
 func (c *request) route(path string) any {
 	switch {
+	case path == "/office/upload" && c.post:
+		return c.create("office")
+	case strings.HasPrefix(path, "/office/download/") && !c.post:
+		return c.officeDownload(strings.TrimPrefix(path, "/office/download/"))
+	case strings.HasPrefix(path, "/office/copy/") && c.post:
+		return c.copyOffice(strings.TrimPrefix(path, "/office/copy/"))
 	case path == "/auth/check":
 		return c.native()
 	case path == "/native":
@@ -338,7 +355,7 @@ func (c *request) route(path string) any {
 	allow(f.role != "")
 	switch kind {
 	case "office":
-		return c.office(f, c.officeBucket(f.storage))
+		return c.office(f, c.fileBucket(f))
 	case "md":
 		return c.markdown(f)
 	default:
@@ -365,7 +382,7 @@ func (c *request) resolveDocument(key string, bootstrap bool) M {
 	var bucket string
 	switch f.kind {
 	case "office":
-		bucket = c.officeBucket(f.storage)
+		bucket = c.fileBucket(f)
 		result["initial"] = c.office(f, bucket)
 	case "rich":
 		result["initial"] = c.rich(f)

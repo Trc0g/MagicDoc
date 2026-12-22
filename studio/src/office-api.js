@@ -20,7 +20,7 @@ export function preloadOfficeAPI() {
   return loading;
 }
 
-async function refreshOffice(id, mode, signal) {
+export async function refreshOffice(id, mode, signal) {
   const response = await workspaceFetch('/studio/api/bootstrap/' + encodeURIComponent(id) + '?mode=' + mode, {
     signal,
     cache: 'no-store',

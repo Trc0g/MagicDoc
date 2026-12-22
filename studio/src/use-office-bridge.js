@@ -102,7 +102,7 @@ export function useOfficeBridge({
     const controller = new AbortController();
     async function refresh() {
       try {
-        const latest = await getOfficeFile(id, { signal: controller.signal, checkStorage: false });
+        const latest = await getOfficeFile(id, { signal: controller.signal });
         if (!controller.signal.aborted) {
           setFile(current =>
             current.id === id &&
@@ -192,7 +192,7 @@ export function useOfficeBridge({
   async function performCopy() {
     setCopying(true);
     try {
-      const key = await copyOfficeFile({ name, storageName }, await fileNode(fileKey));
+      const key = await copyOfficeFile({ name, id }, await fileNode(fileKey));
       const target = new URL(fileURL(key), location.href);
       if (extOf(name) !== 'pdf') target.searchParams.set('mode', 'edit');
       location.assign(target);

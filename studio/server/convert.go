@@ -189,7 +189,8 @@ func (c *request) converted(f *file, target string) *exportData {
 	valid(target != "" && !strings.ContainsAny(target, " \t\r\n") && strings.Contains(" "+formatsBySource[src]+" ", " "+target+" "))
 	e := &exportData{name: name + "." + target}
 	if f.kind == "office" {
-		path := c.officePath(f)
+		path, cleanup := c.materializeOffice(f)
+		defer cleanup()
 		if target == "json" {
 			e.data = workbookJSON(path)
 			return e
