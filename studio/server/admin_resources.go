@@ -73,9 +73,23 @@ func (c *request) adminResource() {
 		m = c.adminTransfer(f, k)
 	case "content":
 		m = c.apiContent(f, "")
+	case "download":
+		allow(f.perm(f.Download))
+		data := c.originalExport(f)
+		if data.reader != nil {
+			defer data.reader.Close()
+		}
+		c.after = func() { data.send(c.w) }
 	case "children":
 		m = c.adminChildren(k)
 	default:
+		if !folder {
+			m = c.documentInfo(f)
+			c.adminFileDetails(f, m)
+			m["owner_sub"] = sub
+			m["creator_sub"] = c.adminCreator(k, false)
+			break
+		}
 		if c.post {
 			c.adminPatchFolder(k)
 			sub = c.adminOwner(k, true)

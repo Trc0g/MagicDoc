@@ -75,16 +75,7 @@ func (c *request) moreAPI(d *delegated, p []string, out **exportData) M {
 				*out = c.converted(f, target)
 				return nil
 			}
-			e := &exportData{name: f.name}
-			if f.kind == "office" {
-				e.reader = c.officeReader(f)
-			} else {
-				e.data = []byte(c.content(f))
-				if f.kind == "rich" {
-					e.name += ".json"
-				}
-			}
-			*out = e
+			*out = c.originalExport(f)
 			return nil
 		case "POST copy":
 			d.need("documents.create")
@@ -261,4 +252,17 @@ func (c *request) policyAPI(d *delegated, k string, link bool) M {
 		return m
 	}
 	return M{"revision": f.Revision, "copy": f.Copy, "print": f.Print, "download": f.Download, "reshare": f.Reshare, "requests": f.Requests}
+}
+
+func (c *request) originalExport(f *file) *exportData {
+	e := &exportData{name: f.name}
+	if f.kind == "office" {
+		e.reader = c.officeReader(f)
+	} else {
+		e.data = []byte(c.content(f))
+		if f.kind == "rich" {
+			e.name += ".json"
+		}
+	}
+	return e
 }

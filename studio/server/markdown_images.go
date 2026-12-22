@@ -22,6 +22,9 @@ import (
 // conversions must never cause network requests. Pin the checked destination
 // address for each connection and leave TLS hostname verification enabled.
 func markdownImageClient(origins string) *http.Client {
+	return trustedHTTPSClient(origins, 2500*time.Millisecond)
+}
+func trustedHTTPSClient(origins string, timeout time.Duration) *http.Client {
 	allowed := map[string]bool{}
 	for _, s := range strings.Split(origins, ",") {
 		allowed[strings.TrimRight(strings.TrimSpace(s), "/")] = true
@@ -46,7 +49,7 @@ func markdownImageClient(origins string) *http.Client {
 		}
 		return nil, fmt.Errorf("unapproved address")
 	}
-	return &http.Client{Timeout: 2500 * time.Millisecond, Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Timeout: timeout, Transport: tr, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 
 var sharedAddresses = netip.MustParsePrefix("100.64.0.0/10")

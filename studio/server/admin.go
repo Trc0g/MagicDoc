@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Only a dedicated listener can dispatch to adminCreate. Never trust proxy headers.
+// Only a dedicated listener can dispatch to admin routes. Never trust proxy headers.
 func (a *app) runAdmin() {
 	addr := os.Getenv("MAGICDOC_ADMIN_LISTEN")
 	if ap, err := netip.ParseAddrPort(addr); err != nil || ap.Port() == 0 {
@@ -50,11 +50,18 @@ func (a *app) adminHandler(list string) (http.Handler, error) {
 	local := &app{db: a.db, storage: a.storage, auth: &provider{issuer: a.auth.issuer, origin: a.auth.origin}}
 	mux := http.NewServeMux()
 	register := func(pattern string, route func(*request)) {
+		upload := strings.HasSuffix(pattern, "/upload") || strings.HasSuffix(pattern, "/images") || strings.HasSuffix(pattern, "/attachments")
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == "HEAD" {
 				w.Header().Set("Allow", "GET")
 				respond(w, 405, M{"error": "method_not_allowed"})
 				return
+			}
+			if upload {
+				_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(10 * time.Minute))
+			}
+			if upload || strings.HasSuffix(pattern, "/import") || strings.HasSuffix(pattern, "/download") {
+				_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(12 * time.Minute))
 			}
 			local.serve(w, r, route)
 		})
@@ -62,6 +69,14 @@ func (a *app) adminHandler(list string) (http.Handler, error) {
 	for _, kind := range []string{"folders", "documents", "markdown"} {
 		register("POST /admin/v1/"+kind, (*request).adminCreate)
 	}
+	origins := os.Getenv("MAGICDOC_ADMIN_IMPORT_ORIGINS")
+	imports := trustedHTTPSClient(origins, 5*time.Minute)
+	register("POST /admin/v1/documents/upload", (*request).adminUpload)
+	register("POST /admin/v1/documents/import", func(c *request) { c.adminImport(origins, imports) })
+	register("GET /admin/v1/documents/{id}", (*request).adminResource)
+	register("GET /admin/v1/documents/{id}/download", (*request).adminResource)
+	register("POST /admin/v1/documents/{id}/images", (*request).adminMedia)
+	register("POST /admin/v1/documents/{id}/attachments", (*request).adminMedia)
 	register("GET /admin/v1/folders/{id}", (*request).adminResource)
 	register("GET /admin/v1/folders/{id}/children", (*request).adminResource)
 	register("PATCH /admin/v1/folders/{id}", (*request).adminResource)
@@ -97,23 +112,28 @@ type adminInput struct {
 	Markdown *string `json:"markdown,omitempty"`
 }
 
-func (c *request) adminCreate() {
-	var b adminInput
-	c.decodeAPI(&b)
-	folder := c.r.URL.Path == "/admin/v1/folders"
-	valid(subjectID.MatchString(b.Owner) && (!folder || b.Markdown == nil))
-	valid(b.Type == "" || folder && (b.Type == "folder" || b.Type == "knowledge_base" && b.Folder == ""))
+func (c *request) adminDestination(owner, folder string) string {
 	c.sourceClient = "admin"
 	c.begin()
-	c.uid = c.apiUser(b.Owner)
+	c.uid = c.apiUser(owner)
 	c.actor()
-	parent := b.Folder
+	parent := folder
 	if parent == "" {
 		parent = "default"
 	}
 	if parent != "default" {
 		c.adminOwner(parent, true)
 	}
+	return parent
+}
+
+func (c *request) adminCreate() {
+	var b adminInput
+	c.decodeAPI(&b)
+	folder := c.r.URL.Path == "/admin/v1/folders"
+	valid(subjectID.MatchString(b.Owner) && (!folder || b.Markdown == nil))
+	valid(b.Type == "" || folder && (b.Type == "folder" || b.Type == "knowledge_base" && b.Folder == ""))
+	parent := c.adminDestination(b.Owner, b.Folder)
 	k := ""
 	idem := c.r.Header.Get("Idempotency-Key") != ""
 	if idem {
@@ -121,7 +141,6 @@ func (c *request) adminCreate() {
 	}
 	if k == "" {
 		if folder {
-
 			k = id()
 			var target any = parent
 			if b.Type == "knowledge_base" {
@@ -144,10 +163,13 @@ func (c *request) adminCreate() {
 		}
 		c.status = 201
 	}
+	c.adminCreated(k, b.Owner, folder, false)
+}
+func (c *request) adminCreated(k, owner string, folder, details bool) {
 	var result M
 	sub := c.adminOwner(k, folder)
 	creator := c.adminCreator(k, folder)
-	allow(creator == b.Owner)
+	allow(creator == owner)
 	c.uid = c.apiUser(sub)
 	if folder {
 		result = c.folderInfo(k)
@@ -155,6 +177,9 @@ func (c *request) adminCreate() {
 		f := c.apiFile(k)
 		allow(f.role == "owner")
 		result = c.documentInfo(f)
+		if details {
+			c.adminFileDetails(f, result)
+		}
 	}
 	result["owner_sub"] = sub
 	result["creator_sub"] = creator
@@ -164,5 +189,9 @@ func (c *request) adminFinish(k string, result M) {
 	check(c.tx.Commit())
 	c.tx = nil
 	log.Printf("admin request=%s peer=%s endpoint=%s resource=%s status=%d", c.w.Header().Get("X-Request-Id"), c.r.RemoteAddr, c.r.URL.Path, k, c.status)
+	if c.after != nil {
+		c.after()
+		return
+	}
 	respond(c.w, c.status, result)
 }

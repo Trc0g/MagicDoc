@@ -12,7 +12,7 @@ fi
 tmp=$(mktemp "$archive.XXXXXXXX")
 trap 'rm -f "$tmp"' EXIT
 COPYFILE_DISABLE=1 tar -czf "$tmp" compose.deploy.yaml editor/upstream.env \
-    deploy/compose.sh deploy/compose.names.yaml deploy/compose.oidc.yaml deploy/compose.oidc-ca.yaml \
+    deploy/compose.sh deploy/compose.names.yaml deploy/compose.admin.yaml deploy/compose.oidc.yaml deploy/compose.oidc-ca.yaml \
     deploy/start.sh deploy/init-env.sh deploy/import-workspace.sh scripts/export-workspace.sh \
-    README.md studio/README.md docs/storage.md magicdoc-assets/current "magicdoc-assets/$revision"
+    README.md studio/README.md docs/admin-api.md docs/storage.md magicdoc-assets/current "magicdoc-assets/$revision"
 mv "$tmp" "$archive"

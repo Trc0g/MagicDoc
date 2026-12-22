@@ -46,9 +46,77 @@ documents 将 Markdown 导入在线富文本文档，markdown 保存为独立 Ma
 
 可选的 Idempotency-Key 至多 128 字节，按归属用户及接口隔离。相同请求重试返回 200 和已有资源，参数冲突返回 409。省略时每次新建。参数错误返回 400，来源或权限拒绝返回 403，目录不存在或不可见返回 404，方法错误返回 405。
 
+## 上传、导入和下载
+
+以下路径相对于 `/admin/v1`。用户端口不提供这些管理接口。文件经过管理员服务写入当前存储，调用方无需 MinIO 凭据。
+
+| 方法 | 路径 | 用途 |
+|---|---|---|
+| POST | `/documents/upload` | multipart 表单上传一份原文件 |
+| POST | `/documents/import` | JSON 传入可信来源的 HTTPS 文件地址 |
+| GET | `/documents/{id}` | 获取当前文档详情 |
+| GET | `/documents/{id}/download` | 下载已保存的文件 |
+| POST | `/documents/{id}/images` | 给在线文档上传一张正文图片 |
+| POST | `/documents/{id}/attachments` | 给在线文档上传一个附件 |
+
+### 上传文件
+
+`file` 和 `owner_sub` 必填。可选 `folder_id` 和 `title`，缺省使用原文件名。按文件名后缀确定类型，缺少对应后缀的标题会补上后缀。允许同名。上传到知识库时，`owner_sub` 指定创建人，返回的 `owner_sub` 为当前知识库所有者，`creator_sub` 为实际创建人。新文档继承父目录权限。
+
+```sh
+SUB=10000000-0000-4000-8000-000000000001
+curl -fsS "$BASE/documents/upload" -H 'Idempotency-Key: chat-file-123' \
+  -F "owner_sub=$SUB" -F "folder_id=$FOLDER" -F 'title=项目方案' -F 'file=@方案.docx'
+```
+
+支持 DOCX、XLSX、PPTX、PDF、VSDX，单文件最大 1 GiB，复用工作台文件格式校验。UTF-8 的 .md 文件上限 2 MiB，保存为独立 Markdown，换行统一为 LF。要把 Markdown 转成在线富文档，请使用 `POST /documents` 的 markdown 字段。
+
+### 从 URL 导入
+
+在管理员服务环境变量中指定 `MAGICDOC_ADMIN_IMPORT_ORIGINS=https://files.example.com,https://assets.example.com`，每项为完整 HTTPS 来源，非默认端口需写明。留空时拒绝所有 URL 导入。服务端校验 TLS 证书及连接地址，禁止跳转，不转发调用方凭据。拒绝回环、链路本地及共享地址，访问私网时需显式列出私网 IP 并使用匹配的 HTTPS 证书。下载超时为 5 分钟。请限制为受控文件服务，源地址应能直接返回文件主体。
+
+```sh
+curl -fsS "$BASE/documents/import" -H 'Idempotency-Key: import-456' \
+  --json '{"owner_sub":"10000000-0000-4000-8000-000000000001","filename":"方案.docx","source_url":"https://files.example.com/files/456"}'
+```
+
+`filename`、`source_url`、`owner_sub` 必填，`folder_id`、`title` 同上传。可以传短期签名 URL，重试同一操作需保持原始请求参数，包括查询串。首次成功后重试不会重新下载源文件。白名单拒绝返回 403，不可获取的源文件或重定向返回 502。超限返回 413，未支持的后缀返回 415。
+
+### 文档详情和原文件
+
+上传、导入和详情使用相同的文档字段。已有的 `type` 取值为 word、sheet、slide、pdf、diagram、markdown 或 rich，`kind` 为 office、md 或 rich。`size` 是当前文件字节数，在线文档按 Tiptap JSON 计算。`url` 和 `web_url` 指向文档页面。
+
+```sh
+DOC='替换为返回的文档ID'
+curl -fsS "$BASE/documents/$DOC"
+curl -fsS "$BASE/documents/$DOC/download" -o 方案.docx
+```
+
+Office 和 PDF 返回最新已保存的原文件，Markdown 返回 UTF-8 文本，在线文档返回 Tiptap JSON。下载响应带 Content-Disposition。已回收文件和受管范围外的文件返回 404。
+
+### 在线文档的图片和附件地址
+
+将 `DOC` 设置为在线文档 ID。默认上传只返回引用，未插入正文的资源可能在七天后被回收。使用 `?append=true` 在同一事务中把图片或附件卡片追加到正文末尾，版本加一，已打开的协同客户端可能需要刷新。四个上传及导入 POST 均可使用 Idempotency-Key，同键同参数重试不会重复创建或追加，更换内容须使用新键。
+
+```sh
+curl -fsS "$BASE/documents/$DOC/images?append=true" -H 'Idempotency-Key: img-01' -F 'file=@示意图.png'
+curl -fsS "$BASE/documents/$DOC/attachments?append=true" -H 'Idempotency-Key: att-01' -F 'file=@报价单.xlsx'
+```
+
+响应含资源 `id`、`name`、`ext`、`size`、`href`、`url`、文档 `version`，图片另有 `thumbnail_url`。文档和资源 ID 都是随机生成的 32 位小写十六进制字符串，URL 不带文件名后缀。文档内使用返回的相对路径 `href`，跳转访问时可用完整的 `url`。两个字段都指向工作台，不要拼接管理员域名。
+
+| 资源 | 稳定访问路径 |
+|---|---|
+| 文档页面 | `/studio/docs/{docId}` |
+| 原图 | `/studio/api/documents/{docId}/images/{imageId}` |
+| 缩略图 | `/studio/api/documents/{docId}/images/{imageId}?thumbnail=1` |
+| 其他附件 | `/studio/api/documents/{docId}/attachments/{attachmentId}` |
+
+用户访问需要文档查看权限，下载附件还需要下载权限。没有缩略图时返回原图。图片和附件接口设置了 `Cross-Origin-Resource-Policy: same-origin`，主站不能依赖跨域 `<img>` 直接展示。S3 直下模式会在鉴权后跳转到短期签名地址，默认有效期 300 秒，由 `MAGICDOC_S3_DOWNLOAD_URL_TTL` 配置。调用方只保存稳定链接。复制文档后使用副本自己的资源链接。
+
 ## 目录和文档管理
 
-以下路径相对于 `/admin/v1`。所有写请求均使用 JSON，请求体最多 1 MiB。资源 ID 为创建接口返回的 id，Markdown 和在线文档共用 documents 路径。仅创建接口支持 Idempotency-Key。管理员操作无需传用户令牌，调用方负责核实操作者业务权限。请勿将管理员端口透传给前端。
+以下路径相对于 `/admin/v1`。下表中的写请求使用 JSON，请求体最多 1 MiB。资源 ID 为创建接口返回的 id，Markdown 和在线文档共用 documents 路径。下表中的管理操作不支持 Idempotency-Key。管理员操作无需传用户令牌，调用方负责核实操作者业务权限。请勿将管理员端口透传给前端。
 
 |方法|路径|用法|
 |---|---|---|
