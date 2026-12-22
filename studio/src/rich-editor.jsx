@@ -18,7 +18,8 @@ import { DocumentHeader } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
-import { documentAPI, downloadAttachment, newDocument, uploadAttachment } from './rich-api';
+import { documentAPI, downloadAttachment, newDocument, uploadMedia } from './rich-api';
+import { imageInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
 import { FindBar } from './rich/FindBar';
 import { OutlinePanel } from './rich/OutlinePanel';
@@ -111,8 +112,16 @@ function Document({ id, initial, notify }) {
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
   const toolbarWorkspace = useMemo(
-    () => ({ ...TOOLBAR_WORKSPACE, uploadAttachment: file => uploadAttachment(id, file) }),
-    [id],
+    () => {
+      const uploadImage = file => uploadMedia(id, file, 'images', initial.uploadLimits);
+      return {
+        ...TOOLBAR_WORKSPACE,
+        uploadAttachment: file => uploadMedia(id, file, 'attachments', initial.uploadLimits),
+        uploadImage,
+        prepareImages: doc => uploadEmbeddedImages(doc, uploadImage),
+      };
+    },
+    [id, initial.uploadLimits],
   );
   const canvas = useRef(null);
   const titleInput = useRef(null);
@@ -164,6 +173,7 @@ function Document({ id, initial, notify }) {
       const response = await fetch('/studio/templates/' + key + '.docx');
       if (!response.ok) throw Error('无法读取模板');
       const content = await readWord(new File([await response.blob()], label + '.docx'));
+      await toolbarWorkspace.prepareImages(content);
       if (editor.isDestroyed || !editor.isEditable || !editor.isEmpty) return;
       editor.chain().focus().setContent(content).run();
       if (!draft.current.name) rename(label);
@@ -224,6 +234,7 @@ function Document({ id, initial, notify }) {
       extensions: [...extensions, collaboration],
       content: initial.content,
       editorProps: {
+        ...imageInput(() => instance, toolbarWorkspace.uploadImage, message => notifyRef.current(message)),
         attributes: { role: 'textbox', 'aria-label': '文档正文', 'aria-multiline': 'true' },
         handleKeyDown(editorView, e) {
           if (

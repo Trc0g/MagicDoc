@@ -47,7 +47,7 @@ func (a *app) adminHandler(list string) (http.Handler, error) {
 		networks = append(networks, p)
 	}
 	// No delegated identity or group membership lookup on this listener.
-	local := &app{a.db, &provider{issuer: a.auth.issuer, origin: a.auth.origin}}
+	local := &app{db: a.db, storage: a.storage, auth: &provider{issuer: a.auth.issuer, origin: a.auth.origin}}
 	mux := http.NewServeMux()
 	register := func(pattern string, route func(*request)) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {

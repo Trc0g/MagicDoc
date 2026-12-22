@@ -234,7 +234,7 @@ func TestOnlineBinding(t *testing.T) {
 	expected := delegationBinding("meeting-backend", "magicdoc.documents.read", "thumb", exp)
 	q := &p.apiSessions
 	q.entries = map[checkKey]*leaseEntry{key: {key: key, leaseResult: leaseResult{allowed: true, binding: expected, until: now() + 4000}}}
-	c := request{app: &app{db, p}, r: httptest.NewRequest("GET", "https://doc.invalid/openapi/v1/documents", nil), identity: key, sourceClient: "meeting-backend", delegationExp: exp, tokenBinding: expected}
+	c := request{app: &app{db: db, auth: p}, r: httptest.NewRequest("GET", "https://doc.invalid/openapi/v1/documents", nil), identity: key, sourceClient: "meeting-backend", delegationExp: exp, tokenBinding: expected}
 	c.authorizeDelegation()
 	for _, binding := range []string{
 		delegationBinding("magicchat", "magicdoc.documents.read", "thumb", exp),

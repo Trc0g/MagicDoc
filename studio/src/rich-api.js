@@ -19,37 +19,37 @@ export async function renameDocument(id, name, client) {
   return {name: result.name};
 }
 
-export const MAX_ATTACHMENT_BYTES = 32 * 1024 * 1024;
-
-export async function uploadAttachment(docId, file) {
-  if (file.size > MAX_ATTACHMENT_BYTES) {
-    throw new Error('单个附件不能超过 32 MB');
+export async function uploadMedia(docId, file, kind, limits) {
+  const limit = limits?.[kind];
+  if (limit && file.size > limit) {
+    throw new Error('单个' + (kind === 'images' ? '图片' : '附件') + '不能超过 ' +
+      (limit % 1048576 ? limit + ' 字节' : (limit / 1048576) + ' MiB'));
   }
   const data = new FormData();
   data.append('file', file, file.name);
   const response = await workspaceFetch(
-    '/studio/api/documents/' + encodeURIComponent(docId) + '/attachments',
+    '/studio/api/documents/' + encodeURIComponent(docId) + '/' + kind,
     { method: 'POST', body: data },
   );
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw Object.assign(new Error(result.error || '附件上传失败'), { status: response.status });
+    throw Object.assign(new Error(result.error || (response.status === 413 ? '文件超过上传限制' : '文件上传失败')), { status: response.status });
   }
   return result;
 }
 
 export async function downloadAttachment(url, filename) {
-  const response = await workspaceFetch(url, { cache: 'no-store' });
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
-    throw Object.assign(new Error(result.error || '无法下载附件'), { status: response.status });
+  const target = new URL(url, location.origin);
+  if (target.origin !== location.origin || !/^\/studio\/api\/documents\/[a-f0-9]{32}\/attachments\/[a-f0-9]{32}$/.test(target.pathname)) {
+    throw new Error('附件地址无效');
   }
-  const blobUrl = URL.createObjectURL(await response.blob());
+  const response = await workspaceFetch(target.pathname, { method: 'HEAD', cache: 'no-store' });
+  if (!response.ok) throw new Error(response.status === 403 ? '没有附件下载权限' : '无法下载附件');
+  // Hand the actual transfer to the browser's download manager.
   const a = document.createElement('a');
-  a.href = blobUrl;
+  a.href = target.pathname;
   a.download = filename || '附件';
   a.click();
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
 }
 
 export async function newDocument(name = '', content = {type: 'doc', content: [{type: 'paragraph'}]}, icon = '', node, copyFrom) {

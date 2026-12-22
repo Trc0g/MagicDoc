@@ -155,6 +155,14 @@ export function RichToolbar({editor, notify, enabled, actions, insertOpen, setIn
         <input aria-label="链接地址" placeholder="https://" value={href} onChange={e=>setHref(e.target.value)}/><button>确定</button>{error && <small>{error}</small>}
       </form>{editor.isActive('link')&&<Action onClick={()=>run().extendMarkRange('link').unsetLink().run()}>移除链接</Action>}
     </Popup>
-    <input ref={image} type="file" hidden accept="image/png,image/jpeg,image/gif,image/bmp" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const reader=new FileReader();reader.onload=()=>run().setImage({src:reader.result,alt:file.name}).run();reader.readAsDataURL(file)}}/>
+    <input ref={image} type="file" hidden accept="image/png,image/jpeg,image/gif,image/bmp" onChange={async e=>{
+      const file=e.target.files?.[0];
+      e.target.value='';
+      if(!file)return;
+      try{
+        const {href}=await workspace.uploadImage(file);
+        if(!editor.isDestroyed && editor.isEditable)run().setImage({src:href,alt:file.name}).run();
+      }catch(err){notify(err.message)}
+    }}/>
   </div>;
 }

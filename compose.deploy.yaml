@@ -18,6 +18,16 @@ services:
       # Keep a configured issuer visible even if the OIDC overlay is accidentally omitted.
       MAGICDOC_OIDC_ISSUER: ${MAGICDOC_OIDC_ISSUER:-}
       STUDIO_PUBLIC_LINKS: ${STUDIO_PUBLIC_LINKS:-1}
+      MAGICDOC_STORAGE_DRIVER: ${MAGICDOC_STORAGE_DRIVER:-local}
+      MAGICDOC_ATTACHMENT_MAX_SIZE: ${MAGICDOC_ATTACHMENT_MAX_SIZE:-100MiB}
+      MAGICDOC_IMAGE_MAX_SIZE: ${MAGICDOC_IMAGE_MAX_SIZE:-20MiB}
+      MAGICDOC_S3_ENDPOINT: ${MAGICDOC_S3_ENDPOINT:-}
+      MAGICDOC_S3_REGION: ${MAGICDOC_S3_REGION:-us-east-1}
+      MAGICDOC_S3_BUCKET: ${MAGICDOC_S3_BUCKET:-}
+      MAGICDOC_S3_PREFIX: ${MAGICDOC_S3_PREFIX:-magicdoc}
+      MAGICDOC_S3_PATH_STYLE: "${MAGICDOC_S3_PATH_STYLE:-true}"
+      MAGICDOC_S3_ACCESS_KEY: ${MAGICDOC_S3_ACCESS_KEY:-}
+      MAGICDOC_S3_SECRET_KEY: ${MAGICDOC_S3_SECRET_KEY:-}
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: magicdoc
@@ -35,6 +45,7 @@ services:
     volumes:
       - ./deploy/start.sh:/opt/magicdoc-start.sh:ro
       - ./magicdoc-assets:/opt/magicdoc-assets:ro
+      - ${MAGICDOC_STORAGE_VOLUME:-storage}:/var/lib/magicdoc
       - data:/var/www/euro-office/Data
       - state:/var/lib/euro-office/documentserver
       - documents:/var/lib/euro-office/documentserver-example/files
@@ -94,6 +105,7 @@ services:
       retries: 20
 
 volumes:
+  storage:
   data:
   state:
   documents:

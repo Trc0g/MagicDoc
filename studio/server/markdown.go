@@ -182,7 +182,7 @@ func parseRich(input string, fetch func(string) string) M {
 						u = src
 					}
 				}
-				if embeddedImage(u) {
+				if embeddedImage(u) || storedImageURL(u) {
 					nodes = append(nodes, M{"type": "image", "attrs": M{"src": u, "alt": alt, "title": string(x.Title)}})
 				} else {
 					add("!["+alt+"]("+u+")", marks)

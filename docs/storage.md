@@ -1,0 +1,71 @@
+# 在线文档附件与图片存储
+
+在线文档的正文、协作记录、权限、文件名和引用保存在 PostgreSQL。新增附件、正文图片及缩略图的字节写入本地磁盘或私有 S3 存储桶。Office 原文件和独立 Markdown 源文件沿用原来的存储方式。导入为在线文档的 Word 内嵌图片和 Markdown 导入器已接收的图片也会进入统一存储。远程图片仍受原有来源白名单限制。
+
+## 部署
+
+默认用本地磁盘，无需额外服务。在部署目录的 `.env` 中调整下列配置，重新创建 editor 容器后生效。多副本部署需让所有实例读到同一份文件并使用相同的配置。
+
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| MAGICDOC_STORAGE_DRIVER | local | 选择新增文件写入 local 或 s3 |
+| MAGICDOC_STORAGE_VOLUME | storage | Compose 命名卷或主机绝对路径，挂载到 /var/lib/magicdoc |
+| MAGICDOC_ATTACHMENT_MAX_SIZE | 100MiB | 单个附件，最大 1GiB |
+| MAGICDOC_IMAGE_MAX_SIZE | 20MiB | 单张图片，最大 64MiB |
+| MAGICDOC_S3_ENDPOINT | 空 | 包含 http 或 https 的服务地址，不带桶名和路径 |
+| MAGICDOC_S3_BUCKET | 空 | 预先创建的私有桶 |
+| MAGICDOC_S3_REGION | us-east-1 | 签名区域，按供应商配置 |
+| MAGICDOC_S3_PREFIX | magicdoc | 对象前缀，建议每套环境独占一个前缀 |
+| MAGICDOC_S3_PATH_STYLE | true | MinIO 常用路径模式，虚拟主机模式设为 false |
+| MAGICDOC_S3_ACCESS_KEY、MAGICDOC_S3_SECRET_KEY | 空 | 仅授予该前缀内读取、写入、删除对象的权限 |
+
+使用宿主机目录时可设置 `MAGICDOC_STORAGE_VOLUME=/data/magicdoc`。官方镜像启动脚本为 ds 用户准备其下的 storage 子目录。开发环境使用派生镜像绑定现有目录时，需预先确保该子目录对容器中的 ds 可读写。直接启动 Go 服务可设置 `MAGICDOC_STORAGE_PATH` 指定绝对路径，默认 `/var/lib/magicdoc/storage`。
+
+S3 兼容服务示例，密钥用部署环境的实际值替换，限制 .env 的读取权限，避免提交到仓库。
+
+```dotenv
+MAGICDOC_STORAGE_DRIVER=s3
+MAGICDOC_S3_ENDPOINT=https://s3.example.com
+MAGICDOC_S3_BUCKET=private-documents
+MAGICDOC_S3_REGION=us-east-1
+MAGICDOC_S3_PREFIX=magicdoc-test
+MAGICDOC_S3_PATH_STYLE=true
+MAGICDOC_S3_ACCESS_KEY=replace-me
+MAGICDOC_S3_SECRET_KEY=replace-me
+```
+
+上传以流式方式写入临时文件，校验大小和 SHA-256 后再写到目标存储。请预留容器临时磁盘空间，按并发上传总量估算。本地落盘还需要目标目录的临时写入空间。WAF 和反向代理的请求体上限要覆盖文件及 multipart 开销，建议至少多留 2 MiB。正文 JSON、Word 导入、OpenAPI 请求体和远程 Markdown 图片的原有限制仍单独生效。图片支持 PNG、JPEG、GIF、BMP，最多 3200 万像素，长宽各不超过 32768。大尺寸 PNG、JPEG 在能减小体积时生成最长边 960 像素的预览。服务端导出内嵌原图的总预算为 64 MiB。
+
+## 升级和迁移
+
+1. 备份数据库、旧文件卷和相关 S3 对象。先升级所有实例的 Go 服务、前端和 Nginx 配置。升级后自动建表，旧版 bytea 附件和 Base64 图片仍可读取。新写入已使用目标后端。
+2. 暂停编辑，等待客户端保存完毕并关闭文档。切换 local 与 s3 时保留原磁盘挂载和 S3 配置，修改 `MAGICDOC_STORAGE_DRIVER` 并按原部署参数重新创建容器。切换驱动本身只改变新写入位置。
+3. 在部署目录运行迁移。使用自定义 Compose 项目时沿用原项目名和环境文件。
+
+```sh
+sh deploy/compose.sh exec -T -u ds editor /usr/local/bin/magicdoc-studio storage-migrate
+```
+
+命令逐条处理旧附件、不同后端的文件和缩略图，并提取在线文档当前快照中的内嵌图片。执行时校验大小、回读目标文件并核对摘要。每条引用或每篇文档单独提交，成功后相应旧 bytea 置空，附件链接保持不变。出现错误时当前事务回滚，修复后可重复运行。含内嵌图的文档会前进一个版本，已打开的旧客户端需刷新。迁移保留历史协作记录。原数据库空间的回收按 PostgreSQL 的维护策略执行。
+
+4. 核对剩余数据，抽查图片、下载、文档副本和 Word 导出。第二次运行命令不应再移动已迁移的引用。
+
+```sh
+sh deploy/compose.sh exec -T postgres psql -U magicdoc -d magicdoc -c "
+SELECT coalesce(o.backend, 'legacy') AS backend, a.is_image, count(*), sum(a.size) AS logical_bytes
+FROM studio.document_attachments a LEFT JOIN studio.storage_objects o ON a.object_id=o.id
+GROUP BY 1,2;"
+```
+
+S3 的 endpoint、桶名和前缀共同标记存储位置。迁移到另一个 S3 位置时，先迁回本地并完成核验，再配置新的位置迁出。更换本地目录需完整搬迁原目录。移除旧配置前确认已处理旧对象和备份。恢复旧版程序需同时恢复升级前备份，旧程序无法读取新对象引用。
+
+## 访问与清理
+
+- 客户端只持有工作台的文档内地址。附件下载检查文档下载权限，正文图片检查查看权限。每次图片缓存验证都重新检查权限。可以查看的图片内容也可以被查看者保存。桶和本地文件目录应保持私有。
+- 同一后端内按摘要去重，副本拥有独立的文档引用，原件和缩略图都可复用。下载支持 HTTP Range。目标存储故障时请求报错，不会自动更换写入位置。
+- 服务每小时执行清理。未插入正文或已从正文移除的引用保留 7 天，重新保存引用会取消清理。回收站中的文档保留引用。删除物理文件前再次确认没有任何原图、缩略图或附件引用，且对象至少 24 小时未被上传或复用。删除失败的对象会重试。每轮最多处理 500 条过期引用和每个后端 500 个对象。
+- 可手动执行一轮同样的清理。开启 S3 版本控制时，旧版本的保留时间由存储桶策略决定。请勿给仍在使用的对象设置按文件年龄自动过期的策略。
+
+```sh
+sh deploy/compose.sh exec -T -u ds editor /usr/local/bin/magicdoc-studio storage-gc
+```

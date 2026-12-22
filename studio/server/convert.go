@@ -175,7 +175,8 @@ func safeLink(s string) bool {
 	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "mailto:")
 }
 func embeddedImage(s string) bool {
-	return strings.HasPrefix(s, "data:image/png;base64,") || strings.HasPrefix(s, "data:image/jpeg;base64,")
+	return strings.HasPrefix(s, "data:image/png;base64,") || strings.HasPrefix(s, "data:image/jpeg;base64,") ||
+		strings.HasPrefix(s, "data:image/gif;base64,") || strings.HasPrefix(s, "data:image/bmp;base64,")
 }
 func (c *request) converted(f *file, target string) *exportData {
 	src := f.kind
@@ -207,6 +208,9 @@ func (c *request) converted(f *file, target string) *exportData {
 			check(json.Unmarshal([]byte(encode(root)), &root))
 		} else {
 			check(json.Unmarshal([]byte(c.content(f)), &root))
+		}
+		if f.kind == "rich" && target != "txt" {
+			c.embedForExport(f.id, root)
 		}
 		if target == "md" {
 			e.data = []byte(markdownDoc(root))

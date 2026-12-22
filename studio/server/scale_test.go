@@ -19,7 +19,7 @@ func TestScalePages(t *testing.T) {
 	check(e)
 	defer tx.Rollback()
 	r := httptest.NewRequest("GET", "/openapi/v1/documents?limit=50", nil)
-	c := &request{app: &app{db, &provider{issuer: "scale"}}, tx: tx, uid: "scale1", r: r}
+	c := &request{app: &app{db: db, auth: &provider{issuer: "scale"}}, tx: tx, uid: "scale1", r: r}
 	c.exec(`INSERT INTO workspace_users SELECT 'scale'||i,'测试' FROM generate_series(1,10000)i;
  INSERT INTO oidc_users SELECT 'scale','subject'||i,'scale'||i FROM generate_series(1,10000)i;
  INSERT INTO knowledge_nodes SELECT md5('folder'||i),'测试目录',CASE WHEN i BETWEEN 2 AND 20 THEN md5('folder'||(i-1)) ELSE 'default' END FROM generate_series(1,10000)i;

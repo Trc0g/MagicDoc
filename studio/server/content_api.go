@@ -74,7 +74,7 @@ func (c *request) apiContent(f *file, op string) M {
 		c.save(f, cid, encode(M{"clientID": cid, "changes": []any{row}}), s)
 	} else {
 		// Full replacement is a revision barrier. Stale ProseMirror clients reload.
-		c.save(f, "", "", snapshot(c.body["content"]))
+		c.save(f, "", "", c.richSnapshot(f.id, c.body["content"]))
 	}
 	return M{"id": f.id, "version": f.version}
 }

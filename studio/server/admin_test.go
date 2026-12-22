@@ -46,7 +46,7 @@ func TestAdminIsolation(t *testing.T) {
 
 func TestAdminCreate(t *testing.T) {
 	db := testDatabase(t)
-	a := &app{db, &provider{issuer: "https://issuer.invalid", origin: "https://docs.invalid"}}
+	a := &app{db: db, auth: &provider{issuer: "https://issuer.invalid", origin: "https://docs.invalid"}}
 	h, err := a.adminHandler("127.0.0.1")
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +107,7 @@ func TestAdminCreate(t *testing.T) {
 
 func TestAdminResources(t *testing.T) {
 	db := testDatabase(t)
-	a := &app{db, &provider{issuer: "https://admin.invalid", origin: "https://docs.invalid"}}
+	a := &app{db: db, auth: &provider{issuer: "https://admin.invalid", origin: "https://docs.invalid"}}
 	h, err := a.adminHandler("127.0.0.1")
 	if err != nil {
 		t.Fatal(err)

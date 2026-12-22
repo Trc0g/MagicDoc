@@ -12,6 +12,7 @@ COPY web-apps/ /var/www/euro-office/documentserver/web-apps/
 COPY build-editor-entry.py magicdoc-first-paint.css magicdoc-appearance.css magicdoc-opening.css magicdoc-loading.html /tmp/magicdoc-entry/
 RUN python3 /tmp/magicdoc-entry/build-editor-entry.py \
     /var/www/euro-office/documentserver/web-apps/apps /tmp/magicdoc-entry && rm -r /tmp/magicdoc-entry
+RUN install -d -m 0700 -o ds -g ds /var/lib/magicdoc/storage
 COPY studio/ /srv/studio/
 COPY nginx.conf /etc/nginx/includes/ds-studio.conf
 ARG TARGETARCH

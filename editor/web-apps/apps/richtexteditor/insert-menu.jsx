@@ -97,7 +97,8 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
       const response=await fetch('/studio/templates/'+key+'.docx');
       if(!response.ok)throw Error('无法读取模板');
       const doc=await readWord(new File([await response.blob()],title+'.docx'));
-      if(!editor.isDestroyed)finish('模板内容',()=>run().insertContent(doc.content).run());
+      await workspace.prepareImages(doc);
+      if(!editor.isDestroyed && editor.isEditable)finish('模板内容',()=>run().insertContent(doc.content).run());
     }catch(e){notify(e.message)}
   }
   const command=(name,icon,alias,apply)=>({name,icon,alias,apply});

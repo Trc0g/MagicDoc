@@ -240,3 +240,28 @@ CREATE TABLE IF NOT EXISTS document_attachments(
  creator_id text REFERENCES workspace_users
 );
 CREATE INDEX IF NOT EXISTS document_attachments_doc ON document_attachments(doc_id);
+
+-- Object rows outlive individual document references. A tombstone makes failed
+-- backend deletions retryable without ever reusing a key that is being removed.
+CREATE TABLE IF NOT EXISTS storage_objects(
+ id text PRIMARY KEY CHECK(id ~ '^[a-f0-9]{32}$'),
+ backend text NOT NULL, sha256 text NOT NULL CHECK(sha256 ~ '^[a-f0-9]{64}$'),
+ size bigint NOT NULL CHECK(size>=0), ready boolean NOT NULL DEFAULT false,
+ deleting boolean NOT NULL DEFAULT false, touched_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS storage_digest ON storage_objects(backend,sha256) WHERE NOT deleting;
+CREATE INDEX IF NOT EXISTS storage_age ON storage_objects(touched_at);
+ALTER TABLE document_attachments ALTER COLUMN data DROP NOT NULL,
+ ADD COLUMN IF NOT EXISTS object_id text REFERENCES storage_objects(id),
+ ADD COLUMN IF NOT EXISTS thumbnail_id text REFERENCES storage_objects(id),
+ ADD COLUMN IF NOT EXISTS is_image boolean NOT NULL DEFAULT false,
+ ADD COLUMN IF NOT EXISTS unlinked_at timestamptz DEFAULT now();
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT FROM pg_constraint WHERE conrelid='document_attachments'::regclass AND conname='attachment_payload') THEN
+  ALTER TABLE document_attachments ADD CONSTRAINT attachment_payload CHECK(
+    (data IS NULL) <> (object_id IS NULL) AND (NOT is_image OR object_id IS NOT NULL));
+ END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS storage_original ON document_attachments(object_id);
+CREATE INDEX IF NOT EXISTS storage_thumbnail ON document_attachments(thumbnail_id) WHERE thumbnail_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS storage_unlinked ON document_attachments(unlinked_at) WHERE unlinked_at IS NOT NULL;

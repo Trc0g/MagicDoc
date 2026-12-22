@@ -5,6 +5,7 @@ if [ -n "${MAGICDOC_OIDC_ISSUER:-}" ] && [ -z "${MAGICDOC_OIDC_CLIENT_SECRET_FIL
     echo "OIDC issuer configured. Include deploy/compose.oidc.yaml when starting MagicDoc." >&2
     exit 1
 fi
+install -d -m 0700 -o ds -g ds /var/lib/magicdoc/storage
 release=$(readlink -f /opt/magicdoc-assets/current)
 test -s "$release/studio/magicdoc-source.tar.gz"
 root=/var/www/euro-office/documentserver

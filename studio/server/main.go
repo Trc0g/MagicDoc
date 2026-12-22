@@ -29,8 +29,9 @@ var schema string
 
 type M = map[string]any
 type app struct {
-	db   *sql.DB
-	auth *provider
+	db      *sql.DB
+	storage *storage
+	auth    *provider
 }
 type request struct {
 	deadline               int64
@@ -51,6 +52,7 @@ type request struct {
 	post                       bool
 	status                     int
 	after                      func()
+	upload                     *mediaUpload
 }
 type failure struct {
 	status  int
@@ -240,7 +242,8 @@ func (c *request) publicRoute() {
 		c.openAPI()
 		return
 	}
-	if !c.post && r.Method != "GET" {
+	_, mediaID, media := parseAttachmentPath(r.URL.Path)
+	if !c.post && r.Method != "GET" && !(r.Method == "HEAD" && media && mediaID != "") {
 		fail(405, "请求方式不支持")
 	}
 	path := r.URL.Path
@@ -258,7 +261,9 @@ func (c *request) publicRoute() {
 		c.media()
 		return
 	}
-	if c.post && !isAttachmentUpload(path) {
+	if c.post && isAttachmentUpload(path) {
+		c.prepareUpload(path)
+	} else if c.post {
 		valid(strings.Split(r.Header.Get("Content-Type"), ";")[0] == "application/json")
 		b, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 48<<20))
 		valid(e == nil && json.Unmarshal(b, &c.body) == nil && c.body != nil)
@@ -307,12 +312,12 @@ func (c *request) route(path string) any {
 			found(att == "")
 			f := c.file(doc, false)
 			found(f.kind == "rich")
-			return c.uploadAttachment(f)
+			return c.attachUpload(f)
 		}
 		found(att != "")
 		f := c.file(doc, false)
 		found(f.kind == "rich")
-		return c.downloadAttachment(f, att)
+		return c.downloadAttachment(f, att, isImagePath(path))
 	}
 	kind, key := "md", strings.TrimPrefix(path, "/")
 	if strings.HasPrefix(path, "/rich/") {
@@ -381,7 +386,7 @@ func (c *request) resolveDocument(key string, bootstrap bool) M {
 	return reply
 }
 
-func connect() *sql.DB {
+func openDB() *sql.DB {
 	address := url.URL{Scheme: "postgres", Host: env("DB_HOST", "postgres") + ":" + env("DB_PORT", "5432"), Path: "/" + env("DB_NAME", "magicdoc"), User: url.UserPassword(env("DB_USER", "magicdoc"), os.Getenv("DB_PWD"))}
 	q := address.Query()
 	q.Set("search_path", "studio")
@@ -393,6 +398,10 @@ func connect() *sql.DB {
 	check(e)
 	db.SetMaxOpenConns(24)
 	db.SetMaxIdleConns(8)
+	return db
+}
+func connect() *sql.DB {
+	db := openDB()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	tx, e := db.BeginTx(ctx, nil)
@@ -423,6 +432,16 @@ func main() {
 		importData(db, os.Stdin)
 		return
 	}
+	// Object reservations commit separately from document transactions so GC
+	// can reclaim failed writes without waiting for a document lock.
+	pool := openDB()
+	defer pool.Close()
+	pool.SetMaxOpenConns(4)
+	store := newStorage(pool)
+	if len(os.Args) > 1 && (os.Args[1] == "storage-migrate" || os.Args[1] == "storage-gc") {
+		(&app{db: db, storage: store}).maintainStorage(os.Args[1])
+		return
+	}
 	var legacy, loaded bool
 	check(db.QueryRow("SELECT EXISTS(SELECT 1 FROM migrations WHERE name='workspace-v1'), EXISTS(SELECT 1 FROM oidc_users)").Scan(&legacy, &loaded))
 	if info, e := os.Stat("/var/lib/euro-office/documentserver/markdown/workspace.sqlite3"); e != nil && !os.IsNotExist(e) {
@@ -433,7 +452,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "admin" {
 		p := &provider{issuer: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ISSUER"), "/"), origin: strings.TrimRight(os.Getenv("MAGICDOC_OIDC_ORIGIN"), "/")}
 		p.validateOrigins()
-		(&app{db, p}).runAdmin()
+		(&app{db: db, auth: p, storage: store}).runAdmin()
 		return
 	}
 	auth := configure()
@@ -458,7 +477,10 @@ func main() {
 		auth.manageKeys(db, "init")
 		auth.sender = newSender(auth, db)
 	}
-	a := &app{db, auth}
+	a := &app{db: db, auth: auth, storage: store}
+	if !loginOnly {
+		go a.storageLoop()
+	}
 	if auth != nil && !loginOnly {
 		go a.refreshLoop()
 		if os.Getenv("MAGICDOC_OPENAPI") == "1" {

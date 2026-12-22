@@ -79,7 +79,7 @@ func TestOpenAPI(t *testing.T) {
 	defer mock.Close()
 	p := &provider{cookie: "test", client: "magicdoc", issuer: mock.URL, http: mock.Client(), origin: "https://doc.invalid", directory: true}
 	p.replay.init(db, t.TempDir())
-	a := &app{db, p}
+	a := &app{db: db, auth: p}
 	root := t.TempDir()
 	t.Setenv("STUDIO_OFFICE_ROOT", root)
 	t.Setenv("STUDIO_TEMPLATE_ROOT", "../public/templates")

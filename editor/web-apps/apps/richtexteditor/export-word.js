@@ -1,5 +1,6 @@
 import {Document, Packer, Paragraph, TextRun, ExternalHyperlink, ImageRun, Table, TableRow, TableCell, WidthType, LevelFormat, PageBreak, CheckBox, TableOfContents, ImportedXmlComponent} from 'docx';
 
+import {storedImage} from './media';
 import {mml2omml} from 'mathml2omml';
 import {formulaML,bulletStyles} from './blocks';
 
@@ -18,13 +19,28 @@ async function inline(node) {
   if (node.type === 'hardBreak') return new TextRun({break: 1});
   if (node.type === 'image') {
     const {src, alt, width, height} = node.attrs;
-    const match = /^data:image\/(png|jpe?g|gif|bmp);base64,(.+)$/i.exec(src);
-    if (!match) throw Error('文档含有无法嵌入 Word 的图片，请使用 PNG、JPEG、GIF 或 BMP');
+    let data, type;
+    if (storedImage.test(src)) {
+      const response = await fetch(src);
+      if (!response.ok) throw Error('原图读取失败，请检查文档权限后重试');
+      type = /^image\/(png|jpeg|gif|bmp)$/.exec(response.headers.get('Content-Type'))?.[1];
+      data = new Uint8Array(await response.arrayBuffer());
+    } else {
+      const match = /^data:image\/(png|jpe?g|gif|bmp);base64,(.+)$/i.exec(src);
+      type = match?.[1]?.toLowerCase();
+      if (type) data = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
+    }
+    if (!type) throw Error('文档含有无法嵌入 Word 的图片，请使用 PNG、JPEG、GIF 或 BMP');
     const image = new Image();
-    image.src = src;
-    await image.decode();
+    const local = URL.createObjectURL(new Blob([data], {type:'image/'+type}));
+    try {
+      image.src = local;
+      await image.decode();
+    } finally {
+      URL.revokeObjectURL(local);
+    }
     const scale = Math.min(1, 600 / (width || image.naturalWidth));
-    return new ImageRun({type: match[1].replace('jpeg','jpg'), data: Uint8Array.from(atob(match[2]), c => c.charCodeAt(0)),
+    return new ImageRun({type: type.replace('jpeg','jpg'), data,
       transformation: {width: Math.round((width || image.naturalWidth) * scale), height: Math.round((height || image.naturalHeight) * scale)},
       altText: {name: alt || '图片', title: alt || '', description: alt || ''}});
   }

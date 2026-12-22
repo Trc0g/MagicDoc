@@ -13,7 +13,7 @@ import (
 func workspaceTestServer(t *testing.T, a *app) string {
 	mux := http.NewServeMux()
 	mux.Handle("/studio/", http.StripPrefix("/studio/", http.FileServer(http.Dir("../dist"))))
-	mux.HandleFunc("/studio/docs/", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "../dist/index.html") })
+	mux.HandleFunc("/studio/docs/", func(w http.ResponseWriter, r *http.Request) { http.ServeFile(w, r, "../dist/document.html") })
 	api := func(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path = strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, "/studio"), "/api")
 		r.URL.Path = strings.Replace(r.URL.Path, "/documents/", "/rich/", 1)

@@ -95,7 +95,7 @@ func TestMarkdownSameName(t *testing.T) {
 	check(err)
 	_, err = db.Exec("INSERT INTO oidc_sessions VALUES($1,$2,'unit',$3,'test',$3,'',$4,$4)", digest(p.origin+"|"+code), p.issuer, uid, time.Now().Unix()+120)
 	check(err)
-	b := browser{t, &app{db, p}, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}
+	b := browser{t, &app{db: db, auth: p}, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}
 	create := func(body string) string {
 		result := b.api("/", M{"name": "README.md", "text": body}, 201)
 		if result["name"] != "README.md" {
@@ -122,7 +122,7 @@ func TestSharing(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(mockSessions))
 	defer server.Close()
 	issuer := server.URL
-	a := &app{db, &provider{issuer: issuer, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}}
+	a := &app{db: db, auth: &provider{issuer: issuer, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}}
 	member := func() (browser, string) {
 		uid, code := id(), token()
 		_, e := db.Exec("INSERT INTO workspace_users VALUES($1,$2)", uid, uid)
@@ -463,7 +463,7 @@ func TestLegacyPolicyUpgrade(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(mockSessions))
 	defer server.Close()
 	issuer := server.URL
-	a := &app{db, &provider{issuer: issuer, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}}
+	a := &app{db: db, auth: &provider{issuer: issuer, origin: "https://docs.invalid", cookie: "test", client: "unit", http: server.Client(), sessions: checkQueue{token: serviceToken{value: "unit", until: now() + 60000}}}}
 	member := func() (browser, string) {
 		uid, code := id(), token()
 		_, e := db.Exec("INSERT INTO workspace_users VALUES($1,$2)", uid, uid)
@@ -595,7 +595,7 @@ func TestOIDC(t *testing.T) {
 	p.directory = true
 	p.issuer = mock.URL
 	p.http = mock.Client()
-	b := browser{t, &app{db, p}, map[string]*http.Cookie{}}
+	b := browser{t, &app{db: db, auth: p}, map[string]*http.Cookie{}}
 	u, e := url.Parse(b.send("/auth/login?next=//evil.invalid", nil, 303).Header().Get("Location"))
 	check(e)
 	q := u.Query()
@@ -787,7 +787,7 @@ func TestGroupsAndCards(t *testing.T) {
 	}))
 	defer mock.Close()
 	p := &provider{issuer: mock.URL, origin: "https://docs.invalid", client: "test", cookie: "unit", directory: true, http: mock.Client(), cards: true, secret: "test-secret", groupCache: map[string]*directorySession{}}
-	a := &app{db, p}
+	a := &app{db: db, auth: p}
 	member := func() browser {
 		uid, code := id(), token()
 		sk := digest(p.origin + "|" + code)

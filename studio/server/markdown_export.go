@@ -102,7 +102,7 @@ func mdNode(v M, depth int) string {
 		return "[TOC]\n\n"
 	case "image":
 		u := str(a["src"])
-		if embeddedImage(u) || safeLink(u) {
+		if embeddedImage(u) || safeLink(u) || storedImageURL(u) {
 			return "![" + strings.ReplaceAll(str(a["alt"]), "]", "\\]") + "](" + mdURL(u) + ")"
 		}
 		return str(a["alt"])

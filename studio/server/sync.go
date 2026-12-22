@@ -33,6 +33,9 @@ func (c *request) save(f *file, client, data, content string) {
 	f.version++
 	f.updated = max(now(), f.updated+1)
 	c.exec("UPDATE files SET content=$1,name=$2,icon=$3,version=$4,updated_at=$5 WHERE id=$6", content, f.name, f.icon, f.version, f.updated, f.id)
+	if f.kind == "rich" {
+		c.syncMedia(f.id, content)
+	}
 	if client != "" {
 		c.exec("INSERT INTO changes VALUES($1,$2,$3,$4)", f.id, f.version, client, data)
 	}
@@ -41,13 +44,16 @@ func (c *request) rich(f *file) M {
 	if !c.post {
 		m := f.meta()
 		m["content"] = json.RawMessage(c.content(f))
+		if c.storage != nil {
+			m["uploadLimits"] = M{"images": c.storage.imageLimit, "attachments": c.storage.attachmentLimit}
+		}
 		return m
 	}
 	b := c.body
 	base := number(b["version"])
 	if b["sync"] != true {
 		allow(f.editable())
-		s := snapshot(b["content"])
+		s := c.richSnapshot(f.id, b["content"])
 		n, i := stringOf(b["name"]), str(b["icon"])
 		valid(size(n) <= 160 && size(i) <= 16)
 		if base == f.version {

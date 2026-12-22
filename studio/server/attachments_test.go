@@ -55,6 +55,10 @@ func TestAttachmentHelpers(t *testing.T) {
 }
 
 func (b browser) uploadAttachment(docID, filename string, payload []byte, status int) *httptest.ResponseRecorder {
+	return b.uploadMedia(docID, "attachments", filename, payload, status)
+}
+
+func (b browser) uploadMedia(docID, kind, filename string, payload []byte, status int) *httptest.ResponseRecorder {
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
 	part, err := mw.CreateFormFile("file", filename)
@@ -63,7 +67,7 @@ func (b browser) uploadAttachment(docID, filename string, payload []byte, status
 	check(err)
 	check(mw.Close())
 
-	r := httptest.NewRequest("POST", b.a.auth.origin+"/rich/"+docID+"/attachments", &body)
+	r := httptest.NewRequest("POST", b.a.auth.origin+"/rich/"+docID+"/"+kind, &body)
 	r.Header.Set("Origin", b.a.auth.origin)
 	r.Header.Set("Content-Type", mw.FormDataContentType())
 	for _, cookie := range b.cookies {
@@ -72,7 +76,7 @@ func (b browser) uploadAttachment(docID, filename string, payload []byte, status
 	w := httptest.NewRecorder()
 	b.a.ServeHTTP(w, r)
 	if w.Code != status {
-		b.t.Fatalf("POST /rich/%s/attachments: got %d expected %d (%s)", docID, w.Code, status, w.Body.String())
+		b.t.Fatalf("POST /rich/%s/%s: got %d expected %d (%s)", docID, kind, w.Code, status, w.Body.String())
 	}
 	return w
 }
@@ -82,7 +86,8 @@ func TestDocumentAttachments(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(mockSessions))
 	defer server.Close()
 	issuer := server.URL
-	a := &app{db, &provider{
+	store := testStorage(t, db)
+	a := &app{db: db, storage: store, auth: &provider{
 		issuer:   issuer,
 		origin:   "https://docs.invalid",
 		cookie:   "test",
@@ -104,6 +109,7 @@ func TestDocumentAttachments(t *testing.T) {
 	owner, _ := member()
 	viewer, viewerID := member()
 	stranger, _ := member()
+	checkDocumentMedia(t, owner, viewer, viewerID, stranger)
 
 	docA := str(owner.api("/rich/", M{"name": "方案文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])
 	docB := str(owner.api("/rich/", M{"name": "其他文档", "content": M{"type": "doc", "content": []M{}}}, 201)["id"])

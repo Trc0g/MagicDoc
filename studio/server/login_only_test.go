@@ -30,7 +30,7 @@ func loginOnlyProvider(t *testing.T) *provider {
 func TestLoginOnlyAccess(t *testing.T) {
 	p := loginOnlyProvider(t)
 	// With no database, even attempting to resolve an existing session will fail.
-	b := browser{t, &app{nil, p}, map[string]*http.Cookie{p.cookie: {Name: p.cookie, Value: token()}}}
+	b := browser{t, &app{db: nil, auth: p}, map[string]*http.Cookie{p.cookie: {Name: p.cookie, Value: token()}}}
 	s := b.api("/auth/session", nil, 200)
 	if s["enabled"] != true || s["user"] != nil || s["loginOnly"] != true {
 		t.Fatal(s)
@@ -56,7 +56,7 @@ func TestLoginOnlyCallback(t *testing.T) {
 	}))
 	defer issuer.Close()
 	p.issuer, p.http = issuer.URL, issuer.Client()
-	b := browser{t, &app{db, p}, map[string]*http.Cookie{}}
+	b := browser{t, &app{db: db, auth: p}, map[string]*http.Cookie{}}
 	dest := "/studio/docs/" + id() + "?mode=edit"
 	for _, result := range []string{"code=test", "error=access_denied", "code=invalid_client"} {
 		if result == "code=invalid_client" {

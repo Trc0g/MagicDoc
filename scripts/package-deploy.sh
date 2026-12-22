@@ -14,5 +14,5 @@ trap 'rm -f "$tmp"' EXIT
 COPYFILE_DISABLE=1 tar -czf "$tmp" compose.deploy.yaml editor/upstream.env \
     deploy/compose.sh deploy/compose.names.yaml deploy/compose.oidc.yaml deploy/compose.oidc-ca.yaml \
     deploy/start.sh deploy/init-env.sh deploy/import-workspace.sh scripts/export-workspace.sh \
-    README.md studio/README.md magicdoc-assets/current "magicdoc-assets/$revision"
+    README.md studio/README.md docs/storage.md magicdoc-assets/current "magicdoc-assets/$revision"
 mv "$tmp" "$archive"

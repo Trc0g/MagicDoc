@@ -7,6 +7,7 @@ import {ParagraphLayout,Formula,Callout,Contents,PageDivider,LayoutColumns,Layou
 import StarterKit from '@tiptap/starter-kit';
 import {TableKit, TableView} from '@tiptap/extension-table';
 import Image from '@tiptap/extension-image';
+import { storedImage } from './media';
 import TextAlign from '@tiptap/extension-text-align';
 import {TextStyleKit} from '@tiptap/extension-text-style';
 import Highlight from '@tiptap/extension-highlight';
@@ -49,5 +50,11 @@ export const extensions = [
   StarterKit.configure({codeBlock: false, link: {openOnClick: false}, trailingNode: false}),
   TextStyleKit, Highlight.configure({multicolor: true}),
   TextAlign.configure({types: ['heading', 'paragraph']}),
-  TableKit.configure({table:{resizable:true,cellMinWidth:25,View:DocumentTableView}}), Image.configure({inline: true, allowBase64: true}),
+  TableKit.configure({table:{resizable:true,cellMinWidth:25,View:DocumentTableView}}), Image.extend({
+    renderHTML({HTMLAttributes: attrs}) {
+      const src = attrs.src;
+      if (!storedImage.test(src)) return ['img', attrs];
+      return ['img', {...attrs, loading:'lazy', decoding:'async', srcset:src+'?thumbnail=1'}];
+    },
+  }).configure({inline: true, allowBase64: true}),
 ];

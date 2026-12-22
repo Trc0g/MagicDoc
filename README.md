@@ -65,6 +65,8 @@ docker compose up -d --wait
 
 同机部署多套时，每套在自己的 `.env` 中设置不同的 `COMPOSE_PROJECT_NAME`、`MAGICDOC_CONTAINER_PREFIX` 和 `MAGICDOC_PORT`。例如 `MAGICDOC_CONTAINER_PREFIX=qa` 对应 `qa-editor`。升级已有环境请保持项目名，首次更名会重建容器并沿用原有数据卷。
 
+在线文档的附件、图片和缩略图默认使用 `storage` 持久卷，可切换到 S3 兼容存储。升级已有环境前请阅读[存储配置、迁移和备份说明](docs/storage.md)。
+
 PostgreSQL 的独立 `studio` schema 保存工作台内容、身份、权限和协作记录，DocumentServer 继续使用原有表，RabbitMQ 传递任务。Redis 以单独服务提供，并写入编辑器的连接配置。当前官方单节点版本默认使用内存保存在线协作状态，启动 Redis 本身不会把这些状态迁入 Redis。MagicDoc 的工作台、文档接口、桌面编辑器和中文字体以独立应用文件装载。[部署配置](compose.deploy.yaml)
 
 **旧版升级**：原工作台如有 SQLite 数据，请先按照[迁移步骤](studio/README.md#迁移旧工作台)备份和导入。检测到未导入的旧库时 Go 服务会停止启动，防止误用空库。

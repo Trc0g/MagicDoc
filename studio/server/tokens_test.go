@@ -41,7 +41,7 @@ func TestRefreshSurvivesRestart(t *testing.T) {
 	}))
 	defer mock.Close()
 	fresh := func() *app {
-		return &app{db, &provider{issuer: mock.URL, origin: "https://docs.invalid", secret: "unit-secret", client: "client", http: mock.Client(), sessions: checkQueue{token: serviceToken{value: "service", until: now() + 60000}}, directory: true}}
+		return &app{db: db, auth: &provider{issuer: mock.URL, origin: "https://docs.invalid", secret: "unit-secret", client: "client", http: mock.Client(), sessions: checkQueue{token: serviceToken{value: "service", until: now() + 60000}}, directory: true}}
 	}
 	a := fresh()
 	uid, sk := id(), token()

@@ -143,7 +143,7 @@ func TestSender(t *testing.T) {
 	t.Setenv("MAGICDOC_MEETING_CLIENT_ID", "conference")
 	p := &provider{client: "magicdoc", secret: "secret", issuer: mock.URL, http: mock.Client(), origin: "https://docs.invalid", cookie: "test"}
 	p.sessions.token = serviceToken{value: "machine", until: now() + 60000}
-	a := &app{db, p}
+	a := &app{db: db, auth: p}
 	anon := browser{t, a, map[string]*http.Cookie{}}
 	anon.send(senderJWKSPath, nil, 404)
 	p.manageKeys(db, "init")
