@@ -12,7 +12,7 @@ function UploadCard({file, image, percent, error, cancel, retry, index, count}) 
   useEffect(() => {
     setLarge(false);
     setPreview('');
-    if (!image || !file || !/^image\/(png|jpeg|gif|bmp)$/i.test(file.type)) return;
+    if (!image || !file || !/^image\/(png|jpeg|gif|bmp|webp|avif)$/i.test(file.type)) return;
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);

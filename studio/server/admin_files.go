@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf16"
 	"unicode/utf8"
 )
 
@@ -216,7 +217,7 @@ func (c *request) adminMedia() {
 	c.uid = c.apiUser(sub)
 	target := c.apiFile(k)
 	allow(target.role == "owner")
-	valid(target.kind == "rich")
+	valid(target.supportsMedia())
 	check(c.tx.Rollback())
 	c.tx = nil
 	up := c.readUpload(image)
@@ -229,7 +230,7 @@ func (c *request) adminMedia() {
 	c.actor()
 	f := c.apiFile(k)
 	allow(f.role == "owner")
-	valid(f.kind == "rich")
+	valid(f.supportsMedia())
 	fingerprint := M{"name": up.name, "digest": up.object.hash, "append": mode == "true"}
 	idem := c.r.Header.Get("Idempotency-Key") != ""
 	var att string
@@ -251,14 +252,58 @@ func (c *request) adminMedia() {
 		result["thumbnail_url"] = str(result["url"]) + "?thumbnail=1"
 	}
 	if mode == "true" && c.status == 201 {
-		doc := readRich(c.content(f))
-		node := M{"type": "fileCard", "attrs": M{"mode": "attachment", "name": up.name, "href": result["href"], "size": up.object.size, "ext": result["ext"]}}
-		if image {
-			node = block("paragraph", M{"type": "image", "attrs": M{"src": result["href"], "alt": up.name}})
+		if f.kind == "md" {
+			c.appendMarkdownMedia(f, up.name, str(result["href"]), image)
+		} else {
+			doc := readRich(c.content(f))
+			node := M{"type": "fileCard", "attrs": M{"mode": "attachment", "name": up.name, "href": result["href"], "size": up.object.size, "ext": result["ext"]}}
+			if image {
+				node = block("paragraph", M{"type": "image", "attrs": M{"src": result["href"], "alt": up.name}})
+			}
+			doc["content"] = append(kids(doc), node)
+			c.save(f, "", "", snapshot(doc))
 		}
-		doc["content"] = append(kids(doc), node)
-		c.save(f, "", "", snapshot(doc))
 	}
 	result["version"] = f.version
 	c.adminFinish(k, result)
+}
+
+// Record an insertion at the UTF-16 offset expected by CodeMirror so that
+// concurrent editors can rebase pending edits without replacing the document.
+func (c *request) appendMarkdownMedia(f *file, name, href string, image bool) {
+	old := c.content(f)
+	var b strings.Builder
+	if old != "" {
+		if !strings.HasSuffix(old, "\n") {
+			b.WriteByte('\n')
+		}
+		if !strings.HasSuffix(old, "\n\n") {
+			b.WriteByte('\n')
+		}
+	}
+	if image {
+		b.WriteByte('!')
+	}
+	b.WriteByte('[')
+	for _, r := range name {
+		if strings.ContainsRune("\\[]`*_~<>|&", r) {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
+	b.WriteString("](" + href + ")\n")
+	insert := b.String()
+	if len(old)+len(insert) > 2<<20 {
+		fail(413, "Markdown 文件不能超过 2 MiB")
+	}
+	var changes []any
+	if old != "" {
+		changes = append(changes, len(utf16.Encode([]rune(old))))
+	}
+	row := []any{0}
+	for _, line := range strings.Split(insert, "\n") {
+		row = append(row, line)
+	}
+	cid := id() + "-000"
+	c.save(f, cid, encode(M{"clientID": cid, "changes": append(changes, row)}), old+insert)
 }

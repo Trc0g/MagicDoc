@@ -152,6 +152,64 @@ func checkAdminFiles(t *testing.T, a *app) {
 	if n != 2 {
 		t.Fatal("wrong reference count", n)
 	}
+
+	// Upload to an empty Markdown document, substitute URLs and submit one revision.
+	md := str(post("markdown", M{"owner_sub": owner, "title": "独立资源"}, 201)["id"])
+	mp := "documents/" + md
+	content := "开头🙂"
+	for _, kind := range []string{"webp", "avif"} {
+		raw := modernImage(t, kind)
+		upload(mp+"/images", "bad."+kind, "", []byte("not an image"), 415)
+		file := upload(mp+"/images", "图."+kind, "", raw, 201)
+		if number(file["version"]) != 0 {
+			t.Fatal("reference-only upload changed revision")
+		}
+		content += "\n\n![" + kind + "](" + str(file["href"]) + ")"
+		upload(path+"/images", "图."+kind, "", raw, 201)
+	}
+	b := M{"version": 0, "content": M{"format": "markdown", "value": content}}
+	call("PUT", mp+"/content", "", "application/json", strings.NewReader(encode(b)), 200)
+	call("PUT", mp+"/content", "", "application/json", strings.NewReader(encode(b)), 409)
+	a.storageTx(t.Context(), func(c *request) {
+		doc := readRich(encode(richMarkdown(content)))
+		c.embedForExport(md, doc)
+		if !strings.Contains(encode(doc), "data:image/webp;") || !strings.Contains(encode(doc), "data:image/avif;") {
+			t.Fatal("missing exported images")
+		}
+		officeCompatibleImages(t.Context(), doc)
+		if strings.Count(encode(doc), "data:image/png;") != 2 {
+			t.Fatal("missing Office PNG fallback")
+		}
+	})
+	for _, kind := range []string{"images", "attachments"} {
+		url := mp + "/" + kind + "?append=true"
+		key := id()
+		raw := modernImage(t, "webp")
+		file := upload(url, "a[b].webp", key, raw, 201)
+		if upload(url, "a[b].webp", key, raw, 200)["id"] != file["id"] {
+			t.Fatal("replayed append duplicated")
+		}
+		next := get(mp + "/download").Body.String()
+		marker := "[a\\[b\\].webp](" + str(file["href"]) + ")"
+		if kind == "images" {
+			marker = "!" + marker
+		}
+		if next != strings.TrimRight(content, "\n")+"\n\n"+marker+"\n" {
+			t.Fatal(next)
+		}
+		var delta string
+		check(a.db.QueryRow("SELECT data FROM changes WHERE doc=$1 AND version=$2", md, number(file["version"])).Scan(&delta))
+		var update M
+		check(json.Unmarshal([]byte(delta), &update))
+		if apply(content, arr(update["changes"])) != next {
+			t.Fatal("bad collaborative append")
+		}
+		content = next
+	}
+	check(a.db.QueryRow("SELECT count(*) FROM document_attachments WHERE doc_id=$1 AND unlinked_at IS NULL", md).Scan(&n))
+	if n != 4 {
+		t.Fatal("Markdown references not linked", n)
+	}
 	post("documents/import", M{"owner_sub": creator, "filename": "t.md", "source_url": "https://unlisted.invalid/private"}, 403)
 	post("documents/import", M{"owner_sub": creator, "filename": "t.md", "source_url": "http://127.0.0.1/a"}, 400)
 	for _, path := range []string{"documents/upload", "documents/import", path + "/images", path + "/attachments", path, path + "/download"} {

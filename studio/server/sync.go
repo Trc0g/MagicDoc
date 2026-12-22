@@ -29,24 +29,23 @@ func (c *request) content(f *file) string {
 	return s
 }
 func (c *request) save(f *file, client, data, content string) {
+	c.saveRevision(f, client, data, content)
+	c.syncMedia(f.id, content)
+}
+
+func (c *request) saveRevision(f *file, client, data, content string) {
 	allow(f.editable())
 	f.version++
 	f.updated = max(now(), f.updated+1)
 	c.exec("UPDATE files SET content=$1,name=$2,icon=$3,version=$4,updated_at=$5 WHERE id=$6", content, f.name, f.icon, f.version, f.updated, f.id)
-	if f.kind == "rich" {
-		c.syncMedia(f.id, content)
-	}
 	if client != "" {
 		c.exec("INSERT INTO changes VALUES($1,$2,$3,$4)", f.id, f.version, client, data)
 	}
 }
 func (c *request) rich(f *file) M {
 	if !c.post {
-		m := f.meta()
+		m := c.mediaMeta(f)
 		m["content"] = json.RawMessage(c.content(f))
-		if c.storage != nil {
-			m["uploadLimits"] = M{"images": c.storage.imageLimit, "attachments": c.storage.attachmentLimit, "direct": c.storage.direct != nil && c.storage.direct.upload}
-		}
 		return m
 	}
 	b := c.body
@@ -160,8 +159,15 @@ func apply(text string, sections []any) string {
 	valid(len(result) <= 2<<20)
 	return result
 }
-func (c *request) markdownInitial(f *file) M {
+func (c *request) mediaMeta(f *file) M {
 	m := f.meta()
+	if c.storage != nil {
+		m["uploadLimits"] = M{"images": c.storage.imageLimit, "attachments": c.storage.attachmentLimit, "direct": c.storage.direct != nil && c.storage.direct.upload}
+	}
+	return m
+}
+func (c *request) markdownInitial(f *file) M {
+	m := c.mediaMeta(f)
 	m["text"] = c.content(f)
 	return m
 }
@@ -193,13 +199,19 @@ func (c *request) markdown(f *file) M {
 	valid(base <= f.version)
 	accepted := base == f.version
 	if accepted && len(updates) > 0 {
-		text := c.content(f)
+		old := c.content(f)
+		text := old
 		for _, v := range updates {
 			m := obj(v)
 			cid := str(m["clientID"])
 			valid(clientID.MatchString(cid))
 			text = apply(text, arr(m["changes"]))
-			c.save(f, cid, encode(m), text)
+			c.saveRevision(f, cid, encode(m), text)
+		}
+		// All edits in a CodeMirror batch commit together. Only the final
+		// snapshot determines which resources can be collected.
+		if strings.Contains(old, "/studio/api/documents/") || strings.Contains(text, "/studio/api/documents/") {
+			c.syncMedia(f.id, text)
 		}
 	}
 	m := f.meta()

@@ -97,7 +97,7 @@ func checkTrashBrowser(t *testing.T, a *app, owner, editor browser, editorName s
  await button(editor,'共享给我').click()
  await button(editor,'操作 测试').click()
  await button(editor,'删除').click()
- const dialog=editor.getByRole('dialog')
+ const dialog=editor.getByRole('dialog',{name:'删除文件',exact:true})
  assert.match(await dialog.innerText(),/之后可以恢复/)
  await button(dialog,'删除').click()
  await dialog.waitFor({state:'hidden'})

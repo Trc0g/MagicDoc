@@ -172,11 +172,13 @@ func renderDoc(v M, format string, depth int) string {
 	return s
 }
 func safeLink(s string) bool {
-	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "mailto:")
+	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "mailto:") ||
+		strings.HasPrefix(s, "/studio/api/documents/") && attachmentHrefRE.FindString(s) == s
 }
 func embeddedImage(s string) bool {
 	return strings.HasPrefix(s, "data:image/png;base64,") || strings.HasPrefix(s, "data:image/jpeg;base64,") ||
-		strings.HasPrefix(s, "data:image/gif;base64,") || strings.HasPrefix(s, "data:image/bmp;base64,")
+		strings.HasPrefix(s, "data:image/gif;base64,") || strings.HasPrefix(s, "data:image/bmp;base64,") ||
+		strings.HasPrefix(s, "data:image/webp;base64,") || strings.HasPrefix(s, "data:image/avif;base64,")
 }
 func (c *request) converted(f *file, target string) *exportData {
 	src := f.kind
@@ -210,8 +212,11 @@ func (c *request) converted(f *file, target string) *exportData {
 		} else {
 			check(json.Unmarshal([]byte(c.content(f)), &root))
 		}
-		if f.kind == "rich" && target != "txt" {
+		if target != "txt" {
 			c.embedForExport(f.id, root)
+			if target == "docx" || target == "pdf" {
+				officeCompatibleImages(c.r.Context(), root)
+			}
 		}
 		if target == "md" {
 			e.data = []byte(markdownDoc(root))

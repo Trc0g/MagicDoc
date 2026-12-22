@@ -16,8 +16,8 @@ export async function uploadEmbeddedImages(doc, upload) {
   for (const attrs of embeddedImages(doc)) {
     const src = attrs.src;
     if (!urls.has(src)) {
-      const type = /^data:image\/(png|jpe?g|gif|bmp);base64,/i.exec(src)?.[1];
-      if (!type) throw Error('请选择 PNG、JPEG、GIF 或 BMP 图片');
+      const type = /^data:image\/(png|jpe?g|gif|bmp|webp|avif);base64,/i.exec(src)?.[1];
+      if (!type) throw Error('请选择 PNG、JPEG、GIF、BMP、WebP 或 AVIF 图片');
       const blob = await (await fetch(src)).blob();
       const result = await upload(new File([blob], 'image.' + type, {type: blob.type}));
       urls.set(src, result.href);
@@ -33,7 +33,7 @@ export function insertFiles(editor, workspace, files, kind, pos) {
     async prepare(upload) {
       const content = [];
       for (const file of files) {
-        const image = kind ? kind === 'images' : file.type.startsWith('image/');
+        const image = kind ? kind === 'images' : file.type.startsWith('image/') || /\.(webp|avif)$/i.test(file.name);
         const {href, name, ext, size} = await upload(file, image);
         if (image) content.push({type:'image', attrs:{src:href, alt:file.name}});
         else content.push({type:'fileCard', attrs:{href, name, ext, size, mode:'attachment'}}, {type:'paragraph'});

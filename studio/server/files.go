@@ -50,11 +50,12 @@ func (f *file) canMove() bool {
 func (f *file) canShare() bool {
 	return f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare
 }
+func (f *file) supportsMedia() bool { return f.kind == "rich" || f.kind == "md" }
 func (f *file) canDuplicate() bool {
 	if !f.perm(f.Copy) {
 		return false
 	}
-	if f.kind == "office" || f.kind == "rich" && f.hasAttachments {
+	if f.kind == "office" || f.hasAttachments {
 		return f.perm(f.Download)
 	}
 	return true
@@ -135,7 +136,7 @@ func (c *request) files(key, kind string) []*file {
 	}
 	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
  COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),EXISTS(SELECT FROM knowledge_managers WHERE node=f.library_id AND principal=$4),
- f.kind='rich' AND EXISTS(SELECT 1 FROM document_attachments a JOIN files d ON d.id=a.doc_id WHERE a.doc_id=f.id AND NOT a.is_image AND strpos(d.content,'/studio/api/documents/'||f.id||'/attachments/'||a.id)>0),
+ f.kind IN ('rich','md') AND EXISTS(SELECT 1 FROM document_attachments a JOIN files d ON d.id=a.doc_id WHERE a.doc_id=f.id AND NOT a.is_image AND strpos(d.content,'/studio/api/documents/'||f.id||'/attachments/'||a.id)>0),
  coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0),
  CASE WHEN f.deleted_at IS NULL THEN '' ELSE coalesce((
    SELECT w.display_name FROM activity a LEFT JOIN workspace_users w ON w.id=a.actor
@@ -267,12 +268,6 @@ func (c *request) createAt(kind, node string) M {
 		icon = str(b["icon"])
 		valid(size(icon) <= 16 && size(name) <= 160)
 		content = c.richSnapshot(k, b["content"])
-		if copyFrom := str(b["copyFrom"]); copyFrom != "" {
-			src := c.file(copyFrom, false)
-			found(src.kind == "rich")
-			allow(src.role != "" && src.perm(src.Copy))
-			content = c.cloneAttachments(src, k, content)
-		}
 	case "office":
 		s := stringOf(b["storageName"])
 		valid(storageRE.MatchString(s))
@@ -289,13 +284,19 @@ func (c *request) createAt(kind, node string) M {
 			return f.meta()
 		}
 	}
+	if copyFrom := str(b["copyFrom"]); copyFrom != "" && (kind == "md" || kind == "rich") {
+		src := c.file(copyFrom, false)
+		found(src.kind == kind)
+		allow(src.role != "" && src.canDuplicate())
+		content = c.cloneAttachments(src, k, content)
+	}
 	if node == "" {
 		node = c.node(b["node"])
 	}
 	created := time.Now().UTC()
 	c.exec("INSERT INTO files(id,kind,name,icon,content,storage_name,created,updated_at,node,owner_id,creator_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,nullif($10,''),nullif($10,''))", k, kind, name, icon, content, storage, created.Format(time.RFC3339Nano), created.UnixMilli(), node, c.uid)
 	c.exec("INSERT INTO policies(file_key,reshare,requests,copy_level,download_level,print_level) VALUES($1,true,true,'editor','editor','editor')", kind+":"+k)
-	if kind == "rich" {
+	if kind == "rich" || kind == "md" && strings.Contains(content, "/studio/api/documents/") {
 		c.syncMedia(k, content)
 	}
 	if kind == "office" {

@@ -16,7 +16,7 @@ func (c *request) prepareAccess(path string) {
 	case "/", "/rich/", "/office/", "/knowledge/":
 		if !c.post {
 			c.listAccess()
-		} else if path == "/rich/" && docID.MatchString(str(c.body["copyFrom"])) {
+		} else if (path == "/rich/" || path == "/") && docID.MatchString(str(c.body["copyFrom"])) {
 			c.documentAccess(str(c.body["copyFrom"]))
 		}
 		return

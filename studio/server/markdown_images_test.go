@@ -11,10 +11,13 @@ import (
 )
 
 func TestMarkdownImages(t *testing.T) {
+	modern := map[string][]byte{"/webp": modernImage(t, "webp"), "/avif": modernImage(t, "avif")}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/ok":
 			png.Encode(w, image.NewRGBA(image.Rect(0, 0, 2, 2)))
+		case "/webp", "/avif":
+			w.Write(modern[r.URL.Path])
 		case "/redirect":
 			http.Redirect(w, r, "/ok", 302)
 		default:
@@ -26,6 +29,12 @@ func TestMarkdownImages(t *testing.T) {
 	// Test TLS fixture has an explicit test-only trusted transport.
 	client := srv.Client()
 	client.CheckRedirect = markdownImageClient("").CheckRedirect
+	for path := range modern {
+		got := readMarkdownImage(ctx, client, srv.URL+path)
+		if !strings.HasPrefix(got, "data:image"+path+";base64,") || !embeddedImage(got) {
+			t.Fatal("missing image", path)
+		}
+	}
 	data := readMarkdownImage(ctx, client, srv.URL+"/ok")
 	if !strings.HasPrefix(data, "data:image/png;base64,") {
 		t.Fatal("missing PNG")

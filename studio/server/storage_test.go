@@ -153,6 +153,7 @@ func checkDocumentMedia(t *testing.T, owner, viewer browser, viewerID string, st
 		t.Fatal("missing image migration barrier")
 	}
 	if os.Getenv("STUDIO_BROWSER_TEST") == "1" {
+		checkMarkdownBrowser(t, owner)
 		checkMediaBrowser(t, owner, doc, inline)
 		snapshot := encode(owner.api("/rich/"+doc, nil, 200)["content"])
 		for _, value := range []string{"file.bin", "继续编辑", "粘贴图片", "drop.png"} {

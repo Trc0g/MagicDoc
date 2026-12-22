@@ -139,13 +139,16 @@ export async function copyFile(key,name,node) {
  if(kind==='md'){
   const doc=await markdownAPI(id);
   const copyName=(doc.name||name).replace(/\.md$/i,'').slice(0,174)+' 副本.md';
-  return upload(new Blob([doc.text||''],{type:'text/markdown;charset=utf-8'}),copyName,node);
+  return copyMarkdown(id,doc.text,copyName,node);
  }
  return copyOfficeFile(await officeAPI(id),node);
 }
 export async function convertOfficeDocument(key,node) {
  const {name,storageName}=await officeAPI(key.slice(7));
  return importDocument(new File([await officeBlob(storageName)],name),node);
+}
+export async function copyMarkdown(copyFrom,text,name,node){
+ return 'md:'+(await markdownAPI('',{name,text,node,copyFrom})).id;
 }
 export async function upload(blob,name,node){
  const ext=extOf(name);

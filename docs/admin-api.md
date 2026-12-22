@@ -56,8 +56,8 @@ documents 将 Markdown 导入在线富文本文档，markdown 保存为独立 Ma
 | POST | `/documents/import` | JSON 传入可信来源的 HTTPS 文件地址 |
 | GET | `/documents/{id}` | 获取当前文档详情 |
 | GET | `/documents/{id}/download` | 下载已保存的文件 |
-| POST | `/documents/{id}/images` | 给在线文档上传一张正文图片 |
-| POST | `/documents/{id}/attachments` | 给在线文档上传一个附件 |
+| POST | `/documents/{id}/images` | 给在线文档或独立 Markdown 上传一张正文图片 |
+| POST | `/documents/{id}/attachments` | 给在线文档或独立 Markdown 上传一个附件 |
 
 ### 上传文件
 
@@ -94,9 +94,29 @@ curl -fsS "$BASE/documents/$DOC/download" -o 方案.docx
 
 Office 和 PDF 返回最新已保存的原文件，Markdown 返回 UTF-8 文本，在线文档返回 Tiptap JSON。下载响应带 Content-Disposition。已回收文件和受管范围外的文件返回 404。
 
-### 在线文档的图片和附件地址
+### 在线文档与独立 Markdown 的图片和附件
 
-将 `DOC` 设置为在线文档 ID。默认上传只返回引用，未插入正文的资源可能在七天后被回收。使用 `?append=true` 在同一事务中把图片或附件卡片追加到正文末尾，版本加一，已打开的协同客户端可能需要刷新。四个上传及导入 POST 均可使用 Idempotency-Key，同键同参数重试不会重复创建或追加，更换内容须使用新键。
+将 `DOC` 设置为独立 Markdown（`md`）或在线文档（`rich`）的 ID。两种类型共用 `/documents/{id}/images` 和 `/documents/{id}/attachments`，均使用 multipart 的 `file` 字段。Office 文件不支持这两个接口。图片按实际内容校验，支持 PNG、JPEG、GIF、BMP、WebP、AVIF，无法解码返回 415。图片和附件的默认大小限制分别为 20 MiB 和 100 MiB。
+
+**保留原文位置**时，先创建文档，再并行上传资源，不传 `append`。上传只返回资源引用和当前版本，不改正文。将原文中的资源路径替换成各响应的 `href`，最后按版本整体写入正文。相同图片可以在本篇文档内多次引用。正文中未引用的资源可能在七天后被回收。
+
+以下示例使用 curl 和 jq 导入一篇包含图片和附件的独立 Markdown。每次新导入应使用新的业务编号，重试相同的创建和上传请求时复用原编号。更新时以首次读取的版本为准，若返回 409，重新读取并合并并发修改，避免直接覆盖他人的编辑。
+
+```sh
+set -eu
+JOB=meeting-2026-12-22
+DOC=$(curl -fsS "$BASE/markdown" -H "Idempotency-Key: $JOB-doc" \
+  --json '{"owner_sub":"10000000-0000-4000-8000-000000000001","title":"会议资料"}' | jq -er .id)
+API="$BASE/documents/$DOC"
+VERSION=$(curl -fsS "$API/content" | jq -er .version)
+IMAGE=$(curl -fsS "$API/images" -H "Idempotency-Key: $JOB-img" -F 'file=@示意图.avif' | jq -er .href)
+FILE=$(curl -fsS "$API/attachments" -H "Idempotency-Key: $JOB-att" -F 'file=@报价单.xlsx' | jq -er .href)
+jq -n --argjson v "$VERSION" --arg img "$IMAGE" --arg file "$FILE" \
+  '{version:$v,content:{format:"markdown",value:("# 会议资料\n\n![示意图]("+$img+")\n\n[报价单]("+$file+")")}}' | \
+  curl -fsS -X PUT "$API/content" --json @-
+```
+
+**追加到末尾**时，使用 `?append=true` 在同一事务中上传并追加，版本加一。独立 Markdown 追加 `![图片名](href)` 或 `[附件名](href)`，通过协同更新同步。在线文档追加图片节点或附件卡片，已打开的协同客户端可能需要刷新。四个上传及导入 POST 均可使用 Idempotency-Key，同键同参数重试不会重复创建或追加，更换内容须使用新键。
 
 ```sh
 curl -fsS "$BASE/documents/$DOC/images?append=true" -H 'Idempotency-Key: img-01' -F 'file=@示意图.png'

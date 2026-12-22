@@ -6,6 +6,8 @@ Studio 通过 `DocsAPI.DocEditor` 创建 Office 编辑器 iframe。工作台为�
 
 发布及启动请见[仓库根 README](../README.md)。仅构建工作台时，在 `studio/` 下运行 `npm ci && sh build.sh`；此操作不会更新运行中的派生镜像。若需重新生成模板，运行 `python3 ../scripts/build-templates.py`（依赖 `openpyxl` 和 `python-pptx`）。Office 原文件、历史文件、附件与图片共用[本地磁盘或 S3](../docs/storage.md)，原生文档、账号收藏和访问记录保存在 PostgreSQL。回收站由服务端保存，移入后文档从工作台隐藏，恢复时回到原位置。此操作不永久删除原文件，也不会撤销已发出的 Office 原始文件链接。
 
+Markdown 工具栏可上传图片和附件，也支持粘贴文件或拖放到源码区。上传成功后，编辑器在原位置插入 Markdown 引用。图片支持 PNG、JPEG、GIF、BMP、WebP 和 AVIF。下载原文只保存 Markdown 源码，其中的资源链接仍需在有访问权限的文档站内打开。
+
 「新建 → Markdown」或上传 `.md` 会打开源码编辑器，可切换分栏和预览、复制本机协作链接、下载原文。它以 PostgreSQL 存储正文和有序编辑记录，客户端按版本确认修改并在并发时重排本地编辑。显示「已保存」后即可关闭；断线时保留当前页面或先下载副本。旧 Office 示例列表中的 `.md` 可通过上传创建可编辑副本。
 
 「新建 → 文档」创建连续画布的原生在线文档，标题和富文本正文按独立 ID 保存到工作区 PostgreSQL。通过「新建 → 导入 Word」或文档菜单导入 .docx 为新的在线文档，通过「导出 Word」下载 .docx。转换覆盖常见正文格式、列表、表格和嵌入图片；分页、页眉页脚、图表、公式、修订与批注等 Word 专用结构可能简化或省略。普通上传可保留原文件并在 Office 编辑器中打开。

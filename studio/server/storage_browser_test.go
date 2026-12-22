@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"os"
 	"os/exec"
 	"testing"
@@ -111,16 +112,27 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict')
   await card.hover()
   const [file]=await Promise.all([page.waitForEvent('download'),card.locator('.rich-file-open').click()])
   assert.equal(require('node:fs').readFileSync(await file.path(),'utf8'),'hello')
+  // A click in the middle of this fixture can select and replace drop.png.
+  await doc.locator('p').last().click()
+  await page.keyboard.press('End')
+  await page.locator('input[accept*="image/avif"]').first().setInputFiles(['webp','avif'].map(type=>({
+    name:'导出.'+type,mimeType:'image/'+type,buffer:Buffer.from(process.env[type.toUpperCase()],'base64')
+  })))
+  await loaded(6)
+  await page.waitForFunction(()=>['导出.webp','导出.avif'].every(alt=>
+    document.querySelector('.tiptap img[alt="'+alt+'"]')?.naturalWidth===24))
   await page.getByLabel('文档操作',{exact:true}).click()
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByText('导出 Word (.docx)',{exact:true}).click()])
   const zip=require('node:child_process').execFileSync('unzip',['-p',await download.path(),'word/media/*'])
   assert.ok(zip.includes(original),'Word must contain the original image')
+  const pngHeader=Buffer.from('89504e470d0a1a0a0000000d494844520000001800000012','hex')
+  assert(zip.includes(pngHeader),'missing 24x18 PNG fallback for WebP/AVIF')
   if(direct){
     assert(transfers.some(([method])=>method==='PUT'))
     assert(transfers.some(([method])=>method==='GET'))
     assert(transfers.every(([,account])=>!account))
   }
-  await doc.click()
+  await doc.locator('p').last().click()
   await picker.setInputFiles([{...binary,name:'order1.bin'},{...binary,name:'order2.bin'}])
   await page.waitForFunction(()=>document.querySelectorAll('.rich-file-card').length===3)
   const html=await doc.innerHTML()
@@ -134,11 +146,86 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict')
   await page.waitForFunction(async api=>JSON.stringify((await (await fetch(api)).json()).content).includes('paste.bin'),api)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})`)
-	cmd.Env = append(os.Environ(), "DOC_URL="+root+"/studio/docs/"+doc, "SESSION="+owner.cookies["test"].Value, "IMAGE="+inline)
+	cmd.Env = append(os.Environ(), "DOC_URL="+root+"/studio/docs/"+doc, "SESSION="+owner.cookies["test"].Value, "IMAGE="+inline, "WEBP="+base64.StdEncoding.EncodeToString(modernImage(t, "webp")), "AVIF="+base64.StdEncoding.EncodeToString(modernImage(t, "avif")))
 	if owner.a.storage.direct != nil {
 		cmd.Env = append(cmd.Env, "DIRECT_ORIGIN="+os.Getenv("MAGICDOC_S3_PUBLIC_ENDPOINT"))
 	}
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
+	}
+}
+
+func checkMarkdownBrowser(t *testing.T, owner browser) {
+	t.Helper()
+	doc := str(owner.api("/", M{"name": "上传测试.md", "text": ""}, 201)["id"])
+	root := workspaceTestServer(t, owner.a)
+	cmd := exec.Command("node", "-e", `
+const {chromium}=require('playwright'), assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--no-proxy-server']})
+ try {
+  const url=process.env.DOC_URL, api=url.replace('/docs/','/api/markdown/')
+  const page=await browser.newPage({viewport:{width:1400,height:780}})
+  page.setDefaultTimeout(12000)
+  const errors=[],direct=process.env.DIRECT_ORIGIN
+  const transfers=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('request',r=>{if(direct&&new URL(r.url()).origin===direct) transfers.push(r.method())})
+  page.on('response',r=>{if(r.status()>=400) console.error(r.status(),new URL(r.url()).pathname)})
+  await page.context().addCookies([{url:new URL(url).origin+'/',name:'test',value:process.env.SESSION}])
+  await page.goto(url)
+  const editor=page.locator('.cm-content')
+  await editor.click()
+  let release
+  const gate=new Promise(done=>release=done)
+  await page.route('**/images',async r=>{await gate;await r.continue()},{times:1})
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'上传图片',exact:true}).click()])
+  await chooser.setFiles({name:'示例[1].webp',mimeType:'image/webp',buffer:Buffer.from(process.env.WEBP,'base64')})
+  await page.locator('.mdx-upload progress').waitFor()
+  await editor.focus()
+  await page.keyboard.insertText('继续编辑')
+  release()
+  const preview=page.locator('.markdown-preview')
+  await preview.locator('img').waitFor()
+  await editor.press('ControlOrMeta+End')
+  await editor.press('Enter')
+  await editor.evaluate((el,src)=>{
+    const data=new DataTransfer()
+    data.items.add(new File([Uint8Array.from(atob(src),c=>c.charCodeAt(0))],'图.avif',{type:'image/avif'}))
+    el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}))
+  },process.env.AVIF)
+  await preview.locator('img').nth(1).waitFor()
+  await editor.evaluate(el=>{
+    const dataTransfer=new DataTransfer()
+    dataTransfer.items.add(new File(['hello'],'演示.txt',{type:'text/plain'}))
+    const rect=el.getBoundingClientRect()
+    el.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true,clientX:rect.left+2,clientY:rect.top+5}))
+  })
+  await preview.locator('a').waitFor()
+  let text=''
+  for(let attempt=0;attempt<60;attempt++){
+    text=await page.evaluate(async url=>(await (await fetch(url,{cache:'no-store'})).json()).text,api)
+    if(text.includes('继续编辑') && text.includes('演示.txt') && text.includes('图.avif') && text.includes('.webp'))break
+    await page.waitForTimeout(100)
+  }
+  assert(text.includes('演示.txt') && text.includes('继续编辑') && text.includes('图.avif') && text.includes('.webp'),text)
+  await page.reload()
+  await page.waitForFunction(()=>{
+    const imgs=[...document.querySelectorAll('.markdown-preview img')]
+    return imgs.length===2&&imgs.every(im=>im.naturalWidth===24)
+  })
+  const [download]=await Promise.all([page.waitForEvent('download'),preview.locator('a').click()])
+  assert.equal(require('node:fs').readFileSync(await download.path(),'utf8'),'hello')
+  if(direct) assert(transfers.includes('GET') && transfers.filter(m=>m==='PUT').length===3)
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})`)
+	cmd.Env = append(os.Environ(), "DOC_URL="+root+"/studio/docs/"+doc, "SESSION="+owner.cookies["test"].Value,
+		"WEBP="+base64.StdEncoding.EncodeToString(modernImage(t, "webp")), "AVIF="+base64.StdEncoding.EncodeToString(modernImage(t, "avif")))
+	if owner.a.storage.direct != nil {
+		cmd.Env = append(cmd.Env, "DIRECT_ORIGIN="+os.Getenv("MAGICDOC_S3_PUBLIC_ENDPOINT"))
+	}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("markdown direct=%v: %v %s", owner.a.storage.direct != nil, err, out)
 	}
 }

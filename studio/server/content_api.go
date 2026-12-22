@@ -125,6 +125,7 @@ func (c *request) duplicate(f *file, parent, name string) string {
 		c.body["storageName"] = storage
 		c.body["name"] = withExtension(name, ext)
 	case "md":
+		c.body["copyFrom"] = f.id
 		c.body["text"] = c.content(f)
 		c.body["name"] = withExtension(name, ".md")
 	case "rich":

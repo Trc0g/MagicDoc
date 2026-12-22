@@ -1,12 +1,13 @@
 import {useRights} from './link-access';
 import {guest,trackDraft,waitForSession} from './session';
 import React,{useEffect,useRef,useState} from 'react';
-import {Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,Pencil,Columns2,Eye,Copy,Info} from 'lucide-react';
+import {Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,ImagePlus,Paperclip,Pencil,Columns2,Eye,Copy,Info} from 'lucide-react';
 import {DocumentInfoDialog,documentStats} from './DocumentInfoDialog';
 import {formatTimestamp} from './utils';
 import {Action,Dropdown,PRODUCT_NAME} from './ui';
-import {fileNode,fileURL,update,upload} from './files';
+import {fileNode,fileURL,update,copyMarkdown} from './files';
 import {DocumentHeader} from './document-header';
+import {uploadMedia,downloadAttachment} from './rich-api';
 import {markdownAPI} from './markdown-api';
 import {loadCurrentUser} from './im-bridge';
 import {newClientID} from './client-id';
@@ -23,6 +24,7 @@ const modes=[['source','源码',Pencil],['split','分栏',Columns2],['preview','
 const levels=[[0,'正文'],...[1,2,3,4,5,6].map(n=>[n,'标题 '+n])];
 export default function MarkdownEditor({id,notify,snapshot}){
  const key='md:'+id,source=useRef(null),preview=useRef(null),canvas=useRef(null);
+ const images=useRef(null),attachments=useRef(null);
  const [status,setStatus]=useState('正在打开…'),[error,setError]=useState('');
  const [{name,updatedAt,createdAt,creator},setMetadata]=useState({name:'Markdown',updatedAt:null});
  const [rights,setRights]=useState(null),allowed=useRights(rights);
@@ -87,7 +89,8 @@ export default function MarkdownEditor({id,notify,snapshot}){
           if(!signal.aborted){receiveMetadata(result);setRights(result.rights);setViewer(result.role==='viewer');handle?.setViewer(result.role==='viewer')}
           return result;
         };
-        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current,newClientID());canvas.current=handle;untrack=trackDraft(handle.dirty);
+        const upload=(file,kind,progress)=>uploadMedia(id,file,kind,initial.uploadLimits,progress);
+        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current,newClientID(),upload,notify);canvas.current=handle;untrack=trackDraft(handle.dirty);
         handle.cursorVisible(currentMode.current!=='preview');
     })().catch(e=>{if(!c.signal.aborted){setError(e.message);setStatus('打开失败');}});
     return ()=>{c.abort();untrack?.();handle?.destroy();canvas.current=null;};
@@ -98,9 +101,22 @@ export default function MarkdownEditor({id,notify,snapshot}){
     setCopying(true);
     try{
        const base=name.replace(/\.md$/i,'').slice(0,174)+' 副本.md';
-       const newKey=await upload(new Blob([canvas.current.text()],{type:'text/markdown;charset=utf-8'}),base,await fileNode(key));
+       const newKey=await copyMarkdown(id,canvas.current.text(),base,await fileNode(key));
        location.assign(fileURL(newKey));
     }catch(e){notify(e.message);setCopying(false)}
+ }
+ function pick(event,kind){
+    const files=Array.from(event.target.files);
+    event.target.value='';
+    if(editable)canvas.current?.insertFiles(files,kind);
+ }
+ function followAttachment(event){
+    const link=event.target.closest('a');
+    const path=link?.getAttribute('href');
+    if(!path?.startsWith('/studio/api/documents/'+id+'/attachments/'))return;
+    event.preventDefault();
+    if(!allowed.download)return notify('没有附件下载权限');
+    downloadAttachment(path,link.textContent).catch(error=>notify(error.message));
  }
  function commandGroup(group){return <div className="mdx-group" key={group[0][0]}>{group.map(([id,label,Icon])=><button key={id} type="button" aria-label={label} title={label} disabled={!editable||(['undo','redo'].includes(id)&&!tools[id])} onMouseDown={e=>e.preventDefault()} onClick={()=>canvas.current?.command(id)}><Icon/></button>)}</div>;}
  return <main className="edit-page markdown-page">
@@ -109,7 +125,7 @@ export default function MarkdownEditor({id,notify,snapshot}){
       updatedAt={updatedAt} downloads={allowed.download&&canvas.current?[{label:'下载原文件',run:download}]:[]}
       onPrint={allowed.print&&canvas.current?()=>window.print():undefined}
       status={viewer?'只读':status} state={viewer?'readonly':/^(未保存|正在重连|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
-      {!guest&&allowed.copy&&canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
+      {!guest&&allowed.copy&&rights?.duplicate!==false&&canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
       {canvas.current&&<Action onClick={()=>setInfoOpen(true)}><Info/>文档信息</Action>}
    </DocumentHeader>
    <DocumentInfoDialog open={infoOpen} onClose={()=>setInfoOpen(false)} title={name} author={creator}
@@ -119,8 +135,14 @@ export default function MarkdownEditor({id,notify,snapshot}){
      {commandGroup(groups[0])}
      <div className="mdx-heading"><Dropdown label="段落级别" disabled={!editable} value={tools.level} options={levels} onChange={level=>canvas.current?.command('heading',level)}/></div>
      {groups.slice(1).map(commandGroup)}
+     <div className="mdx-group">
+       <button type="button" title="上传图片" aria-label="上传图片" disabled={!editable} onClick={()=>images.current.click()}><ImagePlus/></button>
+       <button type="button" title="上传附件" aria-label="上传附件" disabled={!editable} onClick={()=>attachments.current.click()}><Paperclip/></button>
+       <input ref={images} type="file" multiple hidden accept="image/png,image/jpeg,image/gif,image/bmp,image/webp,image/avif" onChange={e=>pick(e,'images')}/>
+       <input ref={attachments} type="file" multiple hidden onChange={e=>pick(e,'attachments')}/>
+     </div>
    </div><div className="mdx-view-tools"><div className="mdx-group">{modes.map(([id,label,Icon])=><button key={id} title={label} aria-label={label} aria-pressed={mode===id} onClick={()=>setMode(id)}><Icon/></button>)}</div></div></nav>
    {error&&<p role="alert">{error} · <a href="/studio/">返回工作台</a></p>}
-   <div className="markdown-panes" data-mode={mode}><section ref={source} className="markdown-source" aria-label="编辑区"/><article ref={preview} className="markdown-preview" aria-label="Markdown 预览"/></div>
+   <div className="markdown-panes" data-mode={mode}><section ref={source} className="markdown-source" aria-label="编辑区"/><article onClick={followAttachment} ref={preview} className="markdown-preview" aria-label="Markdown 预览"/></div>
  </main>;
 }

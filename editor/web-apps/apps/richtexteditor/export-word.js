@@ -23,19 +23,29 @@ async function inline(node) {
     if (storedImage.test(src)) {
       const response = await fetch(src);
       if (!response.ok) throw Error('原图读取失败，请检查文档权限后重试');
-      type = /^image\/(png|jpeg|gif|bmp)$/.exec(response.headers.get('Content-Type'))?.[1];
+      type = /^image\/(png|jpeg|gif|bmp|webp|avif)$/.exec(response.headers.get('Content-Type'))?.[1];
       data = new Uint8Array(await response.arrayBuffer());
     } else {
-      const match = /^data:image\/(png|jpe?g|gif|bmp);base64,(.+)$/i.exec(src);
+      const match = /^data:image\/(png|jpe?g|gif|bmp|webp|avif);base64,(.+)$/i.exec(src);
       type = match?.[1]?.toLowerCase();
       if (type) data = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
     }
-    if (!type) throw Error('文档含有无法嵌入 Word 的图片，请使用 PNG、JPEG、GIF 或 BMP');
+    if (!type) throw Error('文档含有无法嵌入 Word 的图片，请使用 PNG、JPEG、GIF、BMP、WebP 或 AVIF');
     const image = new Image();
     const local = URL.createObjectURL(new Blob([data], {type:'image/'+type}));
     try {
       image.src = local;
       await image.decode();
+      if (type === 'webp' || type === 'avif') {
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!png) throw Error('图片转换失败');
+        data = new Uint8Array(await png.arrayBuffer());
+        type = 'png';
+      }
     } finally {
       URL.revokeObjectURL(local);
     }

@@ -9,13 +9,15 @@ import {tags} from '@lezer/highlight';
 import {fencePainter} from './fence-colors';
 import {renderMarkdown} from './render.mjs';
 import {format,toolbarState} from './commands';
+import {mediaInput} from './media';
 import {presenceField,showPeers} from './presence';
 
 function fallbackClientID(){
   return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36);
 }
 
-export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nickname,providedClientID){
+export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nickname,providedClientID,upload,notify){
+ const media=mediaInput(upload,notify);
  let stopped=false,inflight=false,timer,paint,dirty=false,view;
  const controller=new AbortController();
  const permission=new Compartment();
@@ -24,6 +26,7 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
  function setViewer(value){
     if(viewer===value)return;
     viewer=value;
+    if(viewer)media.cancel();
     view.dispatch({effects:permission.reconfigure(policy())});
  }
  const clientID=providedClientID||fallbackClientID();
@@ -59,9 +62,9 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
        if(!stopped){showPeers(view,[]);peerKey='';status(dirty?'未保存':'正在重连');}delay=2000;}
     finally{inflight=false;schedule(delay);}
  }
- const unload=e=>{if(dirty){e.preventDefault();e.returnValue='';}};
+ const unload=e=>{if(dirty||media.active()){e.preventDefault();e.returnValue='';}};
  view=new EditorView({parent,state:EditorState.create({doc:initial.text,extensions:[
-    permission.of(policy()),markdown(),syntaxHighlighting(HighlightStyle.define([
+    permission.of(policy()),media.extension,markdown(),syntaxHighlighting(HighlightStyle.define([
         {tag:tags.heading,color:'var(--md-heading,#26364d)',fontWeight:'bold'},{tag:tags.strong,fontWeight:'bold'},
         {tag:tags.emphasis,fontStyle:'italic'},{tag:tags.strikethrough,textDecoration:'line-through'},
         {tag:[tags.link,tags.url],color:'var(--md-link,#365989)'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'var(--md-meta,#647184)'}
@@ -72,5 +75,5 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
     EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));if(u.selectionSet)schedule(100);if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
  ]})});
  render();status('已保存');schedule(0);window.addEventListener('beforeunload',unload);
- return {setViewer,dirty:()=>dirty,text:()=>view.state.doc.toString(),focus:()=>view.focus(),cursorVisible:v=>{visible=v;schedule(0);},command:(id,value)=>!viewer&&format(view,id,value),destroy:()=>{stopped=true;controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
+ return {setViewer,insertFiles:(files,kind)=>!viewer&&media.insert(view,files,kind),dirty:()=>dirty||media.active(),text:()=>view.state.doc.toString(),focus:()=>view.focus(),cursorVisible:v=>{visible=v;schedule(0);},command:(id,value)=>!viewer&&format(view,id,value),destroy:()=>{stopped=true;media.destroy();controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
 }

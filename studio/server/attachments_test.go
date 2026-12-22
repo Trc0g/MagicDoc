@@ -110,6 +110,7 @@ func TestDocumentAttachments(t *testing.T) {
 	owner, _ := member()
 	viewer, viewerID := member()
 	stranger, _ := member()
+	checkMarkdownMedia(t, owner, viewer, viewerID, stranger)
 	checkDocumentMedia(t, owner, viewer, viewerID, stranger)
 	if os.Getenv("MAGICDOC_TEST_S3") != "" {
 		checkDirectMedia(t, owner, viewer, viewerID, stranger)

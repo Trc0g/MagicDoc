@@ -58,7 +58,7 @@ func (c *request) prepareUpload(path string) {
 	c.post = false
 	c.begin()
 	f := c.file(doc, false)
-	found(f.kind == "rich")
+	found(f.supportsMedia())
 	allow(f.editable())
 	c.checkAccess()
 	check(c.tx.Rollback())
@@ -140,7 +140,8 @@ func (c *request) downloadAttachment(f *file, att string, image bool) any {
 	var legacy []byte
 	var o storedObject
 	thumb := image && c.r.URL.Query().Get("thumbnail") == "1"
-	found(exists(c.row(`SELECT a.name,a.content_type,a.data,coalesce(o.id,''),coalesce(o.backend,''),coalesce(o.sha256,''),coalesce(o.size,a.size)
+	found(exists(c.row(`SELECT a.name,CASE WHEN $4 AND a.thumbnail_id IS NOT NULL AND a.content_type IN ('image/webp','image/avif')
+ THEN 'image/png' ELSE a.content_type END,a.data,coalesce(o.id,''),coalesce(o.backend,''),coalesce(o.sha256,''),coalesce(o.size,a.size)
  FROM document_attachments a LEFT JOIN storage_objects o ON o.id=CASE WHEN $4 THEN coalesce(a.thumbnail_id,a.object_id) ELSE a.object_id END
  WHERE a.id=$1 AND a.doc_id=$2 AND a.is_image=$3`, att, f.id, image, thumb).Scan(&name, &typ, &legacy, &o.id, &o.backend, &o.hash, &o.size)))
 	c.after = func() {

@@ -300,3 +300,21 @@ html[data-theme=dark] .markdown-page .syntax-operator { color: var(--studio-mute
     color: #202124;
   }
 }
+
+.mdx-upload {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(100%, 320px);
+  padding: 2px 6px;
+  border: 1px solid var(--studio-line);
+  border-radius: var(--studio-radius-sm);
+  background: var(--studio-surface);
+  font: 12px/1.5 var(--studio-font-sans);
+  color: var(--studio-muted);
+  vertical-align: middle;
+}
+.mdx-upload span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mdx-upload progress { width: 48px; height: 5px; accent-color: var(--studio-link); }
+.mdx-upload button { padding: 0 3px; border: 0; color: inherit; background: transparent; font-size: 16px; }
+.mdx-upload button:hover { color: var(--studio-ink); }

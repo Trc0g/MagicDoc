@@ -338,7 +338,7 @@ func (c *request) route(path string) any {
 		if c.post {
 			found(att == "")
 			f := c.file(doc, false)
-			found(f.kind == "rich")
+			found(f.supportsMedia())
 			if c.upload == nil {
 				return c.initDirect(f, isImagePath(path))
 			}
@@ -346,7 +346,7 @@ func (c *request) route(path string) any {
 		}
 		found(att != "")
 		f := c.file(doc, false)
-		found(f.kind == "rich")
+		found(f.supportsMedia())
 		return c.downloadAttachment(f, att, isImagePath(path))
 	}
 	kind, key := "md", strings.TrimPrefix(path, "/")

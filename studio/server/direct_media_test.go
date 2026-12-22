@@ -124,6 +124,7 @@ func checkDirectMedia(t *testing.T, owner, viewer browser, viewerID string, stra
 		t.Fatal("missing direct thumbnail")
 	}
 	if os.Getenv("STUDIO_BROWSER_TEST") == "1" {
+		checkMarkdownBrowser(t, owner)
 		checkMediaBrowser(t, owner, doc, inline)
 	}
 }

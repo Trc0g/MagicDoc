@@ -5,9 +5,6 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"image"
-	_ "image/jpeg"
-	_ "image/png"
 	"io"
 	"net"
 	"net/http"
@@ -76,11 +73,8 @@ func readMarkdownImage(ctx context.Context, client *http.Client, s string) strin
 	if e != nil || len(b) > limit {
 		return ""
 	}
-	info, kind, e := image.DecodeConfig(bytes.NewReader(b))
-	if e != nil || (kind != "jpeg" && kind != "png") || info.Width < 1 || info.Height < 1 || info.Width > 12000 || info.Height > 12000 || info.Width*info.Height > 12000000 {
-		return ""
-	}
-	if _, _, e = image.Decode(bytes.NewReader(b)); e != nil {
+	_, kind, e := decodeMedia(ctx, bytes.NewReader(b), 12000, 12_000_000)
+	if e != nil {
 		return ""
 	}
 	return "data:image/" + kind + ";base64," + base64.StdEncoding.EncodeToString(b)

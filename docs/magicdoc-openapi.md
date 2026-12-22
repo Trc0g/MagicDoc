@@ -172,7 +172,7 @@ type 为 rich 时，正文转换为在线文档的可编辑节点。type 为 mar
 
 仅当写入在线文档时，Go 服务会按 MAGICDOC_MARKDOWN_IMAGE_ORIGINS 配置的可信 HTTPS 来源尝试下载并内嵌图片。默认留空，只保留替代文字和原始地址。多个来源用英文逗号分隔，例如 `https://images.example.org,https://media.example.org:8443`。来源应仅提供允许文档用户读取的公开图片。内网地址须显式配置私有 IP 字面量，证书必须匹配。禁止回环、链路本地地址和重定向，不携带主站 Token 或 Cookie。
 
-单次写入复用重复 URL 的下载结果，最多尝试 12 个不同地址。只接受可解码的 PNG、JPEG，单张最多 2 MiB、1200 万像素，内嵌数据合计最多 10 MiB。单次下载超时 2.5 秒，总时间预算 5 秒。失败时保留 Markdown 图片文字。读取、导出和 Markdown 源文件保存不主动下载图片。
+单次写入复用重复 URL 的下载结果，最多尝试 12 个不同地址。只接受可解码的 PNG、JPEG、GIF、BMP、WebP、AVIF，单张最多 2 MiB、1200 万像素，内嵌数据合计最多 10 MiB。单次下载超时 2.5 秒，总时间预算 5 秒。失败时保留 Markdown 图片文字。读取、导出和 Markdown 源文件保存不主动下载图片。
 
 ### Office 正文
 
