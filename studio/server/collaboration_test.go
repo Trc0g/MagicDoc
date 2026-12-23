@@ -11,7 +11,7 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
-func collaborationTestUsers(t *testing.T) (*app, browser, string, browser, string) {
+func collaborationFixture(t *testing.T) (*app, func(string) (browser, string)) {
 	t.Helper()
 	db := testDatabase(t)
 	issuer := httptest.NewServer(http.HandlerFunc(mockSessions))
@@ -29,6 +29,12 @@ func collaborationTestUsers(t *testing.T) (*app, browser, string, browser, strin
 		check(err)
 		return browser{t, a, map[string]*http.Cookie{"test": {Name: "test", Value: code}}}, uid
 	}
+	return a, member
+}
+
+func collaborationTestUsers(t *testing.T) (*app, browser, string, browser, string) {
+	t.Helper()
+	a, member := collaborationFixture(t)
 	left, owner := member("协作甲")
 	right, uid := member("协作乙")
 	return a, left, owner, right, uid
@@ -140,7 +146,9 @@ func TestCollaborationSocket(t *testing.T) {
 			if kind == "md" && owner.api(path+doc, nil, 200)["text"] != "🙂文" {
 				t.Fatal("batch snapshot")
 			}
-			if res := exchange(right, poll(rid, 0), 200); number(res["version"]) != int64(rev) {
+			stream := poll(rid, 0)
+			stream["stream"] = true
+			if res := exchange(right, stream, 200); number(res["version"]) != int64(rev) {
 				t.Fatal(res)
 			}
 			// Keep mixed clients (HTTP fallback + WebSocket tabs) in sync.
@@ -153,6 +161,28 @@ func TestCollaborationSocket(t *testing.T) {
 			owner.api(path+doc, v, 200)
 			rev++
 			hint(left, "changed")
+			delta := receive(right)
+			if delta["type"] != "changed" || delta["status"] != float64(200) || delta["from"] != float64(rev-1) || obj(delta["body"])["version"] != float64(rev) {
+				t.Fatalf("unexpected delta: %v", delta)
+			}
+			field := "changes"
+			if kind == "md" {
+				field = "updates"
+			}
+			if len(arr(obj(delta["body"])[field])) != 1 {
+				t.Fatal(delta)
+			}
+			// The reader must not receive another delta after losing access.
+			share("none")
+			v = poll(id()+"-000", rev)
+			if kind == "rich" {
+				v["meta"] = M{"name": "private"}
+			} else {
+				v["updates"] = []M{{"clientID": obj(v["cursor"])["clientID"], "changes": []any{4, []any{0, "!"}}}}
+			}
+			owner.api(path+doc, v, 200)
+			rev++
+			hint(left, "changed")
 			hint(right, "changed")
 			// Do not rely on the handshake's original permissions or login.
 			share("viewer")
@@ -160,7 +190,7 @@ func TestCollaborationSocket(t *testing.T) {
 			if kind == "rich" {
 				denied["meta"] = M{"name": "不可写"}
 			} else {
-				denied["updates"] = []M{{"clientID": rid, "changes": []any{4, []any{0, "!"}}}}
+				denied["updates"] = []M{{"clientID": rid, "changes": []any{5, []any{0, "!"}}}}
 			}
 			exchange(right, denied, 403)
 			_, err := a.db.Exec("DELETE FROM oidc_sessions WHERE user_id=$1", leftID)

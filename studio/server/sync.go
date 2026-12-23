@@ -33,6 +33,7 @@ func (c *request) save(f *file, client, data, content string) {
 	c.saveSnapshot(f, content, 1)
 	if client != "" {
 		c.exec("INSERT INTO changes VALUES($1,$2,$3,$4)", f.id, f.version, client, data)
+		c.written = []revision{{f.version, client, data}}
 	}
 	c.syncMedia(f.id, content)
 }
@@ -107,17 +108,8 @@ func (c *request) rich(f *file) M {
 	}
 	out := f.meta()
 	changes := []M{}
-	c.each("SELECT version,client,data FROM changes WHERE doc=$1 AND version>$2 ORDER BY version LIMIT 16", func(r *sql.Rows) {
-		var ver int64
-		var cid, steps string
-		check(r.Scan(&ver, &cid, &steps))
-		if ver != base+1+int64(len(changes)) {
-			fail(409, "文档已更新")
-		}
-		changes = append(changes, M{"client": cid, "steps": json.RawMessage(steps)})
-	}, f.id, base)
-	if int64(len(changes)) != min(16, f.version-base) {
-		fail(409, "文档已更新")
+	for _, change := range c.history(f, base, 16) {
+		changes = append(changes, M{"client": change.client, "steps": json.RawMessage(change.data)})
 	}
 	out["changes"] = changes
 	c.presence(f, out, client, b["caret"], accepted, 16<<20)
@@ -215,6 +207,7 @@ func (c *request) markdown(f *file) M {
 			valid(clientID.MatchString(clients[i]))
 			text = apply(text, arr(m["changes"]))
 			data[i] = encode(m)
+			c.written = append(c.written, revision{base + 1 + int64(i), clients[i], data[i]})
 		}
 		c.saveSnapshot(f, text, int64(len(updates)))
 		c.exec(`INSERT INTO changes(doc,version,client,data)
@@ -226,17 +219,8 @@ func (c *request) markdown(f *file) M {
 	}
 	m := f.meta()
 	list := []json.RawMessage{}
-	c.each("SELECT version,data FROM changes WHERE doc=$1 AND version>$2 ORDER BY version LIMIT 100", func(r *sql.Rows) {
-		var version int64
-		var data string
-		check(r.Scan(&version, &data))
-		if version != base+1+int64(len(list)) {
-			fail(409, "文档已更新")
-		}
-		list = append(list, json.RawMessage(data))
-	}, f.id, base)
-	if int64(len(list)) != min(100, f.version-base) {
-		fail(409, "文档已更新")
+	for _, change := range c.history(f, base, 100) {
+		list = append(list, json.RawMessage(change.data))
 	}
 	m["updates"] = list
 	m["peers"] = []M{}
@@ -257,6 +241,8 @@ type peer struct {
 }
 
 type room struct {
+	recent  map[int64]revision
+	turns   chan struct{}
 	peers   map[participant]peer
 	sockets map[*collaborationSocket]bool
 }
@@ -287,14 +273,84 @@ func roomFor(doc string) *room {
 	}
 	r := live.rooms[doc]
 	if r == nil {
-		r = &room{peers: make(map[participant]peer), sockets: make(map[*collaborationSocket]bool)}
+		r = &room{turns: make(chan struct{}, 1), peers: make(map[participant]peer), sockets: make(map[*collaborationSocket]bool)}
 		live.rooms[doc] = r
 	}
 	return r
 }
 
+type revision struct {
+	version      int64
+	client, data string
+}
+
+// Keep at most 64 small immutable operations per active room (256 KiB of
+// payload). Gaps, evictions, other processes and large pastes fall back to
+// PostgreSQL. Call only under live.Mutex, after commit.
+func (r *room) remember(batch []revision) {
+	if len(r.sockets) == 0 || len(batch) == 0 {
+		return
+	}
+	if r.recent == nil {
+		r.recent = make(map[int64]revision)
+	}
+	for _, rev := range batch {
+		slot := rev.version % 64
+		if len(rev.data) <= 4096 {
+			r.recent[slot] = rev
+		} else {
+			delete(r.recent, slot)
+		}
+	}
+}
+
+// The file version and permissions have already been read inside the SQL
+// transaction. Never serve a partial or non-contiguous range as complete.
+func (c *request) history(f *file, base, limit int64) []revision {
+	if base > f.version {
+		fail(409, "文档已更新")
+	}
+	rows := c.written
+	if len(rows) == 0 && base < f.version && c.socket != nil {
+		live.Lock()
+		recent := live.rooms[f.id].recent
+		for i := base + 1; i <= min(base+64, f.version); i++ {
+			rev, ok := recent[i%64]
+			if !ok || rev.version != i {
+				break
+			}
+			rows = append(rows, rev)
+		}
+		live.Unlock()
+		if int64(len(rows)) < min(f.version-base, limit) {
+			rows = nil
+		}
+	}
+	if len(rows) == 0 && base < f.version {
+		c.each("SELECT version,client,data FROM changes WHERE doc=$1 AND version>$2 ORDER BY version LIMIT $3", func(r *sql.Rows) {
+			var rev revision
+			check(r.Scan(&rev.version, &rev.client, &rev.data))
+			if rev.version != base+1+int64(len(rows)) {
+				fail(409, "文档已更新")
+			}
+			rows = append(rows, rev)
+		}, f.id, base, limit)
+		if int64(len(rows)) != min(limit, f.version-base) {
+			fail(409, "文档已更新")
+		}
+	}
+	if reply, ok := c.w.(*collaborationReply); ok {
+		reply.next = base + int64(len(rows))
+		reply.behind = reply.next < f.version
+	}
+	return rows
+}
+
 func (c *request) presence(f *file, out M, client string, caret any, accepted bool, limit int64) {
 	valid(clientID.MatchString(client))
+	if reply, ok := c.w.(*collaborationReply); ok && reply.push {
+		accepted = false
+	}
 	var user, cursor M
 	if c.uid != "" {
 		user = M{"id": c.uid, "name": c.name, "avatar": c.avatar}
@@ -336,6 +392,9 @@ func (c *request) presence(f *file, out M, client string, caret any, accepted bo
 		seen := map[string]bool{}
 		live.Lock()
 		room := roomFor(f.id)
+		if c.socket != nil && len(room.sockets) > 1 {
+			out["shared"] = true
+		}
 		t := now()
 		// Stale retries carry positions from an older document. Never overwrite
 		// a newer cursor or emit a spurious leave/join while catching up.

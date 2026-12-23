@@ -53,7 +53,7 @@ const expectText = (page, value) => page.waitForFunction(({selector, peer, value
       server.onMessage(frame => {
         const message = JSON.parse(frame);
         if (!ready && message.status === 200) { connected++; ready = true; }
-        if (drop && editing && message.status === 200) {
+        if (drop && editing && !message.type && message.status === 200) {
           // The database has committed, but the client never receives the ACK.
           drop = false;
           blocked = true;
@@ -65,8 +65,8 @@ const expectText = (page, value) => page.waitForFunction(({selector, peer, value
       });
     });
     right.on('websocket', ws => ws.on('framereceived', ({payload}) => {
-      const {type} = JSON.parse(payload);
-      if (type) pushes.push(type);
+      const {type, body} = JSON.parse(payload);
+      if (type === 'changed' && body) pushes.push(body);
     }));
 
     await Promise.all([left.goto(url),right.goto(url)]);
@@ -79,8 +79,8 @@ const expectText = (page, value) => page.waitForFunction(({selector, peer, value
     const typed = 'abcdefghijklmnopqrstuvwxyz';
     await left.keyboard.type(typed, {delay:70});
     await expectText(right, typed);
-    assert(batches.length >= 2 && batches.length <= 5, 'continuous typing sent '+batches.length+' batches');
-    assert(pushes.includes('changed'), 'receiver did not get an edit notification');
+    assert(batches.length >= 2 && batches.length <= 14, 'continuous typing sent '+batches.length+' batches');
+    assert(pushes.some(data => data.changes?.length || data.updates?.length), 'missing delta push');
     await edge(left, true);
     await right.waitForFunction(peer => {
       const caret = document.querySelector(peer);
@@ -135,11 +135,33 @@ const expectText = (page, value) => page.waitForFunction(({selector, peer, value
     await edge(left, false);
     await edge(right, true);
     await Promise.all([left.keyboard.insertText('尾'),right.keyboard.insertText('首')]);
-    const final = '首' + expected + '尾';
+    let final = '首' + expected + '尾';
     await Promise.all([expectText(left, final),expectText(right, final)]);
     await Promise.all([left,right].map(page=>page.getByText('已保存',{exact:true}).first().waitFor()));
     await left.reload();
     await expectText(left, final);
+
+    // Both users replace the same range from the same base. Reconnection
+    // should preserve both insertions without blocking further edits.
+    await right.context().setOffline(true);
+    await right.waitForFunction(() => !navigator.onLine);
+    await right.locator(selector).press('ControlOrMeta+a');
+    await right.keyboard.insertText('本地替换');
+    await expectText(right, '本地替换');
+    await left.locator(selector).press('ControlOrMeta+a');
+    await left.keyboard.insertText('远端替换');
+    await expectText(left, '远端替换');
+    await left.getByText('已保存',{exact:true}).first().waitFor();
+    await right.context().setOffline(false);
+    final = '远端替换本地替换';
+    await Promise.all([expectText(left, final),expectText(right, final)]);
+    assert.equal(await right.locator('dialog[open],.rich-notice,[role=alert]').count(),0);
+    await edge(right, false);
+    await right.keyboard.insertText('继续输入');
+    final += '继续输入';
+    await expectText(left, final);
+    await right.reload();
+    await expectText(right, final);
 
     // Losing edit permission while disconnected must preserve the local draft
     // for the writer, without ever accepting it into the owner's document.

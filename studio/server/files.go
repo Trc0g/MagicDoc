@@ -172,7 +172,7 @@ func (c *request) files(key, kind string) []*file {
 func (c *request) file(key string, trash bool) *file {
 	valid(docID.MatchString(key))
 	c.documentAccess(key)
-	if c.post {
+	if c.post && !c.syncRead {
 		// Serialize ACL checks with writes, but allow simultaneous read-only polling.
 		mode := "UPDATE"
 		meta, _ := c.body["meta"].(M)

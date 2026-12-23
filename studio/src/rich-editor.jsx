@@ -214,9 +214,10 @@ function Document({ id, initial, notify }) {
 
   useEffect(() => {
     const client = newClientID();
+    const queue = collab({ clientID: client });
     const collaboration = Extension.create({
       name: 'documentCollaboration',
-      addProseMirrorPlugins: () => [collab({ clientID: client }), peerCursors, findHighlight, uploadPlaceholders],
+      addProseMirrorPlugins: () => [queue, peerCursors, findHighlight, uploadPlaceholders],
     });
     const instance = new Editor({
       editable: !readOnly,
@@ -273,6 +274,7 @@ function Document({ id, initial, notify }) {
     });
     sync.current = connectDocument({
       editor: instance,
+      queue,
       root: paper.current,
       id,
       client,

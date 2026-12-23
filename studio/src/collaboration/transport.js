@@ -1,5 +1,5 @@
-// One outstanding exchange per editor. Pushes are hints only. All data still
-// comes from the same authenticated, versioned exchange as the HTTP fallback.
+// One outstanding exchange per editor. Committed deltas and retry data
+// come from the same authenticated, versioned exchange as the HTTP fallback.
 export function connectTransport({kind, id, account, http, wake, signal}) {
   const url = new URL('/studio/api/collaboration/' + kind + '/' + id, location.origin);
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -50,7 +50,7 @@ export function connectTransport({kind, id, account, http, wake, signal}) {
       let message;
       try { message = JSON.parse(data); } catch { reconnect(); return; }
       if (message?.type === 'changed' || message?.type === 'presence') {
-        wake(message.type);
+        wake(message.type === 'changed' && message.status === 200 ? message : message.type);
         return;
       }
       if (!pending || !Number.isInteger(message?.status) || !message.body || message.status === 401) {
@@ -70,7 +70,7 @@ export function connectTransport({kind, id, account, http, wake, signal}) {
         response = await new Promise((resolve, reject) => {
           pending = {resolve, reject};
           timer = setTimeout(reconnect, 12000);
-          socket.send(JSON.stringify(body));
+          socket.send(JSON.stringify({...body, stream:true}));
         });
       } catch {
         // If send itself failed, discard the socket before retrying over HTTP.
@@ -93,5 +93,5 @@ export function connectTransport({kind, id, account, http, wake, signal}) {
   window.addEventListener('offline', disconnect, {signal});
   window.addEventListener('online', () => { disconnect(); open(); }, {signal});
   open();
-  return {exchange, pollDelay:() => connected() ? 6000 : 800};
+  return {exchange, connected, pollDelay:() => connected() ? 6000 : 800};
 }

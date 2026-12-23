@@ -1,8 +1,9 @@
 // All deadlines use the same monotonic clock. A read, cursor update or
 // heartbeat must never consume the write deadline, even on a slow connection.
-const quiet = 300, maxWait = 1000, cursorInterval = 150;
+const quiet = 80, maxWait = 180, cursorInterval = 120;
 
-export function scheduleSync({dirty, request, exchange, receive, pollDelay, wait, status, conflict, disconnected}) {
+export function scheduleSync({dirty, request, exchange, connected = () => false, receive, pollDelay, wait, status, conflict, disconnected}) {
+  let shared = false, patch;
   let timer, running = false, stopped = false, composing = false;
   let writeAt = Infinity, firstEdit = Infinity, cursorAt = Infinity, lastSent = -Infinity;
   let readAt = 0, retryAt = 0, retry, resumeComposition, flushDone;
@@ -29,6 +30,9 @@ export function scheduleSync({dirty, request, exchange, receive, pollDelay, wait
   }
   function wake(reason) {
     if (reason === 'presence') return cursor();
+    // Bound the queue to one delta. A gap, concurrent exchange or lost
+    // acknowledgement always falls back to a read from the confirmed base.
+    patch = !running && !retry && reason?.body ? reason : null;
     readAt = 0;
     arm();
   }
@@ -75,17 +79,44 @@ export function scheduleSync({dirty, request, exchange, receive, pollDelay, wait
       if (stopped || composing) return;
       const t = now();
       const write = retry != null || (dirty() && writeAt <= t);
-      if (!retry && (write || !dirty())) writeAt = firstEdit = Infinity;
-      readAt = cursorAt = Infinity;
-      lastSent = t;
-      const body = retry ?? request(write);
-      if (write) retry = body;
-      const result = await exchange(body);
+      const incoming = patch;
+      patch = null;
+      readAt = Infinity;
+      let body, result;
+      if (incoming && !write) {
+        body = request(false);
+        if (incoming.from === body.version) result = incoming.body;
+      }
+      if (!result) {
+        // For simultaneous writers, catch up in FIFO order before serializing
+        // the document. Rebuild from the editor after applying the delta.
+        if (write && !retry && shared && connected() && !flushDone) {
+          const poll = request(false);
+          const fresh = await exchange({...poll, turn:true});
+          if (composing || stopped) {
+            readAt = 0;
+            return;
+          }
+          shared = !!fresh.shared;
+          const state = receive(fresh, poll);
+          if (state.behind || !dirty()) {
+            readAt = 0;
+            return;
+          }
+        }
+        if (!retry && (write || !dirty())) writeAt = firstEdit = Infinity;
+        cursorAt = Infinity;
+        lastSent = now();
+        body = retry ?? request(write);
+        if (write) retry = body;
+        result = await exchange(body);
+      }
       // Do not dispatch a remote transaction into the middle of an IME preedit.
       if (composing && !stopped) await new Promise(done => { resumeComposition = done; });
       if (stopped) return;
       retry = null;
       retryAt = 0;
+      shared = !!result.shared;
       const {behind, remote} = receive(result, body);
       if (behind) readAt = 0;
       else if (remote) cursor(); // republish the selection at its new version

@@ -53,8 +53,10 @@ type request struct {
 	status                     int
 	after                      func()
 	socket                     *collaborationSocket
+	syncRead                   bool // validated WebSocket poll, including cursor and delta pushes
 	publishPresence            func()
 	changedDoc                 string
+	written                    []revision
 	upload                     *mediaUpload
 	officeSource               storedObject
 	closeOffice                io.Closer
@@ -120,7 +122,7 @@ func (c *request) setCookie(name, value string, age int) {
 func (c *request) begin() {
 	var e error
 	var opts *sql.TxOptions
-	if !c.post && !strings.HasPrefix(c.r.URL.Path, "/personal/share/") && c.r.URL.Path != "/auth/callback" {
+	if c.syncRead || !c.post && !strings.HasPrefix(c.r.URL.Path, "/personal/share/") && c.r.URL.Path != "/auth/callback" {
 		path := c.r.URL.Path
 		// Opening Office for editing closes its draft to further API writes.
 		opts = &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: path != "/native" && !strings.HasPrefix(path, bootstrapPath) && !strings.HasPrefix(path, "/openapi/")}
@@ -129,7 +131,7 @@ func (c *request) begin() {
 	check(e)
 	// Lock the tree before taking row locks. A subtree cannot change libraries
 	// between a write's permission check and its commit, or miss a concurrent insert.
-	if c.post {
+	if c.post && !c.syncRead {
 		path := c.r.URL.Path
 		move := path == "/knowledge/" && (c.body["action"] == "relocate" || c.body["action"] == "transfer") ||
 			strings.HasPrefix(path, "/admin/v1/folders/") && (c.r.Method == "PATCH" || strings.HasSuffix(path, "/transfer")) ||
@@ -308,7 +310,7 @@ func (c *request) publicRoute() {
 func (c *request) execute(path string) {
 	c.prepareAccess(path)
 	c.begin()
-	if c.post && c.uid != "" {
+	if c.post && !c.syncRead && c.uid != "" {
 		c.actor()
 	}
 	result := c.route(path)

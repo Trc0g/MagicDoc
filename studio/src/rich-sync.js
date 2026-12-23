@@ -3,9 +3,10 @@ import {Step} from '@tiptap/pm/transform';
 import {hasUploads} from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
 import {paintCursors} from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import {documentAPI} from './rich-api';
+import {mergeInline} from './collaboration/conflicts';
 import {connectCollaboration} from './collaboration/client';
 
-export function connectDocument({editor, root, id, client, version, onMeta, onStatus, onOnline, onRole, onConflict, leaving}) {
+export function connectDocument({editor, queue, root, id, client, version, onMeta, onStatus, onOnline, onRole, onConflict, leaving}) {
   const pendingMeta = {};
   const adapter = {
     dirty:() => !!sendableSteps(editor.state) || Object.keys(pendingMeta).length > 0,
@@ -27,7 +28,10 @@ export function connectDocument({editor, root, id, client, version, onMeta, onSt
         const steps = batch.steps.map(step => Step.fromJSON(editor.schema, step));
         if (steps.length) {
           const tr = receiveTransaction(editor.state, steps, steps.map(() => batch.client));
-          editor.view.dispatch(tr.setMeta('remoteSync', true));
+          const local = batch.client !== client && sendableSteps(editor.state);
+          const merged = local && mergeInline(editor.state, queue, local.steps, steps, tr);
+          if (merged) editor.view.updateState(merged.base);
+          editor.view.dispatch((merged ? merged.replay : tr).setMeta('remoteSync', true));
         }
         if (batch.client === client) {
           for (const [key, value] of Object.entries(body.meta)) {
