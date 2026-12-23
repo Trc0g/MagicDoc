@@ -363,6 +363,9 @@ func (c *request) route(path string) any {
 		found(f.supportsMedia())
 		return c.downloadAttachment(f, att, isImagePath(path))
 	}
+	if doc, ok := parseMentionPath(path); ok {
+		return c.mentions(doc)
+	}
 	kind, key := "md", strings.TrimPrefix(path, "/")
 	if strings.HasPrefix(path, "/rich/") {
 		kind = "rich"

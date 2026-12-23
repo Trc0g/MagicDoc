@@ -2,7 +2,7 @@ import {toolTitle} from './shortcuts';
 import {insertFiles} from './media';
 import React,{useEffect,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
-import {CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
+import {AtSign,CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
 import {formulaML} from './blocks';
 
 const recentKey='magicdoc.rich.insert.recent';
@@ -49,7 +49,7 @@ function SideRow({item,active,setActive,onSelect,children}){
 
 export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notify,ui,workspace}){
   const {Popup}=ui;
-  const {fileURL,showTemplates,upload,uploadAttachment}=workspace;
+  const {fileURL,mentionsEnabled,showTemplates,upload,uploadAttachment}=workspace;
   const [query,setQuery]=useState(''),[panel,setPanel]=useState(''),[side,setSide]=useState(''),[recent,setRecent]=useState(readRecent);
   const [size,setSize]=useState([3,3]),[latex,setLatex]=useState(''),[error,setError]=useState('');
   const search=useRef(null),fileInput=useRef(null);
@@ -116,6 +116,11 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
   ];
   const groups=[
     ['通用',[command('图片',ImagePlus,'tp',pickImage),{name:'表格',icon:Table2,side:true},{name:'文件',icon:Folder,side:true},code,
+      ...(mentionsEnabled?[command('提及用户',AtSign,'at',()=>{
+        const {$from}=editor.state.selection;
+        const prev=$from.parentOffset?$from.parent.textBetween($from.parentOffset-1,$from.parentOffset,'\uFFFC','\uFFFC'):'';
+        return run().insertContent(/[A-Za-z0-9._%+-]/.test(prev)?' @':'@').run();
+      })]:[]),
       ...(showTemplates?[command('模板内容',Layers,'mbnr')]:[]),command('表情',Smile,'bq'),command('公式',Sigma,'gs')]],
     ['样式布局',[highlight,cols,command('分割线',Minus,'fgx',()=>run().setHorizontalRule().run())]]
   ];

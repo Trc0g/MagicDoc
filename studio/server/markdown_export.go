@@ -122,6 +122,12 @@ func mdNode(v M, depth int) string {
 			return "$$\n" + s + "\n$$"
 		}
 		return "$" + s + "$"
+	case "mention":
+		label := str(a["label"])
+		if label == "" {
+			return ""
+		}
+		return "@" + escapeMD.Replace(label)
 	case "codeBlock":
 		var b strings.Builder
 		for _, x := range ch {

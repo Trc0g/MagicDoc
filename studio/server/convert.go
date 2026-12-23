@@ -145,6 +145,16 @@ func renderDoc(v M, format string, depth int) string {
 			return "<code>" + html.EscapeString(s) + "</code>"
 		}
 		return s
+	case "mention":
+		label := str(attrs["label"])
+		if label == "" {
+			return ""
+		}
+		s = "@" + label
+		if isHTML {
+			return "<span class=\"mention\">" + html.EscapeString(s) + "</span>"
+		}
+		return s
 	case "horizontalRule", "pageDivider":
 		if isHTML {
 			return "<hr>"

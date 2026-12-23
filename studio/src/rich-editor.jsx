@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describeAttachment } from './utils';
 import { Editor, Extension } from '@tiptap/core';
@@ -9,14 +9,16 @@ import { extensions } from '../../editor/web-apps/apps/richtexteditor/schema';
 import { marginMm } from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import { TableTools } from '../../editor/web-apps/apps/richtexteditor/table-tools';
 import { RichToolbar } from '../../editor/web-apps/apps/richtexteditor/toolbar';
+import { hasMentionOf, selfMentionHighlight } from '../../editor/web-apps/apps/richtexteditor/mention';
+import { MentionMenu } from '../../editor/web-apps/apps/richtexteditor/mention-menu';
 import { useRights } from './link-access';
-import { guest } from './session';
+import { account, guest } from './session';
 import { DocumentOpening } from './document-opening';
 import { DocumentHeader, OnlinePeople } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
-import { documentAPI, downloadAttachment, newDocument, uploadMedia } from './rich-api';
+import { documentAPI, downloadAttachment, mentionCandidates, newDocument, notifyMentions, uploadMedia } from './rich-api';
 import { hasUploads, uploadPlaceholders } from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
 import { mediaInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
@@ -113,27 +115,32 @@ function Document({ id, initial, notify }) {
   allowedRef.current = allowed;
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
+  const [readOnly, setReadOnly] = useState(initial.role === 'viewer');
+  const mentionsEnabled = !readOnly && !guest && !!account;
   const toolbarWorkspace = useMemo(
     () => {
       const uploadImage = (file, progress) => uploadMedia(id, file, 'images', initial.uploadLimits, progress);
       return {
         ...TOOLBAR_WORKSPACE,
+        mentionsEnabled,
         uploadAttachment: (file, progress) => uploadMedia(id, file, 'attachments', initial.uploadLimits, progress),
         uploadImage,
         prepareImages: doc => uploadEmbeddedImages(doc, uploadImage),
       };
     },
-    [id, initial.uploadLimits],
+    [id, initial.uploadLimits, mentionsEnabled],
   );
   const paper = useRef(null);
   const canvas = useRef(null);
   const titleInput = useRef(null);
+  const mentionKeyRef = useRef(null);
+  const notifiedMentionsRef = useRef(new Set());
+  const mentionCardsBlockedRef = useRef(false);
   const [, render] = useState(0);
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
   const [infoOpen, setInfoOpen] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
-  const [readOnly, setReadOnly] = useState(initial.role === 'viewer');
   const [status, setStatus] = useState('已保存');
   const [conflict, setConflict] = useState(false);
   const [titleFocus, setTitleFocus] = useState(false);
@@ -213,11 +220,13 @@ function Document({ id, initial, notify }) {
   }
 
   useEffect(() => {
+    notifiedMentionsRef.current.clear();
+    mentionCardsBlockedRef.current = false;
     const client = newClientID();
     const queue = collab({ clientID: client });
     const collaboration = Extension.create({
       name: 'documentCollaboration',
-      addProseMirrorPlugins: () => [queue, peerCursors, findHighlight, uploadPlaceholders],
+      addProseMirrorPlugins: () => [queue, peerCursors, findHighlight, uploadPlaceholders, selfMentionHighlight(account?.id)],
     });
     const shortcuts = {
       save: flush,
@@ -247,6 +256,7 @@ function Document({ id, initial, notify }) {
         // Bypass all keymaps while composing, including those from StarterKit.
         handleDOMEvents: { keydown: (view, e) => composing(e) || view.composing },
         handleKeyDown(view, e) {
+          if (mentionKeyRef.current?.(e)) return true;
           return view.dom === e.target && editShortcut(instance, e, shortcuts);
         },
       },
@@ -300,6 +310,43 @@ function Document({ id, initial, notify }) {
       instance.destroy();
     };
   }, [id]);
+
+  const loadMentionUsers = useCallback(() => mentionCandidates(id), [id]);
+
+  const handleMentionSelect = useCallback(
+    async (user, meta) => {
+      if (!user || user.self || !user.canNotify || !meta?.cards || mentionCardsBlockedRef.current) return;
+      if (notifiedMentionsRef.current.has(user.id)) return;
+      notifiedMentionsRef.current.add(user.id);
+      try {
+        await flush();
+        if (!editor || editor.isDestroyed || !hasMentionOf(editor.state.doc, user.id)) {
+          notifiedMentionsRef.current.delete(user.id);
+          return;
+        }
+        const result = await notifyMentions(id, [user.id]);
+        if (result.reauthorize || result.notificationError === 'reauthorize') {
+          mentionCardsBlockedRef.current = true;
+        }
+        if (result.sent >= 1) {
+          notifyRef.current(`已通知 ${user.name}`, 'success');
+          return;
+        }
+        const reasons = {
+          reauthorize: '请重新登录即应后发送通知',
+          target_unavailable: '对方暂时无法接收通知',
+          rate_limited: '通知发送过于频繁，请稍后再试',
+          delivery_rejected: '即应拒绝了本次通知',
+        };
+        const code = result.notificationError || result.results?.find(item => item.status === 'failed')?.code;
+        notifyRef.current(reasons[code] || '暂时无法确认通知发送结果', 'warning');
+      } catch {
+        notifiedMentionsRef.current.delete(user.id);
+        notifyRef.current('暂时无法发送通知，请稍后重试', 'warning');
+      }
+    },
+    [editor, id],
+  );
 
   useEffect(() => {
     document.title = (name || '无标题文档') + ' · ' + PRODUCT_NAME;
@@ -556,6 +603,15 @@ function Document({ id, initial, notify }) {
             <div className="rich-body">
               <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} />
               {editor && !readOnly && <TableTools editor={editor} canvas={canvas} />}
+              {editor && mentionsEnabled && (
+                <MentionMenu
+                  editor={editor}
+                  enabled={mentionsEnabled}
+                  loadUsers={loadMentionUsers}
+                  onSelect={handleMentionSelect}
+                  keyHandlerRef={mentionKeyRef}
+                />
+              )}
             </div>
           </article>
         </div>
