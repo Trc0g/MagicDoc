@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f4">
+  <link rel="icon" type="image/webp" href="/studio/jiying-logo.webp">
+  <title>已退出 · 即应文档</title>
+  <script src="/studio/appearance.js"></script>
+  <style>
+    :root{--surface:#fff;--ink:#1a1a1a;--muted:#666;--primary:#1a1a1a;--primary-ink:#fff;--link:#576b95}
+    html[data-theme=dark]{color-scheme:dark;--surface:#191919;--ink:#e5e5e5;--muted:#999;--primary:#e5e5e5;--primary-ink:#111;--link:#7d90a9}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--surface);color:var(--ink);font:14px/1.6 "MiSans","PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
+    main{width:min(100%,280px)}
+    img{display:block;margin:auto;border-radius:14px}
+    h1{margin:18px 0 0;font-size:24px;font-weight:600;line-height:1.35}
+    p{margin:8px 0 28px;color:var(--muted);font-size:14px;line-height:1.6}
+    a.action{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;border-radius:10px;font-weight:500;font-size:15px;text-decoration:none;background:var(--primary);color:var(--primary-ink);transition:opacity .15s ease}
+    a.action:hover{opacity:.88}
+    a.action:focus-visible{outline:2px solid var(--link);outline-offset:4px}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/studio/jiying-logo.webp" width="56" height="56" alt="">
+    <h1>已退出即应文档</h1>
+    <p>本地会话已结束，可随时重新登录</p>
+    <a class="action" href="/studio/auth/login?next=%2Fstudio%2F">
+      重新登录
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+  </main>
+</body>
+</html>
