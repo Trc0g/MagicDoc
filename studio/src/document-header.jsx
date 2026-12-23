@@ -20,7 +20,7 @@ export function OnlinePeople({people}) {
  </span>;
 }
 
-export function DocumentHeader({beforeHome,fileKey,name,displayName=name,word=false,sheet=false,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
+export function DocumentHeader({beforeHome,fileKey,name,displayName=name,word=false,sheet=false,onRename,renameLimit=160,onFind,onMenuEscape,findTitle='查找',findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
  async function home(event){
    if(!beforeHome||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    event.preventDefault();
@@ -52,7 +52,7 @@ export function DocumentHeader({beforeHome,fileKey,name,displayName=name,word=fa
  }
  const modified=updatedAt==null?null:new Date(updatedAt);
  const title=<h1 title={name}>{displayName}</h1>;
- const editableTitle=<Popup open={editing} onOpenChange={changeEditing} className="word-popover word-rename"
+ const editableTitle=<Popup onEscapeKeyDown={onMenuEscape} open={editing} onOpenChange={changeEditing} className="word-popover word-rename"
    trigger={<button type="button" className="word-name" aria-label="编辑文档标题" title={onRename?'点击修改标题':name}
      disabled={!onRename}><span>{displayName}</span></button>}>
    <form onSubmit={submitRename}>
@@ -70,9 +70,9 @@ export function DocumentHeader({beforeHome,fileKey,name,displayName=name,word=fa
     {!leftTitle&&title}
     <div className="doc-actions title-end">
       {presence}
-      {!guest&&<Share fileKey={fileKey} title={displayName} notify={notify} trigger={<button type="button" className="doc-share" aria-label="分享"><ShareIcon size={14}/>分享</button>}/>}
+      {!guest&&<Share onEscapeKeyDown={onMenuEscape} fileKey={fileKey} title={displayName} notify={notify} trigger={<button type="button" className="doc-share" aria-label="分享"><ShareIcon size={14}/>分享</button>}/>}
       {extra}
-      {(!guest||!!downloads?.length||!!onPrint)&&<Popup align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
+      {(!guest||!!downloads?.length||!!onPrint)&&<Popup onEscapeKeyDown={onMenuEscape} align="end" open={menuOpen??localMenuOpen} onOpenChange={changeMenu} className={word?"doc-title-menu word-popover":"doc-title-menu"} trigger={<button className="tool" aria-label="文档操作" title="文档操作"><MoreVertical size={16}/></button>}>
         {(downloads?.length>0||onPrint)&&<section>
           {downloads?.length===1&&<Action onClick={downloads[0].run}><Download/>{downloads[0].label}</Action>}
           {downloads?.length>1&&<Popup side="left" className="doc-download-menu" trigger={<button type="button" className="action"><Download/>下载到本地<ChevronRight/></button>}>
@@ -83,7 +83,7 @@ export function DocumentHeader({beforeHome,fileKey,name,displayName=name,word=fa
         {children}
         {!guest&&<Action onClick={toggleFavorite}><Star/>{starred?'取消收藏':'添加收藏'}</Action>}
       </Popup>}
-      {word&&onFind&&<Tool label="查找" icon={Search} active={findActive} aria-pressed={findActive||undefined} onClick={onFind}/>}
+      {word&&onFind&&<Tool label="查找" title={findTitle} icon={Search} active={findActive} aria-pressed={findActive||undefined} onClick={onFind}/>}
     </div>
  </header>;
 }

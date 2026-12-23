@@ -78,3 +78,32 @@ func TestCollaborationLoad(t *testing.T) {
 		})
 	}
 }
+
+func TestRichShortcutsBrowser(t *testing.T) {
+	if os.Getenv("STUDIO_BROWSER_TEST") != "1" {
+		t.Skip("set STUDIO_BROWSER_TEST=1 for Chrome integration tests")
+	}
+	a, member := collaborationFixture(t)
+	left, _ := member("作者")
+	right, uid := member("编辑")
+	viewer, vid := member("读者")
+	para := func(text string) M { return block("paragraph", txt(text, nil)) }
+	doc := str(left.api("/rich/", M{"name": "快捷键", "content": block("doc",
+		para("Alpha"), para("Beta Alpha"), block("codeBlock", txt("code", nil)),
+		block("bulletList", block("listItem", para("one")), block("listItem", para("two"))),
+		block("table", block("tableRow", block("tableCell", para("A")), block("tableCell", para("B")))),
+	)}, 201)["id"])
+	for id, role := range map[string]string{uid: "editor", vid: "viewer"} {
+		left.api("/personal/share/rich:"+doc, M{"action": "grant", "ids": []string{id}, "role": role}, 200)
+	}
+	share := "/personal/share/rich:" + doc
+	policy := obj(left.api(share, nil, 200)["policy"])
+	policy["copy"], policy["download"], policy["print"] = "owner", "owner", "owner"
+	left.api(share, M{"action": "settings", "policy": policy}, 200)
+	cmd := exec.CommandContext(t.Context(), "node", "../../scripts/check-rich-shortcuts.cjs")
+	cmd.Env = append(os.Environ(), "DOC_URL="+workspaceTestServer(t, a)+"/studio/docs/"+doc,
+		"LEFT="+left.cookies["test"].Value, "RIGHT="+right.cookies["test"].Value, "VIEWER="+viewer.cookies["test"].Value)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+}

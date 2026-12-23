@@ -25,7 +25,7 @@ function canonicalShareURL(){
 
 export {copyText};
 
-export function SharePopover({trigger,title,notify,fileKey}){
+export function SharePopover({trigger,title,notify,fileKey,onEscapeKeyDown}){
   const fallbackInput=useRef(null),copiedTimer=useRef(null);
   const [open,setOpen]=useState(false);
   const [targets,setTargets]=useState([]),[mode,setMode]=useState('loading'),[notice,setNotice]=useState('');
@@ -117,7 +117,7 @@ export function SharePopover({trigger,title,notify,fileKey}){
     }
   }
 
-  return <Popup open={open} onOpenChange={handleOpenChange} align="end" sideOffset={8} className="share-popover" trigger={trigger}>
+  return <Popup onEscapeKeyDown={onEscapeKeyDown} open={open} onOpenChange={handleOpenChange} align="end" sideOffset={8} className="share-popover" trigger={trigger}>
     <form className="share-panel" onSubmit={handleSubmit}>
       <div className="share-controls">
         <div className="share-search">

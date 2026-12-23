@@ -2,10 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describeAttachment } from './utils';
 import { Editor, Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { collab } from 'prosemirror-collab';
-import { Clock3, Copy, FileText, Info, Search, UserRound, X } from 'lucide-react';
+import { Clock3, Copy, FileText, Info, Keyboard, Search, UserRound, X } from 'lucide-react';
 import { peerCursors } from '../../editor/web-apps/apps/richtexteditor/peer-cursors';
 import { extensions } from '../../editor/web-apps/apps/richtexteditor/schema';
 import { marginMm } from '../../editor/web-apps/apps/richtexteditor/document-menu';
@@ -22,27 +20,22 @@ import { documentAPI, downloadAttachment, newDocument, uploadMedia } from './ric
 import { hasUploads, uploadPlaceholders } from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
 import { mediaInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
-import { FindBar } from './rich/FindBar';
+import { composing, editShortcut, panelShortcut, toolTitle } from '../../editor/web-apps/apps/richtexteditor/shortcuts';
+import { ShortcutDialog } from './rich/ShortcutDialog';
+import { FindBar, findHighlight } from './rich/FindBar';
 import { OutlinePanel } from './rich/OutlinePanel';
 import { DocumentInfoDialog, documentStats } from './DocumentInfoDialog';
 import './rich-editor.css';
 
-const TOOLBAR_UI = { Popup, Action, Tool, Glyph };
+function RichTool(props) {
+  return <Tool title={toolTitle(props.label)} {...props} />;
+}
+const TOOLBAR_UI = { Popup, Action, Tool: RichTool, Glyph };
 const TOOLBAR_WORKSPACE = { extOf, fileURL, listFiles, meta, showTemplates, upload };
 const TEMPLATES = [
   ['meeting', '会议纪要'],
   ['brief', '项目简报'],
 ];
-
-const findKey = new PluginKey('richFindHighlight');
-const findHighlight = new Plugin({
-  key: findKey,
-  state: {
-    init: () => DecorationSet.empty,
-    apply: (tr, previous) => tr.getMeta(findKey) ?? previous.map(tr.mapping, tr.doc),
-  },
-  props: { decorations: state => findKey.getState(state) },
-});
 
 const dateStamp = new Intl.DateTimeFormat('zh-CN', {
   month: 'numeric',
@@ -107,7 +100,15 @@ export default function RichEditor({ id, notify, snapshot }) {
 
 function Document({ id, initial, notify }) {
   const [rights, setRights] = useState(initial.rights);
-  const allowed = useRights(rights);
+  const [editor, setEditor] = useState(null);
+  // A restricted browser action stays cancelled. Formatting and syncing
+  // inside an editable document still work without copy/download permission.
+  const restrictedKey = React.useCallback(e => {
+    if (editor && !editor.isDestroyed && e.target === editor.view.dom) {
+      editor.view.props.handleKeyDown(editor.view, e);
+    }
+  }, [editor]);
+  const allowed = useRights(rights, restrictedKey);
   const allowedRef = useRef(allowed);
   allowedRef.current = allowed;
   const notifyRef = useRef(notify);
@@ -127,7 +128,6 @@ function Document({ id, initial, notify }) {
   const paper = useRef(null);
   const canvas = useRef(null);
   const titleInput = useRef(null);
-  const [editor, setEditor] = useState(null);
   const [, render] = useState(0);
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
@@ -140,9 +140,9 @@ function Document({ id, initial, notify }) {
   const [templatesClosed, setTemplatesClosed] = useState(false);
   const [templateQuery, setTemplateQuery] = useState('');
   const [loadingTemplate, setLoadingTemplate] = useState(false);
-  const [finding, setFinding] = useState(false);
-  const [query, setQuery] = useState('');
-  const [hitIndex, setHitIndex] = useState(-1);
+  const [finding, setFinding] = useState(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const linkRef = useRef(null);
   const [online, setOnline] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(initial.updatedAt);
   const [stats, setStats] = useState({ chars: 0, words: 0 });
@@ -219,6 +219,11 @@ function Document({ id, initial, notify }) {
       name: 'documentCollaboration',
       addProseMirrorPlugins: () => [queue, peerCursors, findHighlight, uploadPlaceholders],
     });
+    const shortcuts = {
+      save: flush,
+      link: () => linkRef.current?.(),
+      insert: () => setInsertOpen('caret'),
+    };
     const instance = new Editor({
       editable: !readOnly,
       element: canvas.current,
@@ -239,26 +244,10 @@ function Document({ id, initial, notify }) {
       editorProps: {
         ...mediaInput(() => instance, toolbarWorkspace),
         attributes: { role: 'textbox', 'aria-label': '文档正文', 'aria-multiline': 'true' },
-        handleKeyDown(editorView, e) {
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !e.isComposing) {
-            e.preventDefault();
-            flush();
-            return true;
-          }
-          if (
-            editorView.editable &&
-            e.key === '/' &&
-            !e.metaKey &&
-            !e.ctrlKey &&
-            !editorView.state.selection.$from.parent.type.spec.code &&
-            !editorView.state.selection.$from.parent.content.size &&
-            !e.isComposing
-          ) {
-            e.preventDefault();
-            setInsertOpen('caret');
-            return true;
-          }
-          return false;
+        // Bypass all keymaps while composing, including those from StarterKit.
+        handleDOMEvents: { keydown: (view, e) => composing(e) || view.composing },
+        handleKeyDown(view, e) {
+          return view.dom === e.target && editShortcut(instance, e, shortcuts);
         },
       },
       onTransaction: () => render(n => n + 1),
@@ -353,59 +342,44 @@ function Document({ id, initial, notify }) {
     }
   }
 
-  const findHits = [];
-  if (finding && editor && query) {
-    const needle = query.toLowerCase();
-    editor.state.doc.descendants((node, pos) => {
-      if (!node.isText) return;
-      const text = node.text.toLowerCase();
-      let at = text.indexOf(needle);
-      while (at >= 0) {
-        findHits.push(pos + at);
-        at = text.indexOf(needle, at + needle.length);
-      }
-    });
-  }
-  const activeHit = findHits.length && hitIndex >= 0 && hitIndex < findHits.length ? hitIndex : -1;
-
-  useEffect(() => {
+  function openFind(replace = false, keepQuery = false) {
     if (!editor || editor.isDestroyed) return;
-    const marks =
-      finding && query && findHits.length
-        ? findHits.map((pos, i) =>
-            Decoration.inline(pos, pos + query.length, {
-              class: i === activeHit ? 'rich-find-match rich-find-current' : 'rich-find-match',
-            }),
-          )
-        : [];
-    editor.view.dispatch(
-      editor.state.tr
-        .setMeta(findKey, DecorationSet.create(editor.state.doc, marks))
-        .setMeta('addToHistory', false),
-    );
-  }, [editor, finding, query, activeHit, findHits.length]);
-
-  useEffect(() => {
-    setHitIndex(finding && query && findHits.length ? 0 : -1);
-  }, [finding, query]);
+    const { selection, doc } = editor.state;
+    const text = !keepQuery && selection.$from.sameParent(selection.$to) && selection.to - selection.from <= 256
+      ? doc.textBetween(selection.from, selection.to) : '';
+    setFinding({ replace: replace && editor.isEditable, text });
+  }
 
   function closeFind() {
-    setFinding(false);
+    setFinding(null);
     editor?.commands.focus();
   }
 
-  function findMatch(step = 1) {
-    if (!editor || !query) return;
-    if (!findHits.length) {
-      notify('未找到匹配文字');
-      return;
+  // Read-only views don't receive ProseMirror key events. Only document-level
+  // panels may open outside the editor, never from another dialog or field.
+  useEffect(() => {
+    if (!editor || helpOpen || infoOpen || insertOpen) return;
+    function panels(e) {
+      if (e.defaultPrevented || (!e.metaKey && !e.ctrlKey && e.key !== 'Escape')) return;
+      if (composing(e) || editor.isDestroyed || editor.view.composing) return;
+      const action = panelShortcut(e);
+      if (!action && !(e.key === 'Escape' && finding)) return;
+      const inFind = e.target.closest?.('.rich-find');
+      if (!inFind && e.target !== document.body && e.target !== editor.view.dom) return;
+      if (document.querySelector('.popover[data-state=open], [role=dialog][data-state=open], dialog[open], .document-command-menu')) return;
+      if (e.key === 'Escape' && finding) {
+        e.preventDefault();
+        closeFind();
+        return;
+      }
+      if (action === 'replace' && !editor.isEditable) return;
+      e.preventDefault();
+      if (action === 'help') setHelpOpen(true);
+      else openFind(action === 'replace', !!inFind);
     }
-    const idx =
-      activeHit < 0 ? (step > 0 ? 0 : findHits.length - 1) : (activeHit + step + findHits.length) % findHits.length;
-    setHitIndex(idx);
-    const from = findHits[idx];
-    editor.chain().setTextSelection({ from, to: from + query.length }).scrollIntoView().run();
-  }
+    document.addEventListener('keydown', panels);
+    return () => document.removeEventListener('keydown', panels);
+  }, [editor, finding, helpOpen, infoOpen, insertOpen]);
 
   const title = name || '无标题文档';
   const createdAt = new Date(initial.created).getTime();
@@ -476,8 +450,10 @@ function Document({ id, initial, notify }) {
         presence={<OnlinePeople people={online} />}
         beforeHome={editor && !conflict ? flush : undefined}
         notify={notify}
-        findActive={finding}
-        onFind={() => setFinding(value => !value)}
+        findActive={!!finding}
+        findTitle={toolTitle('查找')}
+        onMenuEscape={() => editor?.commands.focus()}
+        onFind={finding ? closeFind : () => openFind()}
       >
         {!guest && canDuplicate && (
           <Action onClick={copy}>
@@ -485,13 +461,22 @@ function Document({ id, initial, notify }) {
             创建副本
           </Action>
         )}
+        <Action onClick={() => setHelpOpen(true)}>
+          <Keyboard />
+          快捷键
+        </Action>
         <Action onClick={() => setInfoOpen(true)}>
           <Info />
           文档信息
         </Action>
       </DocumentHeader>
+      {helpOpen && <ShortcutDialog readOnly={readOnly} onClose={() => {
+        setHelpOpen(false);
+        editor?.commands.focus();
+      }} />}
       {editor && !readOnly && (
         <RichToolbar
+          linkRef={linkRef}
           actions={{ view, changeView }}
           notify={notify}
           editor={editor}
@@ -516,15 +501,8 @@ function Document({ id, initial, notify }) {
         </div>
       )}
       <div className="rich-stage">
-        {finding && (
-          <FindBar
-            query={query}
-            onQueryChange={setQuery}
-            hitCount={findHits.length}
-            activeHit={activeHit}
-            onFind={findMatch}
-            onClose={closeFind}
-          />
+        {finding && editor && (
+          <FindBar editor={editor} request={finding} readOnly={readOnly} onClose={closeFind} />
         )}
         {view.outline && (
           <OutlinePanel
@@ -611,7 +589,7 @@ function Document({ id, initial, notify }) {
       )}
       <DocumentInfoDialog
         open={infoOpen}
-        onClose={() => setInfoOpen(false)}
+        onClose={() => { setInfoOpen(false); editor?.commands.focus(); }}
         title={title}
         author={author}
         createdAt={createdAt}

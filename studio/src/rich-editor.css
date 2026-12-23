@@ -230,15 +230,33 @@ html[data-theme=dark] .rich-notice button {
   top: 12px;
   right: 16px;
   z-index: var(--z-canvas-ui, 10);
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  width: 382px;
   max-width: calc(100% - 32px);
   padding: 5px 6px 5px 10px;
   background: var(--studio-surface);
   border: 1px solid var(--studio-line);
   border-radius: var(--studio-radius-md);
   box-shadow: var(--studio-shadow-popover);
+}
+
+.rich-find-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rich-find-row + .rich-find-row {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--studio-line);
+}
+
+.rich-find-row + .rich-find-row button {
+  width: auto;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--studio-ink);
+  background: var(--studio-panel);
 }
 
 .rich-find:focus-within {
@@ -252,8 +270,8 @@ html[data-theme=dark] .rich-notice button {
 }
 
 .rich-find input {
-  width: 176px;
-  min-width: 96px;
+  flex: 1;
+  min-width: 0;
   border: 0;
   outline: none;
   box-shadow: none;
@@ -305,6 +323,75 @@ html[data-theme=dark] .rich-notice button {
 
 .rich-find-current {
   background: rgba(245, 158, 11, .55);
+}
+
+.rich-info-dialog.rich-shortcuts {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.rich-shortcuts .rich-info-head {
+  position: sticky;
+  top: 0;
+  padding: 14px 18px 14px 24px;
+  margin: 0;
+  background: var(--studio-surface);
+  border-bottom: 1px solid var(--studio-line);
+}
+
+.rich-shortcuts h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rich-key-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 24px 36px;
+  padding: 18px 24px 24px;
+}
+
+.rich-key-groups h3 {
+  font-size: 13px;
+  margin: 0 0 8px;
+  color: var(--studio-muted);
+}
+
+.rich-key-groups :is(dl, dd) { margin: 0; }
+.rich-key-groups dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.rich-key-groups dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 4px;
+}
+
+.rich-key-groups kbd {
+  font: 500 12px/20px var(--studio-font-sans);
+  letter-spacing: .3px;
+  padding: 0 6px;
+  border: 1px solid var(--studio-line);
+  border-radius: 5px;
+  background: var(--studio-panel);
+  white-space: nowrap;
+}
+
+@media (min-width: 660px) and (max-height: 830px) {
+  .rich-key-groups { gap: 14px 36px; padding-block: 12px; }
+  .rich-key-groups dl > div { min-height: 26px; }
+  .rich-key-groups kbd { line-height: 18px; }
 }
 
 .rich-outline {

@@ -51,7 +51,7 @@ export function AccessRequest({id,message}){
  </div></main>
 }
 
-export function useRights(rights){
+export function useRights(rights, onRestrictedKey){
  const {copy=true,download=true,print=true}=rights||{};
  useEffect(()=>{
    const guard=e=>{
@@ -62,11 +62,12 @@ export function useRights(rights){
        if(!(!print&&key==='p'||!download&&key==='s'||!copy&&['x','c'].includes(key)))return;
      }else if(copy)return;
      e.preventDefault();e.stopImmediatePropagation()
+     if(e.type==='keydown')onRestrictedKey?.(e)
    };
    const events=['copy','cut','dragstart','keydown'];
    for(const k of events)document.addEventListener(k,guard,true);
    if(!print)document.documentElement.dataset.noPrint='true';
    return ()=>{for(const k of events)document.removeEventListener(k,guard,true);delete document.documentElement.dataset.noPrint}
- },[copy,download,print]);
+ },[copy,download,print,onRestrictedKey]);
  return {copy,download,print}
 }

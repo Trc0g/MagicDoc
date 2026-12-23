@@ -25,7 +25,7 @@ export function DocumentMenu({editor,enabled,actions}){
   const v=actions.view;
   return <Menu.Root modal={false}><Menu.Trigger ref={trigger} className="document-menu-trigger" aria-label="文档菜单"><MenuIcon size={16}/>菜单</Menu.Trigger>
     <Menu.Portal><Menu.Content className="document-command-menu" align="start" sideOffset={6} collisionPadding={8} onEscapeKeyDown={()=>{escape.current=true}}
-      onCloseAutoFocus={e=>{e.preventDefault();if(escape.current){escape.current=false;trigger.current?.focus()}}}>
+      onCloseAutoFocus={e=>{e.preventDefault();if(escape.current){escape.current=false;editor.commands.focus()}}}>
       {/* Bold/italic/underline/strike/sup/sub, clear format, alignment, line spacing and indent live on the toolbar. */}
       <Choices label="段落间距" disabled={!enabled} choices={[[0,'无间距'],[4,'紧凑'],[6,'标准'],[12,'宽松']]} value={doc.paragraphGap??6} change={n=>setDefault('paragraphGap',n)}/>
       <Menu.Separator/>

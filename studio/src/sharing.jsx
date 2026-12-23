@@ -600,12 +600,13 @@ function Panel({ fileKey, notify, close }) {
   );
 }
 
-export function MemberShare({ trigger, ...props }) {
+export function MemberShare({ trigger, onEscapeKeyDown, ...props }) {
   const [open, toggle] = useState(false);
   return (
     <Popup
       open={open}
       onOpenChange={toggle}
+      onEscapeKeyDown={onEscapeKeyDown}
       align="end"
       className="share-popover md-share-pop"
       trigger={trigger}

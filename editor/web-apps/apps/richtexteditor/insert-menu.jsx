@@ -1,3 +1,4 @@
+import {toolTitle} from './shortcuts';
 import {insertFiles} from './media';
 import React,{useEffect,useRef,useState} from 'react';
 import * as Pop from '@radix-ui/react-popover';
@@ -148,13 +149,13 @@ export function InsertMenu({editor,enabled,open,setOpen,pickImage,openLink,notif
     if(name==='文件')return <><button className="action" onClick={()=>fileInput.current.click()}>本地文件</button><button className="action" onClick={()=>selectPanel('工作台文件')}>工作台文件</button></>;
     return [2,3].map(n=><button key={n} className="action" onClick={()=>insertColumns(n)}>{n} 栏</button>);
   }
-  return <><Popup open={!!open} anchorRef={open==='caret'?caret:undefined} onOpenChange={reset} className="word-popover rich-insert" trigger={<button disabled={!enabled} aria-label="插入" onMouseDown={e=>e.preventDefault()}><CirclePlus size={16}/>插入</button>}>
+  return <><Popup open={!!open} anchorRef={open==='caret'?caret:undefined} onOpenChange={reset} onEscapeKeyDown={()=>editor.commands.focus()} className="word-popover rich-insert" trigger={<button disabled={!enabled} aria-label="插入" title={toolTitle("空行插入")} onMouseDown={e=>e.preventDefault()}><CirclePlus size={16}/>插入</button>}>
     <div onKeyDown={keys}>
       {panel?<button className="insert-back" onClick={()=>selectPanel('')}><ChevronLeft size={14}/>{panel}</button>:
         <div className="insert-search"><input ref={search} aria-label="搜索插入内容" placeholder="搜索内容" value={query} onChange={e=>{setQuery(e.target.value);setSide('')}}/></div>}
       {!panel&&<div className="insert-items">
         {!term&&history.length>0&&<section className="insert-recent"><small>最近使用</small><div>{history.map(item=><button key={item.name} onClick={()=>choose(item)}>{item.name}</button>)}</div></section>}
-        {!term&&<section><small>基础</small><div className="insert-basic">{basics.map(item=><button key={item.name} title={item.name} aria-label={item.name} onClick={()=>choose(item)}>{isHeading(item.name)?'H'+item.name.slice(-1):<item.icon size={15}/>}</button>)}</div></section>}
+        {!term&&<section><small>基础</small><div className="insert-basic">{basics.map(item=><button key={item.name} title={toolTitle(item.name)} aria-label={item.name} onClick={()=>choose(item)}>{isHeading(item.name)?'H'+item.name.slice(-1):<item.icon size={15}/>}</button>)}</div></section>}
         {sections.map(([label,items])=>{const result=items.filter(matches);return result.length>0&&<section key={label}><small>{label}</small>{result.map(item=>item.side?
           <SideRow key={item.name} item={item} active={side===item.name} setActive={setSide} onSelect={choose}>{flyout(item.name)}</SideRow>:
           <button type="button" key={item.name} className="action" aria-label={item.name} disabled={item.disabled} onPointerEnter={()=>setSide('')} onClick={()=>choose(item)}><item.icon size={16}/>{item.name}{item.alias&&<span className="insert-alias">/{term||item.alias}</span>}</button>)}</section>})}
