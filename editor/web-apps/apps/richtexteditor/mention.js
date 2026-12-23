@@ -9,7 +9,7 @@ export const Mention = Node.create({
   group: 'inline',
   inline: true,
   atom: true,
-  selectable: true,
+  selectable: false,
   addAttributes() {
     return {
       id: {

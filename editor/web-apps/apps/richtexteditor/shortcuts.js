@@ -109,7 +109,7 @@ export function editShortcut(editor, e, actions) {
     }
     case bindings.空行插入: {
       const {parent} = editor.state.selection.$from;
-      if (parent.type.spec.code || parent.content.size || e.key !== '/') return false;
+      if (!actions?.insert || parent.type.spec.code || parent.content.size || e.key !== '/') return false;
       actions.insert();
       break;
     }

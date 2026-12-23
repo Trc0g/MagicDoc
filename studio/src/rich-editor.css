@@ -854,6 +854,23 @@ html[data-theme=dark] .rich-insert .insert-search input {
   font-weight: 400;
 }
 
+.rich-insert .insert-items .action[data-active=true],
+.rich-insert .insert-side-row[data-active=true] > .action {
+  background: var(--studio-hover);
+}
+
+.rich-slash-menu.word-popover {
+  z-index: var(--z-popover);
+}
+
+.rich-insert .insert-empty {
+  margin: 0;
+  padding: 14px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--studio-muted);
+}
+
 .insert-alias {
   margin-inline-start: auto;
   color: var(--studio-muted);
@@ -1992,16 +2009,21 @@ html[data-theme=dark] .rich-canvas .rich-code-block .token:is(.regex, .important
   white-space: nowrap;
   vertical-align: baseline;
   user-select: none;
-  transition: background-color 120ms ease;
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.rich-canvas:not([data-mentions=true]) .tiptap .rich-mention {
+  cursor: default;
 }
 
 .tiptap .rich-mention:hover {
   background: rgb(39 103 217 / 15%);
 }
 
-.tiptap .rich-mention.ProseMirror-selectednode {
-  background: rgb(39 103 217 / 20%);
-  box-shadow: 0 0 0 1.5px rgb(39 103 217 / 45%);
+.tiptap .rich-mention[data-active=true] {
+  background: rgb(39 103 217 / 18%);
+  box-shadow: 0 0 0 1px rgb(39 103 217 / 35%);
 }
 
 .tiptap .rich-mention.rich-mention-self {
@@ -2013,9 +2035,9 @@ html[data-theme=dark] .rich-canvas .rich-code-block .token:is(.regex, .important
   background: rgb(7 193 96 / 21%);
 }
 
-.tiptap .rich-mention.rich-mention-self.ProseMirror-selectednode {
-  background: rgb(7 193 96 / 24%);
-  box-shadow: 0 0 0 1.5px rgb(7 193 96 / 50%);
+.tiptap .rich-mention.rich-mention-self[data-active=true] {
+  background: rgb(7 193 96 / 22%);
+  box-shadow: 0 0 0 1px rgb(7 193 96 / 40%);
 }
 
 html[data-theme=dark] .tiptap .rich-mention {
@@ -2027,9 +2049,9 @@ html[data-theme=dark] .tiptap .rich-mention:hover {
   background: rgb(122 179 255 / 23%);
 }
 
-html[data-theme=dark] .tiptap .rich-mention.ProseMirror-selectednode {
-  background: rgb(122 179 255 / 28%);
-  box-shadow: 0 0 0 1.5px rgb(122 179 255 / 55%);
+html[data-theme=dark] .tiptap .rich-mention[data-active=true] {
+  background: rgb(122 179 255 / 26%);
+  box-shadow: 0 0 0 1px rgb(122 179 255 / 45%);
 }
 
 html[data-theme=dark] .tiptap .rich-mention.rich-mention-self {
@@ -2039,6 +2061,11 @@ html[data-theme=dark] .tiptap .rich-mention.rich-mention-self {
 
 html[data-theme=dark] .tiptap .rich-mention.rich-mention-self:hover {
   background: rgb(32 199 112 / 26%);
+}
+
+html[data-theme=dark] .tiptap .rich-mention.rich-mention-self[data-active=true] {
+  background: rgb(32 199 112 / 28%);
+  box-shadow: 0 0 0 1px rgb(32 199 112 / 48%);
 }
 
 @media print {
@@ -2156,4 +2183,90 @@ html[data-theme=dark] .tiptap .rich-mention.rich-mention-self:hover {
   text-align: center;
   font-size: 12px;
   color: var(--studio-muted);
+}
+
+.rich-mention-footer {
+  margin-top: 4px;
+  padding: 6px 8px 2px;
+  border-top: 1px solid var(--studio-line);
+}
+
+.rich-mention-notify {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--studio-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.rich-mention-notify:hover {
+  color: var(--studio-ink);
+}
+
+.rich-mention-card {
+  z-index: var(--z-popover);
+  width: 228px;
+  padding: 10px;
+  border-radius: var(--studio-radius-lg);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  box-shadow: var(--studio-shadow-popover);
+  font-family: var(--studio-font-sans);
+}
+
+.rich-mention-card-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.rich-mention-card-actions {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--studio-line);
+}
+
+.rich-mention-card-actions:empty {
+  display: none;
+}
+
+.rich-mention-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--studio-radius-sm);
+  background: var(--studio-primary);
+  color: var(--studio-primary-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+.rich-mention-send:hover:not(:disabled) {
+  opacity: .88;
+}
+
+.rich-mention-send:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.rich-mention-card-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--studio-muted);
+  text-align: center;
+  padding: 2px 0;
 }

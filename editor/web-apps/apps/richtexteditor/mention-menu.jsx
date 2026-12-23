@@ -1,21 +1,20 @@
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
+import {Send} from 'lucide-react';
 import {findMentionTrigger} from './mention';
 
-const CACHE_TTL = 30000;
 const MENU_WIDTH = 240;
-const MENU_MAX_HEIGHT = 272;
+const MENU_MAX_HEIGHT = 310;
+const CARD_WIDTH = 228;
+const CARD_EST_HEIGHT = 104;
 
-export function MentionMenu({editor, enabled, loadUsers, onSelect, keyHandlerRef}) {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRef}) {
+  const {data, loading, error, ensureLoaded} = candidates;
   const [dismissedFrom, setDismissedFrom] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [shouldNotify, setShouldNotify] = useState(false);
   const [position, setPosition] = useState(null);
   const menuRef = useRef(null);
-  const fetchedAtRef = useRef(0);
-  const inflightRef = useRef(null);
 
   const trigger = useMemo(() => {
     if (!enabled || !editor || editor.isDestroyed || !editor.isEditable) return null;
@@ -30,30 +29,13 @@ export function MentionMenu({editor, enabled, loadUsers, onSelect, keyHandlerRef
     }
   }, [trigger?.from, dismissedFrom]);
 
-  const fetchCandidates = useCallback(() => {
-    if (!loadUsers || inflightRef.current) return;
-    setLoading(true);
-    setError('');
-    const request = Promise.resolve(loadUsers())
-      .then(result => {
-        setData(result);
-        fetchedAtRef.current = Date.now();
-      })
-      .catch(e => {
-        setError(e?.message || '无法加载成员列表');
-      })
-      .finally(() => {
-        inflightRef.current = null;
-        setLoading(false);
-      });
-    inflightRef.current = request;
-  }, [loadUsers]);
-
   useEffect(() => {
-    if (!active) return;
-    const stale = !data || data.usersAvailable === false || Date.now() - fetchedAtRef.current > CACHE_TTL;
-    if (stale) fetchCandidates();
-  }, [Boolean(active), data, fetchCandidates]);
+    if (!active) {
+      setShouldNotify(false);
+      return;
+    }
+    ensureLoaded();
+  }, [Boolean(active), ensureLoaded]);
 
   const filtered = useMemo(() => {
     const list = data?.users || [];
@@ -83,10 +65,11 @@ export function MentionMenu({editor, enabled, loadUsers, onSelect, keyHandlerRef
       );
       const nodes = [{type: 'mention', attrs: {id: user.id, label: user.name}}];
       if (nextChar !== ' ') nodes.push({type: 'text', text: ' '});
+      const notifyTarget = shouldNotify;
       editor.chain().focus().insertContentAt({from: active.from, to: active.to}, nodes).run();
-      onSelect?.(user, data);
+      onSelect?.(user, data, notifyTarget);
     },
-    [active, editor, onSelect, data],
+    [active, editor, onSelect, data, shouldNotify],
   );
 
   useEffect(() => {
@@ -177,6 +160,7 @@ export function MentionMenu({editor, enabled, loadUsers, onSelect, keyHandlerRef
     <div
       ref={menuRef}
       className="popover rich-mention-menu"
+      data-state="open"
       role="listbox"
       aria-label="提及成员"
       style={{
@@ -222,6 +206,158 @@ export function MentionMenu({editor, enabled, loadUsers, onSelect, keyHandlerRef
           <div className="rich-mention-empty">没有匹配的成员</div>
         )}
       </div>
+      {data?.cards && !data?.reauthorize && (
+        <div className="rich-mention-footer">
+          <label className="rich-mention-notify">
+            <input
+              type="checkbox"
+              checked={shouldNotify}
+              onChange={e => setShouldNotify(e.target.checked)}
+            />
+            <span>发送即应通知</span>
+          </label>
+        </div>
+      )}
+    </div>,
+    document.body,
+  );
+}
+
+export function MentionPopover({active, accountId, candidates, onNotify, onClose}) {
+  const {data, loading, ensureLoaded} = candidates;
+  const [sending, setSending] = useState(false);
+  const [position, setPosition] = useState(null);
+  const cardRef = useRef(null);
+
+  useEffect(() => {
+    if (!active) return;
+    setSending(false);
+    ensureLoaded();
+  }, [active, ensureLoaded]);
+
+  useEffect(() => {
+    const dom = active?.dom;
+    if (!dom) return;
+    dom.dataset.active = 'true';
+    return () => {
+      delete dom.dataset.active;
+    };
+  }, [active]);
+
+  useLayoutEffect(() => {
+    const dom = active?.dom;
+    if (!dom || !dom.isConnected) {
+      setPosition(null);
+      return;
+    }
+    const updatePosition = () => {
+      if (!dom.isConnected) {
+        onClose?.();
+        return;
+      }
+      const rect = dom.getBoundingClientRect();
+      const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - CARD_WIDTH - 8));
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const flipUp = spaceBelow < CARD_EST_HEIGHT + 12 && rect.top > spaceBelow;
+      if (flipUp) {
+        setPosition({left, bottom: Math.max(8, window.innerHeight - rect.top + 6)});
+      } else {
+        setPosition({left, top: rect.bottom + 6});
+      }
+    };
+    updatePosition();
+    const scroller = dom.closest('.rich-scroll');
+    window.addEventListener('resize', updatePosition);
+    scroller?.addEventListener('scroll', updatePosition, {passive: true});
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      scroller?.removeEventListener('scroll', updatePosition);
+    };
+  }, [active, onClose]);
+
+  useEffect(() => {
+    if (!active) return;
+    const onPointerDown = e => {
+      if (cardRef.current?.contains(e.target) || active.dom?.contains(e.target)) return;
+      onClose?.();
+    };
+    const onKeyDown = e => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose?.();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [active, onClose]);
+
+  if (!active || !position) return null;
+
+  const matched = (data?.users || []).find(u => u.id === active.id);
+  const name = matched?.name || active.label || '用户';
+  const avatar = matched?.avatar || '';
+  const isSelf = matched ? !!matched.self : !!accountId && active.id === accountId;
+  const canSend = !isSelf && !!data?.cards && !data?.reauthorize && (matched ? !!matched.canNotify : false);
+
+  async function handleSend() {
+    if (sending || !canSend) return;
+    setSending(true);
+    try {
+      await onNotify?.({id: active.id, name, self: isSelf, canNotify: true}, data);
+      onClose?.();
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return createPortal(
+    <div
+      ref={cardRef}
+      className="popover rich-mention-card"
+      data-state="open"
+      role="dialog"
+      aria-label={`@${name}`}
+      style={{
+        position: 'fixed',
+        left: position.left + 'px',
+        ...(position.top != null ? {top: position.top + 'px'} : {bottom: position.bottom + 'px'}),
+      }}
+      onMouseDown={e => e.preventDefault()}
+    >
+      <div className="rich-mention-card-person">
+        <span className="rich-mention-avatar">
+          {avatar ? <img src={avatar} referrerPolicy="no-referrer" alt="" /> : Array.from(name)[0]}
+        </span>
+        <span className="rich-mention-name">{name}</span>
+        {isSelf && <span className="rich-mention-tag">我</span>}
+      </div>
+      {!isSelf && (
+        <div className="rich-mention-card-actions">
+          {loading && !data ? (
+            <span className="rich-mention-card-hint">正在检查通知状态…</span>
+          ) : canSend ? (
+            <button
+              type="button"
+              className="rich-mention-send"
+              disabled={sending}
+              onClick={handleSend}
+            >
+              <Send size={13} aria-hidden="true" />
+              <span>{sending ? '发送中…' : '发送即应通知'}</span>
+            </button>
+          ) : data?.reauthorize ? (
+            <span className="rich-mention-card-hint">重新登录即应后可发送通知</span>
+          ) : data?.usersAvailable === false ? (
+            <span className="rich-mention-card-hint">通讯录暂不可用</span>
+          ) : data?.cards ? (
+            <span className="rich-mention-card-hint">对方暂无法接收通知</span>
+          ) : null}
+        </div>
+      )}
     </div>,
     document.body,
   );

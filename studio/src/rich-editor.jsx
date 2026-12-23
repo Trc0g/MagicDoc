@@ -10,7 +10,7 @@ import { marginMm } from '../../editor/web-apps/apps/richtexteditor/document-men
 import { TableTools } from '../../editor/web-apps/apps/richtexteditor/table-tools';
 import { RichToolbar } from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import { hasMentionOf, selfMentionHighlight } from '../../editor/web-apps/apps/richtexteditor/mention';
-import { MentionMenu } from '../../editor/web-apps/apps/richtexteditor/mention-menu';
+import { MentionMenu, MentionPopover } from '../../editor/web-apps/apps/richtexteditor/mention-menu';
 import { useRights } from './link-access';
 import { account, guest } from './session';
 import { DocumentOpening } from './document-opening';
@@ -134,9 +134,16 @@ function Document({ id, initial, notify }) {
   const canvas = useRef(null);
   const titleInput = useRef(null);
   const mentionKeyRef = useRef(null);
-  const notifiedMentionsRef = useRef(new Set());
+  const slashKeyRef = useRef(null);
+  const mentionClickRef = useRef(null);
   const mentionCardsBlockedRef = useRef(false);
+  const mentionFetchedAtRef = useRef(0);
+  const mentionInflightRef = useRef(null);
   const [, render] = useState(0);
+  const [activeMention, setActiveMention] = useState(null);
+  const [mentionData, setMentionData] = useState(null);
+  const [mentionLoading, setMentionLoading] = useState(false);
+  const [mentionError, setMentionError] = useState('');
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -220,8 +227,12 @@ function Document({ id, initial, notify }) {
   }
 
   useEffect(() => {
-    notifiedMentionsRef.current.clear();
     mentionCardsBlockedRef.current = false;
+    mentionFetchedAtRef.current = 0;
+    mentionInflightRef.current = null;
+    setActiveMention(null);
+    setMentionData(null);
+    setMentionError('');
     const client = newClientID();
     const queue = collab({ clientID: client });
     const collaboration = Extension.create({
@@ -231,7 +242,6 @@ function Document({ id, initial, notify }) {
     const shortcuts = {
       save: flush,
       link: () => linkRef.current?.(),
-      insert: () => setInsertOpen('caret'),
     };
     const instance = new Editor({
       editable: !readOnly,
@@ -253,10 +263,22 @@ function Document({ id, initial, notify }) {
       editorProps: {
         ...mediaInput(() => instance, toolbarWorkspace),
         attributes: { role: 'textbox', 'aria-label': '文档正文', 'aria-multiline': 'true' },
+        handleClickOn(_view, _pos, node, nodePos, event) {
+          if (node.type.name !== 'mention') return false;
+          const dom = event.target?.closest?.('.rich-mention');
+          if (!dom) return false;
+          return mentionClickRef.current?.({
+            id: node.attrs.id || '',
+            label: node.attrs.label || '用户',
+            pos: nodePos,
+            dom,
+          }) ?? false;
+        },
         // Bypass all keymaps while composing, including those from StarterKit.
         handleDOMEvents: { keydown: (view, e) => composing(e) || view.composing },
         handleKeyDown(view, e) {
           if (mentionKeyRef.current?.(e)) return true;
+          if (slashKeyRef.current?.(e)) return true;
           return view.dom === e.target && editShortcut(instance, e, shortcuts);
         },
       },
@@ -265,6 +287,7 @@ function Document({ id, initial, notify }) {
         if (!transaction.docChanged) sync.current?.cursor();
       },
       onUpdate: ({ transaction }) => {
+        if (transaction.docChanged) setActiveMention(null);
         if (!transaction.getMeta('remoteSync')) {
           const urgent = transaction.getMeta('uploadComplete') || ['paste', 'drop'].includes(transaction.getMeta('uiEvent'));
           sync.current?.changed(undefined, urgent);
@@ -311,22 +334,71 @@ function Document({ id, initial, notify }) {
     };
   }, [id]);
 
-  const loadMentionUsers = useCallback(() => mentionCandidates(id), [id]);
+  const ensureMentionUsers = useCallback(() => {
+    if (!mentionsEnabled || mentionInflightRef.current) return;
+    const stale =
+      !mentionData ||
+      mentionData.usersAvailable === false ||
+      Date.now() - mentionFetchedAtRef.current > 30000;
+    if (!stale) return;
+    setMentionLoading(true);
+    setMentionError('');
+    const req = mentionCandidates(id)
+      .then(result => {
+        setMentionData(result);
+        mentionFetchedAtRef.current = Date.now();
+      })
+      .catch(e => {
+        setMentionError(e?.message || '无法加载成员列表');
+      })
+      .finally(() => {
+        mentionInflightRef.current = null;
+        setMentionLoading(false);
+      });
+    mentionInflightRef.current = req;
+  }, [id, mentionData, mentionsEnabled]);
 
-  const handleMentionSelect = useCallback(
+  const mentionCandidatesState = useMemo(
+    () => ({
+      data: mentionData,
+      loading: mentionLoading,
+      error: mentionError,
+      ensureLoaded: ensureMentionUsers,
+    }),
+    [mentionData, mentionLoading, mentionError, ensureMentionUsers],
+  );
+
+  useEffect(() => {
+    if (!mentionsEnabled) {
+      mentionClickRef.current = null;
+      setActiveMention(null);
+      return;
+    }
+    mentionClickRef.current = item => {
+      setActiveMention(prev => (prev?.pos === item.pos && prev?.id === item.id ? null : item));
+      return true;
+    };
+    return () => {
+      mentionClickRef.current = null;
+    };
+  }, [mentionsEnabled]);
+
+  const sendMentionNotify = useCallback(
     async (user, meta) => {
-      if (!user || user.self || !user.canNotify || !meta?.cards || mentionCardsBlockedRef.current) return;
-      if (notifiedMentionsRef.current.has(user.id)) return;
-      notifiedMentionsRef.current.add(user.id);
+      if (!user || user.self || !meta?.cards || mentionCardsBlockedRef.current) return;
+      if (!user.canNotify) {
+        notifyRef.current('对方暂时无法接收通知', 'warning');
+        return;
+      }
       try {
         await flush();
         if (!editor || editor.isDestroyed || !hasMentionOf(editor.state.doc, user.id)) {
-          notifiedMentionsRef.current.delete(user.id);
           return;
         }
         const result = await notifyMentions(id, [user.id]);
         if (result.reauthorize || result.notificationError === 'reauthorize') {
           mentionCardsBlockedRef.current = true;
+          setMentionData(prev => (prev ? { ...prev, reauthorize: true, cards: false } : prev));
         }
         if (result.sent >= 1) {
           notifyRef.current(`已通知 ${user.name}`, 'success');
@@ -341,11 +413,18 @@ function Document({ id, initial, notify }) {
         const code = result.notificationError || result.results?.find(item => item.status === 'failed')?.code;
         notifyRef.current(reasons[code] || '暂时无法确认通知发送结果', 'warning');
       } catch {
-        notifiedMentionsRef.current.delete(user.id);
         notifyRef.current('暂时无法发送通知，请稍后重试', 'warning');
       }
     },
     [editor, id],
+  );
+
+  const handleMentionSelect = useCallback(
+    async (user, meta, shouldNotify) => {
+      if (!shouldNotify) return;
+      await sendMentionNotify(user, meta);
+    },
+    [sendMentionNotify],
   );
 
   useEffect(() => {
@@ -530,6 +609,7 @@ function Document({ id, initial, notify }) {
           enabled={!readOnly && !titleFocus}
           insertOpen={insertOpen}
           setInsertOpen={setInsertOpen}
+          slashKeyRef={slashKeyRef}
           ui={TOOLBAR_UI}
           workspace={toolbarWorkspace}
         />
@@ -601,16 +681,25 @@ function Document({ id, initial, notify }) {
               </span>
             </div>
             <div className="rich-body">
-              <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} />
+              <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} data-mentions={mentionsEnabled} />
               {editor && !readOnly && <TableTools editor={editor} canvas={canvas} />}
               {editor && mentionsEnabled && (
-                <MentionMenu
-                  editor={editor}
-                  enabled={mentionsEnabled}
-                  loadUsers={loadMentionUsers}
-                  onSelect={handleMentionSelect}
-                  keyHandlerRef={mentionKeyRef}
-                />
+                <>
+                  <MentionMenu
+                    editor={editor}
+                    enabled={mentionsEnabled}
+                    candidates={mentionCandidatesState}
+                    onSelect={handleMentionSelect}
+                    keyHandlerRef={mentionKeyRef}
+                  />
+                  <MentionPopover
+                    active={activeMention}
+                    accountId={account?.id}
+                    candidates={mentionCandidatesState}
+                    onNotify={sendMentionNotify}
+                    onClose={() => setActiveMention(null)}
+                  />
+                </>
               )}
             </div>
           </article>
