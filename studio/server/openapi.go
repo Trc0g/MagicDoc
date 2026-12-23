@@ -134,8 +134,7 @@ func (c *request) openAPI() {
 	if !time.Now().Before(d.ExpiresAt.Time) {
 		fail(401, "invalid_token")
 	}
-	check(c.tx.Commit())
-	c.tx = nil
+	c.commit()
 	if c.after != nil {
 		c.after()
 	}

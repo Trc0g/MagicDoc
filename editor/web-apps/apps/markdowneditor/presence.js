@@ -31,8 +31,10 @@ export function showPeers(view,peers){
     // Server positions refer to confirmed text. Map over local unacknowledged
     // changes before overlaying widgets; decorations never enter document data.
     const local=sendableUpdates(view.state),marks=[];
+    const confirmedLength=local[0]?.changes.length??view.state.doc.length;
     for(const p of peers){
         let {anchor,head}=p;
+        if(anchor>confirmedLength||head>confirmedLength)continue;
         for(const {changes} of local){anchor=changes.mapPos(anchor,1);head=changes.mapPos(head,1);}
         const color=colors[parseInt((p.id||p.clientID).slice(0,6),16)%colors.length];
         if(anchor!==head)marks.push(Decoration.mark({class:'md-peer-selection',attributes:{style:`--peer:${color}`}}).range(Math.min(anchor,head),Math.max(anchor,head)));

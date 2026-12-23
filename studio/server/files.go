@@ -320,6 +320,9 @@ func (c *request) rename(f *file, name string) {
 		return
 	}
 	f.name = name
+	if f.supportsMedia() {
+		c.changedDoc = f.id
+	}
 	f.updated = max(now(), f.updated+1)
 	c.exec("UPDATE files SET name=$1,updated_at=$2 WHERE id=$3", name, f.updated, f.id)
 }

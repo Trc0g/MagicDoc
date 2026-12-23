@@ -136,7 +136,7 @@ export function insertUpload(editor, workspace, {pos, count, prepare}) {
         tr.replaceRange(from, from, slice);
       }
       if (!tr.docChanged) throw Error('无法在此处插入文件');
-      editor.view.dispatch(tr.setMeta(key, {remove:job}));
+      editor.view.dispatch(tr.setMeta(key, {remove:job}).setMeta('uploadComplete', true));
     } catch (error) {
       if (!signal.aborted) render(0, error.message || '文件上传失败');
     } finally {

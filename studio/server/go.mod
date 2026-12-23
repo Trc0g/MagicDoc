@@ -4,6 +4,7 @@ go 1.25.5
 
 require (
 	github.com/beevik/etree v1.5.1
+	github.com/coder/websocket v1.8.15
 	github.com/gen2brain/avif v0.6.0
 	github.com/gen2brain/webp v0.5.5
 	github.com/golang-jwt/jwt/v5 v5.3.1

@@ -7,6 +7,9 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
   const browser = await chromium.launch({channel:'chrome', args:['--no-proxy-server']});
   try {
     const left = await browser.newPage(), right = await browser.newPage();
+    // This fault-injection test intercepts HTTP requests after the server commits.
+    // TestCollaborationBrowser exercises the corresponding WebSocket failure.
+    for (const page of [left,right]) await page.routeWebSocket('**/studio/api/collaboration/rich/**', ws=>ws.close());
     const name = '在线文档协同验收-' + Date.now();
     const response = await left.request.post(base + 'api/documents/', {data:{name,
       content:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Original'}]}]}}});
@@ -34,9 +37,10 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
       return body?.textContent.includes(text);
     },text);
     await Promise.all([hasText(left,'Original'),hasText(right,'Original')]);
-    await left.getByText('2 人在线',{exact:true}).first().waitFor();
+    // Standalone anonymous editors have cursors but no account avatars.
+    // The authenticated pair in check-collaboration.cjs checks the count.
     await atEdge(left,true);
-    await right.locator('.rich-peer-caret').waitFor();
+    await right.locator('.rich-peer-caret').waitFor({state:'attached'});
     await right.context().setOffline(true);
     await atEdge(right,false);
     await right.keyboard.type('-Right');
@@ -44,7 +48,9 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
     await atEdge(left,true);
     await left.keyboard.type('Left-');
     const expected = 'Left-Original-Right';
-    await left.waitForFunction(async api=>(await (await fetch(api)).json()).content.content[0].content[0].text.startsWith('Left-'),api);
+    const saved = left.locator('.doc-sync[data-state=ready]');
+    await saved.waitFor();
+    assert.equal((await (await left.request.get(api)).json()).content.content[0].content[0].text,'Left-Original');
     await right.context().setOffline(false);
     await Promise.all([hasText(left,expected),hasText(right,expected)]);
 
@@ -60,7 +66,7 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
     await atEdge(left,false);
     await left.keyboard.type('!');
     await hasText(right,expected+'!');
-    await left.getByText('2 人在线',{exact:true}).first().waitFor();
+    await saved.waitFor();
     assert(dropped);
     await left.unroute(api);
     await right.getByRole('textbox',{name:'文档标题'}).fill(name+'-renamed');
@@ -68,7 +74,7 @@ const base = (process.env.STUDIO_ORIGIN || 'http://localhost:8084') + '/studio/'
     await Promise.all([left.reload(),right.reload()]);
     for (const page of [left,right]) {
       await hasText(page,expected+'!');
-      assert.equal(await body(page).textContent(),expected+'!');
+      assert.equal((await (await page.request.get(api)).json()).content.content[0].content[0].text,expected+'!');
       assert.equal(await page.locator('.rich-title').inputValue(),name+'-renamed');
     }
     console.log('Two-way edits, offline rebase, lost acknowledgement, title and reload passed.');

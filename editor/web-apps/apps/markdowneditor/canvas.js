@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-import {EditorState,ChangeSet,Compartment} from '@codemirror/state';
+import {EditorState,ChangeSet,Compartment,Transaction} from '@codemirror/state';
 import {EditorView,keymap,placeholder,lineNumbers,highlightActiveLine,highlightActiveLineGutter} from '@codemirror/view';
 import {history,historyKeymap,defaultKeymap} from '@codemirror/commands';
 import {collab,getSyncedVersion,sendableUpdates,receiveUpdates} from '@codemirror/collab';
@@ -12,14 +12,9 @@ import {format,toolbarState} from './commands';
 import {mediaInput} from './media';
 import {presenceField,showPeers} from './presence';
 
-function fallbackClientID(){
-  return typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36);
-}
-
-export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nickname,providedClientID,upload,notify){
+export function mountCanvas(parent,preview,initial,{connect,onToolbar,clientID,upload,notify}){
  const media=mediaInput(upload,notify);
- let stopped=false,inflight=false,timer,paint,dirty=false,view;
- const controller=new AbortController();
+ let paint,view,sync,visible=true;
  const permission=new Compartment();
  let viewer=initial.role==='viewer';
  const policy=()=>[EditorState.readOnly.of(viewer),EditorView.editable.of(!viewer)];
@@ -29,40 +24,34 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
     if(viewer)media.cancel();
     view.dispatch({effects:permission.reconfigure(policy())});
  }
- const clientID=providedClientID||fallbackClientID();
- let visible=true,peerKey='';
- const schedule=(delay)=>{clearTimeout(timer);if(!stopped&&!inflight)timer=setTimeout(sync,delay);};
  const painter=fencePainter();
  function render(){cancelAnimationFrame(paint);paint=requestAnimationFrame(()=>{preview.innerHTML=renderMarkdown(view.state.doc.toString());painter.preview(preview);});}
- async function sync(){
-    if(stopped||inflight)return;
-    inflight=true;let delay=800;
-    try{
-        const version=getSyncedVersion(view.state);
-        const pending=sendableUpdates(view.state);
-        const updates=pending.slice(0,100).map(({clientID,changes})=>({clientID,changes:changes.toJSON()}));
-        const {anchor,head}=view.state.selection.main;
-        const cursor={clientID,name:nickname(),visible:visible&&pending.length<=100,anchor,head};
-        const data=await exchange(version,updates,controller.signal,cursor);if(stopped)return;
-        if(data.updates.length)view.dispatch(receiveUpdates(view.state,data.updates.map(u=>({...u,changes:ChangeSet.fromJSON(u.changes)}))));
-        dirty=sendableUpdates(view.state).length>0;
-        if(getSyncedVersion(view.state)===data.version){
-            const peers=data.peers||[],key=JSON.stringify([data.version,peers]);
-            if(peerKey!==key){showPeers(view,peers);peerKey=key;}
-        }
-        status(dirty?'正在保存':'已保存');
-        if(dirty||data.version>getSyncedVersion(view.state))delay=0;
-     }catch(e){
-       if(e.status===403||e.status===404){
-         stopped=true;
-         if(!dirty)location.reload();
-         else {setViewer(true);status('未保存，权限已变更')}
-         return;
+ const adapter={
+    dirty:()=>sendableUpdates(view.state).length>0,
+    paint:peers=>showPeers(view,peers),
+    request(write,name){
+       const state=view.state;
+       const pending=sendableUpdates(state);
+       const count=write?Math.min(100,pending.length):0;
+       const updates=pending.slice(0,count).map(({clientID,changes})=>({clientID,changes:changes.toJSON()}));
+       let {anchor,head}=state.selection.main;
+       // Express the cursor at the end of the submitted batch. This also
+       // covers selection-only messages emitted while typing is buffered.
+       for(let i=pending.length-1;i>=count;i--){
+          const inverse=pending[i].changes.invertedDesc;
+          anchor=inverse.mapPos(anchor);
+          head=inverse.mapPos(head);
        }
-       if(!stopped){showPeers(view,[]);peerKey='';status(dirty?'未保存':'正在重连');}delay=2000;}
-    finally{inflight=false;schedule(delay);}
- }
- const unload=e=>{if(dirty||media.active()){e.preventDefault();e.returnValue='';}};
+       return {version:getSyncedVersion(state),updates,cursor:{clientID,name,visible,anchor,head}};
+    },
+    receive(data){
+       if(data.updates.length){
+          view.dispatch(receiveUpdates(view.state,data.updates.map(u=>({...u,changes:ChangeSet.fromJSON(u.changes)}))));
+       }
+       setViewer(data.role==='viewer');
+       return {behind:getSyncedVersion(view.state)<data.version,remote:data.updates.some(u=>u.clientID!==clientID)};
+    },
+ };
  view=new EditorView({parent,state:EditorState.create({doc:initial.text,extensions:[
     permission.of(policy()),media.extension,markdown(),syntaxHighlighting(HighlightStyle.define([
         {tag:tags.heading,color:'var(--md-heading,#26364d)',fontWeight:'bold'},{tag:tags.strong,fontWeight:'bold'},
@@ -70,10 +59,24 @@ export function mountCanvas(parent,preview,initial,exchange,status,onToolbar,nic
         {tag:[tags.link,tags.url],color:'var(--md-link,#365989)'},{tag:[tags.processingInstruction,tags.meta,tags.quote],color:'var(--md-meta,#647184)'}
     ])),painter.source,history(),EditorView.lineWrapping,lineNumbers(),highlightActiveLine(),highlightActiveLineGutter(),
     presenceField,collab({startVersion:initial.version,clientID}),
-    keymap.of([{key:'Mod-s',run:()=>{schedule(0);return true;}},...historyKeymap,...defaultKeymap]),
+    keymap.of([{key:'Mod-s',run:()=>{sync.flush();return true;}},...historyKeymap,...defaultKeymap]),
     placeholder('用 Markdown 开始写作…'),EditorView.contentAttributes.of({'aria-label':'Markdown 源码',spellcheck:'false'}),
-    EditorView.updateListener.of(u=>{if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));if(u.selectionSet)schedule(100);if(u.docChanged){render();dirty=sendableUpdates(u.state).length>0;if(dirty){status('正在保存');schedule(120);}}})
+    EditorView.updateListener.of(u=>{
+       if(u.docChanged||u.selectionSet)onToolbar(toolbarState(u.state));
+       if(u.docChanged){
+          render();
+          const local=u.transactions.filter(tr=>tr.docChanged&&!tr.annotation(Transaction.remote));
+          if(local.length)sync.changed(local.some(tr=>['input.paste','input.drop','input.upload'].some(event=>tr.isUserEvent(event))));
+       }else if(u.selectionSet)sync.cursor();
+    })
  ]})});
- render();status('已保存');schedule(0);window.addEventListener('beforeunload',unload);
- return {setViewer,insertFiles:(files,kind)=>!viewer&&media.insert(view,files,kind),dirty:()=>dirty||media.active(),text:()=>view.state.doc.toString(),focus:()=>view.focus(),cursorVisible:v=>{visible=v;schedule(0);},command:(id,value)=>!viewer&&format(view,id,value),destroy:()=>{stopped=true;media.destroy();controller.abort();clearTimeout(timer);cancelAnimationFrame(paint);window.removeEventListener('beforeunload',unload);view.destroy();}};
+ sync=connect({root:view.contentDOM,adapter,hasUploads:media.active,setViewer});
+ render();
+ return {
+    insertFiles:(files,kind)=>!viewer&&media.insert(view,files,kind),
+    flush:sync.flush,text:()=>view.state.doc.toString(),focus:()=>view.focus(),
+    cursorVisible(v){visible=v;sync.cursor();},
+    command:(id,value)=>!viewer&&format(view,id,value),
+    destroy(){sync.destroy();media.destroy();cancelAnimationFrame(paint);view.destroy();},
+ };
 }

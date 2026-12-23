@@ -14,7 +14,7 @@ import { RichToolbar } from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import { useRights } from './link-access';
 import { guest } from './session';
 import { DocumentOpening } from './document-opening';
-import { DocumentHeader } from './document-header';
+import { DocumentHeader, OnlinePeople } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
@@ -124,6 +124,7 @@ function Document({ id, initial, notify }) {
     },
     [id, initial.uploadLimits],
   );
+  const paper = useRef(null);
   const canvas = useRef(null);
   const titleInput = useRef(null);
   const [editor, setEditor] = useState(null);
@@ -146,7 +147,7 @@ function Document({ id, initial, notify }) {
   const [updatedAt, setUpdatedAt] = useState(initial.updatedAt);
   const [stats, setStats] = useState({ chars: 0, words: 0 });
 
-  const draft = useRef({ name: initial.name, icon: initial.icon, content: initial.content });
+  const draft = useRef({ name: initial.name, icon: initial.icon });
   const sync = useRef(null);
   const leaving = useRef(false);
 
@@ -238,6 +239,11 @@ function Document({ id, initial, notify }) {
         ...mediaInput(() => instance, toolbarWorkspace),
         attributes: { role: 'textbox', 'aria-label': '文档正文', 'aria-multiline': 'true' },
         handleKeyDown(editorView, e) {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !e.isComposing) {
+            e.preventDefault();
+            flush();
+            return true;
+          }
           if (
             editorView.editable &&
             e.key === '/' &&
@@ -255,16 +261,23 @@ function Document({ id, initial, notify }) {
         },
       },
       onTransaction: () => render(n => n + 1),
-      onUpdate: ({ editor: ed, transaction }) => {
-        draft.current.content = ed.getJSON();
-        if (!transaction.getMeta('remoteSync')) sync.current?.changed();
+      onSelectionUpdate: ({ transaction }) => {
+        if (!transaction.docChanged) sync.current?.cursor();
+      },
+      onUpdate: ({ transaction }) => {
+        if (!transaction.getMeta('remoteSync')) {
+          const urgent = transaction.getMeta('uploadComplete') || ['paste', 'drop'].includes(transaction.getMeta('uiEvent'));
+          sync.current?.changed(undefined, urgent);
+        }
       },
     });
     sync.current = connectDocument({
       editor: instance,
+      root: paper.current,
       id,
       client,
       version: initial.version,
+      leaving: () => leaving.current,
       onMeta: ({ name: nextName, icon: nextIcon, updatedAt: nextUpdated, rights: nextRights }) => {
         setRights(nextRights);
         Object.assign(draft.current, { name: nextName, icon: nextIcon });
@@ -290,25 +303,10 @@ function Document({ id, initial, notify }) {
       sessionStorage.removeItem('magicdoc.new-title');
       titleInput.current.focus();
     }
-    function beforeUnload(e) {
-      if (!leaving.current && (sync.current?.dirty() || hasUploads(instance.state))) {
-        e.preventDefault();
-        e.returnValue = '';
-        flush();
-      }
-    }
-    function hidden() {
-      if (document.visibilityState === 'hidden') flush();
-    }
-    window.addEventListener('beforeunload', beforeUnload);
-    window.addEventListener('online', flush);
-    document.addEventListener('visibilitychange', hidden);
     return () => {
       sync.current?.destroy();
+      sync.current = null;
       instance.destroy();
-      window.removeEventListener('beforeunload', beforeUnload);
-      window.removeEventListener('online', flush);
-      document.removeEventListener('visibilitychange', hidden);
     };
   }, [id]);
 
@@ -319,7 +317,7 @@ function Document({ id, initial, notify }) {
   async function exportWord() {
     try {
       const { wordBlob } = await import('../../editor/web-apps/apps/richtexteditor/export-word');
-      const url = URL.createObjectURL(await wordBlob(name || '无标题文档', draft.current.content));
+      const url = URL.createObjectURL(await wordBlob(name || '无标题文档', editor.getJSON()));
       const a = document.createElement('a');
       a.href = url;
       a.download = (name || '无标题文档') + '.docx';
@@ -335,12 +333,18 @@ function Document({ id, initial, notify }) {
       const d = draft.current;
       const key = await newDocument(
         (d.name || '无标题文档').slice(0, 155) + ' 副本',
-        d.content,
+        editor.getJSON(),
         d.icon,
         await fileNode(fileKey),
         id,
       );
-      leaving.current = true;
+      // While the copy was being created the original may have changed again.
+      // A read-only conflict copy already contains the entire frozen draft.
+      if (!conflict && !await flush()) {
+        notify('副本已创建，原文档仍有未保存的修改');
+        return;
+      }
+      leaving.current = !!conflict;
       location.assign(fileURL(key));
     } catch (e) {
       notify(e.message);
@@ -431,7 +435,7 @@ function Document({ id, initial, notify }) {
         ? 'offline'
         : 'editing';
   const filteredTemplates = TEMPLATES.filter(([, label]) => label.includes(templateQuery.trim()));
-  const hasAttachments = hasDocAttachment(editor?.state.doc ?? draft.current.content, id);
+  const hasAttachments = hasDocAttachment(editor?.state.doc ?? initial.content, id);
   const canDuplicate = !uploading && allowed.copy && (!hasAttachments || allowed.download);
 
   return (
@@ -463,26 +467,12 @@ function Document({ id, initial, notify }) {
                 return flush();
               }
         }
-        status={readOnly ? '只读' : pendingMedia ? '有文件待插入' : status}
-        state={syncState}
+        status={conflict ? '未保存' : readOnly ? '只读' : pendingMedia ? '有文件待插入' : status}
+        state={conflict ? 'offline' : syncState}
         downloads={allowed.download ? [{ label: '导出 Word (.docx)', run: exportWord }] : []}
         onPrint={allowed.print ? () => window.print() : undefined}
-        presence={
-          online.length > 1 && (
-            <span className="doc-presence peer-faces" aria-label={online.map(p => p.name).join('、')}>
-              {online.slice(0, 4).map(p => (
-                <span
-                  key={p.id}
-                  title={p.name}
-                  style={{ '--peer': 'hsl(' + (parseInt(p.id.slice(0, 4), 16) % 360) + ' 54% 42%)' }}
-                >
-                  {p.avatar ? <img src={p.avatar} alt={p.name} /> : Array.from(p.name)[0]}
-                </span>
-              ))}
-              {online.length} 人在线
-            </span>
-          )
-        }
+        presence={<OnlinePeople people={online} />}
+        beforeHome={editor && !conflict ? flush : undefined}
         notify={notify}
         findActive={finding}
         onFind={() => setFinding(value => !value)}
@@ -545,7 +535,7 @@ function Document({ id, initial, notify }) {
           />
         )}
         <div className="rich-scroll">
-          <article className="rich-paper">
+          <article ref={paper} className="rich-paper">
             <input
               hidden={!view.title}
               ref={titleInput}

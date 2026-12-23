@@ -186,8 +186,7 @@ func (c *request) adminCreated(k, owner string, folder, details bool) {
 	c.adminFinish(k, result)
 }
 func (c *request) adminFinish(k string, result M) {
-	check(c.tx.Commit())
-	c.tx = nil
+	c.commit()
 	log.Printf("admin request=%s peer=%s endpoint=%s resource=%s status=%d", c.w.Header().Get("X-Request-Id"), c.r.RemoteAddr, c.r.URL.Path, k, c.status)
 	if c.after != nil {
 		c.after()

@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"maps"
 	"regexp"
 	"sort"
 	"strconv"
@@ -29,19 +30,21 @@ func (c *request) content(f *file) string {
 	return s
 }
 func (c *request) save(f *file, client, data, content string) {
-	c.saveRevision(f, client, data, content)
-	c.syncMedia(f.id, content)
-}
-
-func (c *request) saveRevision(f *file, client, data, content string) {
-	allow(f.editable())
-	f.version++
-	f.updated = max(now(), f.updated+1)
-	c.exec("UPDATE files SET content=$1,name=$2,icon=$3,version=$4,updated_at=$5 WHERE id=$6", content, f.name, f.icon, f.version, f.updated, f.id)
+	c.saveSnapshot(f, content, 1)
 	if client != "" {
 		c.exec("INSERT INTO changes VALUES($1,$2,$3,$4)", f.id, f.version, client, data)
 	}
+	c.syncMedia(f.id, content)
 }
+
+func (c *request) saveSnapshot(f *file, content string, revisions int64) {
+	allow(f.editable())
+	f.version += revisions
+	f.updated = max(now(), f.updated+1)
+	c.exec("UPDATE files SET content=$1,name=$2,icon=$3,version=$4,updated_at=$5 WHERE id=$6", content, f.name, f.icon, f.version, f.updated, f.id)
+	c.changedDoc = f.id
+}
+
 func (c *request) rich(f *file) M {
 	if !c.post {
 		m := c.mediaMeta(f)
@@ -196,27 +199,45 @@ func (c *request) markdown(f *file) M {
 		valid(e == nil && n >= 0)
 		base = n
 	}
-	valid(base <= f.version)
+	if base > f.version {
+		fail(409, "文档已更新")
+	}
 	accepted := base == f.version
 	if accepted && len(updates) > 0 {
 		old := c.content(f)
 		text := old
-		for _, v := range updates {
+		// Preserve one version per CodeMirror operation, but write the final
+		// snapshot only once. No partial batch can become visible on failure.
+		clients, data := make([]string, len(updates)), make([]string, len(updates))
+		for i, v := range updates {
 			m := obj(v)
-			cid := str(m["clientID"])
-			valid(clientID.MatchString(cid))
+			clients[i] = str(m["clientID"])
+			valid(clientID.MatchString(clients[i]))
 			text = apply(text, arr(m["changes"]))
-			c.saveRevision(f, cid, encode(m), text)
+			data[i] = encode(m)
 		}
-		// All edits in a CodeMirror batch commit together. Only the final
-		// snapshot determines which resources can be collected.
+		c.saveSnapshot(f, text, int64(len(updates)))
+		c.exec(`INSERT INTO changes(doc,version,client,data)
+ SELECT $1,$2::bigint+i,client,data FROM unnest($3::text[], $4::text[]) WITH ORDINALITY AS u(client,data,i)`,
+			f.id, base, clients, data)
 		if strings.Contains(old, "/studio/api/documents/") || strings.Contains(text, "/studio/api/documents/") {
 			c.syncMedia(f.id, text)
 		}
 	}
 	m := f.meta()
 	list := []json.RawMessage{}
-	c.each("SELECT data FROM changes WHERE doc=$1 AND version>$2 ORDER BY version LIMIT 100", func(r *sql.Rows) { var s string; check(r.Scan(&s)); list = append(list, json.RawMessage(s)) }, f.id, base)
+	c.each("SELECT version,data FROM changes WHERE doc=$1 AND version>$2 ORDER BY version LIMIT 100", func(r *sql.Rows) {
+		var version int64
+		var data string
+		check(r.Scan(&version, &data))
+		if version != base+1+int64(len(list)) {
+			fail(409, "文档已更新")
+		}
+		list = append(list, json.RawMessage(data))
+	}, f.id, base)
+	if int64(len(list)) != min(100, f.version-base) {
+		fail(409, "文档已更新")
+	}
 	m["updates"] = list
 	m["peers"] = []M{}
 	if v := b["cursor"]; v != nil {
@@ -225,16 +246,52 @@ func (c *request) markdown(f *file) M {
 	return m
 }
 
-type peer struct {
-	doc, client      string
-	version, expires int64
-	cursor, user     M
+type participant struct {
+	uid, client string
 }
 
+type peer struct {
+	version, expires int64
+	cursor, user     M
+	socket           *collaborationSocket
+}
+
+type room struct {
+	peers   map[participant]peer
+	sockets map[*collaborationSocket]bool
+}
+
+// Group HTTP and WebSocket participants by document. Expiry is a fallback
+// for clients without a socket or whose disconnect was never observed.
 var live = struct {
 	sync.Mutex
-	items map[string]peer
-}{items: map[string]peer{}}
+	rooms  map[string]*room
+	nextGC int64
+}{rooms: map[string]*room{}}
+
+// Caller holds live.Mutex.
+func roomFor(doc string) *room {
+	t := now()
+	if t >= live.nextGC {
+		live.nextGC = t + 15000
+		for k, r := range live.rooms {
+			for client, p := range r.peers {
+				if p.expires <= t {
+					delete(r.peers, client)
+				}
+			}
+			if len(r.peers)+len(r.sockets) == 0 {
+				delete(live.rooms, k)
+			}
+		}
+	}
+	r := live.rooms[doc]
+	if r == nil {
+		r = &room{peers: make(map[participant]peer), sockets: make(map[*collaborationSocket]bool)}
+		live.rooms[doc] = r
+	}
+	return r
+}
 
 func (c *request) presence(f *file, out M, client string, caret any, accepted bool, limit int64) {
 	valid(clientID.MatchString(client))
@@ -242,10 +299,8 @@ func (c *request) presence(f *file, out M, client string, caret any, accepted bo
 	if c.uid != "" {
 		user = M{"id": c.uid, "name": c.name, "avatar": c.avatar}
 	}
-	visible := true
 	if accepted && caret != nil {
 		v := obj(caret)
-		visible = v["visible"] != false
 		head := number(v["head"])
 		valid(head <= limit)
 		name := c.name
@@ -263,44 +318,60 @@ func (c *request) presence(f *file, out M, client string, caret any, accepted bo
 		for k, val := range user {
 			cursor[k] = val
 		}
+		// Preview hides a selection without making the reader leave the room.
+		if v["visible"] == false {
+			cursor = nil
+		}
 	}
 	if c.auth != nil && c.uid == "" {
 		out["peers"] = []M{}
 		out["people"] = []M{}
 		return
 	}
-	live.Lock()
-	defer live.Unlock()
-	key := f.id + client
-	if visible {
-		live.items[key] = peer{f.id, client, f.version, now() + 15000, cursor, user}
+	// Until the transaction commits, neither a failed edit nor a revoked
+	// session may publish presence. Fill the response after updating our slot.
+	publish := func() {
+		self := participant{c.uid, client}
+		peers, people := []M{}, []M{}
+		seen := map[string]bool{}
+		live.Lock()
+		room := roomFor(f.id)
+		t := now()
+		// Stale retries carry positions from an older document. Never overwrite
+		// a newer cursor or emit a spurious leave/join while catching up.
+		if accepted {
+			prev, online := room.peers[self]
+			room.peers[self] = peer{f.version, t + 15000, cursor, user, c.socket}
+			moved := prev.version != f.version || !maps.Equal(prev.cursor, cursor) || !maps.Equal(prev.user, user)
+			if c.changedDoc == "" && (!online || moved) {
+				room.notify(c.socket, "presence")
+			}
+		}
+		for key, p := range room.peers {
+			if p.expires <= t {
+				delete(room.peers, key)
+				continue
+			}
+			if key.uid != "" && !seen[key.uid] {
+				people = append(people, p.user)
+				seen[key.uid] = true
+			}
+			// Tabs need distinct collaboration clients, but share a signed-in identity.
+			// Anonymous standalone editors have no account ID to compare.
+			if key != self && (key.uid == "" || key.uid != c.uid) && p.version == f.version && p.cursor != nil {
+				peers = append(peers, p.cursor)
+			}
+		}
+		live.Unlock()
+		sort.Slice(people, func(i, j int) bool { return str(people[i]["id"]) < str(people[j]["id"]) })
+		sort.Slice(peers, func(i, j int) bool { return str(peers[i]["client"]) < str(peers[j]["client"]) })
+		out["people"] = people
+		out["peers"] = peers
+		out["online"] = len(people)
+	}
+	if c.tx != nil {
+		c.publishPresence = publish
 	} else {
-		delete(live.items, key)
+		publish()
 	}
-	peers, people := []M{}, []M{}
-	seen := map[string]bool{}
-	for k, p := range live.items {
-		if p.expires < now() {
-			delete(live.items, k)
-			continue
-		}
-		if p.doc != f.id {
-			continue
-		}
-		uid := str(p.user["id"])
-		if uid != "" && !seen[uid] {
-			people = append(people, p.user)
-			seen[uid] = true
-		}
-		// Tabs need distinct collaboration clients, but share a signed-in identity.
-		// Anonymous standalone editors have no account ID to compare.
-		if p.client != client && (uid == "" || uid != c.uid) && p.version == f.version && p.cursor != nil {
-			peers = append(peers, p.cursor)
-		}
-	}
-	sort.Slice(people, func(i, j int) bool { return str(people[i]["id"]) < str(people[j]["id"]) })
-	sort.Slice(peers, func(i, j int) bool { return str(peers[i]["client"]) < str(peers[j]["client"]) })
-	out["people"] = people
-	out["peers"] = peers
-	out["online"] = len(people)
 }

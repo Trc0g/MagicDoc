@@ -14,9 +14,17 @@ Markdown 工具栏可上传图片和附件，也支持粘贴文件或拖放到�
 
 Office 文字文档可直接输入常用 Markdown 快捷语法：在空段落键入 `#` 至 `######` 再按空格设为对应标题；在段末输入 `**粗体**`、`*斜体*` 或 `~~删除线~~` 再按空格应用格式。DOCX 保存的是文字格式，源码编辑器则保留 Markdown 标记。端到端验证：在仓库根目录运行 `node scripts/check-markdown.cjs`（需要本机部署、Chrome、Playwright）。
 
-Markdown 和 Office 共用文件标题栏。打开同一 Markdown 链接时，源码和分栏视图会显示其他编辑者的昵称、光标及选区。启用即应登录后按已验证的账号资料显示姓名。光标是短时在线状态，不写入文档或版本历史；关闭页面或断线后约十五秒移除。双客户端验证见 `scripts/check-markdown-presence.cjs`。
+### 在线文档与 Markdown 协同
 
-通过「新建 → 文档」创建的在线文档支持多人同时编辑。同伴打开同一文档链接后，可以看到在线人数、对方的光标和正文修改。断线重连时，编辑器会将当前页面尚未确认的编辑操作与服务器上的新修改合并。局域网分享请使用其他设备能访问的服务器地址。
+两种编辑器共用 `src/collaboration/` 的调度、保存状态、在线人员和重连逻辑。在线文档通过 ProseMirror 处理富文本操作，Markdown 通过 CodeMirror 处理文本变更与选区。Office 使用 DocumentServer 原有的协同连接。
+
+- 本地输入立即显示。正常联网且没有请求阻塞时，停顿 300 毫秒后提交，持续输入从首次待提交操作起最多等 1 秒。输入法组词期间暂停正文提交和远端操作的应用，待上屏后恢复。粘贴、上传完成后优先提交。点击返回工作台会等待保存，切换窗口或关闭页面时只保证尽力提交，请以「已保存」为准。
+- 光标和选区独立调度，按 150 毫秒间隔合并。位置映射以已确认版本为准。登录用户按账号去重，自己的其他标签页不会显示为他人光标。Markdown 预览隐藏选区并保留在线状态。关闭连接后移除对应光标，异常离线或 HTTP 客户端的在线状态约 15 秒过期。
+- 一次只发送一批修改。服务端按版本确认，客户端用各编辑器的协同库合并未确认操作。丢失确认时按原版本重试。富文本继续随编辑操作提交完整正文。Markdown 仍逐操作记录版本，每批最多 100 个操作，在一个事务内只写一次最终正文。未确认的编辑保存在当前标签页内存中，断网时请保留页面。
+
+发布时一起更新前端、Go 服务和 `studio/nginx.conf`。反向代理或 WAF 需为同源路径 `/studio/api/collaboration/{rich|md}/{文档ID}` 转发 WebSocket 升级、原始 Host、Origin、Cookie 和查询参数，并正确传递 HTTPS 协议。登录用户的连接携带用于核对身份的账号 ID，服务端在握手和每次同步时校验身份和文档权限。
+
+WebSocket 会在事务提交后通知同一 Studio 进程内的其他连接。通知只包含变更类型，各客户端再按版本通过同一连接获取数据。空闲时每 6 秒核对一次，独立管理员进程或其他实例写入的正文可通过这次核对补齐。在线人员和光标仅在同一进程内共享。WebSocket 不可用时回退到原有 HTTP 接口，每 800 毫秒轮询，后台按退避间隔重连。该功能不需要新增端口、Redis 服务或数据库迁移。
 
 ### 用户文件数据与身份接入
 
@@ -105,6 +113,8 @@ sh deploy/import-workspace.sh "$backup/workspace.sqlite3"
 ### 测试服务端
 
 在 studio/server 下运行 `go test ./...` 和 `go vet ./...`。用独立的 PostgreSQL 测试库设置 DB_HOST、DB_PORT、DB_USER、DB_PWD 和 STUDIO_TEST_DATABASE 后运行 `go test -race -count=1 ./...`，会写入测试账号及文档。OIDC、群组和消息接口使用本地模拟主站。没有配置测试库时跳过数据库集成用例。
+
+在仓库根目录运行 `node --test scripts/check-collaboration-scheduler.mjs` 验证调度时序。构建工作台并配置隔离测试库后，在 `studio/server` 运行 `STUDIO_BROWSER_TEST=1 go test -tags nodynamic -count=1 -run 'TestCollaboration|TestMarkdownBatchConflict|TestPresence' .`。浏览器场景需要本机 Chrome 和 Playwright，覆盖双用户协同、输入法、确认丢失、HTTP 回退、重连和权限降级。独立部署的匿名测试环境可另外运行 `scripts/check-markdown-presence.cjs` 检查光标与选区。
 
 ### 会话失效
 

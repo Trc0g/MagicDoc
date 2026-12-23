@@ -52,6 +52,9 @@ type request struct {
 	post                       bool
 	status                     int
 	after                      func()
+	socket                     *collaborationSocket
+	publishPresence            func()
+	changedDoc                 string
 	upload                     *mediaUpload
 	officeSource               storedObject
 	closeOffice                io.Closer
@@ -232,6 +235,10 @@ func (c *request) publicRoute() {
 		}
 		fail(401, "请先登录即应")
 	}
+	if strings.HasPrefix(r.URL.Path, "/collaboration/") {
+		c.collaborate()
+		return
+	}
 	if strings.HasPrefix(r.URL.Path, "/office-internal/") {
 		c.officeInternal()
 		return
@@ -293,6 +300,12 @@ func (c *request) publicRoute() {
 		respond(w, 200, c.senderRoute(path))
 		return
 	}
+	c.execute(path)
+}
+
+// HTTP requests and authenticated WebSocket frames share the same transaction,
+// row locks, permission checks, version conflict handling and audit hooks.
+func (c *request) execute(path string) {
 	c.prepareAccess(path)
 	c.begin()
 	if c.post && c.uid != "" {
@@ -300,13 +313,12 @@ func (c *request) publicRoute() {
 	}
 	result := c.route(path)
 	c.checkAccess()
-	check(c.tx.Commit())
-	c.tx = nil
+	c.commit()
 	if c.after != nil {
 		c.after()
 	}
 	if result != nil {
-		respond(w, c.status, result)
+		respond(c.w, c.status, result)
 	}
 }
 func (c *request) route(path string) any {

@@ -1,15 +1,15 @@
 import {useRights} from './link-access';
-import {guest,trackDraft,waitForSession} from './session';
+import {guest} from './session';
 import React,{useEffect,useRef,useState} from 'react';
 import {Link as LinkIcon,Undo2,Redo2,Bold,Italic,Strikethrough,List,ListOrdered,ListChecks,IndentIncrease,IndentDecrease,Quote,CodeXml,Minus,Table2,Image as ImageIcon,ImagePlus,Paperclip,Pencil,Columns2,Eye,Copy,Info} from 'lucide-react';
 import {DocumentInfoDialog,documentStats} from './DocumentInfoDialog';
 import {formatTimestamp} from './utils';
 import {Action,Dropdown,PRODUCT_NAME} from './ui';
 import {fileNode,fileURL,update,copyMarkdown} from './files';
-import {DocumentHeader} from './document-header';
+import {DocumentHeader,OnlinePeople} from './document-header';
 import {uploadMedia,downloadAttachment} from './rich-api';
 import {markdownAPI} from './markdown-api';
-import {loadCurrentUser} from './im-bridge';
+import {connectCollaboration} from './collaboration/client';
 import {newClientID} from './client-id';
 import {mountCanvas} from '../../editor/web-apps/apps/markdowneditor/canvas';
 import './markdown.css';
@@ -43,20 +43,9 @@ export default function MarkdownEditor({id,notify,snapshot}){
  const [mode,setMode]=useState(()=>innerWidth>=740?'split':'source');
  const [tools,setTools]=useState({level:0,undo:false,redo:false});
  const [copying,setCopying]=useState(false);
- // Collaborators are always signed-in Jiying users; cursors show their account name.
- const identity=useRef(''),currentMode=useRef(mode);
+ const [online,setOnline]=useState([]);
+ const currentMode=useRef(mode);
  useEffect(()=>{currentMode.current=mode;canvas.current?.cursorVisible(mode!=='preview');},[mode]);
- useEffect(()=>{
-    const ctrl=new AbortController();
-    loadCurrentUser(ctrl.signal).then(user=>{
-       if(ctrl.signal.aborted)return;
-       const value=String(user?.name||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,24);
-       if(!value)return;
-       identity.current=value;
-       canvas.current?.cursorVisible(currentMode.current!=='preview');
-    }).catch(()=>{});
-    return ()=>ctrl.abort();
- },[]);
  const editable=!viewer&&!!canvas.current&&mode!=='preview';
  useEffect(()=>{document.title=name+' · '+PRODUCT_NAME},[name]);
  function receiveMetadata(result){
@@ -75,25 +64,30 @@ export default function MarkdownEditor({id,notify,snapshot}){
  }
  function onToolbar(next){setTools(old=>old.level===next.level&&old.undo===next.undo&&old.redo===next.redo?old:next);}
  useEffect(()=>{
-    const c=new AbortController();let handle,untrack;
+    const c=new AbortController();let handle;
     (async()=>{
         if(!/^[a-f0-9]{32}$/.test(id))throw Error('无效的文档链接');
         const initial=snapshot ?? await markdownAPI(id,undefined,c.signal);if(c.signal.aborted)return;
         setRights(initial.rights);setViewer(initial.role==='viewer');
         setMetadata({name:initial.name,updatedAt:initial.updatedAt ?? null,createdAt:initial.createdAt,creator:initial.creator});
         update(key,{opened:Date.now()});
-        const exchange=async (version,updates,signal,cursor)=>{
-          await waitForSession();
-          if(signal.aborted)return;
-          const result=await markdownAPI(id,{version,updates,cursor},signal);
-          if(!signal.aborted){receiveMetadata(result);setRights(result.rights);setViewer(result.role==='viewer');handle?.setViewer(result.role==='viewer')}
-          return result;
-        };
+        const connect=({root,adapter,hasUploads,setViewer:lock})=>connectCollaboration({
+          id,kind:'md',root,http:markdownAPI,hasUploads,onStatus:setStatus,onOnline:setOnline,
+          adapter:{...adapter,receive(result){
+            receiveMetadata(result);
+            setRights(result.rights);
+            setViewer(result.role==='viewer');
+            return adapter.receive(result);
+          }},
+          onConflict(message){lock(true);setViewer(true);setError(message);setStatus('未保存');},
+        });
         const upload=(file,kind,progress)=>uploadMedia(id,file,kind,initial.uploadLimits,progress);
-        handle=mountCanvas(source.current,preview.current,initial,exchange,setStatus,onToolbar,()=>identity.current,newClientID(),upload,notify);canvas.current=handle;untrack=trackDraft(handle.dirty);
+        handle=mountCanvas(source.current,preview.current,initial,{connect,onToolbar,clientID:newClientID(),upload,notify});
+        canvas.current=handle;
+        setStatus('已保存');
         handle.cursorVisible(currentMode.current!=='preview');
     })().catch(e=>{if(!c.signal.aborted){setError(e.message);setStatus('打开失败');}});
-    return ()=>{c.abort();untrack?.();handle?.destroy();canvas.current=null;};
+    return ()=>{c.abort();handle?.destroy();canvas.current=null;};
  },[id,key,snapshot]);
  function download(){if(!canvas.current)return;const url=URL.createObjectURL(new Blob([canvas.current.text()],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function copy(){
@@ -102,6 +96,11 @@ export default function MarkdownEditor({id,notify,snapshot}){
     try{
        const base=name.replace(/\.md$/i,'').slice(0,174)+' 副本.md';
        const newKey=await copyMarkdown(id,canvas.current.text(),base,await fileNode(key));
+       if(!error&&!await canvas.current.flush()){
+          setCopying(false);
+          notify('副本已创建，原文档仍有未保存的修改');
+          return;
+       }
        location.assign(fileURL(newKey));
     }catch(e){notify(e.message);setCopying(false)}
  }
@@ -124,7 +123,8 @@ export default function MarkdownEditor({id,notify,snapshot}){
       renameLimit={180} onRename={!viewer&&canvas.current?rename:undefined}
       updatedAt={updatedAt} downloads={allowed.download&&canvas.current?[{label:'下载原文件',run:download}]:[]}
       onPrint={allowed.print&&canvas.current?()=>window.print():undefined}
-      status={viewer?'只读':status} state={viewer?'readonly':/^(未保存|正在重连|打开失败)/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
+      beforeHome={error?undefined:()=>canvas.current?.flush()??true} presence={<OnlinePeople people={online}/>}
+      status={viewer&&!error?'只读':status} state={error?'offline':viewer?'readonly':/未保存|正在重连/.test(status)?'offline':status==='已保存'?'ready':'editing'}>
       {!guest&&allowed.copy&&rights?.duplicate!==false&&canvas.current&&<Action disabled={copying} onClick={copy}><Copy/>{copying?'正在创建副本…':'创建副本'}</Action>}
       {canvas.current&&<Action onClick={()=>setInfoOpen(true)}><Info/>文档信息</Action>}
    </DocumentHeader>

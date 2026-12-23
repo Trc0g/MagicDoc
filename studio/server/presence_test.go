@@ -25,9 +25,11 @@ func TestPresenceHidesOtherClientsOfSignedInUser(t *testing.T) {
 			if len(cursors) != 1 || cursors[0]["id"] != "bob" || mixed["online"] != 2 {
 				t.Fatal("must keep other users, including users with identical names")
 			}
-			poll("alice", first, false)
-			poll("alice", second, false)
 			poll("bob", third, false)
+			preview := poll("alice", first, true)
+			if len(preview["peers"].([]M)) != 0 || preview["online"] != 2 {
+				t.Fatal("preview should stay online without a cursor")
+			}
 		})
 	}
 }

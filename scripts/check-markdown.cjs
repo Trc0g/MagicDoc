@@ -6,6 +6,8 @@ fs.mkdirSync(out,{recursive:true});
 (async()=>{const browser=await chromium.launch({channel:'chrome'});
 try{
  const workspace=await browser.newPage(),q=await browser.newPage({viewport:{width:480,height:800}});workspace.setDefaultTimeout(18000);q.setDefaultTimeout(18000);
+ // Exercise the HTTP fallback here so the barrier below controls both requests.
+ for(const page of [workspace,q]) await page.context().routeWebSocket('**/studio/api/collaboration/md/**', ws=>ws.close());
  await workspace.goto(origin+'/studio/?new=1');
  const [p]=await Promise.all([workspace.waitForEvent('popup'),workspace.getByRole('button',{name:'Markdown',exact:true}).click()]);
  p.setDefaultTimeout(18000);

@@ -9,7 +9,24 @@ import {formatTimestamp} from './utils';
 import './editor-header.css';
 import './title-layout.css';
 
-export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=false,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
+export function OnlinePeople({people}) {
+ if (people.length < 2) return null;
+ return <span className="doc-presence peer-faces" aria-label={people.map(p=>p.name).join('、')}>
+   {people.slice(0,4).map(p=><span key={p.id} title={p.name}
+     style={{'--peer':'hsl('+parseInt(p.id.slice(0,4),16)%360+' 54% 42%)'}}>
+     {p.avatar?<img src={p.avatar} alt={p.name} referrerPolicy="no-referrer"/>:Array.from(p.name)[0]}
+   </span>)}
+   {people.length} 人在线
+ </span>;
+}
+
+export function DocumentHeader({beforeHome,fileKey,name,displayName=name,word=false,sheet=false,onRename,renameLimit=160,onFind,findActive=false,leftTitle=false,status,state,updatedAt,downloads,onPrint,notify,presence,extra,menuOpen,onMenuChange,children}){
+ async function home(event){
+   if(!beforeHome||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   event.preventDefault();
+   if(await beforeHome())location.assign('/studio/');
+   else notify('修改尚未保存，请先保留当前内容');
+ }
  const Share=account?MemberShare:SharePopover;
  const starred=useSyncExternalStore(subscribeFileMeta,()=>!!meta()[fileKey]?.star);
  async function toggleFavorite(){
@@ -45,7 +62,7 @@ export function DocumentHeader({fileKey,name,displayName=name,word=false,sheet=f
  </Popup>;
  return <header className={'doc-mast '+(word?'word-mast ':'')+(sheet?'workbook-mast ':'')+(leftTitle?'sheet-title-row':'center-title-row')}>
     <div className="doc-name title-start">
-      <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/"><Home size={16}/></a>
+      <a className="tool" aria-label="返回工作台" title="返回工作台" href="/studio/" onClick={home}><Home size={16}/></a>
       {leftTitle&&(onRename||word?editableTitle:title)}
       {modified&&<time className="doc-modified" dateTime={modified.toISOString()} title={'最近修改于 '+modified.toLocaleString('zh-CN')}><span>修改于 </span>{formatTimestamp(modified)}</time>}
       {status&&<span className="doc-sync" data-state={state} role="status" title={status}>{status}</span>}
