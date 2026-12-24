@@ -349,12 +349,16 @@ export function canMoveBlockByStep(doc, blockPos, direction) {
   if (!block) return false;
   if (direction < 0) {
     if (block.index > 0) return true;
-    if (block.inList) return block.inList.listIndex > 0;
+    if (block.inList && !LIST_ITEM_TYPES.has(block.inList.listParent.type.name)) {
+      return block.inList.listIndex > 0;
+    }
     return false;
   }
   if (direction > 0) {
     if (block.index < block.parent.childCount - 1) return true;
-    if (block.inList) return block.inList.listIndex < block.inList.listParent.childCount - 1;
+    if (block.inList && !LIST_ITEM_TYPES.has(block.inList.listParent.type.name)) {
+      return block.inList.listIndex < block.inList.listParent.childCount - 1;
+    }
     return false;
   }
   return false;
@@ -387,9 +391,10 @@ export function moveBlockByStep(state, blockPos, direction) {
     return tr.scrollIntoView();
   }
 
-  // At boundary of a list: move across sibling of the wrapping list.
+  // At boundary of a list: move across sibling of the wrapping list (never escape a nested list into its parent listItem).
   if (block.inList) {
     const {listPos, listNode, listParent, listParentStart, listIndex} = block.inList;
+    if (LIST_ITEM_TYPES.has(listParent.type.name)) return null;
     const siblingIndex = listIndex + (direction < 0 ? -1 : 1);
     if (siblingIndex < 0 || siblingIndex >= listParent.childCount) return null;
     const siblingPos = listParentStart + childOffset(listParent, siblingIndex);
@@ -471,6 +476,31 @@ export function moveBlockByStep(state, blockPos, direction) {
   return null;
 }
 
+// Split `listNode` into [optional leading list, ...middleNodes, optional trailing list],
+// clearing blockId on the new trailing list and preserving orderedList numbering.
+function splitListAround(listNode, beforeCount, afterIndex, middleNodes) {
+  const beforeItems = [];
+  const afterItems = [];
+  for (let i = 0; i < listNode.childCount; i++) {
+    if (i < beforeCount) beforeItems.push(listNode.child(i));
+    else if (i >= afterIndex) afterItems.push(listNode.child(i));
+  }
+  const pieces = [];
+  if (beforeItems.length) {
+    pieces.push(listNode.type.create(listNode.attrs, beforeItems));
+  }
+  pieces.push(...middleNodes);
+  if (afterItems.length) {
+    const afterAttrs = {...listNode.attrs};
+    if ('blockId' in afterAttrs) afterAttrs.blockId = null;
+    if (listNode.type.name === 'orderedList') {
+      afterAttrs.start = (Number(listNode.attrs.start) || 1) + afterIndex;
+    }
+    pieces.push(listNode.type.create(afterAttrs, afterItems));
+  }
+  return {pieces, prefixSize: beforeItems.length ? pieces[0].nodeSize : 0};
+}
+
 // Insert an empty paragraph below `blockPos` (or reuse if already an empty paragraph)
 // and tag with `openInsertMenu` so the floating insert menu opens cleanly without typing '/'.
 export function insertBlockBelow(state, blockPos) {
@@ -500,24 +530,9 @@ export function insertBlockBelow(state, blockPos) {
       tr.setMeta('openInsertMenu', {anchor: caretPos});
       return {tr: tr.scrollIntoView(), caretPos};
     }
-    const beforeItems = [];
-    const afterItems = [];
-    for (let i = 0; i < listNode.childCount; i++) {
-      if (i <= block.index) beforeItems.push(listNode.child(i));
-      else afterItems.push(listNode.child(i));
-    }
-    const afterAttrs = {...listNode.attrs};
-    if ('blockId' in afterAttrs) afterAttrs.blockId = null;
-    if (listNode.type.name === 'orderedList') {
-      afterAttrs.start = (Number(listNode.attrs.start) || 1) + beforeItems.length;
-    }
-    const replacement = [
-      listNode.type.create(listNode.attrs, beforeItems),
-      emptyParagraph,
-      listNode.type.create(afterAttrs, afterItems),
-    ];
-    tr.replaceWith(listPos, listEnd, replacement);
-    const caretPos = listPos + replacement[0].nodeSize + 1;
+    const {pieces, prefixSize} = splitListAround(listNode, block.index + 1, block.index + 1, [emptyParagraph]);
+    tr.replaceWith(listPos, listEnd, pieces);
+    const caretPos = listPos + prefixSize + 1;
     tr.setSelection(nearSelection(state, tr.doc, caretPos, 1));
     tr.setMeta('openInsertMenu', {anchor: caretPos});
     return {tr: tr.scrollIntoView(), caretPos};
@@ -543,32 +558,90 @@ export function canTurnBlockInto(block) {
   return !!block && TURN_INTO_TYPES.has(block.node.type.name);
 }
 
-// Extract the primary inline content and optional trailing blocks from a convertible block.
+function hasNonTextInlineAtom(node) {
+  let found = false;
+  node?.content?.forEach(child => {
+    if (!child.isText && child.type.name !== 'hardBreak' && child.type.name !== 'mention') {
+      found = true;
+    }
+  });
+  return found;
+}
+
+function inlineTextForCode(node) {
+  let out = '';
+  node?.content?.forEach(child => {
+    if (child.isText) out += child.text;
+    else if (child.type.name === 'hardBreak') out += '\n';
+    else if (child.type.name === 'mention') out += '@' + (child.attrs?.label || '用户');
+  });
+  return out;
+}
+
+function collectCodePartsFromInline(schema, node, codeLines, preservedForCode) {
+  if (!node) return;
+  const text = inlineTextForCode(node);
+  if (text || !hasNonTextInlineAtom(node)) {
+    codeLines.push(text);
+  }
+  if (hasNonTextInlineAtom(node)) {
+    const atoms = [];
+    node.content.forEach(child => {
+      if (!child.isText && child.type.name !== 'hardBreak' && child.type.name !== 'mention') {
+        atoms.push(child);
+      }
+    });
+    if (atoms.length) {
+      preservedForCode.push(schema.nodes.paragraph.create(null, atoms));
+    }
+  }
+}
+
+function collectCodePartsFromBlock(schema, child, codeLines, preservedForCode) {
+  const cname = child.type.name;
+  if (cname === 'paragraph' || cname === 'heading') {
+    collectCodePartsFromInline(schema, child, codeLines, preservedForCode);
+  } else if (cname === 'codeBlock') {
+    codeLines.push(child.textContent || '');
+  } else {
+    preservedForCode.push(child);
+  }
+}
+
+// Extract the primary inline content, trailing blocks, and lossless codeBlock parts from a convertible block.
 function extractBlockParts(schema, block) {
   const {node} = block;
   const name = node.type.name;
+  const codeLines = [];
+  const preservedForCode = [];
+
   if (name === 'paragraph' || name === 'heading') {
-    return {inline: node.content, extraBlocks: [], text: node.textContent};
+    collectCodePartsFromInline(schema, node, codeLines, preservedForCode);
+    return {inline: node.content, extraBlocks: [], codeLines, preservedForCode};
   }
   if (name === 'codeBlock') {
     const text = node.textContent || '';
     const lines = text.split('\n');
     const inline = lines[0] ? schema.text(lines[0]) : null;
     const extraBlocks = lines.slice(1).map(line => schema.nodes.paragraph.create(null, line ? [schema.text(line)] : []));
-    return {inline: inline ? [inline] : [], extraBlocks, text};
+    codeLines.push(text);
+    return {inline: inline ? [inline] : [], extraBlocks, codeLines, preservedForCode};
   }
   if (name === 'toggle') {
     const summary = node.firstChild;
     const body = node.lastChild;
     const extraBlocks = [];
+    if (summary && (summary.content.size > 0 || !body?.childCount)) {
+      collectCodePartsFromInline(schema, summary, codeLines, preservedForCode);
+    }
     if (body) {
       body.forEach(child => {
         if (body.childCount === 1 && child.type.name === 'paragraph' && child.content.size === 0) return;
         extraBlocks.push(child);
+        collectCodePartsFromBlock(schema, child, codeLines, preservedForCode);
       });
     }
-    const text = [summary?.textContent || '', ...extraBlocks.map(b => b.textContent)].filter(Boolean).join('\n');
-    return {inline: summary?.content || [], extraBlocks, text};
+    return {inline: summary?.content || [], extraBlocks, codeLines, preservedForCode};
   }
   if (name === 'blockquote' || name === 'callout' || LIST_ITEM_TYPES.has(name)) {
     const first = node.firstChild;
@@ -576,7 +649,8 @@ function extractBlockParts(schema, block) {
     for (let i = 1; i < node.childCount; i++) extraBlocks.push(node.child(i));
     const inline = first && (first.type.name === 'paragraph' || first.type.name === 'heading') ? first.content : [];
     const leadExtra = first && first.type.name !== 'paragraph' && first.type.name !== 'heading' ? [first, ...extraBlocks] : extraBlocks;
-    return {inline, extraBlocks: leadExtra, text: node.textContent};
+    node.forEach(child => collectCodePartsFromBlock(schema, child, codeLines, preservedForCode));
+    return {inline, extraBlocks: leadExtra, codeLines, preservedForCode};
   }
   return null;
 }
@@ -595,8 +669,9 @@ function buildConvertedNodes(schema, parts, targetType, targetAttrs, preservedBl
     return [first, ...parts.extraBlocks];
   }
   if (targetType === 'codeBlock') {
-    const content = parts.text ? [schema.text(parts.text)] : [];
-    return [schema.nodes.codeBlock.create(withId({language: null}), content)];
+    const codeText = (parts.codeLines || []).join('\n');
+    const content = codeText ? [schema.text(codeText)] : [];
+    return [schema.nodes.codeBlock.create(withId({language: null}), content), ...(parts.preservedForCode || [])];
   }
   if (targetType === 'blockquote') {
     const inner = [makeParagraph(parts.inline), ...parts.extraBlocks];
@@ -642,26 +717,8 @@ export function turnBlockInto(state, blockPos, targetType, targetAttrs = {}) {
 
   if (block.inList) {
     const {listPos, listNode} = block.inList;
-    const listEnd = listPos + listNode.nodeSize;
-    const beforeItems = [];
-    const afterItems = [];
-    for (let i = 0; i < listNode.childCount; i++) {
-      if (i < block.index) beforeItems.push(listNode.child(i));
-      else if (i > block.index) afterItems.push(listNode.child(i));
-    }
-    const pieces = [];
-    if (beforeItems.length) pieces.push(listNode.type.create(listNode.attrs, beforeItems));
-    pieces.push(...replacement);
-    if (afterItems.length) {
-      const afterAttrs = {...listNode.attrs};
-      if ('blockId' in afterAttrs) afterAttrs.blockId = null;
-      if (listNode.type.name === 'orderedList') {
-        afterAttrs.start = (Number(listNode.attrs.start) || 1) + beforeItems.length + 1;
-      }
-      pieces.push(listNode.type.create(afterAttrs, afterItems));
-    }
-    tr.replaceWith(listPos, listEnd, pieces);
-    const prefixSize = beforeItems.length ? pieces[0].nodeSize : 0;
+    const {pieces, prefixSize} = splitListAround(listNode, block.index, block.index + 1, replacement);
+    tr.replaceWith(listPos, listPos + listNode.nodeSize, pieces);
     focusPos = listPos + prefixSize + 1;
   } else {
     tr.replaceWith(block.pos, block.end, replacement);
@@ -843,24 +900,9 @@ export function dropBlock(state, sourcePos, targetPos, placement) {
         focusPos = listEnd + 1;
       } else {
         const splitAt = placement === 'before' ? freshTarget.index : freshTarget.index + 1;
-        const beforeItems = [];
-        const afterItems = [];
-        for (let i = 0; i < listNode.childCount; i++) {
-          if (i < splitAt) beforeItems.push(listNode.child(i));
-          else afterItems.push(listNode.child(i));
-        }
-        const afterAttrs = {...listNode.attrs};
-        if ('blockId' in afterAttrs) afterAttrs.blockId = null;
-        if (listNode.type.name === 'orderedList') {
-          afterAttrs.start = (Number(listNode.attrs.start) || 1) + beforeItems.length;
-        }
-        const pieces = [
-          listNode.type.create(listNode.attrs, beforeItems),
-          source.node,
-          listNode.type.create(afterAttrs, afterItems),
-        ];
+        const {pieces, prefixSize} = splitListAround(listNode, splitAt, splitAt, [source.node]);
         tr.replaceWith(listPos, listEnd, pieces);
-        focusPos = listPos + pieces[0].nodeSize + 1;
+        focusPos = listPos + prefixSize + 1;
       }
     }
   } else {

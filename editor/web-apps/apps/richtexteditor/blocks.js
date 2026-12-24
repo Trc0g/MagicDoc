@@ -1073,6 +1073,36 @@ function buildBlockDecorations(doc, state) {
   return decos.length ? DecorationSet.create(doc, decos) : DecorationSet.empty;
 }
 
+function fragmentHasBlockId(fragment) {
+  let found = false;
+  fragment.descendants(node => {
+    if (found) return false;
+    if (node.attrs?.blockId) {
+      found = true;
+      return false;
+    }
+    return !node.isTextblock;
+  });
+  return found;
+}
+
+// Fast O(1) check whether a ProseMirror step can introduce or duplicate a blockId.
+// Plain text typing, backspace inside a block, and mark edits return false immediately.
+function stepMayAffectBlockIds(step) {
+  if (!step) return false;
+  if ('mark' in step && !('slice' in step)) return false; // AddMarkStep / RemoveMarkStep
+  if ('attr' in step) return step.attr === 'blockId'; // AttrStep
+  const slice = step.slice;
+  if (!slice) return true;
+  if (slice.openStart > 0 || slice.openEnd > 0) return true; // Block split or structural join
+  const content = slice.content;
+  if (!content || content.childCount === 0) return false; // Pure deletion
+  for (let i = 0; i < content.childCount; i++) {
+    if (!content.child(i).isInline) return true; // Inserted block node(s)
+  }
+  return false;
+}
+
 export const BlockMeta = Extension.create({
   name: 'blockMeta',
   addGlobalAttributes() {
@@ -1094,7 +1124,12 @@ export const BlockMeta = Extension.create({
       new Plugin({
         key: blockMetaKey,
         state: {
-          init: () => ({selectedPos: null, draggingPos: null, flashPos: null}),
+          init: (_, {doc}) => ({
+            selectedPos: null,
+            draggingPos: null,
+            flashPos: null,
+            hasBlockIds: fragmentHasBlockId(doc.content),
+          }),
           apply(tr, prev) {
             let next = prev;
             if (tr.docChanged) {
@@ -1106,8 +1141,15 @@ export const BlockMeta = Extension.create({
               const s = mapOne(prev.selectedPos);
               const d = mapOne(prev.draggingPos);
               const f = mapOne(prev.flashPos);
-              if (s !== prev.selectedPos || d !== prev.draggingPos || f !== prev.flashPos) {
-                next = {selectedPos: s, draggingPos: d, flashPos: f};
+              let hasBlockIds = prev.hasBlockIds;
+              if (!hasBlockIds && tr.steps.some(stepMayAffectBlockIds)) {
+                hasBlockIds = tr.steps.some(step =>
+                  (step.attr === 'blockId' && !!step.value) ||
+                  (step.slice?.content && fragmentHasBlockId(step.slice.content)),
+                );
+              }
+              if (s !== prev.selectedPos || d !== prev.draggingPos || f !== prev.flashPos || hasBlockIds !== prev.hasBlockIds) {
+                next = {selectedPos: s, draggingPos: d, flashPos: f, hasBlockIds};
               }
             }
             const meta = tr.getMeta(blockMetaKey);
@@ -1124,20 +1166,31 @@ export const BlockMeta = Extension.create({
           },
         },
         appendTransaction(transactions, _oldState, newState) {
-          const localDocChange = transactions.some(tr => tr.docChanged && !tr.getMeta('remoteSync'));
-          if (!localDocChange) return null;
+          const pluginState = blockMetaKey.getState(newState);
+          if (!pluginState?.hasBlockIds) return null;
+          let mayDuplicate = false;
+          for (const tr of transactions) {
+            if (!tr.docChanged || tr.getMeta('remoteSync')) continue;
+            if (tr.steps.some(stepMayAffectBlockIds)) {
+              mayDuplicate = true;
+              break;
+            }
+          }
+          if (!mayDuplicate) return null;
           const seen = new Set();
           let tr = null;
           newState.doc.descendants((node, pos) => {
             const id = node.attrs?.blockId;
-            if (!id) return true;
-            if (seen.has(id)) {
-              if (!tr) tr = newState.tr;
-              tr.setNodeMarkup(pos, undefined, {...node.attrs, blockId: null});
-            } else {
-              seen.add(id);
+            if (id) {
+              if (seen.has(id)) {
+                if (!tr) tr = newState.tr;
+                tr.setNodeMarkup(pos, undefined, {...node.attrs, blockId: null});
+              } else {
+                seen.add(id);
+              }
             }
-            return true;
+            // Skip descending into inline/text children of textblocks.
+            return !node.isTextblock;
           });
           return tr;
         },

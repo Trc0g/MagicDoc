@@ -6,6 +6,7 @@ import {
   advanceTriggerSession,
   findMentionTrigger,
   findSlashTrigger,
+  mapInsertAnchor,
   mapSlashRange,
   validateSlashRange,
 } from '../../../editor/web-apps/apps/richtexteditor/slash-range.js';
@@ -184,4 +185,32 @@ test('advanceTriggerSession activates on local typing or explicit command and tr
   tr = cmdMention.tr.insertText('@', cmdMention.selection.from).setMeta('openMention', true);
   cmdMention = cmdMention.apply(tr);
   assert.equal(advanceTriggerSession(null, tr, findMentionTrigger(cmdMention), 'openMention'), 5);
+});
+
+test('mapInsertAnchor tracks concurrent edits before the plus-menu anchor and cancels if deleted', () => {
+  const doc = schema.node('doc', null, [
+    schema.node('paragraph', null, [schema.text('前文')]),
+    schema.node('paragraph', null, []),
+    schema.node('paragraph', null, [schema.text('后文')]),
+  ]);
+  let state = EditorState.create({doc, selection: TextSelection.create(doc, 5)});
+  let anchor = 5; // inside the middle empty paragraph (pos 4..6)
+
+  // User moves selection elsewhere (selecting '后文'): anchor stays unchanged
+  const selTr = state.tr.setSelection(TextSelection.create(state.doc, 7, 9));
+  state = state.apply(selTr);
+  anchor = mapInsertAnchor(anchor, selTr);
+  assert.equal(anchor, 5);
+
+  // Remote peer inserts text before the anchor: anchor shifts right cleanly
+  const peerTr = state.tr.insertText('新增', 1).setMeta('remoteSync', true);
+  state = state.apply(peerTr);
+  anchor = mapInsertAnchor(anchor, peerTr);
+  assert.equal(anchor, 7);
+
+  // Deleting the middle paragraph invalidates the anchor so async insertion cancels
+  const delTr = state.tr.delete(6, 8);
+  state = state.apply(delTr);
+  anchor = mapInsertAnchor(anchor, delTr);
+  assert.equal(anchor, null);
 });

@@ -32,12 +32,13 @@ const schema = new Schema({
     toggleBody: {content: 'block+'},
     bulletList: {content: 'listItem+', group: 'block', attrs: {marker: {default: null}, ...blockIdAttr}},
     orderedList: {content: 'listItem+', group: 'block', attrs: {start: {default: 1}, ...blockIdAttr}},
-    listItem: {content: 'block+', attrs: {...blockIdAttr}},
+    listItem: {content: 'paragraph block*', attrs: {...blockIdAttr}},
     taskList: {content: 'taskItem+', group: 'block', attrs: {...blockIdAttr}},
-    taskItem: {content: 'block+', attrs: {checked: {default: false}, ...blockIdAttr}},
+    taskItem: {content: 'paragraph block*', attrs: {checked: {default: false}, ...blockIdAttr}},
     layoutColumns: {content: 'layoutColumn{2,3}', group: 'block', attrs: {widths: {default: null}, ...blockIdAttr}},
     layoutColumn: {content: 'block+'},
     imageBlock: {group: 'block', atom: true, attrs: {src: {default: ''}, alt: {default: ''}, width: {default: null}, align: {default: 'center'}, caption: {default: ''}, ...blockIdAttr}},
+    image: {group: 'inline', inline: true, atom: true, attrs: {src: {default: ''}, alt: {default: ''}}},
     table: {content: 'tableRow+', group: 'block', attrs: {...blockIdAttr}},
     tableRow: {content: 'tableCell+'},
     tableCell: {content: 'block+'},
@@ -333,4 +334,64 @@ test('moveBlockByStep and duplicateBlock keep NodeSelection on atom imageBlock f
   assert.deepEqual(topTexts(state.doc), ['paragraph:一', 'paragraph:二', 'imageBlock:/img/1', 'imageBlock:/img/1']);
   assert.equal(state.selection.node?.type.name, 'imageBlock');
   assert.equal(state.selection.from, state.doc.content.size - 1);
+});
+
+test('turnBlockInto codeBlock preserves non-text blocks and inline images instead of dropping them', () => {
+  const state = createState([
+    toggle('折叠标题', [p('折叠正文'), img('/img/pic1'), tbl('表内容')], {blockId: 'b_tog1'}),
+  ]);
+  const tr = turnBlockInto(state, 0, 'codeBlock');
+  assert.ok(tr);
+  const next = state.apply(tr);
+  assert.equal(next.doc.childCount, 3);
+  assert.equal(next.doc.child(0).type.name, 'codeBlock');
+  assert.equal(next.doc.child(0).textContent, '折叠标题\n折叠正文');
+  assert.equal(next.doc.child(0).attrs.blockId, 'b_tog1');
+  assert.equal(next.doc.child(1).type.name, 'imageBlock');
+  assert.equal(next.doc.child(1).attrs.src, '/img/pic1');
+  assert.equal(next.doc.child(2).type.name, 'table');
+
+  // Paragraph with mixed text + inline image also keeps the inline image below codeBlock
+  const inlineImgPara = schema.node('paragraph', null, [
+    schema.text('说明文字'),
+    schema.node('image', {src: '/img/inline'}),
+  ]);
+  const pState = createState([inlineImgPara]);
+  const pNext = pState.apply(turnBlockInto(pState, 0, 'codeBlock'));
+  assert.equal(pNext.doc.childCount, 2);
+  assert.equal(pNext.doc.child(0).type.name, 'codeBlock');
+  assert.equal(pNext.doc.child(0).textContent, '说明文字');
+  assert.equal(pNext.doc.child(1).firstChild.type.name, 'image');
+  assert.equal(pNext.doc.child(1).firstChild.attrs.src, '/img/inline');
+});
+
+test('nested list boundary items cannot escape past parent listItem first paragraph while siblings still reorder', () => {
+  const nested = ul([
+    schema.node('listItem', null, [
+      p('父项'),
+      ul([li('子项1'), li('子项2')]),
+    ]),
+  ]);
+  let state = createState([nested]);
+  const parentItem = state.doc.firstChild.firstChild;
+  const subListPos = 1 + 1 + parentItem.firstChild.nodeSize;
+  const child1Pos = subListPos + 1;
+  const child2Pos = child1Pos + parentItem.child(1).firstChild.nodeSize;
+
+  // First nested item cannot move up across parent paragraph; last nested item cannot move down out of sub-list
+  assert.equal(canMoveBlockByStep(state.doc, child1Pos + 2, -1), false);
+  assert.equal(moveBlockByStep(state, child1Pos + 2, -1), null);
+  assert.equal(canMoveBlockByStep(state.doc, child2Pos + 2, 1), false);
+  assert.equal(moveBlockByStep(state, child2Pos + 2, 1), null);
+
+  // Parent item remains intact with zero injected empty paragraphs
+  assert.equal(state.doc.firstChild.firstChild.firstChild.textContent, '父项');
+
+  // Sibling items inside the nested list still reorder cleanly
+  assert.equal(canMoveBlockByStep(state.doc, child2Pos + 2, -1), true);
+  state = state.apply(moveBlockByStep(state, child2Pos + 2, -1));
+  const subList = state.doc.firstChild.firstChild.child(1);
+  assert.equal(state.doc.firstChild.firstChild.firstChild.textContent, '父项');
+  assert.equal(subList.child(0).textContent, '子项2');
+  assert.equal(subList.child(1).textContent, '子项1');
 });

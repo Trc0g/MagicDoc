@@ -74,6 +74,17 @@ export function wasTriggerInserted(transaction, triggerFrom) {
   return start.deleted || end.deleted || start.pos >= end.pos;
 }
 
+// Track a point insertion anchor (e.g., opened via left '+' handle) across transactions.
+// Returns null if the surrounding content at the anchor was deleted.
+export function mapInsertAnchor(anchor, transaction) {
+  if (anchor == null || !transaction?.docChanged) return anchor;
+  const res = transaction.mapping.mapResult(anchor, 1);
+  if (res.deleted) return null;
+  const max = transaction.doc?.content?.size;
+  if (typeof max === 'number' && (res.pos < 0 || res.pos > max)) return null;
+  return res.pos;
+}
+
 // Track an explicitly armed inline trigger anchor ('/' or '@') across transactions.
 export function advanceTriggerSession(armedFrom, transaction, nextTrigger, explicitMeta) {
   let mapped = armedFrom;

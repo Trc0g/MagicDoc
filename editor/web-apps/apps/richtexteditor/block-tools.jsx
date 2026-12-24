@@ -230,22 +230,67 @@ function findBlockAtPoint(editor, clientX, clientY, bodyRect) {
   return best ? resolveBlock(editor.state.doc, best.pos) : null;
 }
 
-function findDropTarget(editor, candidates, sourcePos, clientX, clientY) {
-  const doc = editor.state.doc;
-  const visible = [];
+function measureCandidates(editor, candidates, bodyEl) {
+  const bodyRect = bodyEl.getBoundingClientRect();
+  const listBoxCache = new Map();
+  const measured = [];
   for (const c of candidates) {
-    const rect = c.dom.getBoundingClientRect();
-    if (rect.height <= 0 || rect.width <= 0) continue;
-    visible.push({...c, rect});
+    const r = c.dom.getBoundingClientRect();
+    if (r.height <= 0 || r.width <= 0) continue;
+    const box = {
+      left: r.left - bodyRect.left,
+      top: r.top - bodyRect.top,
+      right: r.right - bodyRect.left,
+      bottom: r.bottom - bodyRect.top,
+      width: r.width,
+      height: r.height,
+    };
+    let listBox = null;
+    if (c.listPos != null) {
+      if (listBoxCache.has(c.listPos)) {
+        listBox = listBoxCache.get(c.listPos);
+      } else {
+        const listDom = editor.view.nodeDOM(c.listPos);
+        if (listDom?.nodeType === 1) {
+          const lr = listDom.getBoundingClientRect();
+          if (lr.height > 0 && lr.width > 0) {
+            listBox = {
+              left: lr.left - bodyRect.left,
+              top: lr.top - bodyRect.top,
+              right: lr.right - bodyRect.left,
+              bottom: lr.bottom - bodyRect.top,
+              width: lr.width,
+              height: lr.height,
+            };
+          }
+        }
+        listBoxCache.set(c.listPos, listBox);
+      }
+    }
+    measured.push({...c, box, listBox});
   }
-  if (!visible.length) return null;
+  return measured;
+}
 
-  // Prefer blocks whose vertical span contains clientY; fall back to closest vertically.
-  let pool = visible.filter(c => clientY >= c.rect.top - 6 && clientY <= c.rect.bottom + 6);
+function findDropTarget(editor, measured, sourcePos, clientX, clientY, bodyEl) {
+  if (!measured?.length || !bodyEl) return null;
+  const doc = editor.state.doc;
+  const bodyRect = bodyEl.getBoundingClientRect();
+  const px = clientX - bodyRect.left;
+  const py = clientY - bodyRect.top;
+
+  // Narrow candidates to those near the current viewport (in .rich-body coordinates).
+  const viewTop = -bodyRect.top - 160;
+  const viewBottom = window.innerHeight - bodyRect.top + 160;
+  const inView = measured.filter(c => c.box.bottom >= viewTop && c.box.top <= viewBottom);
+  const visible = inView.length ? inView : measured;
+
+  // Prefer blocks whose vertical span contains py; fall back to closest vertically.
+  let pool = visible.filter(c => py >= c.box.top - 6 && py <= c.box.bottom + 6);
   if (pool.length) {
     // Among overlapping containers (e.g., toggle and its inner child), prefer the deepest block containing the pointer.
     const containing = pool.filter(
-      c => clientX >= c.rect.left - 32 && clientX <= c.rect.right + 32 && clientY >= c.rect.top && clientY <= c.rect.bottom,
+      c => px >= c.box.left - 32 && px <= c.box.right + 32 && py >= c.box.top && py <= c.box.bottom,
     );
     if (containing.length) {
       const maxDepth = Math.max(...containing.map(c => c.depth));
@@ -258,9 +303,9 @@ function findDropTarget(editor, candidates, sourcePos, clientX, clientY) {
   let best = null;
   let bestScore = Infinity;
   for (const c of pool) {
-    const r = c.rect;
-    const dx = clientX < r.left ? r.left - clientX : clientX > r.right ? clientX - r.right : 0;
-    const dy = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
+    const r = c.box;
+    const dx = px < r.left ? r.left - px : px > r.right ? px - r.right : 0;
+    const dy = py < r.top ? r.top - py : py > r.bottom ? py - r.bottom : 0;
     const score = dy * 3 + dx;
     if (score < bestScore) {
       bestScore = score;
@@ -269,13 +314,13 @@ function findDropTarget(editor, candidates, sourcePos, clientX, clientY) {
   }
   if (!best) return null;
 
-  const r = best.rect;
+  const r = best.box;
   const edge = Math.min(48, Math.max(24, r.width * 0.16));
-  let placement = clientY < r.top + r.height / 2 ? 'before' : 'after';
+  let placement = py < r.top + r.height / 2 ? 'before' : 'after';
 
-  if (clientX >= r.left - 24 && clientX <= r.left + edge && canDropBlock(doc, sourcePos, best.pos, 'left')) {
+  if (px >= r.left - 24 && px <= r.left + edge && canDropBlock(doc, sourcePos, best.pos, 'left')) {
     placement = 'left';
-  } else if (clientX <= r.right + 24 && clientX >= r.right - edge && canDropBlock(doc, sourcePos, best.pos, 'right')) {
+  } else if (px <= r.right + 24 && px >= r.right - edge && canDropBlock(doc, sourcePos, best.pos, 'right')) {
     placement = 'right';
   }
 
@@ -288,18 +333,12 @@ function findDropTarget(editor, candidates, sourcePos, clientX, clientY) {
     }
   }
 
-  let indicatorRect = r;
-  if ((placement === 'left' || placement === 'right') && best.listPos != null) {
-    const listDom = editor.view.nodeDOM(best.listPos);
-    if (listDom?.nodeType === 1) {
-      indicatorRect = listDom.getBoundingClientRect();
-    }
-  }
+  const indicatorBox = (placement === 'left' || placement === 'right') && best.listBox ? best.listBox : r;
 
   return {
     pos: best.pos,
     placement,
-    rect: indicatorRect,
+    box: indicatorBox,
     isColumnDrop: placement === 'left' || placement === 'right',
   };
 }
@@ -551,13 +590,37 @@ export function BlockTools({editor, paper, canvas, notify}) {
     const startY = e.clientY;
     let liveSourcePos = activeBlock.pos;
     let sourceBlock = activeBlock;
+    const bodyEl = canvas?.current?.parentElement;
     const scroller = canvas?.current?.closest('.rich-scroll');
     let dragging = false;
-    let candidates = null;
+    let measured = null;
     let latestTarget = null;
     let scrollRaf = 0;
+    let moveRaf = 0;
     let lastClientX = startX;
     let lastClientY = startY;
+
+    function rebuildLayoutCache() {
+      if (!bodyEl || !sourceBlock || editor.isDestroyed) return;
+      const candidates = collectHandleableBlocks(editor, {from: sourceBlock.pos, to: sourceBlock.end});
+      measured = measureCandidates(editor, candidates, bodyEl);
+    }
+
+    function updateDropTarget() {
+      moveRaf = 0;
+      if (!dragging || !bodyEl || editor.isDestroyed) return;
+      latestTarget = findDropTarget(editor, measured, liveSourcePos, lastClientX, lastClientY, bodyEl);
+      const nextDrag = {
+        sourcePos: liveSourcePos,
+        target: latestTarget,
+      };
+      dragRef.current = nextDrag;
+      setDragState(nextDrag);
+    }
+
+    function scheduleDropUpdate() {
+      if (!moveRaf) moveRaf = requestAnimationFrame(updateDropTarget);
+    }
 
     function autoScrollLoop() {
       if (!dragging || !scroller) return;
@@ -569,8 +632,17 @@ export function BlockTools({editor, paper, canvas, notify}) {
       } else if (lastClientY > sr.bottom - zone) {
         delta = Math.ceil(((lastClientY - (sr.bottom - zone)) / zone) * 14);
       }
-      if (delta !== 0) scroller.scrollTop += delta;
+      if (delta !== 0) {
+        scroller.scrollTop += delta;
+        scheduleDropUpdate();
+      }
       scrollRaf = requestAnimationFrame(autoScrollLoop);
+    }
+
+    function onDragResize() {
+      if (!dragging) return;
+      rebuildLayoutCache();
+      scheduleDropUpdate();
     }
 
     function onDragTx({transaction}) {
@@ -589,14 +661,8 @@ export function BlockTools({editor, paper, canvas, notify}) {
       sourceBlock = fresh;
       liveSourcePos = fresh.pos;
       if (dragging) {
-        candidates = collectHandleableBlocks(editor, {from: fresh.pos, to: fresh.end});
-        latestTarget = findDropTarget(editor, candidates, liveSourcePos, lastClientX, lastClientY);
-        const nextDrag = {
-          sourcePos: liveSourcePos,
-          target: latestTarget,
-        };
-        dragRef.current = nextDrag;
-        setDragState(nextDrag);
+        rebuildLayoutCache();
+        updateDropTarget();
       }
     }
 
@@ -606,31 +672,30 @@ export function BlockTools({editor, paper, canvas, notify}) {
       if (!dragging) {
         if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD) return;
         const fresh = resolveBlock(editor.state.doc, liveSourcePos);
-        if (!fresh) { cleanup(); return; }
+        if (!fresh || !bodyEl) { cleanup(); return; }
         sourceBlock = fresh;
         liveSourcePos = fresh.pos;
         dragging = true;
         closeMenu(false);
-        candidates = collectHandleableBlocks(editor, {from: fresh.pos, to: fresh.end});
+        rebuildLayoutCache();
         setBlockVisualState(editor, {draggingPos: liveSourcePos, selectedPos: null});
         document.body.classList.add('rich-block-is-dragging');
         scrollRaf = requestAnimationFrame(autoScrollLoop);
+        updateDropTarget();
+        return;
       }
 
-      latestTarget = findDropTarget(editor, candidates, liveSourcePos, ev.clientX, ev.clientY);
-      const nextDrag = {
-        sourcePos: liveSourcePos,
-        target: latestTarget,
-      };
-      dragRef.current = nextDrag;
-      setDragState(nextDrag);
+      scheduleDropUpdate();
     }
 
     function cleanup() {
       if (activeDragCleanupRef.current === cleanup) activeDragCleanupRef.current = null;
       cancelAnimationFrame(scrollRaf);
+      cancelAnimationFrame(moveRaf);
+      moveRaf = 0;
       document.body.classList.remove('rich-block-is-dragging');
       editor.off('transaction', onDragTx);
+      window.removeEventListener('resize', onDragResize);
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onUp, true);
       window.removeEventListener('pointercancel', onCancel, true);
@@ -642,6 +707,13 @@ export function BlockTools({editor, paper, canvas, notify}) {
 
     function onUp() {
       const wasDragging = dragging;
+      if (wasDragging && moveRaf) {
+        cancelAnimationFrame(moveRaf);
+        moveRaf = 0;
+        if (bodyEl && !editor.isDestroyed) {
+          latestTarget = findDropTarget(editor, measured, liveSourcePos, lastClientX, lastClientY, bodyEl);
+        }
+      }
       const drop = latestTarget;
       const finalSourcePos = liveSourcePos;
       cleanup();
@@ -680,6 +752,7 @@ export function BlockTools({editor, paper, canvas, notify}) {
 
     activeDragCleanupRef.current = cleanup;
     editor.on('transaction', onDragTx);
+    window.addEventListener('resize', onDragResize);
     window.addEventListener('pointermove', onMove, true);
     window.addEventListener('pointerup', onUp, true);
     window.addEventListener('pointercancel', onCancel, true);
@@ -727,22 +800,20 @@ export function BlockTools({editor, paper, canvas, notify}) {
   const downHint = keyLabels('下移块')[0] || '';
   const dupHint = keyLabels('复制当前块')[0] || '';
 
-  const bodyEl = canvas?.current?.parentElement;
-  const bodyRect = dragState?.target && bodyEl ? bodyEl.getBoundingClientRect() : null;
   let dropIndicatorStyle = null;
-  if (dragState?.target && bodyRect) {
-    const {rect, placement} = dragState.target;
+  if (dragState?.target?.box) {
+    const {box, placement} = dragState.target;
     if (placement === 'before' || placement === 'after') {
       dropIndicatorStyle = {
-        left: Math.round(rect.left - bodyRect.left),
-        top: Math.round((placement === 'before' ? rect.top - 2 : rect.bottom + 1) - bodyRect.top),
-        width: Math.max(40, Math.round(rect.width)),
+        left: Math.round(box.left),
+        top: Math.round(placement === 'before' ? box.top - 2 : box.bottom + 1),
+        width: Math.max(40, Math.round(box.width)),
       };
     } else {
       dropIndicatorStyle = {
-        left: Math.round((placement === 'left' ? rect.left - 3 : rect.right + 1) - bodyRect.left),
-        top: Math.round(rect.top - bodyRect.top),
-        height: Math.max(24, Math.round(rect.height)),
+        left: Math.round(placement === 'left' ? box.left - 3 : box.right + 1),
+        top: Math.round(box.top),
+        height: Math.max(24, Math.round(box.height)),
       };
     }
   }
