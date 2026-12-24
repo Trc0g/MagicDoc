@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {Schema} from '@tiptap/pm/model';
 import {EditorState, TextSelection} from '@tiptap/pm/state';
-import {findSlashTrigger, mapSlashRange, validateSlashRange} from '../../../editor/web-apps/apps/richtexteditor/slash-range.js';
+import {
+  advanceTriggerSession,
+  findMentionTrigger,
+  findSlashTrigger,
+  mapSlashRange,
+  validateSlashRange,
+} from '../../../editor/web-apps/apps/richtexteditor/slash-range.js';
 
 const schema = new Schema({
   nodes: {
@@ -81,4 +87,101 @@ test('mapSlashRange and validateSlashRange refuse to delete modified or removed 
   // Peer deletes the entire command span.
   const fullDelTr = base.tr.delete(7, 10);
   assert.equal(mapSlashRange(original, fullDelTr), null);
+});
+
+test('advanceTriggerSession ignores cursor moves, edits on existing text, paste, undo, and remote sync', () => {
+  // Existing document containing "已存正文 /h1"
+  let state = stateWith('已存正文 /h1', 1);
+  let armed = null;
+
+  // Clicking to the end of existing "/h1" must NOT activate the slash menu.
+  let tr = state.tr.setSelection(TextSelection.create(state.doc, state.doc.content.size - 1));
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, null);
+
+  // Backspacing or appending to pre-existing "/h1" must NOT activate it either.
+  tr = state.tr.insertText('2', state.selection.from);
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, null);
+
+  tr = state.tr.delete(state.selection.from - 1, state.selection.from);
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, null);
+
+  // Pasting "/h1" must NOT activate.
+  let fresh = stateWith('正文 ');
+  tr = fresh.tr.insertText('/h1', fresh.selection.from).setMeta('paste', true);
+  fresh = fresh.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findSlashTrigger(fresh)), null);
+
+  // Remote sync inserting "/h1" must NOT activate.
+  fresh = stateWith('正文 ');
+  tr = fresh.tr.insertText('/h1', fresh.selection.from).setMeta('remoteSync', true);
+  fresh = fresh.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findSlashTrigger(fresh)), null);
+
+  // History undo restoring "/h1" must NOT activate.
+  fresh = stateWith('正文 ');
+  tr = fresh.tr.insertText('/h1', fresh.selection.from).setMeta('history$', {});
+  fresh = fresh.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findSlashTrigger(fresh)), null);
+});
+
+test('advanceTriggerSession activates on local typing or explicit command and tracks edits smoothly', () => {
+  // Typing "/" locally activates and stays armed while filtering, backspacing, and receiving remote edits.
+  let state = stateWith('正文 ');
+  let armed = null;
+
+  let tr = state.tr.insertText('/', state.selection.from);
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, 4);
+
+  tr = state.tr.insertText('h1', state.selection.from);
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, 4);
+
+  // Remote collaborator prepends text before "/h1" -> anchor shifts from 4 to 9 cleanly.
+  tr = state.tr.insertText('PEER ', 1).setMeta('remoteSync', true);
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, 9);
+
+  // Moving caret outside "/h1" disarms; moving back does NOT re-arm.
+  tr = state.tr.setSelection(TextSelection.create(state.doc, 1));
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, null);
+
+  tr = state.tr.setSelection(TextSelection.create(state.doc, state.doc.content.size - 1));
+  state = state.apply(tr);
+  armed = advanceTriggerSession(armed, tr, findSlashTrigger(state));
+  assert.equal(armed, null);
+
+  // Replacing selected text with "/" activates.
+  let selState = stateWith('abc def', 5);
+  selState = selState.apply(selState.tr.setSelection(TextSelection.create(selState.doc, 5, 8)));
+  tr = selState.tr.insertText('/');
+  selState = selState.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findSlashTrigger(selState)), 5);
+
+  // Existing "@张明" cursor click does NOT activate mention menu, while typing "@" or explicit meta DOES.
+  let mentionState = stateWith('请联系 @张明', 1);
+  tr = mentionState.tr.setSelection(TextSelection.create(mentionState.doc, mentionState.doc.content.size - 1));
+  mentionState = mentionState.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findMentionTrigger(mentionState), 'openMention'), null);
+
+  let freshMention = stateWith('请联系 ');
+  tr = freshMention.tr.insertText('@张', freshMention.selection.from);
+  freshMention = freshMention.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findMentionTrigger(freshMention), 'openMention'), 5);
+
+  let cmdMention = stateWith('请联系 ');
+  tr = cmdMention.tr.insertText('@', cmdMention.selection.from).setMeta('openMention', true);
+  cmdMention = cmdMention.apply(tr);
+  assert.equal(advanceTriggerSession(null, tr, findMentionTrigger(cmdMention), 'openMention'), 5);
 });

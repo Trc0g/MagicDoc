@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import {createPortal} from 'react-dom';
 import {Send} from 'lucide-react';
 import {findMentionTrigger} from './mention';
+import {advanceTriggerSession} from './slash-range';
 
 const MENU_WIDTH = 240;
 const MENU_MAX_HEIGHT = 310;
@@ -10,24 +11,32 @@ const CARD_EST_HEIGHT = 104;
 
 export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRef}) {
   const {data, loading, error, ensureLoaded, retry} = candidates;
-  const [dismissedFrom, setDismissedFrom] = useState(null);
+  const [armedFrom, setArmedFrom] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [shouldNotify, setShouldNotify] = useState(false);
   const [position, setPosition] = useState(null);
   const menuRef = useRef(null);
 
-  const trigger = useMemo(() => {
-    if (!enabled || !editor || editor.isDestroyed || !editor.isEditable) return null;
-    return findMentionTrigger(editor.state);
-  }, [enabled, editor, editor?.state]);
-
-  const active = trigger && trigger.from !== dismissedFrom ? trigger : null;
-
   useEffect(() => {
-    if (dismissedFrom !== null && (!trigger || trigger.from !== dismissedFrom)) {
-      setDismissedFrom(null);
+    if (!enabled || !editor || editor.isDestroyed || !editor.isEditable) {
+      setArmedFrom(null);
+      return;
     }
-  }, [trigger?.from, dismissedFrom]);
+    const onTx = ({transaction}) => {
+      const next = findMentionTrigger(editor.state);
+      setArmedFrom(prev => advanceTriggerSession(prev, transaction, next, 'openMention'));
+    };
+    editor.on('transaction', onTx);
+    return () => {
+      editor.off('transaction', onTx);
+    };
+  }, [enabled, editor, editor?.isEditable]);
+
+  const active = useMemo(() => {
+    if (!enabled || !editor || editor.isDestroyed || !editor.isEditable || armedFrom === null) return null;
+    const hit = findMentionTrigger(editor.state);
+    return hit && hit.from === armedFrom ? hit : null;
+  }, [enabled, editor, editor?.state, armedFrom]);
 
   useEffect(() => {
     if (!active) {
@@ -75,6 +84,7 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
       const nodes = [{type: 'mention', attrs: {id: user.id, label: user.name}}];
       if (nextChar !== ' ') nodes.push({type: 'text', text: ' '});
       const notifyTarget = shouldNotify;
+      setArmedFrom(null);
       editor.chain().focus().insertContentAt({from: active.from, to: active.to}, nodes).run();
       onSelect?.(user, data, notifyTarget);
     },
@@ -89,12 +99,13 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
     }
     keyHandlerRef.current = e => {
       if (e.isComposing || e.keyCode === 229) return false;
-      if (e.key === 'Escape') {
+      const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
+      if (plain && e.key === 'Escape') {
         e.preventDefault();
-        setDismissedFrom(active.from);
+        setArmedFrom(null);
         return true;
       }
-      if (!filtered.length) return false;
+      if (!plain || !filtered.length) return false;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex(i => (i + 1) % filtered.length);
@@ -152,7 +163,7 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
     if (!active) return;
     const onPointerDown = e => {
       if (menuRef.current?.contains(e.target)) return;
-      setDismissedFrom(active.from);
+      setArmedFrom(null);
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     return () => document.removeEventListener('pointerdown', onPointerDown, true);

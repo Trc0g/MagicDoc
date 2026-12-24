@@ -1,8 +1,7 @@
 import {Node} from '@tiptap/core';
 import {Plugin, PluginKey} from '@tiptap/pm/state';
 import {Decoration, DecorationSet} from '@tiptap/pm/view';
-
-const MENTION_TRIGGER = /(?:^|[^A-Za-z0-9._%+-])@([^\s\uFFFC@]{0,40})$/;
+export {findMentionTrigger} from './slash-range';
 
 export const Mention = Node.create({
   name: 'mention',
@@ -34,23 +33,6 @@ export const Mention = Node.create({
     return '@' + (node.attrs.label || '');
   },
 });
-
-// Inspect text before the caret in the current textblock. Inline atoms occupy
-// one position and are mapped to \uFFFC so string offsets match ProseMirror offsets.
-export function findMentionTrigger(state) {
-  const {empty, $from} = state.selection;
-  if (!empty || !$from.parent.inlineContent || $from.parent.type.spec.code) return null;
-  const text = $from.parent.textBetween(0, $from.parentOffset, '\uFFFC', '\uFFFC');
-  const match = MENTION_TRIGGER.exec(text);
-  if (!match) return null;
-  const query = match[1];
-  const atOffset = text.length - query.length - 1;
-  return {
-    from: $from.start() + atOffset,
-    to: $from.pos,
-    query,
-  };
-}
 
 export function hasMentionOf(doc, userId) {
   if (!doc || !userId) return false;

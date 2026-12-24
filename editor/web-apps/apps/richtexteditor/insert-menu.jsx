@@ -5,7 +5,7 @@ import {createPortal} from 'react-dom';
 import * as Pop from '@radix-ui/react-popover';
 import {AtSign,CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
 import {formulaML} from './blocks';
-import {findSlashTrigger,mapSlashRange,validateSlashRange} from './slash-range';
+import {advanceTriggerSession,findSlashTrigger,mapSlashRange,validateSlashRange} from './slash-range';
 
 const recentKey='magicdoc.rich.insert.recent';
 const emoji=Array.from('😀😄😊😉😍🥳🤔😎🙌👏👍👌🙏💡🎯✨🔥🎉✅⭐📌📅📎⚡');
@@ -58,19 +58,34 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   const {fileURL,mentionsEnabled,showTemplates,upload,uploadAttachment}=workspace;
   const [query,setQuery]=useState(''),[panel,setPanel]=useState(''),[side,setSide]=useState(''),[recent,setRecent]=useState(readRecent);
   const [size,setSize]=useState([3,3]),[latex,setLatex]=useState(''),[error,setError]=useState('');
-  const [dismissedFrom,setDismissedFrom]=useState(null);
+  const [armedFrom,setArmedFrom]=useState(null);
   const [lockedSlash,setLockedSlash]=useState(null);
   const [selectedIndex,setSelectedIndex]=useState(0);
   const [slashPos,setSlashPos]=useState(null);
   const search=useRef(null),fileInput=useRef(null),slashMenuRef=useRef(null);
 
   const toolbarOpen=open===true;
-  const liveSlash=useMemo(()=>{
-    if(toolbarOpen||!enabled||!editor||editor.isDestroyed||!editor.isEditable)return null;
-    return findSlashTrigger(editor.state);
-  },[toolbarOpen,enabled,editor,editor?.state]);
 
-  const activeSlash=toolbarOpen?null:(lockedSlash||(liveSlash&&liveSlash.from!==dismissedFrom?liveSlash:null));
+  useEffect(()=>{
+    if(toolbarOpen||!enabled||!editor||editor.isDestroyed||!editor.isEditable){
+      setArmedFrom(null);
+      return;
+    }
+    const onTx=({transaction})=>{
+      const next=findSlashTrigger(editor.state);
+      setArmedFrom(prev=>advanceTriggerSession(prev,transaction,next));
+    };
+    editor.on('transaction',onTx);
+    return ()=>{editor.off('transaction',onTx)};
+  },[toolbarOpen,enabled,editor,editor?.isEditable]);
+
+  const liveSlash=useMemo(()=>{
+    if(toolbarOpen||!enabled||!editor||editor.isDestroyed||!editor.isEditable||armedFrom===null)return null;
+    const hit=findSlashTrigger(editor.state);
+    return hit&&hit.from===armedFrom?hit:null;
+  },[toolbarOpen,enabled,editor,editor?.state,armedFrom]);
+
+  const activeSlash=toolbarOpen?null:(lockedSlash||liveSlash);
 
   useEffect(()=>{
     if(!lockedSlash||!editor||editor.isDestroyed)return;
@@ -90,12 +105,6 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   },[Boolean(lockedSlash),editor]);
 
   useEffect(()=>{
-    if(dismissedFrom!==null&&(!liveSlash||liveSlash.from!==dismissedFrom)){
-      setDismissedFrom(null);
-    }
-  },[liveSlash?.from,dismissedFrom]);
-
-  useEffect(()=>{
     if(!activeSlash){
       if(lockedSlash)setLockedSlash(null);
       if(!toolbarOpen){setPanel('');setSide('');setError('')}
@@ -103,14 +112,13 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   },[Boolean(activeSlash),lockedSlash,toolbarOpen]);
 
   const closeAll=useCallback((focusEditor=false)=>{
-    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);
+    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);
     if(toolbarOpen)setOpen(false);
-    if(liveSlash)setDismissedFrom(liveSlash.from);
     if(focusEditor&&editor&&!editor.isDestroyed)editor.commands.focus();
-  },[toolbarOpen,setOpen,liveSlash,editor]);
+  },[toolbarOpen,setOpen,editor]);
 
   function resetToolbar(value){
-    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);
+    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);
     setOpen(!!value);
   }
 
@@ -143,7 +151,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   function finish(name,fn){
     if(!editor.isEditable)return;
     const range=slashRangeRef.current;
-    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);
+    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);
     if(toolbarOpen)setOpen(false);
     slashRangeRef.current=range;
     try{if(fn()!==false)remember(name)}catch(e){notify(e.message)}
@@ -154,7 +162,11 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       const range=validateSlashRange(editor?.state?.doc,{from:activeSlash.from,to:activeSlash.to,text:activeSlash.text});
       setLockedSlash({anchor:activeSlash.from,range,query:activeSlash.query});
     }
-    if(!name&&lockedSlash){setLockedSlash(null);editor.commands.focus()}
+    if(!name&&lockedSlash){
+      setArmedFrom(lockedSlash.range?lockedSlash.range.from:null);
+      setLockedSlash(null);
+      editor.commands.focus();
+    }
     setPanel(name);setSide('');setError('');
     if(name==='公式')setLatex(editor.getAttributes('formula').latex||'');
   }
@@ -182,7 +194,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   }
   async function insertTemplate(key,title){
     let tracked=consumeSlashRange();
-    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);
+    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);
     if(toolbarOpen)setOpen(false);
     const onTx=({transaction})=>{tracked=mapSlashRange(tracked,transaction)};
     if(tracked)editor.on('transaction',onTx);
@@ -229,7 +241,10 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
         const pos=range?range.from:editor.state.selection.from;
         const $pos=editor.state.doc.resolve(Math.min(pos,editor.state.doc.content.size));
         const prev=$pos.parentOffset?$pos.parent.textBetween($pos.parentOffset-1,$pos.parentOffset,'\uFFFC','\uFFFC'):'';
-        return chain.insertContent(/[A-Za-z0-9._%+-]/.test(prev)?' @':'@').run();
+        return chain
+          .insertContent(/[A-Za-z0-9._%+-]/.test(prev)?' @':'@')
+          .command(({tr})=>{tr.setMeta('openMention',true);return true})
+          .run();
       })]:[]),
       ...(showTemplates?[command('模板内容',Layers,'mbnr')]:[]),
       command('表情',Smile,'bq'),
@@ -272,13 +287,14 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
     }
     slashKeyRef.current=e=>{
       if(e.isComposing||e.keyCode===229)return false;
-      if(e.key==='Escape'){
+      const plain=!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
+      if(plain&&e.key==='Escape'){
         e.preventDefault();
-        setDismissedFrom(activeSlash.from);
+        setArmedFrom(null);
         setSide('');
         return true;
       }
-      if(!flatRows.length)return false;
+      if(!plain||!flatRows.length)return false;
       if(e.key==='ArrowDown'){
         e.preventDefault();
         setSide('');

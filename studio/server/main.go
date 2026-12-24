@@ -302,6 +302,10 @@ func (c *request) publicRoute() {
 		respond(w, 200, c.senderRoute(path))
 		return
 	}
+	if doc, ok := parseMentionPath(path); ok {
+		respond(w, 200, c.handleMentions(path, doc))
+		return
+	}
 	c.execute(path)
 }
 
@@ -362,9 +366,6 @@ func (c *request) route(path string) any {
 		f := c.file(doc, false)
 		found(f.supportsMedia())
 		return c.downloadAttachment(f, att, isImagePath(path))
-	}
-	if doc, ok := parseMentionPath(path); ok {
-		return c.mentions(doc)
 	}
 	kind, key := "md", strings.TrimPrefix(path, "/")
 	if strings.HasPrefix(path, "/rich/") {
