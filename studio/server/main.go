@@ -302,6 +302,10 @@ func (c *request) publicRoute() {
 		respond(w, 200, c.senderRoute(path))
 		return
 	}
+	if doc, ok := parseMentionPath(path); ok {
+		respond(w, 200, c.handleMentions(path, doc))
+		return
+	}
 	c.execute(path)
 }
 

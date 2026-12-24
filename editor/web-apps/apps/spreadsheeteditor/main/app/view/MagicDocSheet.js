@@ -101,7 +101,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             formula:['.md-sheet-formula-native',['#slot-btn-additional-formula','|','#slot-btn-trace-prec','#slot-btn-trace-dep','#slot-btn-remove-arrows','#slot-btn-show-formulas','|','#slot-btn-calculate']],
             data:['.md-sheet-data-native',['#slot-btn-text-column','|','#slot-btn-group','#slot-btn-ungroup','#slot-btn-show-details','#slot-btn-hide-details','|','#slot-btn-goal-seek']],
             layout:['.md-sheet-layout-native',['#slot-btn-pagemargins','#slot-btn-pageorient','#slot-btn-pagesize','#slot-btn-printarea','#slot-btn-pagebreak','#slot-btn-scale','#slot-btn-printtitles','|','#slot-chk-print-gridlines','#slot-chk-print-headings','|','#slot-btn-colorschemas']],
-            draw:['.md-sheet-draw-native',['#slot-btn-draw-select','#slot-btn-draw-pen-0','#slot-btn-draw-pen-1','#slot-btn-draw-pen-2','#slot-btn-draw-eraser']],
+            draw:['.md-sheet-draw-native',['#slot-btn-draw-select','#slot-btn-draw-pen-0','#slot-btn-draw-pen-2','#slot-btn-draw-eraser']],
             protect:['.md-sheet-protect-native',['#slot-btn-protect-sheet','#slot-btn-protect-wb','#slot-btn-protect-range','|','#slot-chk-locked-cell','#slot-chk-hidden-formula']],
             view:['.md-sheet-view-native',['#slot-btn-view-normal','#slot-btn-view-pagebreak','|','#slot-chk-formula','#slot-chk-heading','#slot-chk-gridlines','#slot-chk-zeros']]
         };

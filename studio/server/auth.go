@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
+	_ "embed"
 	"encoding/base64"
 	"encoding/json"
 	"github.com/golang-jwt/jwt/v5"
@@ -22,6 +23,9 @@ import (
 	"sync"
 	"time"
 )
+
+//go:embed signed_out.html
+var signedOutPage string
 
 type provider struct {
 	policyConfig                           sessionPolicy
@@ -454,7 +458,7 @@ func (c *request) authenticate(path string) bool {
 	}
 	if path == "/auth/signed-out" {
 		c.w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(c.w, `<!doctype html><h1>已退出即应文档</h1><a href="/studio/">重新登录</a>`)
+		io.WriteString(c.w, signedOutPage)
 		return true
 	}
 	c.loadSession()

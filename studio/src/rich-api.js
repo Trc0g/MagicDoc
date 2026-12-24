@@ -98,3 +98,25 @@ export async function importDocument(file, node) {
   const content = await readWord(file);
   return newDocument(file.name.replace(/\.docx$/i, '').slice(0, 160), content, '', node);
 }
+
+export async function mentionCandidates(id, signal) {
+  const response = await workspaceFetch('/studio/api/documents/' + encodeURIComponent(id) + '/mentions', {
+    cache: 'no-store',
+    signal,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(result.error || '无法读取成员列表'), {status: response.status});
+  return result;
+}
+
+export async function notifyMentions(id, ids) {
+  const response = await workspaceFetch('/studio/api/documents/' + encodeURIComponent(id) + '/mentions', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ids}),
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(result.error || '无法发送通知'), {status: response.status});
+  return result;
+}

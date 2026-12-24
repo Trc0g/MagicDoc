@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describeAttachment } from './utils';
 import { Editor, Extension } from '@tiptap/core';
@@ -9,14 +9,16 @@ import { extensions } from '../../editor/web-apps/apps/richtexteditor/schema';
 import { marginMm } from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import { TableTools } from '../../editor/web-apps/apps/richtexteditor/table-tools';
 import { RichToolbar } from '../../editor/web-apps/apps/richtexteditor/toolbar';
+import { hasMentionOf, selfMentionHighlight } from '../../editor/web-apps/apps/richtexteditor/mention';
+import { MentionMenu, MentionPopover } from '../../editor/web-apps/apps/richtexteditor/mention-menu';
 import { useRights } from './link-access';
-import { guest } from './session';
+import { account, guest } from './session';
 import { DocumentOpening } from './document-opening';
 import { DocumentHeader, OnlinePeople } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
-import { documentAPI, downloadAttachment, newDocument, uploadMedia } from './rich-api';
+import { documentAPI, downloadAttachment, mentionCandidates, newDocument, notifyMentions, uploadMedia } from './rich-api';
 import { hasUploads, uploadPlaceholders } from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
 import { mediaInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
@@ -113,27 +115,41 @@ function Document({ id, initial, notify }) {
   allowedRef.current = allowed;
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
+  const [readOnly, setReadOnly] = useState(initial.role === 'viewer');
+  const mentionsEnabled = !readOnly && !guest && !!account;
   const toolbarWorkspace = useMemo(
     () => {
       const uploadImage = (file, progress) => uploadMedia(id, file, 'images', initial.uploadLimits, progress);
       return {
         ...TOOLBAR_WORKSPACE,
+        mentionsEnabled,
         uploadAttachment: (file, progress) => uploadMedia(id, file, 'attachments', initial.uploadLimits, progress),
         uploadImage,
         prepareImages: doc => uploadEmbeddedImages(doc, uploadImage),
       };
     },
-    [id, initial.uploadLimits],
+    [id, initial.uploadLimits, mentionsEnabled],
   );
   const paper = useRef(null);
   const canvas = useRef(null);
   const titleInput = useRef(null);
+  const mentionKeyRef = useRef(null);
+  const slashKeyRef = useRef(null);
+  const mentionClickRef = useRef(null);
+  const mentionCardsBlockedRef = useRef(false);
+  const mentionNextFetchAtRef = useRef(0);
+  const mentionInflightRef = useRef(null);
+  const mentionDocRef = useRef(id);
+  mentionDocRef.current = id;
   const [, render] = useState(0);
+  const [activeMention, setActiveMention] = useState(null);
+  const [mentionData, setMentionData] = useState(null);
+  const [mentionLoading, setMentionLoading] = useState(false);
+  const [mentionError, setMentionError] = useState('');
   const [name, setName] = useState(initial.name);
   const [icon, setIcon] = useState(initial.icon);
   const [infoOpen, setInfoOpen] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
-  const [readOnly, setReadOnly] = useState(initial.role === 'viewer');
   const [status, setStatus] = useState('已保存');
   const [conflict, setConflict] = useState(false);
   const [titleFocus, setTitleFocus] = useState(false);
@@ -213,16 +229,21 @@ function Document({ id, initial, notify }) {
   }
 
   useEffect(() => {
+    mentionCardsBlockedRef.current = false;
+    mentionNextFetchAtRef.current = 0;
+    mentionInflightRef.current = null;
+    setActiveMention(null);
+    setMentionData(null);
+    setMentionError('');
     const client = newClientID();
     const queue = collab({ clientID: client });
     const collaboration = Extension.create({
       name: 'documentCollaboration',
-      addProseMirrorPlugins: () => [queue, peerCursors, findHighlight, uploadPlaceholders],
+      addProseMirrorPlugins: () => [queue, peerCursors, findHighlight, uploadPlaceholders, selfMentionHighlight(account?.id)],
     });
     const shortcuts = {
       save: flush,
       link: () => linkRef.current?.(),
-      insert: () => setInsertOpen('caret'),
     };
     const instance = new Editor({
       editable: !readOnly,
@@ -244,9 +265,22 @@ function Document({ id, initial, notify }) {
       editorProps: {
         ...mediaInput(() => instance, toolbarWorkspace),
         attributes: { role: 'textbox', 'aria-label': '文档正文', 'aria-multiline': 'true' },
+        handleClickOn(_view, _pos, node, nodePos, event) {
+          if (node.type.name !== 'mention') return false;
+          const dom = event.target?.closest?.('.rich-mention');
+          if (!dom) return false;
+          return mentionClickRef.current?.({
+            id: node.attrs.id || '',
+            label: node.attrs.label || '用户',
+            pos: nodePos,
+            dom,
+          }) ?? false;
+        },
         // Bypass all keymaps while composing, including those from StarterKit.
         handleDOMEvents: { keydown: (view, e) => composing(e) || view.composing },
         handleKeyDown(view, e) {
+          if (mentionKeyRef.current?.(e)) return true;
+          if (slashKeyRef.current?.(e)) return true;
           return view.dom === e.target && editShortcut(instance, e, shortcuts);
         },
       },
@@ -255,6 +289,7 @@ function Document({ id, initial, notify }) {
         if (!transaction.docChanged) sync.current?.cursor();
       },
       onUpdate: ({ transaction }) => {
+        if (transaction.docChanged) setActiveMention(null);
         if (!transaction.getMeta('remoteSync')) {
           const urgent = transaction.getMeta('uploadComplete') || ['paste', 'drop'].includes(transaction.getMeta('uiEvent'));
           sync.current?.changed(undefined, urgent);
@@ -300,6 +335,116 @@ function Document({ id, initial, notify }) {
       instance.destroy();
     };
   }, [id]);
+
+  const ensureMentionUsers = useCallback(
+    (force = false) => {
+      if (!mentionsEnabled || mentionInflightRef.current) return;
+      if (!force && Date.now() < mentionNextFetchAtRef.current) return;
+      const targetDoc = id;
+      setMentionLoading(true);
+      setMentionError('');
+      const req = mentionCandidates(targetDoc)
+        .then(result => {
+          if (mentionDocRef.current !== targetDoc) return;
+          setMentionData(result);
+          mentionNextFetchAtRef.current = Date.now() + (result.usersAvailable === false ? 10000 : 30000);
+        })
+        .catch(e => {
+          if (mentionDocRef.current !== targetDoc) return;
+          setMentionError(e?.message || '无法加载成员列表');
+          mentionNextFetchAtRef.current = Date.now() + 10000;
+        })
+        .finally(() => {
+          if (mentionInflightRef.current === req) {
+            mentionInflightRef.current = null;
+          }
+          if (mentionDocRef.current === targetDoc) {
+            setMentionLoading(false);
+          }
+        });
+      mentionInflightRef.current = req;
+    },
+    [id, mentionsEnabled],
+  );
+
+  const retryMentionUsers = useCallback(() => ensureMentionUsers(true), [ensureMentionUsers]);
+
+  const mentionCandidatesState = useMemo(
+    () => ({
+      data: mentionData,
+      loading: mentionLoading,
+      error: mentionError,
+      ensureLoaded: ensureMentionUsers,
+      retry: retryMentionUsers,
+    }),
+    [mentionData, mentionLoading, mentionError, ensureMentionUsers, retryMentionUsers],
+  );
+
+  useEffect(() => {
+    if (!mentionsEnabled) {
+      mentionClickRef.current = null;
+      setActiveMention(null);
+      return;
+    }
+    mentionClickRef.current = item => {
+      setActiveMention(prev => (prev?.pos === item.pos && prev?.id === item.id ? null : item));
+      return true;
+    };
+    return () => {
+      mentionClickRef.current = null;
+    };
+  }, [mentionsEnabled]);
+
+  const sendMentionNotify = useCallback(
+    async (user, meta) => {
+      if (!user || user.self || !meta?.cards || mentionCardsBlockedRef.current) return false;
+      if (!user.canNotify) {
+        notifyRef.current('对方暂时无法接收通知', 'warning');
+        return false;
+      }
+      try {
+        const saved = await flush();
+        if (!editor || editor.isDestroyed) return false;
+        if (!saved) {
+          notifyRef.current('文档尚未保存，未发送通知，请保存后重试', 'warning');
+          return false;
+        }
+        if (!hasMentionOf(editor.state.doc, user.mentionId || user.id)) {
+          return false;
+        }
+        const result = await notifyMentions(id, [user.id]);
+        if (result.reauthorize || result.notificationError === 'reauthorize') {
+          mentionCardsBlockedRef.current = true;
+          setMentionData(prev => (prev ? { ...prev, reauthorize: true, cards: false } : prev));
+        }
+        if (result.sent >= 1) {
+          notifyRef.current(`已通知 ${user.name}`, 'success');
+          return true;
+        }
+        const reasons = {
+          reauthorize: '请重新登录即应后发送通知',
+          target_unavailable: '对方暂时无法接收通知',
+          rate_limited: '通知发送过于频繁，请稍后再试',
+          delivery_rejected: '即应拒绝了本次通知',
+        };
+        const code = result.notificationError || result.results?.find(item => item.status === 'failed')?.code;
+        notifyRef.current(reasons[code] || '暂时无法确认通知发送结果', 'warning');
+        return false;
+      } catch {
+        notifyRef.current('暂时无法发送通知，请稍后重试', 'warning');
+        return false;
+      }
+    },
+    [editor, id],
+  );
+
+  const handleMentionSelect = useCallback(
+    async (user, meta, shouldNotify) => {
+      if (!shouldNotify) return;
+      await sendMentionNotify(user, meta);
+    },
+    [sendMentionNotify],
+  );
 
   useEffect(() => {
     document.title = (name || '无标题文档') + ' · ' + PRODUCT_NAME;
@@ -483,6 +628,7 @@ function Document({ id, initial, notify }) {
           enabled={!readOnly && !titleFocus}
           insertOpen={insertOpen}
           setInsertOpen={setInsertOpen}
+          slashKeyRef={slashKeyRef}
           ui={TOOLBAR_UI}
           workspace={toolbarWorkspace}
         />
@@ -554,8 +700,26 @@ function Document({ id, initial, notify }) {
               </span>
             </div>
             <div className="rich-body">
-              <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} />
+              <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} data-mentions={mentionsEnabled} />
               {editor && !readOnly && <TableTools editor={editor} canvas={canvas} />}
+              {editor && mentionsEnabled && (
+                <>
+                  <MentionMenu
+                    editor={editor}
+                    enabled={mentionsEnabled}
+                    candidates={mentionCandidatesState}
+                    onSelect={handleMentionSelect}
+                    keyHandlerRef={mentionKeyRef}
+                  />
+                  <MentionPopover
+                    active={activeMention}
+                    accountId={account?.id}
+                    candidates={mentionCandidatesState}
+                    onNotify={sendMentionNotify}
+                    onClose={() => setActiveMention(null)}
+                  />
+                </>
+              )}
             </div>
           </article>
         </div>

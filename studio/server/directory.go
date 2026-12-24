@@ -112,11 +112,15 @@ func (c *request) loadGroups() {
 
 // Keep directory results scoped to the current caller. Create a local identity
 // only when the owner actually grants access to a new contact.
-func (c *request) contacts() map[string]M {
+func (c *request) contactItems() ([]M, bool) {
 	var items []M
 	if !optional(func() { items = c.pages("users") }) {
-		return nil
+		return nil, false
 	}
+	return items, true
+}
+
+func (c *request) mapContacts(items []M) map[string]M {
 	existing := map[string]string{}
 	c.each("SELECT subject,user_id FROM oidc_users WHERE issuer=$1", func(r *sql.Rows) {
 		var sub, uid string
@@ -146,6 +150,14 @@ func (c *request) contacts() map[string]M {
 		visible[uid] = M{"sub": sub, "name": m["name"], "avatar": avatar, "can_notify": m["can_notify"]}
 	}
 	return visible
+}
+
+func (c *request) contacts() map[string]M {
+	items, ok := c.contactItems()
+	if !ok {
+		return nil
+	}
+	return c.mapContacts(items)
 }
 func (c *request) groupIDs() (ids []string) {
 	optional(func() {

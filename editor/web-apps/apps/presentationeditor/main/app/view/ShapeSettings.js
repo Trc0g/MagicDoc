@@ -1620,8 +1620,9 @@ define([
 
             this.btnEditShape = new Common.UI.Button({
                 parentEl: $('#shape-button-edit-shape'),
-                cls: 'btn-text-menu-default',
+                cls: 'btn-toolbar align-left',
                 caption: this.textEditShape,
+                iconCls: 'toolbar__icon btn-menu-shape',
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
                     cls: 'shifted-right',
@@ -1653,8 +1654,9 @@ define([
 
             this.btnEditChangeShape = new Common.UI.Button({
                 parentEl: $('#shape-button-change-shape'),
-                cls: 'btn-text-menu-default',
+                cls: 'btn-toolbar align-left',
                 caption: this.textEditShape,
+                iconCls: 'toolbar__icon btn-menu-shape',
                 style: "width:100%;",
                 menu: new Common.UI.Menu({
                     menuAlign: 'tr-br',
@@ -1669,8 +1671,9 @@ define([
 
             this.btnShadowShape = new Common.UI.Button({
                 parentEl: $('#shape-button-shadow-shape'),
-                cls: 'btn-text-menu-default',
+                cls: 'btn-toolbar align-left',
                 caption: this.textShadow,
+                iconCls: 'toolbar__icon btn-shadow',
                 style: "width:100%;",
                 menu: true,
                 dataHint: '1',

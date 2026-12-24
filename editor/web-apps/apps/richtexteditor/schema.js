@@ -4,6 +4,7 @@ import {Decoration, DecorationSet} from '@tiptap/pm/view';
 import {Extension, Mark} from '@tiptap/core';
 import {TaskItem,TaskList} from '@tiptap/extension-list';
 import {ParagraphLayout,Formula,Callout,Contents,PageDivider,LayoutColumns,LayoutColumn,EnhancedCodeBlock,FileCard} from './blocks';
+import {Mention} from './mention';
 import StarterKit from '@tiptap/starter-kit';
 import {TableKit, TableView} from '@tiptap/extension-table';
 import Image from '@tiptap/extension-image';
@@ -46,7 +47,7 @@ const tableCaretHint = Extension.create({
 
 export const extensions = [
   tableCaretHint, Diagrams,
-  ...verticalMarks, ParagraphLayout, Formula, Callout, Contents, PageDivider, LayoutColumns, LayoutColumn, FileCard, EnhancedCodeBlock, TaskList, TaskItem.configure({nested:true}),
+  ...verticalMarks, ParagraphLayout, Formula, Mention, Callout, Contents, PageDivider, LayoutColumns, LayoutColumn, FileCard, EnhancedCodeBlock, TaskList, TaskItem.configure({nested:true}),
   StarterKit.configure({codeBlock: false, link: {openOnClick: false}, trailingNode: false}),
   TextStyleKit, Highlight.configure({multicolor: true}),
   TextAlign.configure({types: ['heading', 'paragraph']}),

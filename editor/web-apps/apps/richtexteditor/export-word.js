@@ -16,6 +16,7 @@ function hex(value) {
 
 async function inline(node) {
   if (node.type === 'formula') return ImportedXmlComponent.fromXmlString(mml2omml(formulaML(node.attrs.latex))).root[0];
+  if (node.type === 'mention') return new TextRun({text: '@' + (node.attrs?.label || '用户'), color: '2767D9'});
   if (node.type === 'hardBreak') return new TextRun({break: 1});
   if (node.type === 'image') {
     const {src, alt, width, height} = node.attrs;

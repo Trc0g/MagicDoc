@@ -53,7 +53,7 @@ palette.push('#ffffff','#eeeeee','#d8d8d8','#bdbdbd','#999999','#646464','#33333
 const backgrounds = ['#fff19d','#ffcfc8','#d9eacb','#c9e6ff','#ebdbfb','#ffffff','#dddddd','#ffe17d','#ffaaa2','#b1dc96','#91c4ed','#c7aff1','#f4d2e8','#f0f2f5'];
 const alignments = [['left','左对齐',AlignLeft],['center','居中',AlignCenter],['right','右对齐',AlignRight],['justify','两端对齐',AlignJustify]];
 
-export function RichToolbar({editor, linkRef, notify, enabled, actions, insertOpen, setInsertOpen, ui, workspace}) {
+export function RichToolbar({editor, linkRef, notify, enabled, actions, insertOpen, setInsertOpen, slashKeyRef, ui, workspace}) {
   const {Popup, Action, Tool} = ui;
   const image = useRef(null), [linkOpen,setLinkOpen] = useState(false),[href,setHref] = useState(''),[error,setError] = useState('');
   function openLink() {
@@ -126,7 +126,7 @@ export function RichToolbar({editor, linkRef, notify, enabled, actions, insertOp
   }
   return <div className="rich-toolbar" role="toolbar" aria-label="正文格式">
     <DocumentMenu editor={editor} enabled={enabled} actions={actions}/>
-    <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} ui={ui} workspace={workspace} pickImage={()=>image.current.click()}
+    <InsertMenu notify={notify} editor={editor} enabled={enabled} open={insertOpen} setOpen={setInsertOpen} slashKeyRef={slashKeyRef} ui={ui} workspace={workspace} pickImage={()=>image.current.click()}
       openLink={openLink}/>
     <i/><Tool label="撤销" icon={Undo2} disabled={disabled || !editor.can().undo()} onClick={()=>run().undo().run()}/>
     <Tool label="重做" icon={Redo2} disabled={disabled || !editor.can().redo()} onClick={()=>run().redo().run()}/>

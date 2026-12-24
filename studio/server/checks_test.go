@@ -239,3 +239,32 @@ func TestActiveRenewal(t *testing.T) {
 		t.Fatal("active renewal did not revoke just the removed group")
 	}
 }
+
+func TestNearExpiryRenewal(t *testing.T) {
+	var calls atomic.Int32
+	p := checkProvider(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		respond(w, 200, answers(readChecks(r)))
+	})
+	q := &p.memberships
+	k := checkKey{Subject: "u", SID: "sid", Group: "g-design"}
+	if !q.lookup(t.Context(), p, []checkKey{k})[k].allowed {
+		t.Fatal("initial lookup failed")
+	}
+	// Simulate an idle user returning with only 50ms left on the cached lease.
+	q.mu.Lock()
+	e := q.entries[k]
+	e.until = now() + 50
+	e.deadline = time.Now().Add(50 * time.Millisecond)
+	e.renew = now() - 10
+	e.touched = now() - 4000
+	q.mu.Unlock()
+	if !q.lookup(t.Context(), p, []checkKey{k})[k].allowed {
+		t.Fatal("near-expiry lookup failed")
+	}
+	// Wait past the old 50ms deadline; checkAccess must still see a fresh renewed lease.
+	time.Sleep(80 * time.Millisecond)
+	if calls.Load() != 2 || !q.current(k) {
+		t.Fatalf("expected synchronous renewal (calls=%d, current=%v)", calls.Load(), q.current(k))
+	}
+}

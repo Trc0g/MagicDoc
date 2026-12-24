@@ -87,6 +87,7 @@ define([], function () {
     function choice(parent, label, entries, value, change, disabled = false) {
         const root = document.createElement('span');
         root.className = 'md-choice';
+        root.setAttribute('oo_editor_input', 'true');
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'md-choice-trigger';
@@ -112,6 +113,7 @@ define([], function () {
         function open() {
             list = document.createElement('span');
             list.className = 'md-choice-list';
+            list.setAttribute('oo_editor_input', 'true');
             list.setAttribute('role', 'listbox');
             list.setAttribute('aria-label', label);
             for (const [key, text] of entries) {

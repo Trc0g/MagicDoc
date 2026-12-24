@@ -23,6 +23,8 @@ func (c *request) prepareAccess(path string) {
 	default:
 		if doc, _, ok := parseAttachmentPath(path); ok {
 			key = doc
+		} else if doc, ok := parseMentionPath(path); ok {
+			key = doc
 		} else {
 			_, key, _ = strings.Cut(path, "/")
 			if strings.HasPrefix(key, "personal/share/") {
