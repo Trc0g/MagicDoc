@@ -484,9 +484,20 @@ export function BlockTools({editor, paper, canvas, notify}) {
       const paperRect = paper?.current?.getBoundingClientRect() || bodyRect;
       if (!rect.height && !rect.width) { setHandleBox(null); return; }
 
+      let anchorLeft = rect.left;
+      if (fresh.inColumn) {
+        const colDom = editor.view.nodeDOM(fresh.inColumn.colPos);
+        if (colDom?.nodeType === 1) {
+          anchorLeft = Math.min(anchorLeft, colDom.getBoundingClientRect().left);
+        }
+      } else if (fresh.inList && fresh.inList.listNode.type.name !== 'taskList') {
+        // Clear ::marker (bullet / number) rendered to the left of <li>.
+        anchorLeft -= 20;
+      }
+
       const isTable = fresh.node.type.name === 'table';
-      const gap = isTable ? 22 : (fresh.inColumn ? 4 : 6);
-      let left = rect.left - bodyRect.left - HANDLE_WIDTH - gap;
+      const gap = isTable ? 22 : (fresh.inColumn && fresh.inColumn.colIndex > 0 ? 4 : 6);
+      let left = anchorLeft - bodyRect.left - HANDLE_WIDTH - gap;
       // Keep handle inside the visible paper surface even in narrow-margin mode.
       const minLeft = paperRect.left - bodyRect.left + 4;
       if (!fresh.inColumn || fresh.inColumn.colIndex === 0) {
