@@ -116,9 +116,10 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             }
         }
 
-        function open(key, b, title) {
+        function open(key, b, title, opts) {
             if (!key) { close(); return; }
             if (!b && key === 'home') { close(); return; }
+            const { width = 360, heading: showHeading = true } = typeof opts === 'number' ? { width: opts } : (opts || {});
             b = b || categories.querySelector('[data-command-group="' + CSS.escape(key) + '"]') || file;
             if (anchor === b && (menu || panel?.dataset.tab === key)) { close(true); return; }
             close();
@@ -150,15 +151,17 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
                 panel = target;
                 panel.dataset.mdCommandSurface = '';
                 panel.setAttribute('aria-label', headingLabel);
-                heading = document.createElement('header');
-                heading.className = 'md-reader-heading';
-                heading.textContent = headingLabel;
-                button('×', () => close(true), heading).setAttribute('aria-label', '关闭工具面板');
-                panel.prepend(heading);
-                position(panel, b, 360);
-                heading.lastChild.focus();
+                if (showHeading) {
+                    heading = document.createElement('header');
+                    heading.className = 'md-reader-heading';
+                    heading.textContent = headingLabel;
+                    button('×', () => close(true), heading).setAttribute('aria-label', '关闭工具面板');
+                    panel.prepend(heading);
+                }
                 RibbonCore.fireTabActive(view, key);
                 adapter?.onOpenCommandPanel?.(panel, key);
+                position(panel, b, width);
+                (heading?.lastChild || panel.querySelector('button:not(:disabled)'))?.focus();
             }
             anchor?.setAttribute('aria-expanded', 'true');
         }

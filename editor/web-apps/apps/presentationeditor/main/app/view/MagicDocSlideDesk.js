@@ -4,9 +4,11 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
     const paths={
         undo:IconsHelper.PATHS.undo,
         redo:IconsHelper.PATHS.redo,
+        back:'M19 12H5m6-6-6 6 6 6',
         text:'M3 5h18m-9 0v15m-4 0h8',
         shape:'M3 3h12v12H3z M16 10a6 6 0 1 1-6 6',
         line:'M3 4h7v13h10m-4-4 4 4-4 4',
+        draw:'M15.5 3.5a2.1 2.1 0 0 1 3 3L9 16l-4 1 1-4z M4 20c2.5-1.8 4.5 1.8 7 0s4.5 1.8 7 0',
         image:'M3 4h18v16H3z M3 17l6-6 4 3 4-5 4 5',
         table:'M3 4h18v16H3z M3 10h18M10 10v10',
         chart:'M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7',
@@ -21,7 +23,6 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         layout:'M3 4h18v16H3z M3 10h18M10 10v10',
         format:'m5 15 10-10 4 4L9 19l-6 2z M12 8l4 4',
         theme:'M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-3 2-3h2c5 0 3-11-6-12z M7 10h1m2-3h1m4 1h1',
-        master:'M3 7h14v12H3z M7 4h14v12',
         size:'M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4',
         transit:'M4 6h10v12H4z M16 9l4 3-4 3',
         animate:'M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
@@ -60,7 +61,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         const layoutName=layout=>layoutNames[layout.get('title')]||layout.get('title');
         const panels=Panels.mount(view,ctl,layoutName,openOrigin);
 
-        // Left persistent quick actions in row 1: + 新建幻灯片 ⌄ | 撤销 重做
+        // Left persistent quick actions in row 1: + 新建幻灯片 ⌄ (or ← 退出母版 in master mode) | 撤销 重做
         const quick=document.createElement('div');quick.className='md-slide-quick';tabRow.append(quick);
         const add=button('新建幻灯片',()=>{if(allowed('#slot-addslide button'))ctl.onAddSlide();},quick);
         add.className='md-slide-add';bindings.push([add,'#slot-addslide button']);
@@ -73,6 +74,12 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         addOpts.className='md-slide-add-opts';addOpts.setAttribute('aria-label','幻灯片操作');addOpts.setAttribute('aria-haspopup','menu');
         addOpts.append(IconsHelper.createSvg('caretDown',null,'0 0 12 12'));
         bindings.push([addOpts,'#slot-addslide button']);
+        const exitMasterBtn=button('退出母版',()=>{
+            close();panels.close();
+            PE.getController('ViewTab')?.changeViewMode('normal');
+        },quick);
+        exitMasterBtn.className='md-slide-exit-master';exitMasterBtn.hidden=true;
+        glyph(exitMasterBtn,'back');
         sep(quick);
         for(const [label,id] of [['撤销','undo'],['重做','redo']]){
             const sel='#slot-btn-'+id+' button';
@@ -82,7 +89,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
 
         // Tab bar in row 1
         const tabNav=document.createElement('div');tabNav.className='md-slide-tabs';tabNav.setAttribute('role','tablist');tabRow.append(tabNav);
-        const tabDefs=[['home','开始'],['ins','插入'],['design','设计'],['transit','切换'],['animate','动画'],['draw','绘图'],['view','视图']];
+        const tabDefs=[['slideMaster','幻灯片母版'],['home','开始'],['ins','插入'],['design','设计'],['transit','切换'],['animate','动画'],['view','视图']];
         const tabBtns=new Map(),panes=new Map();
         const slotClaimer=RibbonCore.createSlotClaimer(host,'md-slide-sep');
         const claimSlots=(pane,groups)=>slotClaimer.claimGroups(pane,groups,'md-slide-native-group');
@@ -91,6 +98,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         for(const [id,label] of tabDefs){
             const t=button(label,()=>selectTab(id),tabNav);
             t.className='md-slide-tab';t.setAttribute('role','tab');t.dataset.slideTab=id;
+            if(id==='slideMaster')t.hidden=true;
             tabBtns.set(id,t);
             const pane=document.createElement('div');pane.className='md-slide-pane';pane.dataset.slidePane=id;pane.hidden=true;
             bodyRow.append(pane);panes.set(id,pane);
@@ -122,6 +130,22 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         addBtn(insPane,'文本','text','.slot-instext button',()=>source('.slot-instext button').click(),'md-slide-cmd');
         addBtn(insPane,'形状','shape',insShapes,b=>openOrigin('ins',b,'.slot-combo-insertshape .open-menu',380),'md-slide-cmd');
         addBtn(insPane,'连接线','line',shapes,b=>pop(b,[['折线','bentConnector5'],['曲线','curvedConnector3'],['多段线','polyline2'],['直线','line']].map(([l,id])=>[l,()=>ctl.onInsertShape(id),allowed(shapes)]),'md-slide-compact'),'md-slide-cmd');
+        const drawPen='#slot-btn-draw-pen-0 button';
+        const drawMenuOpts={width:176,heading:false};
+        const drawBtn=button('手绘',b=>{
+            if(!allowed(drawPen))return;
+            panels.close();
+            open('draw',b,'手绘',drawMenuOpts);
+        },insPane);
+        drawBtn.className='md-slide-cmd';
+        drawBtn.setAttribute('aria-haspopup','true');
+        drawBtn.setAttribute('aria-expanded','false');
+        glyph(drawBtn,'draw');
+        bindings.push([drawBtn,drawPen]);
+        const onDrawStart=()=>drawBtn.setAttribute('aria-pressed','true');
+        const onDrawStop=()=>drawBtn.setAttribute('aria-pressed','false');
+        Common.NotificationCenter.on('draw:start',onDrawStart);
+        Common.NotificationCenter.on('draw:stop',onDrawStop);
         addBtn(insPane,'图片','image',imageButton,()=>ctl.onInsertImageClick('file'),'md-slide-cmd');
         addBtn(insPane,'表格','table',tableBtn,b=>openOrigin('ins',b,tableBtn,240),'md-slide-cmd');
         sep(insPane);
@@ -195,23 +219,40 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             pop(anchor,layouts,'md-slide-layouts');
         },'md-slide-cmd');
         addBtn(designPane,'幻灯片尺寸','size','#slot-btn-slidesize button',b=>openOrigin('design',b,'#slot-btn-slidesize button',240),'md-slide-cmd');
-        const masterBtn=addBtn(designPane,'母版','master',null,()=>{
-            panels.close();
+        let activeTab='home',prevNormalTab=null,exitMasterTarget=null,inMasterMode=false,masterTipTimer=0;
+        const syncMaster=forceMode=>{
             const viewCtl=PE.getController('ViewTab');
-            if(!viewCtl?.view?.btnSlideMaster)RibbonCore.fireTabActive(view,'view');
-            if(!viewCtl?.view?.btnSlideMaster||viewCtl.view.btnSlideMaster.isDisabled())return;
-            viewCtl.changeViewMode(viewCtl._state?.slideMasterMode?'normal':'master');
-            syncMaster();
-        },'md-slide-cmd');
-        const syncMaster=()=>{
-            const viewCtl=PE.getController('ViewTab');
-            const btn=viewCtl?.view?.btnSlideMaster;
-            masterBtn.disabled=!!btn&&btn.isDisabled();
-            masterBtn.setAttribute('aria-pressed',String(!!viewCtl?._state?.slideMasterMode));
+            const isMaster=typeof forceMode==='boolean'?forceMode:forceMode==='master'?true:forceMode==='normal'?false:!!viewCtl?._state?.slideMasterMode;
+            const wasMaster=inMasterMode;
+            inMasterMode=isMaster;
+            const masterTab=tabBtns.get('slideMaster');
+            if(masterTab)masterTab.hidden=!isMaster;
+            for(const id of ['transit','animate']){
+                const t=tabBtns.get(id);
+                if(t)t.hidden=isMaster;
+            }
+            add.hidden=isMaster;
+            addOpts.hidden=isMaster;
+            exitMasterBtn.hidden=!isMaster;
+            if(isMaster){
+                Common.UI.TooltipManager?.closeTip?.('masterTab');
+                clearTimeout(masterTipTimer);
+                masterTipTimer=setTimeout(()=>Common.UI.TooltipManager?.closeTip?.('masterTab'),150);
+            }else if(wasMaster){
+                const fallback=activeTab==='slideMaster'?(prevNormalTab&&prevNormalTab!=='slideMaster'?prevNormalTab:'home'):activeTab;
+                prevNormalTab=null;
+                exitMasterTarget=fallback;
+                queueMicrotask(()=>{exitMasterTarget=null;});
+                if(activeTab!==fallback)selectTab(fallback);
+            }
+        };
+        const onTabVisible=(name,visible)=>{
+            if(name==='slideMaster')syncMaster(!!visible);
         };
         const viewTabView=PE.getController('ViewTab')?.view;
         viewTabView?.on('viewmode:change',syncMaster);
-        renderThemes();syncMaster();
+        Common.NotificationCenter.on('tab:visible',onTabVisible);
+        renderThemes();
 
         // 4. 切换 (transit) & 5. 动画 (animate): gallery picker + flat native timing/effect controls
         const transitPane=panes.get('transit');
@@ -220,7 +261,12 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         addBtn(animatePane,'动画效果','animate','#animation-field-effects .open-menu',b=>openOrigin('animate',b,'#animation-field-effects .open-menu',420),'md-slide-cmd');
         addBtn(panes.get('view'),'批注','comment',null,()=>RibbonCore.toggleCommentsPanel(PE),'md-slide-cmd');
 
-        // Lazy native slot groups for 切换, 动画, 绘图, 视图
+        // Lazy native slot groups for 幻灯片母版, 切换, 动画, 视图
+        const slideMasterGroups=[
+            ['span.btn-slot#id-toolbar-btn-add-slide-master','span.btn-slot#id-toolbar-btn-add-layout'],
+            ['span.btn-slot#tlbtn-insertplaceholder'],
+            ['span.btn-slot#slot-chk-title','span.btn-slot#slot-chk-footers']
+        ];
         const transitGroups=[
             ['#transit-button-parameters','#transit-button-preview'],
             ['#transit-duration','#transit-spin-duration','#transit-checkbox-startonclick','#transit-checkbox-delay','#transit-spin-delay'],
@@ -233,7 +279,6 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             ['#animation-repeat','#animation-spin-repeat','#animation-checkbox-rewind'],
             ['#animation-moveearlier','#animation-movelater','#animation-button-pane']
         ];
-        const drawGroups=[['#slot-btn-draw-select','#slot-btn-draw-pen-0','#slot-btn-draw-pen-1','#slot-btn-draw-pen-2','#slot-btn-draw-eraser']];
         const viewGroups=[
             ['#slot-btn-normal','#slot-btn-slide-master'],
             ['#slot-chk-notes','#slot-chk-rulers','#slot-btn-guides','#slot-btn-gridlines'],
@@ -242,7 +287,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         const hydrateLazy=id=>{
             const pane=panes.get(id);
             if(!pane||pane.dataset.hydrated)return;
-            const map={transit:transitGroups,animate:animateGroups,draw:drawGroups,view:viewGroups}[id];
+            const map={slideMaster:slideMasterGroups,transit:transitGroups,animate:animateGroups,view:viewGroups}[id];
             if(!map)return;
             if(map.flat().some(sel=>source(sel))){
                 if(pane.children.length)sep(pane);
@@ -259,9 +304,18 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             syncMaster();
         };
         const locks=new MutationObserver(sync);
-        for(const [,s] of bindings){const slot=source(s.split(' ')[0]);if(slot)locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});}
+        const observedSlots=new Set();
+        const observeBindings=()=>{
+            for(const [,s] of bindings){
+                const slot=source(s.split(' ')[0]);
+                if(slot&&!observedSlots.has(slot)){
+                    observedSlots.add(slot);
+                    locks.observe(slot,{attributes:true,subtree:true,childList:true,attributeFilter:['class','disabled']});
+                }
+            }
+        };
+        observeBindings();
 
-        let activeTab='home';
         function selectTab(id){
             close();panels.close();
             activeTab=id;
@@ -271,6 +325,31 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             RibbonCore.fireTabActive(view,id);
             sync();
         }
+        const baseNavigation=view.readerNavigation;
+        view.readerNavigation=(key,b,title,opts)=>{
+            if(key==='draw'){
+                selectTab('ins');
+                if(allowed(drawPen))open('draw',drawBtn,'手绘',drawMenuOpts);
+                return;
+            }
+            if(key==='slideMaster'){
+                if(activeTab!=='slideMaster')prevNormalTab=activeTab;
+                syncMaster(true);
+                selectTab('slideMaster');
+                return;
+            }
+            if(!b&&panes.has(key)){
+                if(key==='home'&&exitMasterTarget){
+                    const target=exitMasterTarget;
+                    exitMasterTarget=null;
+                    if(activeTab!==target)selectTab(target);
+                    return;
+                }
+                selectTab(key);
+                return;
+            }
+            baseNavigation?.(key,b,title,opts);
+        };
         selectTab('home');
 
         const getApi=()=>view.api;
@@ -278,7 +357,7 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
         const start=(fromCurrent=false)=>SlideSkin.startSlideshow(getApi,fromCurrent);
         const releaseIPC=SlideSkin.bindSlideshowIPC(getApi);
         const ready=()=>{
-            surface();hydrateLazy(activeTab);renderThemes();sync();
+            surface();hydrateLazy(activeTab);renderThemes();observeBindings();sync();
             const w=view.api?.WordControl,split=w?.splitters?.[0];
             if(split?.position>0&&innerWidth>=640){
                 const mm=Math.min(190,innerWidth*.17)*25.4/96;split.setPosition(mm);w.onSplitterResize();
@@ -294,6 +373,11 @@ define(['common/main/lib/util/MagicDocStudio','common/main/lib/component/MagicDo
             releaseRightPanel();
             releaseIPC();
             slotClaimer.restore();
+            clearTimeout(masterTipTimer);
+            if(view.readerNavigation!==baseNavigation)view.readerNavigation=baseNavigation;
+            Common.NotificationCenter.off('draw:start',onDrawStart);
+            Common.NotificationCenter.off('draw:stop',onDrawStop);
+            Common.NotificationCenter.off('tab:visible',onTabVisible);
             themeStore?.off('reset',renderThemes);
             viewTabView?.off('viewmode:change',syncMaster);
             panels.destroy();locks.disconnect();root.classList.remove('md-slide-desk');

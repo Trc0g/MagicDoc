@@ -15,15 +15,28 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
         const props=()=>view.api?.getSelectedElements().find(item=>item.get_ObjectType()===Asc.c_oAscTypeSelectElement.Slide)?.get_ObjectValue();
         function el(tag,parent,text){const n=document.createElement(tag);if(text)n.textContent=text;parent.append(n);return n;}
         function section(text){
-            const d=el('details',body);d.open=true;el('summary',d,text).onclick=e=>e.preventDefault();return d;
+            const d=el('div',body);d.className='md-prop-body';
+            const h=el('div',d,text);h.className='md-prop-title';
+            return d;
+        }
+        function footer(){
+            const f=el('div',body);f.className='md-prop-footer';return f;
         }
         function button(parent,text,fn,disabled,cls){
             const b=el('button',parent,text);b.type='button';b.disabled=!!disabled;if(cls)b.className=cls;b.setAttribute('oo_editor_input','true');b.onclick=e=>{e.stopPropagation();fn(e);schedule();};return b;
         }
-        function row(parent,text,tag='label'){const r=el(tag,parent);if(tag!=='label')r.className='md-prop-row';r.setAttribute('oo_editor_input','true');el('span',r,text);return r;}
+        function row(parent,text){
+            const r=el('div',parent);r.className='md-prop-row';r.setAttribute('oo_editor_input','true');el('span',r,text);return r;
+        }
         function color(parent,label,value,apply,locked){
-            const c=el('input',row(parent,label));c.type='color';c.setAttribute('aria-label',label);c.setAttribute('oo_editor_input','true');c.value=value;c.disabled=locked;
-            c.onchange=()=>apply(c.value.slice(1));return c;
+            const r=row(parent,label);
+            const field=el('label',r);field.className='md-color-field'+(locked?' is-disabled':'');field.setAttribute('oo_editor_input','true');
+            const swatch=el('span',field);swatch.className='md-color-swatch';swatch.style.backgroundColor=value;
+            const hex=el('span',field,value.toUpperCase());hex.className='md-color-hex';
+            const c=el('input',field);c.type='color';c.setAttribute('aria-label',label);c.setAttribute('oo_editor_input','true');c.value=value;c.disabled=!!locked;
+            c.oninput=()=>{swatch.style.backgroundColor=c.value;hex.textContent=c.value.toUpperCase();};
+            c.onchange=()=>{swatch.style.backgroundColor=c.value;hex.textContent=c.value.toUpperCase();apply(c.value.slice(1));};
+            return c;
         }
         function colorHex(c,fallback){
             return c?'#'+Common.Utils.ThemeColor.getHexColor(c.get_r(),c.get_g(),c.get_b()):fallback;
@@ -43,26 +56,28 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
             const types=Asc.c_oAscFill;
             const bg=section('背景填充'), fill=pr.get_background(), fillType=fill?.get_type(), inner=fill?.get_fill(), locked=pr.get_LockBackground();
             const changeImage=()=>view.api.ChangeSlideImageFromFile(Asc.c_oAscFillBlipType.STRETCH);
-            Popover.choice(row(bg,'类型','div'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
+            Popover.choice(row(bg,'类型'),'背景类型',[[types.FILL_TYPE_SOLID,'纯色填充'],[types.FILL_TYPE_GRAD,'渐变填充'],[types.FILL_TYPE_BLIP,'图片填充']],
                 fillType===types.FILL_TYPE_NOFILL?types.FILL_TYPE_SOLID:fillType,v=>{
                     const type=Number(v);if(type===types.FILL_TYPE_BLIP){changeImage();schedule(true);}
                     else {setFill(type,type===types.FILL_TYPE_GRAD?['4472C4','FFFFFF']:['FFFFFF']);schedule();}
                 },locked);
-            if(fillType===types.FILL_TYPE_BLIP)button(bg,'选择图片',changeImage,locked);
+            if(fillType===types.FILL_TYPE_BLIP)button(row(bg,'图片'),'选择图片',changeImage,locked,'md-prop-inline-btn');
             else if(fillType===types.FILL_TYPE_GRAD){
                 const stops=inner?.get_colors?.()||[],first=colorHex(stops[0],'#4472c4'),last=colorHex(stops[stops.length-1],'#ffffff');
                 color(bg,'起始颜色',first,v=>setFill(fillType,[v,last.slice(1)]),locked);
                 color(bg,'结束颜色',last,v=>setFill(fillType,[first.slice(1),v]),locked);
             }else color(bg,'颜色',colorHex(inner?.get_color?.(),'#ffffff'),v=>setFill(types.FILL_TYPE_SOLID,[v]),locked);
-            button(bg,'应用于全部',()=>{const p=new Asc.CAscSlideProps();p.put_ApplyBackgroundToAll(true);view.api.SetSlideProps(p);},locked);
+            const actions=footer();
+            const inMaster=!!PE.getController('ViewTab')?._state?.slideMasterMode;
+            button(actions,'应用于全部',()=>{const p=new Asc.CAscSlideProps();p.put_ApplyBackgroundToAll(true);view.api.SetSlideProps(p);},locked||inMaster,'md-prop-action');
             const rmCtl=PE.getController('RightMenu');
             const canSlideSettings=!!rmCtl?.rightmenu?.btnSlide&&!rmCtl.rightmenu.btnSlide.isDisabled();
-            button(bg,'更多背景设置',()=>{
+            button(actions,'更多背景设置',()=>{
                 close();
                 rmCtl?.tryToShowRightMenu?.();
                 rmCtl?.rightmenu?.SetActivePane?.(Common.Utils.documentSettingsType.Slide,true);
                 requestAnimationFrame(()=>view.api?.Resize?.());
-            },!canSlideSettings,'md-prop-more');
+            },!canSlideSettings,'md-prop-action md-prop-nav');
         }
         function theme(){
             const sec=section('主题配色'), grid=el('div',sec);grid.className='md-theme-cards';
@@ -81,11 +96,11 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
                 const strip=el('span',b);for(const hex of accents.split(' '))el('i',strip).style.background='#'+hex;
             }
             if(openOrigin){
-                button(sec,'更多配色方案',()=>{
+                button(footer(),'更多配色方案',()=>{
                     const savedAnchor=anchor;
                     close();
                     openOrigin('design',savedAnchor,'#slot-btn-colorschemas button',220);
-                },view.btnColorSchemas.isDisabled(),'md-prop-more');
+                },view.btnColorSchemas.isDisabled(),'md-prop-action md-prop-nav');
             }
         }
         function render(force){
@@ -99,7 +114,7 @@ define(['common/main/lib/component/MagicDocPopover'],function(Popover){
         function schedule(force){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>render(force===true));}
         function position(){
             if(!panel||!anchor)return;
-            Popover.place(panel,anchor,{gap:5,margin:8,width:panel.offsetWidth||268,clampHeight:true,minHeight:120});
+            Popover.place(panel,anchor,{gap:5,margin:8,width:panel.offsetWidth||256,clampHeight:true,minHeight:120});
         }
         function close(focus){
             if(!panel)return;panel.remove();panel=body=null;anchor?.setAttribute('aria-expanded','false');

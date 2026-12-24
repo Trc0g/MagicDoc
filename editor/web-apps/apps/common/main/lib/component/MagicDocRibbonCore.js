@@ -2,12 +2,14 @@
 define([], function () {
     'use strict';
 
+    const DRAW_PEN_LABELS = { 0: '画笔', 1: '画笔 2', 2: '荧光笔' };
+
     function labelDrawPen(slot) {
         if (!slot?.id?.startsWith('slot-btn-draw-pen-')) return;
-        const n = Number(slot.id.split('-').pop()) + 1;
+        const idx = Number(slot.id.split('-').pop());
         const btn = slot.querySelector('.inner-box-icon');
         if (btn) {
-            btn.dataset.mdPen = '画笔 ' + n;
+            btn.dataset.mdPen = DRAW_PEN_LABELS[idx] || ('画笔 ' + (idx + 1));
             btn.setAttribute('aria-label', btn.dataset.mdPen);
         }
     }
@@ -68,15 +70,18 @@ define([], function () {
 
     function bindTabKeyboard(tabButtons, onSelect) {
         const list = [...tabButtons];
-        list.forEach((btn, i) => {
+        list.forEach(btn => {
             btn.onclick = e => { e.stopPropagation(); onSelect(btn); };
             btn.onkeydown = e => {
                 if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+                const visible = list.filter(b => !b.hidden);
+                const i = visible.indexOf(btn);
+                if (i < 0) return;
                 e.preventDefault();
-                const j = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1
-                    : (i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
-                list[j].focus();
-                list[j].click();
+                const j = e.key === 'Home' ? 0 : e.key === 'End' ? visible.length - 1
+                    : (i + (e.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length;
+                visible[j].focus();
+                visible[j].click();
             };
         });
     }
