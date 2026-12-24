@@ -745,7 +745,7 @@ html[data-theme=dark] .rich-canvas .rich-callout {
 }
 
 .rich-canvas .rich-columns-wrap[data-resizing=true] [data-layout-column] {
-  border-color: rgb(47 124 246 / 45%);
+  border-color: color-mix(in srgb, var(--studio-accent) 45%, var(--studio-line));
 }
 
 .rich-columns-gutters {
@@ -779,7 +779,7 @@ html[data-theme=dark] .rich-canvas .rich-callout {
 .rich-column-divider:hover::after,
 .rich-column-divider[data-dragging=true]::after {
   width: 3px;
-  background: rgb(47 124 246 / 72%);
+  background: color-mix(in srgb, var(--studio-accent) 72%, transparent);
 }
 
 html[data-theme=dark] .rich-canvas [data-layout-column] {
@@ -2438,8 +2438,8 @@ body.rich-block-is-dragging * {
 
 .tiptap .rich-block-selected {
   border-radius: 5px;
-  background: rgb(47 124 246 / 8%);
-  box-shadow: 0 0 0 3px rgb(47 124 246 / 8%);
+  background: color-mix(in srgb, var(--studio-accent) 9%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent) 9%, transparent);
 }
 
 .tiptap .rich-block-dragging {
@@ -2456,12 +2456,12 @@ body.rich-block-is-dragging * {
 
 @keyframes rich-block-flash-pulse {
   0% {
-    background: rgb(47 124 246 / 18%);
-    box-shadow: 0 0 0 4px rgb(47 124 246 / 18%);
+    background: color-mix(in srgb, var(--studio-accent) 18%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-accent) 18%, transparent);
   }
   70% {
-    background: rgb(47 124 246 / 10%);
-    box-shadow: 0 0 0 3px rgb(47 124 246 / 10%);
+    background: color-mix(in srgb, var(--studio-accent) 10%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent) 10%, transparent);
   }
   100% {
     background: transparent;
@@ -2473,17 +2473,17 @@ body.rich-block-is-dragging * {
   position: absolute;
   z-index: 6;
   pointer-events: none;
-  background: rgb(47 124 246 / 75%);
+  background: color-mix(in srgb, var(--studio-accent) 75%, transparent);
   border-radius: 99px;
 }
 
 html[data-theme=dark] .rich-drop-indicator {
-  background: rgb(96 165 250 / 82%);
+  background: color-mix(in srgb, var(--studio-accent-ink) 85%, transparent);
 }
 
 html[data-theme=dark] .tiptap .rich-block-selected {
-  background: rgb(96 165 250 / 13%);
-  box-shadow: 0 0 0 3px rgb(96 165 250 / 13%);
+  background: color-mix(in srgb, var(--studio-accent-ink) 14%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent-ink) 14%, transparent);
 }
 
 .rich-drop-horizontal {
@@ -2673,7 +2673,7 @@ html[data-theme=dark] .tiptap .rich-block-selected {
 }
 
 .rich-canvas .rich-image-block.ProseMirror-selectednode .rich-image-frame {
-  outline: 2px solid rgb(47 124 246 / 80%);
+  outline: 2px solid color-mix(in srgb, var(--studio-accent) 80%, transparent);
   outline-offset: 2px;
 }
 
