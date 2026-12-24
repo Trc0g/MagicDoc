@@ -3,7 +3,7 @@ import {insertFiles} from './media';
 import React,{useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import * as Pop from '@radix-ui/react-popover';
-import {AtSign,CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
+import {AtSign,CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,SquareChevronRight,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
 import {formulaML} from './blocks';
 import {advanceTriggerSession,findSlashTrigger,mapSlashRange,validateSlashRange} from './slash-range';
 
@@ -62,18 +62,24 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   const [lockedSlash,setLockedSlash]=useState(null);
   const [selectedIndex,setSelectedIndex]=useState(0);
   const [slashPos,setSlashPos]=useState(null);
-  const search=useRef(null),fileInput=useRef(null),slashMenuRef=useRef(null);
+  const search=useRef(null),fileInput=useRef(null),slashMenuRef=useRef(null),autoSlashRef=useRef(false);
 
   const toolbarOpen=open===true;
 
   useEffect(()=>{
     if(toolbarOpen||!enabled||!editor||editor.isDestroyed||!editor.isEditable){
       setArmedFrom(null);
+      autoSlashRef.current=false;
       return;
     }
     const onTx=({transaction})=>{
       const next=findSlashTrigger(editor.state);
-      setArmedFrom(prev=>advanceTriggerSession(prev,transaction,next));
+      if(transaction.getMeta('openSlash')&&next){
+        autoSlashRef.current=true;
+      }else if(!next||next.query.length>0){
+        autoSlashRef.current=false;
+      }
+      setArmedFrom(prev=>advanceTriggerSession(prev,transaction,next,'openSlash'));
     };
     editor.on('transaction',onTx);
     return ()=>{editor.off('transaction',onTx)};
@@ -112,8 +118,14 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   },[Boolean(activeSlash),lockedSlash,toolbarOpen]);
 
   const closeAll=useCallback((focusEditor=false)=>{
+    const cleanAuto=autoSlashRef.current;
+    autoSlashRef.current=false;
+    const range=cleanAuto?validateSlashRange(editor?.state?.doc,slashRangeRef.current):null;
     setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);
     if(toolbarOpen)setOpen(false);
+    if(range&&range.text==='/'&&editor&&!editor.isDestroyed&&editor.isEditable){
+      editor.view.dispatch(editor.state.tr.delete(range.from,range.to));
+    }
     if(focusEditor&&editor&&!editor.isDestroyed)editor.commands.focus();
   },[toolbarOpen,setOpen,editor]);
 
@@ -151,6 +163,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   function finish(name,fn){
     if(!editor.isEditable)return;
     const range=slashRangeRef.current;
+    autoSlashRef.current=false;
     setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);
     if(toolbarOpen)setOpen(false);
     slashRangeRef.current=range;
@@ -218,6 +231,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   const command=(name,icon,alias,apply)=>({name,icon,alias,apply});
   const code=command('代码块',Code2,'dmk',()=>run().toggleCodeBlock().run());
   const highlight=command('高亮块',MessageSquareText,'glk',()=>run().toggleWrap('callout').run());
+  const toggleBlock=command('折叠块',SquareChevronRight,'zdk',()=>run().insertToggle().run());
   const cols={name:'分栏',icon:Columns3,side:true};
   const basics=[
     command('正文',Type,'zw',()=>run().setParagraph().run()),
@@ -250,7 +264,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       command('表情',Smile,'bq'),
       command('公式',Sigma,'gs')
     ]],
-    ['样式布局',[highlight,cols,command('分割线',Minus,'fgx',()=>run().setHorizontalRule().run())]]
+    ['样式布局',[highlight,toggleBlock,cols,command('分割线',Minus,'fgx',()=>run().setHorizontalRule().run())]]
   ];
   const extra=[command('分页符',FileSymlink,'fyf',()=>run().insertContent({type:'pageDivider'}).run()),command('特殊符号',Omega,'tsfh')];
   const tableCommands=[
@@ -261,7 +275,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
 
   const rawQuery=activeSlash?(activeSlash.query||''):query;
   const term=rawQuery.trim().replace(/^\//,'').toLowerCase();
-  const matches=item=>!term||item.name.includes(term)||item.alias?.includes(term)||({'公式':'数学公式','分割线':'分隔线'}[item.name]||'').includes(term);
+  const matches=item=>!term||item.name.includes(term)||item.alias?.includes(term)||({'公式':'数学公式','分割线':'分隔线','折叠块':'toggle 折叠'}[item.name]||'').includes(term);
   const all=[...basics,...groups.flatMap(([,items])=>items),...extra];
   const history=recent.map(name=>all.find(item=>item.name===name)).filter(Boolean);
   const sections=term?[['基础',basics.filter(item=>!groups.some(([,items])=>items.includes(item)))],...groups,['其他',extra]]:groups;
@@ -290,8 +304,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       const plain=!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey;
       if(plain&&e.key==='Escape'){
         e.preventDefault();
-        setArmedFrom(null);
-        setSide('');
+        closeAll(true);
         return true;
       }
       if(!plain||!flatRows.length)return false;

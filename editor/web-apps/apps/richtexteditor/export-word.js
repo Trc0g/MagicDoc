@@ -14,47 +14,54 @@ function hex(value) {
   return context.fillStyle.slice(1);
 }
 
+async function buildImageRun(attrs) {
+  const {src, alt, width, height} = attrs || {};
+  let data, type;
+  if (storedImage.test(src)) {
+    const response = await fetch(src);
+    if (!response.ok) throw Error('原图读取失败，请检查文档权限后重试');
+    type = /^image\/(png|jpeg|gif|bmp|webp|avif)$/.exec(response.headers.get('Content-Type'))?.[1];
+    data = new Uint8Array(await response.arrayBuffer());
+  } else {
+    const match = /^data:image\/(png|jpe?g|gif|bmp|webp|avif);base64,(.+)$/i.exec(src);
+    type = match?.[1]?.toLowerCase();
+    if (type) data = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
+  }
+  if (!type) throw Error('文档含有无法嵌入 Word 的图片，请使用 PNG、JPEG、GIF、BMP、WebP 或 AVIF');
+  const image = new Image();
+  const local = URL.createObjectURL(new Blob([data], {type: 'image/' + type}));
+  try {
+    image.src = local;
+    await image.decode();
+    if (type === 'webp' || type === 'avif') {
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!png) throw Error('图片转换失败');
+      data = new Uint8Array(await png.arrayBuffer());
+      type = 'png';
+    }
+  } finally {
+    URL.revokeObjectURL(local);
+  }
+  const targetW = width || image.naturalWidth;
+  const targetH = height || (width && image.naturalWidth ? Math.round(image.naturalHeight * (width / image.naturalWidth)) : image.naturalHeight);
+  const scale = Math.min(1, 600 / targetW);
+  return new ImageRun({
+    type: type.replace('jpeg', 'jpg'),
+    data,
+    transformation: {width: Math.round(targetW * scale), height: Math.round(targetH * scale)},
+    altText: {name: alt || '图片', title: alt || '', description: alt || ''},
+  });
+}
+
 async function inline(node) {
   if (node.type === 'formula') return ImportedXmlComponent.fromXmlString(mml2omml(formulaML(node.attrs.latex))).root[0];
   if (node.type === 'mention') return new TextRun({text: '@' + (node.attrs?.label || '用户'), color: '2767D9'});
   if (node.type === 'hardBreak') return new TextRun({break: 1});
-  if (node.type === 'image') {
-    const {src, alt, width, height} = node.attrs;
-    let data, type;
-    if (storedImage.test(src)) {
-      const response = await fetch(src);
-      if (!response.ok) throw Error('原图读取失败，请检查文档权限后重试');
-      type = /^image\/(png|jpeg|gif|bmp|webp|avif)$/.exec(response.headers.get('Content-Type'))?.[1];
-      data = new Uint8Array(await response.arrayBuffer());
-    } else {
-      const match = /^data:image\/(png|jpe?g|gif|bmp|webp|avif);base64,(.+)$/i.exec(src);
-      type = match?.[1]?.toLowerCase();
-      if (type) data = Uint8Array.from(atob(match[2]), c => c.charCodeAt(0));
-    }
-    if (!type) throw Error('文档含有无法嵌入 Word 的图片，请使用 PNG、JPEG、GIF、BMP、WebP 或 AVIF');
-    const image = new Image();
-    const local = URL.createObjectURL(new Blob([data], {type:'image/'+type}));
-    try {
-      image.src = local;
-      await image.decode();
-      if (type === 'webp' || type === 'avif') {
-        const canvas = document.createElement('canvas');
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        canvas.getContext('2d').drawImage(image, 0, 0);
-        const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        if (!png) throw Error('图片转换失败');
-        data = new Uint8Array(await png.arrayBuffer());
-        type = 'png';
-      }
-    } finally {
-      URL.revokeObjectURL(local);
-    }
-    const scale = Math.min(1, 600 / (width || image.naturalWidth));
-    return new ImageRun({type: type.replace('jpeg','jpg'), data,
-      transformation: {width: Math.round((width || image.naturalWidth) * scale), height: Math.round((height || image.naturalHeight) * scale)},
-      altText: {name: alt || '图片', title: alt || '', description: alt || ''}});
-  }
+  if (node.type === 'image') return buildImageRun(node.attrs);
   const marks = Object.fromEntries((node.marks || []).map(m => [m.type, m.attrs || {}]));
   const style = marks.textStyle || {};
   const shading = hex(style.backgroundColor || marks.highlight?.color || (marks.highlight && '#ffff00'));
@@ -97,10 +104,32 @@ export async function wordBlob(name, doc) {
         }
         const link = target ? new ExternalHyperlink({link: target, children: [new TextRun({text: '📎 ' + label, style: 'Hyperlink'})]}) : new TextRun('📎 ' + label);
         output.push(new Paragraph({children: [link]}));
+      } else if (node.type === 'imageBlock') {
+        const alignment = ['left', 'center', 'right'].includes(attrs.align) ? attrs.align : 'center';
+        if (attrs.src) {
+          output.push(new Paragraph({alignment, children: [await buildImageRun(attrs)]}));
+        }
+        if (attrs.caption) {
+          output.push(new Paragraph({alignment, children: [new TextRun({text: attrs.caption, italics: true, color: '666C76', size: 18})]}));
+        }
+      } else if (node.type === 'toggle') {
+        const summary = node.content?.find(c => c.type === 'toggleSummary');
+        const body = node.content?.find(c => c.type === 'toggleBody');
+        const marker = attrs.open === false ? '▸ ' : '▾ ';
+        output.push(new Paragraph({
+          style: 'MagicToggle',
+          children: [new TextRun({text: marker, bold: true}), ...await Promise.all((summary?.content || []).map(inline))],
+        }));
+        if (body?.content?.length) {
+          output.push(...await blocks(body.content, depth));
+        }
       } else if (node.type === 'layoutColumns') {
         const cells=[];
-        for(const column of node.content){
-          cells.push(new TableCell({children:await blocks(column.content),width:{size:100/node.content.length,type:WidthType.PERCENTAGE}}));
+        const widths = Array.isArray(attrs.widths) && attrs.widths.length === node.content.length ? attrs.widths : null;
+        for(let i = 0; i < node.content.length; i++){
+          const column = node.content[i];
+          const pct = widths ? Number(widths[i]) || (100 / node.content.length) : 100 / node.content.length;
+          cells.push(new TableCell({children:await blocks(column.content),width:{size:pct,type:WidthType.PERCENTAGE}}));
         }
         const none={style:'nil',size:0,color:'FFFFFF'};
         output.push(new Table({style:'MagicLayoutColumns',rows:[new TableRow({children:cells})],width:{size:100,type:WidthType.PERCENTAGE},
@@ -164,6 +193,7 @@ export async function wordBlob(name, doc) {
       {id:'MagicCode',name:'Code Block',basedOn:'Normal',run:{font:'Consolas'},paragraph:{shading:{fill:'F4F5F7'}}},
       {id:'MagicQuote',name:'Block Quote',basedOn:'Normal',paragraph:{indent:{left:440},border:{left:{style:'single',size:15,color:'D3D8E1',space:8}}}},
       {id:'MagicCallout',name:'Callout',basedOn:'Normal',paragraph:{shading:{fill:'FFF5D9'},indent:{left:220}}},
+      {id:'MagicToggle',name:'Toggle',basedOn:'Normal',run:{bold:true},paragraph:{spacing:{before:120,after:60}}},
     ]}, sections: [{children,properties:{page}}]});
   return Packer.toBlob(file);
 }

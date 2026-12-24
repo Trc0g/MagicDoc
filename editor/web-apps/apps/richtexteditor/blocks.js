@@ -1,8 +1,9 @@
 import {Extension, Node, textblockTypeInputRule} from '@tiptap/core';
-import {Plugin, PluginKey} from '@tiptap/pm/state';
+import {Plugin, PluginKey, TextSelection} from '@tiptap/pm/state';
 import {Decoration, DecorationSet} from '@tiptap/pm/view';
 import {refractor} from 'refractor';
 import temml from 'temml';
+import {BLOCK_ID_TYPES} from './block-ops';
 
 export const CODE_LANGUAGES = [
   ['', '纯文本'],
@@ -568,13 +569,579 @@ export const Contents = Node.create({
 });
 
 
-export const LayoutColumns=Node.create({
-  name:'layoutColumns',group:'block',content:'layoutColumn{2,3}',isolating:true,
-  parseHTML(){return [{tag:'div[data-layout-columns]'}]},
-  renderHTML(){return ['div',{'data-layout-columns':''},0]}
+function parseColumnWidths(raw, count) {
+  if (!raw) return null;
+  const parts = String(raw).split(',').map(v => Number(v.trim()));
+  if (parts.length < 2 || parts.length > 3) return null;
+  if (count && parts.length !== count) return null;
+  if (parts.some(n => !Number.isFinite(n) || n < 10 || n > 90)) return null;
+  return parts;
+}
+
+export const LayoutColumns = Node.create({
+  name: 'layoutColumns',
+  group: 'block',
+  content: 'layoutColumn{2,3}',
+  isolating: true,
+  addAttributes() {
+    return {
+      widths: {
+        default: null,
+        parseHTML: el => parseColumnWidths(el.getAttribute('data-widths')),
+        renderHTML: attrs => {
+          if (!Array.isArray(attrs.widths) || attrs.widths.length < 2) return {};
+          return {
+            'data-widths': attrs.widths.join(','),
+            style: 'grid-template-columns:' + attrs.widths.map(w => `minmax(0, ${w}fr)`).join(' '),
+          };
+        },
+      },
+    };
+  },
+  parseHTML() { return [{tag: 'div[data-layout-columns]'}]; },
+  renderHTML({HTMLAttributes}) { return ['div', {'data-layout-columns': '', ...HTMLAttributes}, 0]; },
+  addNodeView() {
+    return ({node, editor, getPos}) => {
+      let currentNode = node;
+      let dragging = false;
+      let destroyed = false;
+      let activeDragCleanup = null;
+
+      const dom = document.createElement('div');
+      dom.className = 'rich-columns-wrap';
+
+      const grid = document.createElement('div');
+      grid.className = 'rich-columns-grid';
+      grid.setAttribute('data-layout-columns', '');
+
+      const gutters = document.createElement('div');
+      gutters.className = 'rich-columns-gutters';
+      gutters.contentEditable = 'false';
+
+      dom.append(grid, gutters);
+
+      function normalizedWidths(n) {
+        const count = n.childCount;
+        const w = n.attrs.widths;
+        if (Array.isArray(w) && w.length === count && w.every(v => Number.isFinite(v) && v >= 10)) {
+          return [...w];
+        }
+        return Array.from({length: count}, () => Math.round((1000 / count)) / 10);
+      }
+
+      function applyGridWidths(widths) {
+        if (widths) {
+          grid.style.gridTemplateColumns = widths.map(w => `minmax(0, ${w}fr)`).join(' ');
+        } else {
+          grid.style.removeProperty('grid-template-columns');
+        }
+      }
+
+      function positionGutters() {
+        if (destroyed) return;
+        const cols = Array.from(grid.children);
+        const count = Math.max(0, cols.length - 1);
+        while (gutters.children.length > count) gutters.lastElementChild.remove();
+        while (gutters.children.length < count) {
+          const i = gutters.children.length;
+          const handle = document.createElement('div');
+          handle.className = 'rich-column-divider';
+          handle.setAttribute('role', 'separator');
+          handle.setAttribute('aria-orientation', 'vertical');
+          handle.setAttribute('aria-label', '拖动调整分栏宽度，双击均分');
+          handle.title = '拖动调整分栏宽度，双击均分';
+
+          handle.addEventListener('dblclick', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!editor.isEditable || typeof getPos !== 'function') return;
+            const pos = getPos();
+            if (typeof pos === 'number') {
+              editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, {...currentNode.attrs, widths: null}));
+            }
+          });
+
+          handle.addEventListener('pointerdown', e => {
+            if (!editor.isEditable || e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            handle.setPointerCapture(e.pointerId);
+            dragging = true;
+            dom.dataset.resizing = 'true';
+            handle.dataset.dragging = 'true';
+
+            const startX = e.clientX;
+            const base = normalizedWidths(currentNode);
+            const gridRect = grid.getBoundingClientRect();
+            const gapPx = parseFloat(getComputedStyle(grid).columnGap) || 16;
+            const usableWidth = Math.max(120, gridRect.width - gapPx * (base.length - 1));
+            const pairSum = base[i] + base[i + 1];
+            const minPct = 15;
+            let live = [...base];
+
+            function onMove(ev) {
+              const deltaPct = ((ev.clientX - startX) / usableWidth) * 100;
+              const leftPct = Math.max(minPct, Math.min(pairSum - minPct, base[i] + deltaPct));
+              const rightPct = pairSum - leftPct;
+              live = [...base];
+              live[i] = Math.round(leftPct * 10) / 10;
+              live[i + 1] = Math.round(rightPct * 10) / 10;
+              applyGridWidths(live);
+              positionGutters();
+            }
+
+            function finish(commit) {
+              if (activeDragCleanup === abortDrag) activeDragCleanup = null;
+              dragging = false;
+              delete dom.dataset.resizing;
+              delete handle.dataset.dragging;
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onCancel);
+              window.removeEventListener('keydown', onEsc, true);
+              if (commit && !destroyed && typeof getPos === 'function') {
+                const pos = getPos();
+                if (typeof pos === 'number') {
+                  editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, {...currentNode.attrs, widths: live}));
+                }
+              } else if (!destroyed) {
+                applyGridWidths(currentNode.attrs.widths);
+                positionGutters();
+              }
+            }
+
+            function abortDrag() { finish(false); }
+            function onUp() { finish(true); }
+            function onCancel() { finish(false); }
+            function onEsc(ev) {
+              if (ev.key === 'Escape') {
+                ev.preventDefault();
+                finish(false);
+              }
+            }
+
+            activeDragCleanup = abortDrag;
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onCancel);
+            window.addEventListener('keydown', onEsc, true);
+          });
+
+          gutters.append(handle);
+        }
+
+        const wrapRect = dom.getBoundingClientRect();
+        if (!wrapRect.width) return;
+        for (let i = 0; i < count; i++) {
+          const leftRect = cols[i].getBoundingClientRect();
+          const rightRect = cols[i + 1].getBoundingClientRect();
+          const mid = (leftRect.right + rightRect.left) / 2 - wrapRect.left;
+          const handle = gutters.children[i];
+          handle.style.left = Math.round(mid) + 'px';
+          handle.hidden = !editor.isEditable;
+        }
+      }
+
+      function sync(n) {
+        if (n.attrs.blockId) dom.dataset.blockId = n.attrs.blockId;
+        else delete dom.dataset.blockId;
+        if (!dragging) {
+          applyGridWidths(Array.isArray(n.attrs.widths) && n.attrs.widths.length === n.childCount ? n.attrs.widths : null);
+        }
+        gutters.hidden = !editor.isEditable;
+        requestAnimationFrame(positionGutters);
+      }
+
+      const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => positionGutters()) : null;
+      observer?.observe(dom);
+      observer?.observe(grid);
+      sync(currentNode);
+
+      return {
+        dom,
+        contentDOM: grid,
+        update(updatedNode) {
+          if (updatedNode.type !== currentNode.type) return false;
+          currentNode = updatedNode;
+          sync(updatedNode);
+          return true;
+        },
+        stopEvent(e) { return gutters.contains(e.target); },
+        ignoreMutation(m) { return gutters.contains(m.target) || m.target === dom; },
+        destroy() { destroyed = true; activeDragCleanup?.(); observer?.disconnect(); },
+      };
+    };
+  },
 });
-export const LayoutColumn=Node.create({
-  name:'layoutColumn',content:'block+',isolating:true,
-  parseHTML(){return [{tag:'div[data-layout-column]'}]},
-  renderHTML(){return ['div',{'data-layout-column':''},0]}
+
+export const LayoutColumn = Node.create({
+  name: 'layoutColumn',
+  content: 'block+',
+  isolating: true,
+  parseHTML() { return [{tag: 'div[data-layout-column]'}]; },
+  renderHTML() { return ['div', {'data-layout-column': ''}, 0]; },
+});
+
+function makeToggleChevron() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '14');
+  svg.setAttribute('height', '14');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const poly = document.createElementNS(ns, 'polyline');
+  poly.setAttribute('points', '9 6 15 12 9 18');
+  svg.append(poly);
+  return svg;
+}
+
+export const Toggle = Node.create({
+  name: 'toggle',
+  group: 'block',
+  content: 'toggleSummary toggleBody',
+  defining: true,
+  addAttributes() {
+    return {
+      open: {
+        default: true,
+        parseHTML: el => {
+          if (el.tagName === 'DETAILS') return el.hasAttribute('open');
+          return el.getAttribute('data-open') !== 'false';
+        },
+        renderHTML: attrs => ({'data-open': String(attrs.open !== false)}),
+      },
+    };
+  },
+  parseHTML() {
+    return [{tag: 'div[data-toggle]'}, {tag: 'details[data-toggle]'}, {tag: 'details'}];
+  },
+  renderHTML({HTMLAttributes}) {
+    return ['div', {'data-toggle': '', class: 'rich-toggle', ...HTMLAttributes}, 0];
+  },
+  addCommands() {
+    return {
+      insertToggle: () => ({state, dispatch}) => {
+        const {toggle, toggleSummary, toggleBody, paragraph} = state.schema.nodes;
+        if (!toggle || !toggleSummary || !toggleBody || !paragraph) return false;
+        const {$from} = state.selection;
+        const node = toggle.create({open: true}, [
+          toggleSummary.create(),
+          toggleBody.create(null, [paragraph.create()]),
+        ]);
+        const tr = state.tr;
+        let insertPos;
+        if ($from.parent.type.name === 'paragraph' && $from.parent.content.size === 0 && $from.depth >= 1) {
+          insertPos = $from.before();
+          tr.replaceWith(insertPos, $from.after(), node);
+        } else {
+          insertPos = $from.depth >= 1 ? $from.after(1) : state.selection.to;
+          tr.insert(insertPos, node);
+        }
+        tr.setSelection(TextSelection.create(tr.doc, insertPos + 2));
+        dispatch?.(tr.scrollIntoView());
+        return true;
+      },
+    };
+  },
+  addNodeView() {
+    return ({node, editor, getPos}) => {
+      let currentNode = node;
+      let localOpen = node.attrs.open !== false;
+
+      const dom = document.createElement('div');
+      dom.className = 'rich-toggle';
+      dom.setAttribute('data-toggle', '');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rich-toggle-btn';
+      btn.contentEditable = 'false';
+      btn.setAttribute('aria-label', '展开或折叠');
+      btn.append(makeToggleChevron());
+
+      const inner = document.createElement('div');
+      inner.className = 'rich-toggle-inner';
+      dom.append(btn, inner);
+
+      function renderOpen(isOpen) {
+        dom.dataset.open = String(isOpen);
+        btn.setAttribute('aria-expanded', String(isOpen));
+      }
+
+      function sync(n) {
+        if (n.attrs.blockId) dom.dataset.blockId = n.attrs.blockId;
+        else delete dom.dataset.blockId;
+        renderOpen(localOpen);
+      }
+
+      btn.addEventListener('mousedown', e => e.preventDefault());
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!editor.isEditable) {
+          localOpen = !localOpen;
+          renderOpen(localOpen);
+          return;
+        }
+        if (typeof getPos !== 'function') return;
+        const pos = getPos();
+        if (typeof pos !== 'number') return;
+        const nextOpen = !localOpen;
+        localOpen = nextOpen;
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, {...currentNode.attrs, open: nextOpen}));
+      });
+
+      // Local-only expand for #block-* deep-links so reading a link never dirties or saves the document.
+      dom.addEventListener('magicdoc:expand-toggle', () => {
+        if (!localOpen) {
+          localOpen = true;
+          renderOpen(true);
+        }
+      });
+
+      sync(currentNode);
+
+      return {
+        dom,
+        contentDOM: inner,
+        update(updatedNode) {
+          if (updatedNode.type !== currentNode.type) return false;
+          const attrChanged = updatedNode.attrs.open !== currentNode.attrs.open;
+          currentNode = updatedNode;
+          if (attrChanged) localOpen = updatedNode.attrs.open !== false;
+          sync(updatedNode);
+          return true;
+        },
+        stopEvent(e) { return btn.contains(e.target); },
+        ignoreMutation(m) { return btn.contains(m.target) || m.target === dom; },
+      };
+    };
+  },
+});
+
+export const ToggleSummary = Node.create({
+  name: 'toggleSummary',
+  content: 'inline*',
+  defining: true,
+  isolating: true,
+  parseHTML() {
+    return [{tag: 'div[data-toggle-summary]'}, {tag: 'summary[data-toggle-summary]'}, {tag: 'summary'}];
+  },
+  renderHTML() {
+    return ['div', {'data-toggle-summary': '', class: 'rich-toggle-summary'}, 0];
+  },
+  addKeyboardShortcuts() {
+    return {
+      Enter: () => {
+        const {state} = this.editor;
+        const {$from, empty} = state.selection;
+        if (!empty || $from.parent.type.name !== this.name || $from.depth < 2) return false;
+        const toggleDepth = $from.depth - 1;
+        const toggleNode = $from.node(toggleDepth);
+        if (toggleNode.type.name !== 'toggle') return false;
+        const togglePos = $from.before(toggleDepth);
+        const summaryEnd = $from.end();
+        const bodyStart = togglePos + 1 + toggleNode.firstChild.nodeSize;
+        const firstBodyBlock = toggleNode.lastChild?.firstChild;
+        const tr = state.tr;
+
+        // Ensure toggle is expanded when pressing Enter in summary.
+        if (toggleNode.attrs.open === false) {
+          tr.setNodeMarkup(togglePos, undefined, {...toggleNode.attrs, open: true});
+        }
+
+        // Split trailing text from summary into a new paragraph at top of toggleBody, or focus empty first paragraph.
+        if ($from.pos < summaryEnd) {
+          const tail = $from.parent.content.cut($from.parentOffset);
+          tr.delete($from.pos, summaryEnd);
+          const mappedBodyStart = tr.mapping.map(bodyStart, 1);
+          const p = state.schema.nodes.paragraph.create(null, tail);
+          tr.insert(mappedBodyStart + 1, p);
+          tr.setSelection(TextSelection.create(tr.doc, mappedBodyStart + 2));
+        } else if (firstBodyBlock?.type.name === 'paragraph' && firstBodyBlock.content.size === 0) {
+          tr.setSelection(TextSelection.create(tr.doc, bodyStart + 2));
+        } else {
+          const p = state.schema.nodes.paragraph.create();
+          tr.insert(bodyStart + 1, p);
+          tr.setSelection(TextSelection.create(tr.doc, bodyStart + 2));
+        }
+
+        this.editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+      Backspace: () => {
+        const {state} = this.editor;
+        const {$from, empty} = state.selection;
+        if (!empty || $from.parent.type.name !== this.name || $from.parentOffset !== 0 || $from.depth < 2) return false;
+        const toggleDepth = $from.depth - 1;
+        const toggleNode = $from.node(toggleDepth);
+        if (toggleNode.type.name !== 'toggle') return false;
+        const togglePos = $from.before(toggleDepth);
+        const toggleEnd = togglePos + toggleNode.nodeSize;
+        const summary = toggleNode.firstChild;
+        const body = toggleNode.lastChild;
+        const preservedId = toggleNode.attrs.blockId ? {blockId: toggleNode.attrs.blockId} : null;
+        const blocks = [state.schema.nodes.paragraph.create(preservedId, summary.content)];
+        body.forEach(child => {
+          if (body.childCount === 1 && child.type.name === 'paragraph' && child.content.size === 0) return;
+          blocks.push(child);
+        });
+        const tr = state.tr.replaceWith(togglePos, toggleEnd, blocks);
+        tr.setSelection(TextSelection.create(tr.doc, togglePos + 1));
+        this.editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+    };
+  },
+});
+
+export const ToggleBody = Node.create({
+  name: 'toggleBody',
+  content: 'block+',
+  defining: true,
+  isolating: true,
+  parseHTML() { return [{tag: 'div[data-toggle-body]'}]; },
+  renderHTML() { return ['div', {'data-toggle-body': '', class: 'rich-toggle-body'}, 0]; },
+  addKeyboardShortcuts() {
+    return {
+      Backspace: () => {
+        const {state} = this.editor;
+        const {$from, empty} = state.selection;
+        if (!empty || $from.parentOffset !== 0 || $from.depth < 3) return false;
+        if ($from.node($from.depth - 1).type.name !== this.name) return false;
+        if ($from.index($from.depth - 1) !== 0 || $from.parent.type.name !== 'paragraph' || $from.parent.content.size !== 0) {
+          return false;
+        }
+        const toggleDepth = $from.depth - 2;
+        const toggleNode = $from.node(toggleDepth);
+        if (toggleNode.type.name !== 'toggle') return false;
+        const summaryEndPos = $from.before(toggleDepth) + 1 + toggleNode.firstChild.nodeSize - 1;
+        this.editor.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, summaryEndPos)).scrollIntoView());
+        return true;
+      },
+      Enter: () => {
+        const {state} = this.editor;
+        const {$from, empty} = state.selection;
+        if (!empty || $from.depth < 3) return false;
+        const bodyDepth = $from.depth - 1;
+        const bodyNode = $from.node(bodyDepth);
+        if (bodyNode.type.name !== this.name) return false;
+        if (bodyNode.childCount < 2 || $from.index(bodyDepth) !== bodyNode.childCount - 1) return false;
+        if ($from.parent.type.name !== 'paragraph' || $from.parent.content.size !== 0) return false;
+        const toggleDepth = bodyDepth - 1;
+        if ($from.node(toggleDepth).type.name !== 'toggle') return false;
+        const emptyParaStart = $from.before();
+        const emptyParaEnd = $from.after();
+        const toggleEnd = $from.after(toggleDepth);
+        const tr = state.tr;
+        tr.delete(emptyParaStart, emptyParaEnd);
+        const insertAfter = tr.mapping.map(toggleEnd, 1);
+        tr.insert(insertAfter, state.schema.nodes.paragraph.create());
+        tr.setSelection(TextSelection.create(tr.doc, insertAfter + 1));
+        this.editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+    };
+  },
+});
+
+export const blockMetaKey = new PluginKey('richBlockMeta');
+
+export function setBlockVisualState(editor, patch) {
+  if (!editor || editor.isDestroyed) return;
+  editor.view.dispatch(editor.state.tr.setMeta(blockMetaKey, patch).setMeta('addToHistory', false));
+}
+
+function buildBlockDecorations(doc, state) {
+  const decos = [];
+  const entries = [
+    [state.selectedPos, 'rich-block-selected'],
+    [state.draggingPos, 'rich-block-dragging'],
+    [state.flashPos, 'rich-block-flash'],
+  ];
+  for (const [pos, cls] of entries) {
+    if (pos == null || pos < 0 || pos >= doc.content.size) continue;
+    const node = doc.nodeAt(pos);
+    if (!node || node.isText) continue;
+    decos.push(Decoration.node(pos, pos + node.nodeSize, {class: cls}));
+  }
+  return decos.length ? DecorationSet.create(doc, decos) : DecorationSet.empty;
+}
+
+export const BlockMeta = Extension.create({
+  name: 'blockMeta',
+  addGlobalAttributes() {
+    return [
+      {
+        types: BLOCK_ID_TYPES,
+        attributes: {
+          blockId: {
+            default: null,
+            parseHTML: el => el.getAttribute('data-block-id') || null,
+            renderHTML: attrs => (attrs.blockId ? {'data-block-id': attrs.blockId} : {}),
+          },
+        },
+      },
+    ];
+  },
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: blockMetaKey,
+        state: {
+          init: () => ({selectedPos: null, draggingPos: null, flashPos: null}),
+          apply(tr, prev) {
+            let next = prev;
+            if (tr.docChanged) {
+              const mapOne = pos => {
+                if (pos == null) return null;
+                const res = tr.mapping.mapResult(pos, 1);
+                return res.deleted ? null : res.pos;
+              };
+              const s = mapOne(prev.selectedPos);
+              const d = mapOne(prev.draggingPos);
+              const f = mapOne(prev.flashPos);
+              if (s !== prev.selectedPos || d !== prev.draggingPos || f !== prev.flashPos) {
+                next = {selectedPos: s, draggingPos: d, flashPos: f};
+              }
+            }
+            const meta = tr.getMeta(blockMetaKey);
+            if (meta) {
+              next = {...next, ...meta};
+            }
+            return next;
+          },
+        },
+        props: {
+          decorations(state) {
+            const visual = blockMetaKey.getState(state);
+            return visual ? buildBlockDecorations(state.doc, visual) : DecorationSet.empty;
+          },
+        },
+        appendTransaction(transactions, _oldState, newState) {
+          const localDocChange = transactions.some(tr => tr.docChanged && !tr.getMeta('remoteSync'));
+          if (!localDocChange) return null;
+          const seen = new Set();
+          let tr = null;
+          newState.doc.descendants((node, pos) => {
+            const id = node.attrs?.blockId;
+            if (!id) return true;
+            if (seen.has(id)) {
+              if (!tr) tr = newState.tr;
+              tr.setNodeMarkup(pos, undefined, {...node.attrs, blockId: null});
+            } else {
+              seen.add(id);
+            }
+            return true;
+          });
+          return tr;
+        },
+      }),
+    ];
+  },
 });

@@ -106,6 +106,46 @@ func mdNode(v M, depth int) string {
 			return "![" + strings.ReplaceAll(str(a["alt"]), "]", "\\]") + "](" + mdURL(u) + ")"
 		}
 		return str(a["alt"])
+	case "imageBlock":
+		u := str(a["src"])
+		alt := str(a["alt"])
+		caption := strings.TrimSpace(str(a["caption"]))
+		var out string
+		if embeddedImage(u) || safeLink(u) || storedImageURL(u) {
+			label := alt
+			if label == "" {
+				label = caption
+			}
+			out = "![" + strings.ReplaceAll(label, "]", "\\]") + "](" + mdURL(u) + ")\n\n"
+		} else if alt != "" {
+			out = alt + "\n\n"
+		}
+		if caption != "" && caption != alt {
+			out += "*" + escapeMD.Replace(caption) + "*\n\n"
+		}
+		return out
+	case "toggle":
+		var summary, body string
+		for _, c := range ch {
+			cm := obj(c)
+			switch str(cm["type"]) {
+			case "toggleSummary":
+				summary = strings.TrimSpace(mdNode(cm, depth+1))
+			case "toggleBody":
+				body = strings.TrimSpace(mdNode(cm, depth+1))
+			}
+		}
+		var b strings.Builder
+		b.WriteString("<details>\n<summary>")
+		b.WriteString(summary)
+		b.WriteString("</summary>\n")
+		if body != "" {
+			b.WriteString("\n")
+			b.WriteString(body)
+			b.WriteString("\n")
+		}
+		b.WriteString("</details>\n\n")
+		return b.String()
 	case "fileCard":
 		label := str(a["name"])
 		if label == "" {

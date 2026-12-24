@@ -83,7 +83,7 @@ func (s *storage) validateImage(ctx context.Context, u *mediaUpload, tmp *os.Fil
 }
 
 func walkImages(node M, fn func(M)) {
-	if node["type"] == "image" && attrs(node) != nil {
+	if (node["type"] == "image" || node["type"] == "imageBlock") && attrs(node) != nil {
 		fn(attrs(node))
 	}
 	for _, child := range kids(node) {

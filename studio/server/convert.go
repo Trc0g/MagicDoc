@@ -139,6 +139,79 @@ func renderDoc(v M, format string, depth int) string {
 				return "![](" + src + ")"
 			}
 		}
+	case "imageBlock":
+		src := str(attrs["src"])
+		alt := str(attrs["alt"])
+		caption := strings.TrimSpace(str(attrs["caption"]))
+		if isHTML {
+			if !embeddedImage(src) {
+				if caption != "" {
+					return "<p>" + html.EscapeString(caption) + "</p>"
+				}
+				return ""
+			}
+			align := str(attrs["align"])
+			if align != "left" && align != "right" {
+				align = "center"
+			}
+			imgStyle := "max-width:100%;height:auto;"
+			if w, ok := attrs["width"].(float64); ok && w >= 80 && w <= 2400 {
+				imgStyle += "width:" + strconv.Itoa(int(w)) + "px;"
+			}
+			var out strings.Builder
+			out.WriteString("<figure style=\"text-align:" + align + ";margin:12px 0\">")
+			out.WriteString("<img src=\"" + html.EscapeString(src) + "\" alt=\"" + html.EscapeString(alt) + "\" style=\"" + imgStyle + "\">")
+			if caption != "" {
+				out.WriteString("<figcaption>" + html.EscapeString(caption) + "</figcaption>")
+			}
+			out.WriteString("</figure>")
+			return out.String()
+		}
+		if md && embeddedImage(src) {
+			return "![" + alt + "](" + src + ")\n\n"
+		}
+		if caption != "" {
+			return caption + "\n\n"
+		}
+		return ""
+	case "toggle":
+		if isHTML {
+			if attrs["open"] == false {
+				return "<details>" + s + "</details>"
+			}
+			return "<details open>" + s + "</details>"
+		}
+		return s
+	case "toggleSummary":
+		if isHTML {
+			return "<summary>" + s + "</summary>"
+		}
+		return s + "\n"
+	case "toggleBody":
+		if isHTML {
+			return "<div>" + s + "</div>"
+		}
+		return s
+	case "layoutColumns":
+		if isHTML {
+			widths, _ := attrs["widths"].([]any)
+			var cols strings.Builder
+			cols.WriteString("<table style=\"width:100%;border-collapse:collapse;table-layout:fixed\"><tr>")
+			for i, col := range children {
+				style := "vertical-align:top;padding:4px 8px"
+				if len(widths) == len(children) {
+					if pct, ok := widths[i].(float64); ok && pct >= 10 && pct <= 90 {
+						style += ";width:" + strconv.FormatFloat(pct, 'f', 1, 64) + "%"
+					}
+				}
+				cols.WriteString("<td style=\"" + style + "\">" + renderDoc(obj(col), "html", depth+1) + "</td>")
+			}
+			cols.WriteString("</tr></table>")
+			return cols.String()
+		}
+		return s
+	case "layoutColumn":
+		return s
 	case "formula":
 		s = str(attrs["latex"])
 		if isHTML {

@@ -1,3 +1,5 @@
+import {duplicateBlock, moveBlockByStep, resolveBlockFromSelection} from './block-ops';
+
 // Mod follows ProseMirror's platform convention. The built-in bindings stay in
 // their extensions; only commands missing from those extensions run below.
 const mac = /Mac|iPhone|iPad|iPod/.test(globalThis.navigator?.platform || '');
@@ -21,6 +23,7 @@ export const groups = {
   '列表与内容': {
     '编号列表': 'Mod+Shift+7', '项目符号': 'Mod+Shift+8', '待办清单': 'Mod+Shift+9',
     '引用': 'Mod+Shift+B', '代码块': 'Mod+Alt+C', '空行插入': '/',
+    '上移块': 'Mod+Shift+↑', '下移块': 'Mod+Shift+↓', '复制当前块': 'Mod+D',
     '下一单元格': 'Tab', '上一单元格': 'Shift+Tab', '代码块缩进': 'Tab',
   },
 };
@@ -38,7 +41,7 @@ export function composing(e) {
   return e.isComposing || e.keyCode === 229 || e.key === 'Process';
 }
 
-const punctuation = {Period:'.', Comma:',', Slash:'/', Backslash:'\\'};
+const punctuation = {Period:'.', Comma:',', Slash:'/', Backslash:'\\', ArrowUp:'↑', ArrowDown:'↓'};
 function chord(e) {
   if (composing(e)) return '';
   if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') return bindings.保存;
@@ -105,6 +108,23 @@ export function editShortcut(editor, e, actions) {
       // Leave cell navigation and code indentation to their own keymaps.
       if (editor.isActive('table') || !['paragraph','heading','doc'].includes(parent.type.name)) return false;
       indent(editor, e.shiftKey ? -1 : 1);
+      break;
+    }
+    case bindings.上移块:
+    case bindings.下移块: {
+      const block = resolveBlockFromSelection(editor.state);
+      if (block) {
+        const tr = moveBlockByStep(editor.state, block.pos, key === bindings.上移块 ? -1 : 1);
+        if (tr) editor.view.dispatch(tr);
+      }
+      break;
+    }
+    case bindings.复制当前块: {
+      const block = resolveBlockFromSelection(editor.state);
+      if (block) {
+        const tr = duplicateBlock(editor.state, block.pos);
+        if (tr) editor.view.dispatch(tr);
+      }
       break;
     }
     case bindings.空行插入: {

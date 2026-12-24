@@ -4,7 +4,7 @@ import {insertUpload} from './upload-placeholder';
 export const storedImage = /^\/studio\/api\/documents\/[a-f0-9]{32}\/images\/[a-f0-9]{32}$/;
 
 function embeddedImages(node, result = []) {
-  if (node.type === 'image' && node.attrs?.src?.startsWith('data:image/')) result.push(node.attrs);
+  if ((node.type === 'image' || node.type === 'imageBlock') && node.attrs?.src?.startsWith('data:image/')) result.push(node.attrs);
   for (const child of node.content || []) embeddedImages(child, result);
   return result;
 }
@@ -35,9 +35,10 @@ export function insertFiles(editor, workspace, files, kind, pos) {
       for (const file of files) {
         const image = kind ? kind === 'images' : file.type.startsWith('image/') || /\.(webp|avif)$/i.test(file.name);
         const {href, name, ext, size} = await upload(file, image);
-        if (image) content.push({type:'image', attrs:{src:href, alt:file.name}});
-        else content.push({type:'fileCard', attrs:{href, name, ext, size, mode:'attachment'}}, {type:'paragraph'});
+        if (image) content.push({type:'imageBlock', attrs:{src:href, alt:file.name, align:'center'}});
+        else content.push({type:'fileCard', attrs:{href, name, ext, size, mode:'attachment'}});
       }
+      if (content.length) content.push({type:'paragraph'});
       return Slice.fromJSON(editor.schema, {content});
     },
   });
@@ -49,7 +50,7 @@ export function mediaInput(getEditor, workspace) {
     const files = Array.from(transfer.files);
     let embedded = false;
     slice.content.descendants(node => {
-      if (node.type.name === 'image' && node.attrs.src?.startsWith('data:image/')) embedded = true;
+      if ((node.type.name === 'image' || node.type.name === 'imageBlock') && node.attrs.src?.startsWith('data:image/')) embedded = true;
     });
     if (!embedded && !files.length) return false;
     const editor = getEditor();

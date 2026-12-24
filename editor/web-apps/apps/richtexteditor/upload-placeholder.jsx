@@ -80,7 +80,7 @@ export function insertUpload(editor, workspace, {pos, count, prepare}) {
   if (editor.isDestroyed || !editor.isEditable) return;
   if (pos == null && !editor.isFocused) editor.view.focus();
   const {selection} = editor.state;
-  const anchor = pos ?? (selection.node?.type.name === 'fileCard' ? selection.to : selection.from);
+  const anchor = pos ?? (['fileCard', 'imageBlock'].includes(selection.node?.type.name) ? selection.to : selection.from);
   const controller = new AbortController();
   const {signal} = controller;
   const dom = document.createElement('span');

@@ -8,6 +8,9 @@ import { peerCursors } from '../../editor/web-apps/apps/richtexteditor/peer-curs
 import { extensions } from '../../editor/web-apps/apps/richtexteditor/schema';
 import { marginMm } from '../../editor/web-apps/apps/richtexteditor/document-menu';
 import { TableTools } from '../../editor/web-apps/apps/richtexteditor/table-tools';
+import { BlockTools } from '../../editor/web-apps/apps/richtexteditor/block-tools';
+import { findBlockPosById } from '../../editor/web-apps/apps/richtexteditor/block-ops';
+import { setBlockVisualState } from '../../editor/web-apps/apps/richtexteditor/blocks';
 import { RichToolbar } from '../../editor/web-apps/apps/richtexteditor/toolbar';
 import { hasMentionOf, selfMentionHighlight } from '../../editor/web-apps/apps/richtexteditor/mention';
 import { MentionMenu, MentionPopover } from '../../editor/web-apps/apps/richtexteditor/mention-menu';
@@ -447,6 +450,47 @@ function Document({ id, initial, notify }) {
   );
 
   useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    let flashTimer = 0;
+    const focusHashBlock = () => {
+      if (editor.isDestroyed) return;
+      const match = /^#block-([a-zA-Z0-9_-]{4,64})$/.exec(location.hash || '');
+      if (!match) return;
+      const pos = findBlockPosById(editor.state.doc, match[1]);
+      if (pos == null) return;
+      // Expand any collapsed ancestor toggle so the target block is visible (works in read-only mode too).
+      const $pos = editor.state.doc.resolve(Math.min(pos + 1, editor.state.doc.content.size));
+      for (let d = 1; d <= $pos.depth; d++) {
+        if ($pos.node(d).type.name === 'toggle') {
+          const toggleDom = editor.view.nodeDOM($pos.before(d));
+          toggleDom?.dispatchEvent(new CustomEvent('magicdoc:expand-toggle'));
+        }
+      }
+      requestAnimationFrame(() => {
+        if (editor.isDestroyed) return;
+        const freshPos = findBlockPosById(editor.state.doc, match[1]);
+        if (freshPos == null) return;
+        const dom = editor.view.nodeDOM(freshPos);
+        if (dom?.nodeType === 1) {
+          dom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        setBlockVisualState(editor, { flashPos: freshPos });
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => {
+          setBlockVisualState(editor, { flashPos: null });
+        }, 2200);
+      });
+    };
+    const initialRaf = requestAnimationFrame(focusHashBlock);
+    window.addEventListener('hashchange', focusHashBlock);
+    return () => {
+      cancelAnimationFrame(initialRaf);
+      clearTimeout(flashTimer);
+      window.removeEventListener('hashchange', focusHashBlock);
+    };
+  }, [editor]);
+
+  useEffect(() => {
     document.title = (name || '无标题文档') + ' · ' + PRODUCT_NAME;
   }, [name]);
 
@@ -701,6 +745,7 @@ function Document({ id, initial, notify }) {
             </div>
             <div className="rich-body">
               <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} data-mentions={mentionsEnabled} />
+              {editor && !readOnly && <BlockTools editor={editor} paper={paper} canvas={canvas} notify={notify} />}
               {editor && !readOnly && <TableTools editor={editor} canvas={canvas} />}
               {editor && mentionsEnabled && (
                 <>
