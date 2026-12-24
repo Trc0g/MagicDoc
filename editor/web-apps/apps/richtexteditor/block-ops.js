@@ -471,33 +471,33 @@ export function moveBlockByStep(state, blockPos, direction) {
   return null;
 }
 
-// Insert an empty paragraph below `blockPos` (or reuse if already an empty paragraph),
-// insert '/' and tag with `openSlash` so the inline slash menu opens immediately.
+// Insert an empty paragraph below `blockPos` (or reuse if already an empty paragraph)
+// and tag with `openInsertMenu` so the floating insert menu opens cleanly without typing '/'.
 export function insertBlockBelow(state, blockPos) {
   const block = resolveBlock(state.doc, blockPos);
   if (!block) return null;
   const schema = state.schema;
-  const slashText = schema.text('/');
-  const slashParagraph = schema.nodes.paragraph.create(null, [slashText]);
+  const emptyParagraph = schema.nodes.paragraph.create();
   const tr = state.tr;
 
-  // Empty paragraph -> open slash menu right in place without adding an extra blank line.
+  // Empty paragraph -> open insert menu right in place without adding an extra blank line.
   if (block.node.type.name === 'paragraph' && block.node.content.size === 0) {
-    tr.insertText('/', block.pos + 1);
-    tr.setSelection(nearSelection(state, tr.doc, block.pos + 2, 1));
-    tr.setMeta('openSlash', true);
-    return {tr: tr.scrollIntoView(), caretPos: block.pos + 2};
+    const caretPos = block.pos + 1;
+    tr.setSelection(nearSelection(state, tr.doc, caretPos, 1));
+    tr.setMeta('openInsertMenu', {anchor: caretPos});
+    tr.setMeta('addToHistory', false);
+    return {tr: tr.scrollIntoView(), caretPos};
   }
 
-  // Inside a list item: insert a paragraph right after that item (splitting the list if in the middle).
+  // Inside a list item: insert an empty paragraph right after that item (splitting the list if in the middle).
   if (block.inList) {
     const {listPos, listNode} = block.inList;
     const listEnd = listPos + listNode.nodeSize;
     if (block.index === listNode.childCount - 1) {
-      tr.insert(listEnd, slashParagraph);
-      const caretPos = listEnd + 2;
+      tr.insert(listEnd, emptyParagraph);
+      const caretPos = listEnd + 1;
       tr.setSelection(nearSelection(state, tr.doc, caretPos, 1));
-      tr.setMeta('openSlash', true);
+      tr.setMeta('openInsertMenu', {anchor: caretPos});
       return {tr: tr.scrollIntoView(), caretPos};
     }
     const beforeItems = [];
@@ -513,21 +513,21 @@ export function insertBlockBelow(state, blockPos) {
     }
     const replacement = [
       listNode.type.create(listNode.attrs, beforeItems),
-      slashParagraph,
+      emptyParagraph,
       listNode.type.create(afterAttrs, afterItems),
     ];
     tr.replaceWith(listPos, listEnd, replacement);
-    const caretPos = listPos + replacement[0].nodeSize + 2;
+    const caretPos = listPos + replacement[0].nodeSize + 1;
     tr.setSelection(nearSelection(state, tr.doc, caretPos, 1));
-    tr.setMeta('openSlash', true);
+    tr.setMeta('openInsertMenu', {anchor: caretPos});
     return {tr: tr.scrollIntoView(), caretPos};
   }
 
-  // Normal block: insert slash paragraph directly after block.
-  tr.insert(block.end, slashParagraph);
-  const caretPos = block.end + 2;
+  // Normal block: insert empty paragraph directly after block.
+  tr.insert(block.end, emptyParagraph);
+  const caretPos = block.end + 1;
   tr.setSelection(nearSelection(state, tr.doc, caretPos, 1));
-  tr.setMeta('openSlash', true);
+  tr.setMeta('openInsertMenu', {anchor: caretPos});
   return {tr: tr.scrollIntoView(), caretPos};
 }
 

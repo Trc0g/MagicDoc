@@ -6,25 +6,20 @@ import {
   Check,
   ChevronRight,
   Code2,
-  Columns3,
   Copy,
-  FileText,
   GripVertical,
   Heading1,
   Heading2,
   Heading3,
-  Image,
   Link2,
   List,
   ListOrdered,
   MessageSquareText,
-  Minus,
   Plus,
   Quote,
   Repeat2,
   SquareCheck,
   SquareChevronRight,
-  Table2,
   Trash2,
   Type,
 } from 'lucide-react';
@@ -96,33 +91,6 @@ function computeHandleOffset(node, dom) {
   const lineRect = lineEl.getBoundingClientRect();
   const relTop = Math.max(0, lineRect.top - domRect.top);
   return Math.round(relTop + Math.max(0, (lineHeight - HANDLE_HEIGHT) / 2));
-}
-
-function blockPreview(block) {
-  if (!block) return {icon: Type, text: '内容块'};
-  const {node, inList} = block;
-  const name = node.type.name;
-  const raw = (node.textContent || '').replace(/\s+/g, ' ').trim();
-  const clip = raw.length > 26 ? raw.slice(0, 26) + '…' : raw;
-  if (name === 'heading') {
-    const hIcons = [Heading1, Heading2, Heading3];
-    return {icon: hIcons[(node.attrs.level || 1) - 1] || Type, text: clip || `标题 ${node.attrs.level || 1}`};
-  }
-  if (name === 'imageBlock') return {icon: Image, text: node.attrs.caption || node.attrs.alt || '图片'};
-  if (name === 'table') return {icon: Table2, text: '表格'};
-  if (name === 'codeBlock') return {icon: Code2, text: clip || '代码块'};
-  if (name === 'fileCard') return {icon: FileText, text: node.attrs.name || '文件'};
-  if (name === 'toggle') return {icon: SquareChevronRight, text: node.firstChild?.textContent?.trim() || '折叠块'};
-  if (name === 'callout') return {icon: MessageSquareText, text: clip || '高亮块'};
-  if (name === 'blockquote') return {icon: Quote, text: clip || '引用'};
-  if (name === 'layoutColumns') return {icon: Columns3, text: `${node.childCount} 栏布局`};
-  if (name === 'horizontalRule') return {icon: Minus, text: '分割线'};
-  if (inList) {
-    const listName = inList.listNode.type.name;
-    const icon = listName === 'taskList' ? SquareCheck : listName === 'orderedList' ? ListOrdered : List;
-    return {icon, text: clip || (listName === 'taskList' ? '待办事项' : '列表项')};
-  }
-  return {icon: Type, text: clip || '正文段落'};
 }
 
 // Collect all handleable blocks in the document (used for precise drag hit-testing and gutter fallback).
@@ -625,9 +593,6 @@ export function BlockTools({editor, paper, canvas, notify}) {
         latestTarget = findDropTarget(editor, candidates, liveSourcePos, lastClientX, lastClientY);
         const nextDrag = {
           sourcePos: liveSourcePos,
-          preview: blockPreview(fresh),
-          x: lastClientX,
-          y: lastClientY,
           target: latestTarget,
         };
         dragRef.current = nextDrag;
@@ -655,9 +620,6 @@ export function BlockTools({editor, paper, canvas, notify}) {
       latestTarget = findDropTarget(editor, candidates, liveSourcePos, ev.clientX, ev.clientY);
       const nextDrag = {
         sourcePos: liveSourcePos,
-        preview: blockPreview(sourceBlock),
-        x: ev.clientX,
-        y: ev.clientY,
         target: latestTarget,
       };
       dragRef.current = nextDrag;
@@ -826,23 +788,8 @@ export function BlockTools({editor, paper, canvas, notify}) {
           }
           style={dropIndicatorStyle}
           aria-hidden="true"
-        >
-          {dragState.target.isColumnDrop && <span className="rich-drop-col-badge">分栏</span>}
-        </div>
+        />
       )}
-
-      {dragState &&
-        createPortal(
-          <div
-            className="rich-drag-ghost"
-            style={{left: dragState.x + 14 + 'px', top: dragState.y + 12 + 'px'}}
-            aria-hidden="true"
-          >
-            <dragState.preview.icon size={14} />
-            <span>{dragState.preview.text}</span>
-          </div>,
-          document.body,
-        )}
 
       {menuBlock &&
         menuAnchor &&
@@ -863,6 +810,8 @@ export function BlockTools({editor, paper, canvas, notify}) {
             {convertible && (
               <div
                 className="rich-block-subhost"
+                data-open={turnOpen || undefined}
+                data-side={menuAnchor.left + 414 > window.innerWidth ? 'left' : 'right'}
                 onPointerEnter={() => {
                   clearTimeout(turnTimerRef.current);
                   setTurnOpen(true);
@@ -890,7 +839,8 @@ export function BlockTools({editor, paper, canvas, notify}) {
                 {turnOpen && (
                   <div
                     className="document-command-menu rich-block-submenu"
-                    data-side={menuAnchor.left + 408 > window.innerWidth ? 'left' : 'right'}
+                    data-side={menuAnchor.left + 414 > window.innerWidth ? 'left' : 'right'}
+                    data-valign={menuAnchor.bottom != null ? 'bottom' : 'top'}
                     role="menu"
                     aria-label="转换块类型"
                     onPointerEnter={() => clearTimeout(turnTimerRef.current)}

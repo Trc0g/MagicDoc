@@ -263,17 +263,17 @@ test('deleteBlock auto-unwraps 2-column layout and keeps doc valid when deleting
   assert.deepEqual(topTexts(state.doc), ['paragraph:']);
 });
 
-test('insertBlockBelow reuses empty paragraph, inserts below non-empty block, and splits mid-list with openSlash meta', () => {
+test('insertBlockBelow reuses empty paragraph, inserts below non-empty block, and splits mid-list without typing slash', () => {
   const emptyState = createState([p('')]);
   const rEmpty = insertBlockBelow(emptyState, 0);
-  assert.equal(rEmpty.tr.getMeta('openSlash'), true);
-  assert.deepEqual(topTexts(emptyState.apply(rEmpty.tr).doc), ['paragraph:/']);
+  assert.deepEqual(rEmpty.tr.getMeta('openInsertMenu'), {anchor: 1});
+  assert.deepEqual(topTexts(emptyState.apply(rEmpty.tr).doc), ['paragraph:']);
 
   const listState = createState([ol([li('第一'), li('第二')])]);
   const rMid = insertBlockBelow(listState, 2);
-  assert.equal(rMid.tr.getMeta('openSlash'), true);
+  assert.equal(typeof rMid.tr.getMeta('openInsertMenu')?.anchor, 'number');
   const afterMid = listState.apply(rMid.tr);
-  assert.deepEqual(topTexts(afterMid.doc), [{orderedList: ['第一']}, 'paragraph:/', {orderedList: ['第二']}]);
+  assert.deepEqual(topTexts(afterMid.doc), [{orderedList: ['第一']}, 'paragraph:', {orderedList: ['第二']}]);
 });
 
 test('turnBlockInto converts across paragraph, heading, toggle, callout, list, and codeBlock preserving blockId', () => {

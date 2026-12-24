@@ -745,7 +745,7 @@ html[data-theme=dark] .rich-canvas .rich-callout {
 }
 
 .rich-canvas .rich-columns-wrap[data-resizing=true] [data-layout-column] {
-  border-color: color-mix(in srgb, var(--studio-accent) 45%, var(--studio-line));
+  border-color: rgb(47 124 246 / 45%);
 }
 
 .rich-columns-gutters {
@@ -779,7 +779,7 @@ html[data-theme=dark] .rich-canvas .rich-callout {
 .rich-column-divider:hover::after,
 .rich-column-divider[data-dragging=true]::after {
   width: 3px;
-  background: var(--studio-accent);
+  background: rgb(47 124 246 / 72%);
 }
 
 html[data-theme=dark] .rich-canvas [data-layout-column] {
@@ -837,9 +837,32 @@ html[data-theme=dark] .rich-insert .insert-search input {
 .rich-insert .insert-items {
   border: 0;
   max-height: min(804px, calc(var(--radix-popover-content-available-height) - 54px));
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.rich-insert .insert-items:hover {
+  scrollbar-color: var(--studio-line-strong) transparent;
+}
+
+.rich-insert .insert-items::-webkit-scrollbar {
+  width: 5px;
+}
+
+.rich-insert .insert-items::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rich-insert .insert-items::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 99px;
+}
+
+.rich-insert .insert-items:hover::-webkit-scrollbar-thumb {
+  background: var(--studio-line-strong);
 }
 
 .rich-insert .insert-items section {
@@ -2415,12 +2438,14 @@ body.rich-block-is-dragging * {
 
 .tiptap .rich-block-selected {
   border-radius: 5px;
-  background: color-mix(in srgb, var(--studio-accent) 9%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent) 9%, transparent);
+  background: rgb(47 124 246 / 8%);
+  box-shadow: 0 0 0 3px rgb(47 124 246 / 8%);
 }
 
 .tiptap .rich-block-dragging {
-  opacity: .42;
+  opacity: .38;
+  border-radius: 5px;
+  background: var(--studio-hover);
   transition: opacity 120ms ease;
 }
 
@@ -2431,12 +2456,12 @@ body.rich-block-is-dragging * {
 
 @keyframes rich-block-flash-pulse {
   0% {
-    background: color-mix(in srgb, var(--studio-accent) 22%, transparent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--studio-accent) 22%, transparent);
+    background: rgb(47 124 246 / 18%);
+    box-shadow: 0 0 0 4px rgb(47 124 246 / 18%);
   }
   70% {
-    background: color-mix(in srgb, var(--studio-accent) 12%, transparent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent) 12%, transparent);
+    background: rgb(47 124 246 / 10%);
+    box-shadow: 0 0 0 3px rgb(47 124 246 / 10%);
   }
   100% {
     background: transparent;
@@ -2448,70 +2473,25 @@ body.rich-block-is-dragging * {
   position: absolute;
   z-index: 6;
   pointer-events: none;
-  background: var(--studio-accent);
-  border-radius: 2px;
+  background: rgb(47 124 246 / 75%);
+  border-radius: 99px;
+}
+
+html[data-theme=dark] .rich-drop-indicator {
+  background: rgb(96 165 250 / 82%);
+}
+
+html[data-theme=dark] .tiptap .rich-block-selected {
+  background: rgb(96 165 250 / 13%);
+  box-shadow: 0 0 0 3px rgb(96 165 250 / 13%);
 }
 
 .rich-drop-horizontal {
-  height: 3px;
-}
-
-.rich-drop-horizontal::before {
-  content: '';
-  position: absolute;
-  left: -3px;
-  top: -2px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--studio-accent);
+  height: 2px;
 }
 
 .rich-drop-vertical {
   width: 3px;
-}
-
-.rich-drop-col-badge {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: var(--studio-accent);
-  color: #fff;
-  font: 500 11px/1.2 var(--studio-font-sans);
-  white-space: nowrap;
-  box-shadow: var(--studio-shadow-xs);
-}
-
-.rich-drag-ghost {
-  position: fixed;
-  z-index: 160;
-  pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  max-width: 240px;
-  padding: 6px 10px;
-  border: 1px solid var(--studio-line);
-  border-radius: var(--studio-radius-md);
-  background: var(--studio-surface);
-  color: var(--studio-ink);
-  box-shadow: var(--studio-shadow-popover);
-  font: 500 13px/1.3 var(--studio-font-sans);
-}
-
-.rich-drag-ghost svg {
-  flex: none;
-  color: var(--studio-muted);
-}
-
-.rich-drag-ghost span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .rich-block-menu {
@@ -2563,12 +2543,26 @@ body.rich-block-is-dragging * {
   position: relative;
 }
 
+.rich-block-subhost[data-open=true]::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 100%;
+  width: 14px;
+}
+
+.rich-block-subhost[data-open=true][data-side=left]::after {
+  left: auto;
+  right: 100%;
+}
+
 .rich-block-submenu {
   position: absolute;
   top: -4px;
-  left: calc(100% + 6px);
+  left: calc(100% + 12px);
   width: 184px;
-  max-height: 360px;
+  max-height: min(360px, calc(100dvh - 24px));
   overflow-y: auto;
   scrollbar-width: thin;
   z-index: calc(var(--z-popover, 110) + 1);
@@ -2576,7 +2570,12 @@ body.rich-block-is-dragging * {
 
 .rich-block-submenu[data-side=left] {
   left: auto;
-  right: calc(100% + 6px);
+  right: calc(100% + 12px);
+}
+
+.rich-block-submenu[data-valign=bottom] {
+  top: auto;
+  bottom: -4px;
 }
 
 /* Collapsible Toggle Block */
@@ -2674,7 +2673,7 @@ body.rich-block-is-dragging * {
 }
 
 .rich-canvas .rich-image-block.ProseMirror-selectednode .rich-image-frame {
-  outline: 2px solid var(--studio-accent);
+  outline: 2px solid rgb(47 124 246 / 80%);
   outline-offset: 2px;
 }
 
