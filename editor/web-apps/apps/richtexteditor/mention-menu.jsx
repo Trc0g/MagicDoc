@@ -9,7 +9,7 @@ const CARD_WIDTH = 228;
 const CARD_EST_HEIGHT = 104;
 
 export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRef}) {
-  const {data, loading, error, ensureLoaded} = candidates;
+  const {data, loading, error, ensureLoaded, retry} = candidates;
   const [dismissedFrom, setDismissedFrom] = useState(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [shouldNotify, setShouldNotify] = useState(false);
@@ -57,9 +57,18 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
   const pick = useCallback(
     user => {
       if (!active || !user || !editor || editor.isDestroyed || !editor.isEditable) return;
-      const nextChar = editor.state.doc.textBetween(
+      const doc = editor.state.doc;
+      if (
+        active.from < 0 ||
+        active.to > doc.content.size ||
+        active.from >= active.to ||
+        doc.textBetween(active.from, active.to, '\uFFFC', '\uFFFC') !== '@' + active.query
+      ) {
+        return;
+      }
+      const nextChar = doc.textBetween(
         active.to,
-        Math.min(editor.state.doc.content.size, active.to + 1),
+        Math.min(doc.content.size, active.to + 1),
         '',
         '',
       );
@@ -172,13 +181,25 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
     >
       <div className="rich-mention-header">
         <span>{active.query ? `搜索 “${active.query}”` : '提及成员'}</span>
-        {data?.usersAvailable === false && <small>通讯录暂不可用</small>}
+        {data?.usersAvailable === false && (
+          <small>
+            通讯录暂不可用
+            <button type="button" className="rich-mention-retry" disabled={loading} onClick={() => retry?.()}>
+              {loading ? '重试中…' : '重试'}
+            </button>
+          </small>
+        )}
       </div>
       <div className="rich-mention-list">
         {loading && !data ? (
           <div className="rich-mention-empty">正在加载成员…</div>
         ) : error && !data ? (
-          <div className="rich-mention-empty">{error}</div>
+          <div className="rich-mention-empty">
+            <span>{error}</span>
+            <button type="button" className="rich-mention-retry" disabled={loading} onClick={() => retry?.()}>
+              重试
+            </button>
+          </div>
         ) : filtered.length ? (
           filtered.map((user, index) => (
             <button
@@ -224,7 +245,7 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
 }
 
 export function MentionPopover({active, accountId, candidates, onNotify, onClose}) {
-  const {data, loading, ensureLoaded} = candidates;
+  const {data, loading, error, ensureLoaded, retry} = candidates;
   const [sending, setSending] = useState(false);
   const [position, setPosition] = useState(null);
   const cardRef = useRef(null);
@@ -297,7 +318,9 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
 
   if (!active || !position) return null;
 
-  const matched = (data?.users || []).find(u => u.id === active.id);
+  const matched = (data?.users || []).find(
+    u => u.id === active.id || (u.contactId && u.contactId === active.id),
+  );
   const name = matched?.name || active.label || '用户';
   const avatar = matched?.avatar || '';
   const isSelf = matched ? !!matched.self : !!accountId && active.id === accountId;
@@ -307,8 +330,11 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
     if (sending || !canSend) return;
     setSending(true);
     try {
-      await onNotify?.({id: active.id, name, self: isSelf, canNotify: true}, data);
-      onClose?.();
+      const ok = await onNotify?.(
+        {id: matched?.id || active.id, mentionId: active.id, name, self: isSelf, canNotify: true},
+        data,
+      );
+      if (ok !== false) onClose?.();
     } finally {
       setSending(false);
     }
@@ -352,7 +378,19 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
           ) : data?.reauthorize ? (
             <span className="rich-mention-card-hint">重新登录即应后可发送通知</span>
           ) : data?.usersAvailable === false ? (
-            <span className="rich-mention-card-hint">通讯录暂不可用</span>
+            <span className="rich-mention-card-hint">
+              通讯录暂不可用
+              <button type="button" className="rich-mention-retry" disabled={loading} onClick={() => retry?.()}>
+                {loading ? '重试中…' : '重试'}
+              </button>
+            </span>
+          ) : error && !data ? (
+            <span className="rich-mention-card-hint">
+              {error}
+              <button type="button" className="rich-mention-retry" disabled={loading} onClick={() => retry?.()}>
+                重试
+              </button>
+            </span>
           ) : data?.cards ? (
             <span className="rich-mention-card-hint">对方暂无法接收通知</span>
           ) : null}

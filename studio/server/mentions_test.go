@@ -113,15 +113,19 @@ func TestMentionCandidatesAndNotify(t *testing.T) {
 		t.Fatalf("expected 3 org users, got %d: %#v", len(users), users)
 	}
 	orgID := "contact:" + digest("sub-org")
-	var foundOrg bool
+	ownerContactID := "contact:" + digest("sub-owner")
+	var foundOrg, foundOwnerContact bool
 	for _, raw := range users {
 		u := obj(raw)
 		if u["id"] == orgID && u["name"] == "陈浩" && u["canNotify"] == true {
 			foundOrg = true
 		}
+		if u["name"] == "张明" && u["contactId"] == ownerContactID {
+			foundOwnerContact = true
+		}
 	}
-	if !foundOrg {
-		t.Fatalf("missing ungranted org user in mention list: %#v", users)
+	if !foundOrg || !foundOwnerContact {
+		t.Fatalf("missing expected mention entries: %#v", users)
 	}
 
 	// Mentioning self sends nothing.

@@ -137,8 +137,10 @@ function Document({ id, initial, notify }) {
   const slashKeyRef = useRef(null);
   const mentionClickRef = useRef(null);
   const mentionCardsBlockedRef = useRef(false);
-  const mentionFetchedAtRef = useRef(0);
+  const mentionNextFetchAtRef = useRef(0);
   const mentionInflightRef = useRef(null);
+  const mentionDocRef = useRef(id);
+  mentionDocRef.current = id;
   const [, render] = useState(0);
   const [activeMention, setActiveMention] = useState(null);
   const [mentionData, setMentionData] = useState(null);
@@ -228,7 +230,7 @@ function Document({ id, initial, notify }) {
 
   useEffect(() => {
     mentionCardsBlockedRef.current = false;
-    mentionFetchedAtRef.current = 0;
+    mentionNextFetchAtRef.current = 0;
     mentionInflightRef.current = null;
     setActiveMention(null);
     setMentionData(null);
@@ -334,29 +336,38 @@ function Document({ id, initial, notify }) {
     };
   }, [id]);
 
-  const ensureMentionUsers = useCallback(() => {
-    if (!mentionsEnabled || mentionInflightRef.current) return;
-    const stale =
-      !mentionData ||
-      mentionData.usersAvailable === false ||
-      Date.now() - mentionFetchedAtRef.current > 30000;
-    if (!stale) return;
-    setMentionLoading(true);
-    setMentionError('');
-    const req = mentionCandidates(id)
-      .then(result => {
-        setMentionData(result);
-        mentionFetchedAtRef.current = Date.now();
-      })
-      .catch(e => {
-        setMentionError(e?.message || '无法加载成员列表');
-      })
-      .finally(() => {
-        mentionInflightRef.current = null;
-        setMentionLoading(false);
-      });
-    mentionInflightRef.current = req;
-  }, [id, mentionData, mentionsEnabled]);
+  const ensureMentionUsers = useCallback(
+    (force = false) => {
+      if (!mentionsEnabled || mentionInflightRef.current) return;
+      if (!force && Date.now() < mentionNextFetchAtRef.current) return;
+      const targetDoc = id;
+      setMentionLoading(true);
+      setMentionError('');
+      const req = mentionCandidates(targetDoc)
+        .then(result => {
+          if (mentionDocRef.current !== targetDoc) return;
+          setMentionData(result);
+          mentionNextFetchAtRef.current = Date.now() + (result.usersAvailable === false ? 10000 : 30000);
+        })
+        .catch(e => {
+          if (mentionDocRef.current !== targetDoc) return;
+          setMentionError(e?.message || '无法加载成员列表');
+          mentionNextFetchAtRef.current = Date.now() + 10000;
+        })
+        .finally(() => {
+          if (mentionInflightRef.current === req) {
+            mentionInflightRef.current = null;
+          }
+          if (mentionDocRef.current === targetDoc) {
+            setMentionLoading(false);
+          }
+        });
+      mentionInflightRef.current = req;
+    },
+    [id, mentionsEnabled],
+  );
+
+  const retryMentionUsers = useCallback(() => ensureMentionUsers(true), [ensureMentionUsers]);
 
   const mentionCandidatesState = useMemo(
     () => ({
@@ -364,8 +375,9 @@ function Document({ id, initial, notify }) {
       loading: mentionLoading,
       error: mentionError,
       ensureLoaded: ensureMentionUsers,
+      retry: retryMentionUsers,
     }),
-    [mentionData, mentionLoading, mentionError, ensureMentionUsers],
+    [mentionData, mentionLoading, mentionError, ensureMentionUsers, retryMentionUsers],
   );
 
   useEffect(() => {
@@ -385,15 +397,20 @@ function Document({ id, initial, notify }) {
 
   const sendMentionNotify = useCallback(
     async (user, meta) => {
-      if (!user || user.self || !meta?.cards || mentionCardsBlockedRef.current) return;
+      if (!user || user.self || !meta?.cards || mentionCardsBlockedRef.current) return false;
       if (!user.canNotify) {
         notifyRef.current('对方暂时无法接收通知', 'warning');
-        return;
+        return false;
       }
       try {
-        await flush();
-        if (!editor || editor.isDestroyed || !hasMentionOf(editor.state.doc, user.id)) {
-          return;
+        const saved = await flush();
+        if (!editor || editor.isDestroyed) return false;
+        if (!saved) {
+          notifyRef.current('文档尚未保存，未发送通知，请保存后重试', 'warning');
+          return false;
+        }
+        if (!hasMentionOf(editor.state.doc, user.mentionId || user.id)) {
+          return false;
         }
         const result = await notifyMentions(id, [user.id]);
         if (result.reauthorize || result.notificationError === 'reauthorize') {
@@ -402,7 +419,7 @@ function Document({ id, initial, notify }) {
         }
         if (result.sent >= 1) {
           notifyRef.current(`已通知 ${user.name}`, 'success');
-          return;
+          return true;
         }
         const reasons = {
           reauthorize: '请重新登录即应后发送通知',
@@ -412,8 +429,10 @@ function Document({ id, initial, notify }) {
         };
         const code = result.notificationError || result.results?.find(item => item.status === 'failed')?.code;
         notifyRef.current(reasons[code] || '暂时无法确认通知发送结果', 'warning');
+        return false;
       } catch {
         notifyRef.current('暂时无法发送通知，请稍后重试', 'warning');
+        return false;
       }
     },
     [editor, id],

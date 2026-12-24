@@ -72,13 +72,20 @@ func (c *request) mentions(doc string) M {
 		for uid, m := range visible {
 			seen[uid] = true
 			self := uid == c.uid
-			users = append(users, M{
+			entry := M{
 				"id":        uid,
 				"name":      m["name"],
 				"avatar":    m["avatar"],
 				"self":      self,
 				"canNotify": !self && cardsReady && m["can_notify"] != false,
-			})
+			}
+			if sub := str(m["sub"]); sub != "" {
+				cid := "contact:" + digest(sub)
+				if cid != uid {
+					entry["contactId"] = cid
+				}
+			}
+			users = append(users, entry)
 		}
 	} else {
 		c.each(`SELECT u.id,u.display_name,coalesce(p.avatar,'') FROM workspace_users u JOIN oidc_users o ON u.id=o.user_id LEFT JOIN profile_photos p ON u.id=p.user_id WHERE o.issuer=$1 ORDER BY u.display_name,u.id`, func(r *sql.Rows) {

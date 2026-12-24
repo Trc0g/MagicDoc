@@ -5,25 +5,14 @@ import {createPortal} from 'react-dom';
 import * as Pop from '@radix-ui/react-popover';
 import {AtSign,CirclePlus,ChevronLeft,ChevronRight,Table2,ImagePlus,Minus,Link,Quote,SquareCheck,Code2,Sigma,MessageSquareText,List,ListOrdered,Columns3,Folder,FileText,Layers,Smile,Type,Rows3,Merge,Split,Trash2,Omega,FileSymlink} from 'lucide-react';
 import {formulaML} from './blocks';
+import {findSlashTrigger,mapSlashRange,validateSlashRange} from './slash-range';
 
 const recentKey='magicdoc.rich.insert.recent';
 const emoji=Array.from('😀😄😊😉😍🥳🤔😎🙌👏👍👌🙏💡🎯✨🔥🎉✅⭐📌📅📎⚡');
 const symbols=Array.from('©®™§°℃‰±×÷≈≠≤≥∞∑√πΩαβγ→←↑↓↔✓★');
 const isHeading=name=>/^标题 [1-6]$/.test(name);
-const SLASH_TRIGGER=/(?:^|[\s\uFFFC])\/([^\s\uFFFC/]{0,24})$/;
 const SLASH_WIDTH=264;
 const SLASH_MAX_HEIGHT=340;
-
-function findSlashTrigger(state){
-  const {empty,$from}=state.selection;
-  if(!empty||!$from.parent.inlineContent||$from.parent.type.spec.code)return null;
-  const text=$from.parent.textBetween(0,$from.parentOffset,'\uFFFC','\uFFFC');
-  const match=SLASH_TRIGGER.exec(text);
-  if(!match)return null;
-  const query=match[1];
-  const slashOffset=text.length-query.length-1;
-  return {from:$from.start()+slashOffset,to:$from.pos,query};
-}
 
 function readRecent(){
   try{const value=JSON.parse(localStorage.getItem(recentKey));return Array.isArray(value)?value:[]}catch{return []}
@@ -84,6 +73,23 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   const activeSlash=toolbarOpen?null:(lockedSlash||(liveSlash&&liveSlash.from!==dismissedFrom?liveSlash:null));
 
   useEffect(()=>{
+    if(!lockedSlash||!editor||editor.isDestroyed)return;
+    const onTx=({transaction})=>{
+      if(!transaction.docChanged)return;
+      slashRangeRef.current=mapSlashRange(slashRangeRef.current,transaction);
+      setLockedSlash(prev=>{
+        if(!prev)return null;
+        const mapped=mapSlashRange(prev.range,transaction);
+        const anchor=mapped?mapped.from:transaction.mapping.map(prev.anchor,1);
+        if(mapped===prev.range&&anchor===prev.anchor)return prev;
+        return {anchor,range:mapped,query:prev.query};
+      });
+    };
+    editor.on('transaction',onTx);
+    return ()=>{editor.off('transaction',onTx)};
+  },[Boolean(lockedSlash),editor]);
+
+  useEffect(()=>{
     if(dismissedFrom!==null&&(!liveSlash||liveSlash.from!==dismissedFrom)){
       setDismissedFrom(null);
     }
@@ -109,27 +115,24 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   }
 
   const slashRangeRef=useRef(null);
-  slashRangeRef.current=activeSlash?{from:activeSlash.from,to:activeSlash.to}:null;
+  slashRangeRef.current=lockedSlash?lockedSlash.range:(activeSlash?{from:activeSlash.from,to:activeSlash.to,text:activeSlash.text}:null);
 
-  function consumeSlashRange(){
-    const range=slashRangeRef.current;
-    if(!range)return null;
-    slashRangeRef.current=null;
-    const max=editor.state.doc.content.size;
-    if(range.from<0||range.to>max||range.from>range.to)return null;
-    return range;
+  function consumeSlashRange(override){
+    const raw=override!==undefined?override:slashRangeRef.current;
+    if(override===undefined)slashRangeRef.current=null;
+    return validateSlashRange(editor?.state?.doc,raw);
   }
 
   function run(){
     const chain=editor.chain().focus();
     const range=consumeSlashRange();
-    if(range)chain.deleteRange(range);
+    if(range)chain.deleteRange({from:range.from,to:range.to});
     return chain;
   }
 
   function clearSlash(){
     const range=consumeSlashRange();
-    if(range)editor.chain().focus().deleteRange(range).run();
+    if(range)editor.chain().focus().deleteRange({from:range.from,to:range.to}).run();
   }
 
   function remember(name){
@@ -147,7 +150,10 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   }
 
   function selectPanel(name){
-    if(activeSlash&&!lockedSlash&&name)setLockedSlash({from:activeSlash.from,to:activeSlash.to});
+    if(activeSlash&&!lockedSlash&&name){
+      const range=validateSlashRange(editor?.state?.doc,{from:activeSlash.from,to:activeSlash.to,text:activeSlash.text});
+      setLockedSlash({anchor:activeSlash.from,range,query:activeSlash.query});
+    }
     if(!name&&lockedSlash){setLockedSlash(null);editor.commands.focus()}
     setPanel(name);setSide('');setError('');
     if(name==='公式')setLatex(editor.getAttributes('formula').latex||'');
@@ -175,7 +181,11 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
     insertFileCard(name,{name:file.name,href,ext,size:file.size||0,mode:'document'});
   }
   async function insertTemplate(key,title){
-    const range=consumeSlashRange();
+    let tracked=consumeSlashRange();
+    setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);
+    if(toolbarOpen)setOpen(false);
+    const onTx=({transaction})=>{tracked=mapSlashRange(tracked,transaction)};
+    if(tracked)editor.on('transaction',onTx);
     try{
       const {readWord}=await import('./import-word');
       const response=await fetch('/studio/templates/'+key+'.docx');
@@ -183,10 +193,14 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       const doc=await readWord(new File([await response.blob()],title+'.docx'));
       await workspace.prepareImages(doc);
       if(!editor.isDestroyed&&editor.isEditable){
-        slashRangeRef.current=range;
-        finish('模板内容',()=>run().insertContent(doc.content).run());
+        const verified=consumeSlashRange(tracked);
+        const chain=editor.chain().focus();
+        if(verified)chain.deleteRange({from:verified.from,to:verified.to}).insertContent(doc.content);
+        else chain.insertContent(doc.content);
+        if(chain.run()!==false)remember('模板内容');
       }
     }catch(e){notify(e.message)}
+    finally{editor.off('transaction',onTx)}
   }
 
   const command=(name,icon,alias,apply)=>({name,icon,alias,apply});
@@ -211,7 +225,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       ...(mentionsEnabled?[command('提及用户',AtSign,'at',()=>{
         const range=consumeSlashRange();
         const chain=editor.chain().focus();
-        if(range)chain.deleteRange(range);
+        if(range)chain.deleteRange({from:range.from,to:range.to});
         const pos=range?range.from:editor.state.selection.from;
         const $pos=editor.state.doc.resolve(Math.min(pos,editor.state.doc.content.size));
         const prev=$pos.parentOffset?$pos.parent.textBetween($pos.parentOffset-1,$pos.parentOffset,'\uFFFC','\uFFFC'):'';
@@ -287,15 +301,16 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
     return ()=>{slashKeyRef.current=null};
   },[activeSlash,panel,flatRows,selectedIndex]);
 
+  const slashAnchorPos=lockedSlash?lockedSlash.anchor:activeSlash?.from;
   useLayoutEffect(()=>{
-    if(!activeSlash||!editor||editor.isDestroyed){
+    if(!activeSlash||slashAnchorPos==null||!editor||editor.isDestroyed){
       setSlashPos(null);
       return;
     }
     const updatePosition=()=>{
       if(editor.isDestroyed)return;
       try{
-        const pos=Math.min(activeSlash.from,editor.state.doc.content.size);
+        const pos=Math.min(Math.max(0,slashAnchorPos),editor.state.doc.content.size);
         const coords=editor.view.coordsAtPos(pos);
         const left=Math.min(Math.max(8,coords.left),Math.max(8,window.innerWidth-SLASH_WIDTH-8));
         const spaceBelow=window.innerHeight-coords.bottom-12;
@@ -318,7 +333,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       window.removeEventListener('resize',updatePosition);
       scroller?.removeEventListener('scroll',updatePosition);
     };
-  },[activeSlash?.from,activeSlash?.to,editor]);
+  },[slashAnchorPos,activeSlash?.to,editor]);
 
   useEffect(()=>{
     if(!activeSlash)return;
