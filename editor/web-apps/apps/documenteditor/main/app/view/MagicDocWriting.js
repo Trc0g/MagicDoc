@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-define(['common/main/lib/util/MagicDocStudio','documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable','documenteditor/main/app/view/MagicDocMarkdown','documenteditor/main/app/view/MagicDocBlankDocument','documenteditor/main/app/view/MagicDocHeading'], function (Studio, WordRibbon,MagicDocTable,Markdown,BlankDocument,Heading) {
+define(['common/main/lib/util/MagicDocStudio','documenteditor/main/app/view/MagicDocWordRibbon','documenteditor/main/app/view/MagicDocTable','documenteditor/main/app/view/MagicDocMarkdown','documenteditor/main/app/view/MagicDocBlankDocument','documenteditor/main/app/view/MagicDocHeading','documenteditor/main/app/view/MagicDocContentControls'], function (Studio, WordRibbon,MagicDocTable,Markdown,BlankDocument,Heading,ContentControls) {
     'use strict';
     function attach(view) {
+        if (view.api) ContentControls.attach(view.api);
         var home = view.$el.find('.md-word');
         if (!home.length || !view.api || view.magicWritingAttached) return;
         view.magicWritingAttached = true;
