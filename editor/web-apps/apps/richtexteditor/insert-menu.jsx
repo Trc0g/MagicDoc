@@ -175,7 +175,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
   function run(){
     const chain=editor.chain().focus();
     const range=consumeSlashRange();
-    if(range)chain.deleteRange({from:range.from,to:range.to});
+    if(range)chain.deleteRange({from:range.from,to:range.to}).setTextSelection(range.from);
     else{
       const anchor=consumeInsertAnchor();
       if(anchor!=null)chain.setTextSelection(anchor);
@@ -185,7 +185,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
 
   function clearSlash(){
     const range=consumeSlashRange();
-    if(range)editor.chain().focus().deleteRange({from:range.from,to:range.to}).run();
+    if(range)editor.chain().focus().deleteRange({from:range.from,to:range.to}).setTextSelection(range.from).run();
   }
 
   function remember(name){
@@ -249,7 +249,10 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
     let tracked=consumeSlashRange();
     const hadSlash=!!tracked;
     let trackedAnchor=!hadSlash?consumeInsertAnchor():null;
-    const hadAnchor=trackedAnchor!=null;
+    if(!hadSlash&&trackedAnchor==null&&editor?.state){
+      const {selection}=editor.state;
+      trackedAnchor=selection.node?selection.to:selection.from;
+    }
     setPanel('');setSide('');setQuery('');setError('');setLockedSlash(null);setArmedFrom(null);setHandleAnchor(null);
     if(toolbarOpen)setOpen(false);
     const onTx=({transaction})=>{
@@ -257,7 +260,7 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
       if(tracked)tracked=mapSlashRange(tracked,transaction);
       if(trackedAnchor!=null)trackedAnchor=mapInsertAnchor(trackedAnchor,transaction);
     };
-    if(hadSlash||hadAnchor)editor.on('transaction',onTx);
+    editor.on('transaction',onTx);
     try{
       const {readWord}=await import('./import-word');
       const response=await fetch('/studio/templates/'+key+'.docx');
@@ -268,17 +271,13 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
         if(hadSlash){
           const verified=consumeSlashRange(tracked);
           if(!verified)return;
-          if(editor.chain().focus().deleteRange({from:verified.from,to:verified.to}).insertContent(doc.content).run()!==false){
-            remember('模板内容');
-          }
-        }else if(hadAnchor){
-          if(trackedAnchor==null)return;
-          const pos=Math.min(Math.max(0,trackedAnchor),editor.state.doc.content.size);
-          if(editor.chain().focus().insertContentAt(pos,doc.content).run()!==false){
+          if(editor.chain().focus().deleteRange({from:verified.from,to:verified.to}).insertContentAt(verified.from,doc.content).run()!==false){
             remember('模板内容');
           }
         }else{
-          if(editor.chain().focus().insertContent(doc.content).run()!==false){
+          if(trackedAnchor==null)return;
+          const pos=Math.min(Math.max(0,trackedAnchor),editor.state.doc.content.size);
+          if(editor.chain().focus().insertContentAt(pos,doc.content).run()!==false){
             remember('模板内容');
           }
         }
