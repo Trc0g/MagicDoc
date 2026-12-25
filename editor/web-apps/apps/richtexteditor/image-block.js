@@ -1,7 +1,7 @@
 import {Node} from '@tiptap/core';
 import {NodeSelection} from '@tiptap/pm/state';
 import {storedImage} from './media';
-import {deleteBlock} from './block-ops';
+import {deleteBlockNode} from './block-ops';
 
 const VALID_ALIGNS = new Set(['left', 'center', 'right']);
 const MIN_IMAGE_WIDTH = 80;
@@ -306,7 +306,7 @@ export const ImageBlock = Node.create({
         if (!editor.isEditable || typeof getPos !== 'function') return;
         const pos = getPos();
         if (typeof pos === 'number') {
-          const tr = deleteBlock(editor.state, pos);
+          const tr = deleteBlockNode(editor.state, pos);
           if (tr) {
             editor.view.dispatch(tr);
             editor.view.focus();

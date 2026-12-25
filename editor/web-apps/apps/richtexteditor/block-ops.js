@@ -265,15 +265,21 @@ function removeBlockInTr(tr, doc, block) {
     }
   }
 
-  // Sole block in doc or toggleBody: replace with empty paragraph so schema stays valid.
-  if (block.parent.childCount === 1 && (block.parent.type.name === 'doc' || block.parent.type.name === 'toggleBody')) {
-    const p = doc.type.schema.nodes.paragraph.create();
-    tr.replaceWith(block.pos, block.end, p);
-    return {fallbackPos: block.pos + 1};
+  // Sole block in a block+ container (doc, toggleBody, tableCell, tableHeader,
+  // callout, blockquote, etc.): replace with empty paragraph so container stays intact and valid.
+  if (block.parent.childCount === 1) {
+    const paragraph = doc.type.schema.nodes.paragraph;
+    if (paragraph && block.parent.canReplaceWith(0, 1, paragraph)) {
+      tr.replaceWith(block.pos, block.end, paragraph.create());
+      return {fallbackPos: block.pos + 1, fallbackBias: 1};
+    }
   }
 
   tr.delete(block.pos, block.end);
-  return {fallbackPos: Math.max(1, block.pos)};
+  return {
+    fallbackPos: Math.max(1, block.pos),
+    fallbackBias: block.index === 0 ? 1 : -1,
+  };
 }
 
 // Resolve a specific node start pos (including list wrappers) without descending into list items.
@@ -301,7 +307,20 @@ export function deleteBlock(state, blockPos) {
   const tr = state.tr;
   const info = removeBlockInTr(tr, state.doc, block);
   if (!tr.docChanged) return null;
-  tr.setSelection(nearSelection(state, tr.doc, info.fallbackPos, -1));
+  tr.setSelection(nearSelection(state, tr.doc, info.fallbackPos, info.fallbackBias ?? -1));
+  return tr.scrollIntoView();
+}
+
+// Delete the exact block node at `nodePos` without walking up to an enclosing
+// atomic container (table, callout, blockquote, listItem). Keeps parent block+
+// containers intact/valid and unwraps empty layoutColumns when sole column block.
+export function deleteBlockNode(state, nodePos) {
+  const block = resolveOuterContainer(state.doc, nodePos);
+  if (!block || !block.node.isBlock) return null;
+  const tr = state.tr;
+  const info = removeBlockInTr(tr, state.doc, block);
+  if (!tr.docChanged) return null;
+  tr.setSelection(nearSelection(state, tr.doc, info.fallbackPos, info.fallbackBias ?? -1));
   return tr.scrollIntoView();
 }
 

@@ -7,6 +7,7 @@ import {
   canMoveBlockByStep,
   cloneWithoutBlockIds,
   deleteBlock,
+  deleteBlockNode,
   dropBlock,
   duplicateBlock,
   findBlockPosById,
@@ -394,4 +395,83 @@ test('nested list boundary items cannot escape past parent listItem first paragr
   assert.equal(state.doc.firstChild.firstChild.firstChild.textContent, '父项');
   assert.equal(subList.child(0).textContent, '子项2');
   assert.equal(subList.child(1).textContent, '子项1');
+});
+
+test('deleteBlockNode deletes only imageBlock inside table cells, callouts, and list items without removing enclosing containers', () => {
+  // Repro: image in cell 1, text in cell 2 -> deleting image keeps table and cell 2 intact
+  const twoCellTable = schema.node('table', null, [
+    schema.node('tableRow', null, [
+      schema.node('tableCell', null, [img('/img/in-cell')]),
+      schema.node('tableCell', null, [p('保留文字')]),
+    ]),
+  ]);
+  let state = createState([twoCellTable]);
+  // Positions: table=0, row=1, cell0=2, imageBlock=3
+  assert.equal(state.doc.nodeAt(3)?.type.name, 'imageBlock');
+  const tr1 = deleteBlockNode(state, 3);
+  assert.ok(tr1);
+  state = state.apply(tr1);
+  assert.equal(state.doc.childCount, 1);
+  assert.equal(state.doc.firstChild.type.name, 'table');
+  const row = state.doc.firstChild.firstChild;
+  assert.equal(row.childCount, 2);
+  assert.equal(row.child(0).childCount, 1);
+  assert.equal(row.child(0).firstChild.type.name, 'paragraph');
+  assert.equal(row.child(0).textContent, '');
+  assert.equal(row.child(1).textContent, '保留文字');
+  assert.equal(state.selection.$from.node(-1).type.name, 'tableCell');
+
+  // Table cell containing sibling text + imageBlock deletes only the imageBlock
+  const mixedCellTable = schema.node('table', null, [
+    schema.node('tableRow', null, [
+      schema.node('tableCell', null, [img('/img/first'), p('同格后文')]),
+      schema.node('tableCell', null, [p('邻格内容')]),
+    ]),
+  ]);
+  let mixedState = createState([mixedCellTable]);
+  assert.equal(mixedState.doc.nodeAt(3)?.type.name, 'imageBlock');
+  mixedState = mixedState.apply(deleteBlockNode(mixedState, 3));
+  const mixedRow = mixedState.doc.firstChild.firstChild;
+  assert.equal(mixedRow.child(0).childCount, 1);
+  assert.equal(mixedRow.child(0).textContent, '同格后文');
+  assert.equal(mixedRow.child(1).textContent, '邻格内容');
+  assert.equal(mixedState.selection.$from.parent.textContent, '同格后文');
+
+  // Callout (both mixed and sole-image) and listItem preserve container and sibling text
+  const calloutNode = schema.node('callout', {kind: 'NOTE'}, [p('高亮文字'), img('/img/in-callout')]);
+  const soleCalloutNode = schema.node('callout', {kind: 'TIP'}, [img('/img/sole-callout')]);
+  const listNode = ul([schema.node('listItem', null, [p('列表文字'), img('/img/in-list')])]);
+  let containerState = createState([calloutNode, soleCalloutNode, listNode]);
+  let calloutImgPos = null;
+  containerState.doc.descendants((node, pos) => {
+    if (node.type.name === 'imageBlock' && node.attrs.src === '/img/in-callout') calloutImgPos = pos;
+  });
+  containerState = containerState.apply(deleteBlockNode(containerState, calloutImgPos));
+  assert.equal(containerState.doc.child(0).type.name, 'callout');
+  assert.equal(containerState.doc.child(0).textContent, '高亮文字');
+
+  let soleCalloutImgPos = null;
+  containerState.doc.descendants((node, pos) => {
+    if (node.type.name === 'imageBlock' && node.attrs.src === '/img/sole-callout') soleCalloutImgPos = pos;
+  });
+  containerState = containerState.apply(deleteBlockNode(containerState, soleCalloutImgPos));
+  assert.equal(containerState.doc.child(1).type.name, 'callout');
+  assert.equal(containerState.doc.child(1).firstChild.type.name, 'paragraph');
+
+  let listImgPos = null;
+  containerState.doc.descendants((node, pos) => {
+    if (node.type.name === 'imageBlock' && node.attrs.src === '/img/in-list') listImgPos = pos;
+  });
+  containerState = containerState.apply(deleteBlockNode(containerState, listImgPos));
+  assert.equal(containerState.doc.child(2).type.name, 'bulletList');
+  assert.equal(containerState.doc.child(2).firstChild.textContent, '列表文字');
+
+  // Sole imageBlock in a 2-column layoutColumn still unwraps cleanly
+  let colState = createState([cols([col([img('/img/in-col')]), col([p('右栏保留')])])]);
+  let colImgPos = null;
+  colState.doc.descendants((node, pos) => {
+    if (node.type.name === 'imageBlock') colImgPos = pos;
+  });
+  colState = colState.apply(deleteBlockNode(colState, colImgPos));
+  assert.deepEqual(topTexts(colState.doc), ['paragraph:右栏保留']);
 });
