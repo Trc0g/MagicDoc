@@ -431,7 +431,7 @@ export function BlockTools({editor, paper, canvas, notify}) {
         setTypingHidden(false);
       }
       if (menuPosRef.current != null) return;
-      if (e.target.closest?.('.rich-block-handle, .rich-block-menu, .rich-column-divider, .rich-image-resize')) return;
+      if (e.target.closest?.('.rich-block-handle, .rich-block-menu, .rich-column-divider, .rich-image-resize, .rich-image-corner')) return;
 
       const bodyRect = bodyEl.getBoundingClientRect();
       if (e.clientY < bodyRect.top - 16 || e.clientY > bodyRect.bottom + 24) {

@@ -34,18 +34,31 @@ function WorkspaceFiles({onPick,ui,workspace}){
 }
 
 function SideRow({item,active,highlighted,setActive,onHover,onSelect,children}){
-  const arrow=useRef(null),timer=useRef(0);
+  const rowRef=useRef(null),arrow=useRef(null),timer=useRef(0);
+  const virtualAnchor=useRef({
+    get contextElement(){return rowRef.current||undefined},
+    getBoundingClientRect(){
+      const row=rowRef.current;
+      if(!row)return new DOMRect(0,0,0,0);
+      const rowRect=row.getBoundingClientRect();
+      const menu=row.closest('.rich-insert');
+      if(!menu)return rowRect;
+      const menuRect=menu.getBoundingClientRect();
+      return new DOMRect(menuRect.left,rowRect.top,menuRect.width,rowRect.height);
+    },
+  });
   function cancel(){clearTimeout(timer.current)}
   function leave(){cancel();timer.current=setTimeout(()=>setActive(value=>value===item.name?'':value),180)}
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   return <Pop.Root open={active} onOpenChange={value=>setActive(value?item.name:'')}>
-    <Pop.Anchor asChild><div className="insert-side-row" data-open={active} data-active={highlighted||undefined}
+    <Pop.Anchor virtualRef={virtualAnchor}/>
+    <div ref={rowRef} className="insert-side-row" data-open={active} data-active={highlighted||undefined}
       onPointerEnter={e=>{cancel();onHover?.();if(e.pointerType==='mouse')setActive(item.name)}} onPointerLeave={leave}
       onKeyDown={e=>{if(e.key==='ArrowRight'){e.preventDefault();setActive(item.name);requestAnimationFrame(()=>document.querySelector('.insert-flyout button')?.focus())}}}>
       <button type="button" className="action" onClick={()=>onSelect(item)}><item.icon size={16}/>{item.name}</button>
       <button type="button" ref={arrow} className="insert-expand" aria-label={item.name+'选项'} aria-expanded={active} onClick={()=>setActive(item.name)}><ChevronRight size={14}/></button>
-    </div></Pop.Anchor>
-    <Pop.Portal><Pop.Content className="word-popover popover insert-flyout" side={window.matchMedia('(max-width:560px)').matches?'bottom':'right'} align="start" sideOffset={10} alignOffset={-4} collisionPadding={8}
+    </div>
+    <Pop.Portal><Pop.Content className="word-popover popover insert-flyout" side={window.matchMedia('(max-width:560px)').matches?'bottom':'right'} align="start" sideOffset={8} alignOffset={-4} collisionPadding={8}
       onMouseDown={e=>e.preventDefault()}
       onOpenAutoFocus={e=>e.preventDefault()} onCloseAutoFocus={e=>e.preventDefault()}
       onPointerEnter={cancel} onPointerLeave={leave} onEscapeKeyDown={e=>{e.preventDefault();setActive('');arrow.current?.focus()}}
@@ -465,7 +478,13 @@ export function InsertMenu({editor,enabled,open,setOpen,slashKeyRef,pickImage,op
     return <>
       {panel?<button type="button" className="insert-back" onClick={()=>selectPanel('')}><ChevronLeft size={14}/>{panel}</button>:
         !inlineMode&&<div className="insert-search"><input ref={search} aria-label="搜索插入内容" placeholder="搜索内容" value={query} onChange={e=>{setQuery(e.target.value);setSide('')}}/></div>}
-      {!panel&&<div className="insert-items" style={listStyle}>
+      {!panel&&<div className="insert-items" style={listStyle} onScroll={e=>{
+        if(!side)return;
+        const row=e.currentTarget.querySelector('.insert-side-row[data-open="true"]');
+        if(!row)return;
+        const box=e.currentTarget.getBoundingClientRect(),r=row.getBoundingClientRect();
+        if(r.bottom<=box.top+4||r.top>=box.bottom-4)setSide('');
+      }}>
         {!term&&history.length>0&&<section className="insert-recent"><small>最近使用</small><div>{history.map(item=><button type="button" key={item.name} onClick={()=>choose(item)}>{item.name}</button>)}</div></section>}
         {!term&&<section><small>基础</small><div className="insert-basic">{basics.map(item=><button type="button" key={item.name} title={toolTitle(item.name)} aria-label={item.name} onClick={()=>choose(item)}>{isHeading(item.name)?'H'+item.name.slice(-1):<item.icon size={15}/>}</button>)}</div></section>}
         {sections.map(([label,items])=>{

@@ -201,6 +201,21 @@ export const ImageBlock = Node.create({
       rightHandle.setAttribute('aria-label', '拖动右侧调整图片宽度');
       rightHandle.setAttribute('aria-orientation', 'vertical');
 
+      const cornerSpecs = [
+        ['nw', -1, -1, '拖动左上角等比缩放图片'],
+        ['ne', 1, -1, '拖动右上角等比缩放图片'],
+        ['sw', -1, 1, '拖动左下角等比缩放图片'],
+        ['se', 1, 1, '拖动右下角等比缩放图片'],
+      ];
+      const cornerHandles = cornerSpecs.map(([pos, dxDir, dyDir, label]) => {
+        const el = document.createElement('div');
+        el.className = `rich-image-corner rich-image-corner-${pos}`;
+        el.setAttribute('role', 'separator');
+        el.setAttribute('aria-label', label);
+        return {el, dxDir, dyDir};
+      });
+      const allHandles = [leftHandle, rightHandle, ...cornerHandles.map(c => c.el)];
+
       const toolbar = document.createElement('div');
       toolbar.className = 'rich-image-toolbar';
       toolbar.setAttribute('role', 'toolbar');
@@ -342,21 +357,25 @@ export const ImageBlock = Node.create({
         }
       });
 
-      function bindResize(handle, side) {
+      function bindResize(handle, dxDir, dyDir = 0) {
         handle.addEventListener('pointerdown', e => {
           if (!editor.isEditable || e.button !== 0) return;
           e.preventDefault();
           e.stopPropagation();
-          handle.setPointerCapture(e.pointerId);
+          try { handle.setPointerCapture(e.pointerId); } catch {}
           resizing = true;
           dom.dataset.resizing = 'true';
+          document.body.classList.add('rich-image-is-resizing');
 
           const startX = e.clientX;
-          const startWidth = Math.round(frame.getBoundingClientRect().width);
+          const startY = e.clientY;
+          const frameRect = frame.getBoundingClientRect();
+          const startWidth = Math.round(frameRect.width);
+          const startHeight = Math.max(1, frameRect.height);
+          const aspect = startWidth / startHeight;
           const maxWidth = Math.max(MIN_IMAGE_WIDTH, Math.round(dom.getBoundingClientRect().width));
           const align = sanitizeAlign(currentNode.attrs.align);
-          const factor = align === 'center' ? 2 : 1;
-          const dir = side === 'right' ? 1 : -1;
+          const hFactor = align === 'center' ? 2 : 1;
           let latestWidth = startWidth;
 
           function showWidth(w) {
@@ -368,8 +387,15 @@ export const ImageBlock = Node.create({
           showWidth(startWidth);
 
           function onMove(ev) {
-            const dx = (ev.clientX - startX) * dir * factor;
-            latestWidth = Math.round(Math.max(MIN_IMAGE_WIDTH, Math.min(maxWidth, startWidth + dx)));
+            const dx = (ev.clientX - startX) * dxDir * hFactor;
+            let delta = dx;
+            if (dyDir !== 0) {
+              const dyAsWidth = (ev.clientY - startY) * dyDir * aspect;
+              if (Math.abs(dyAsWidth) > Math.abs(dx)) {
+                delta = dyAsWidth;
+              }
+            }
+            latestWidth = Math.round(Math.max(MIN_IMAGE_WIDTH, Math.min(maxWidth, startWidth + delta)));
             showWidth(latestWidth);
           }
 
@@ -377,10 +403,11 @@ export const ImageBlock = Node.create({
             if (activeResizeCleanup === abortResize) activeResizeCleanup = null;
             resizing = false;
             delete dom.dataset.resizing;
+            document.body.classList.remove('rich-image-is-resizing');
             sizeBadge.hidden = true;
-            handle.removeEventListener('pointermove', onMove);
-            handle.removeEventListener('pointerup', onUp);
-            handle.removeEventListener('pointercancel', onCancel);
+            window.removeEventListener('pointermove', onMove, true);
+            window.removeEventListener('pointerup', onUp, true);
+            window.removeEventListener('pointercancel', onCancel, true);
             window.removeEventListener('keydown', onEsc, true);
             if (commit && latestWidth !== currentNode.attrs.width) {
               updateAttrs({width: latestWidth >= maxWidth - 2 ? null : latestWidth});
@@ -400,17 +427,20 @@ export const ImageBlock = Node.create({
           }
 
           activeResizeCleanup = abortResize;
-          handle.addEventListener('pointermove', onMove);
-          handle.addEventListener('pointerup', onUp);
-          handle.addEventListener('pointercancel', onCancel);
+          window.addEventListener('pointermove', onMove, true);
+          window.addEventListener('pointerup', onUp, true);
+          window.addEventListener('pointercancel', onCancel, true);
           window.addEventListener('keydown', onEsc, true);
         });
       }
 
-      bindResize(leftHandle, 'left');
-      bindResize(rightHandle, 'right');
+      bindResize(leftHandle, -1, 0);
+      bindResize(rightHandle, 1, 0);
+      for (const {el, dxDir, dyDir} of cornerHandles) {
+        bindResize(el, dxDir, dyDir);
+      }
 
-      frame.append(img, leftHandle, rightHandle, sizeBadge, toolbar);
+      frame.append(img, leftHandle, rightHandle, ...cornerHandles.map(c => c.el), sizeBadge, toolbar);
       dom.append(frame, captionWrap);
 
       function sync(n) {
@@ -441,8 +471,7 @@ export const ImageBlock = Node.create({
         }
         img.alt = alt;
 
-        leftHandle.hidden = !editable;
-        rightHandle.hidden = !editable;
+        for (const h of allHandles) h.hidden = !editable;
         for (const [key, btn] of Object.entries(alignButtons)) {
           btn.hidden = !editable;
           btn.setAttribute('aria-pressed', String(align === key));
@@ -481,8 +510,7 @@ export const ImageBlock = Node.create({
         stopEvent(e) {
           return (
             toolbar.contains(e.target) ||
-            leftHandle.contains(e.target) ||
-            rightHandle.contains(e.target) ||
+            allHandles.some(h => h.contains(e.target)) ||
             captionWrap.contains(e.target)
           );
         },

@@ -792,6 +792,7 @@ html[data-theme=dark] .rich-canvas [data-layout-column] {
 
 .rich-canvas[data-readonly=true] .rich-columns-gutters,
 .rich-canvas[data-readonly=true] .rich-image-resize,
+.rich-canvas[data-readonly=true] .rich-image-corner,
 .rich-canvas[data-readonly=true] .rich-image-tool:not([aria-label="查看大图"]),
 .rich-canvas[data-readonly=true] .rich-image-tool-sep,
 .rich-canvas[data-readonly=true] .rich-image-caption-input {
@@ -840,12 +841,17 @@ html[data-theme=dark] .rich-insert .insert-search input {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
 }
 
-.rich-insert .insert-items:hover {
-  scrollbar-color: var(--studio-line-strong) transparent;
+@supports not selector(::-webkit-scrollbar) {
+  .rich-insert .insert-items {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .rich-insert .insert-items:hover {
+    scrollbar-color: var(--studio-line-strong) transparent;
+  }
 }
 
 .rich-insert .insert-items::-webkit-scrollbar {
@@ -974,10 +980,28 @@ html[data-theme=dark] .rich-insert .insert-search input {
 }
 
 .insert-flyout.word-popover {
+  position: relative;
   padding: 4px;
   width: 208px;
   max-width: calc(100vw - 24px);
   z-index: var(--z-flyout, 110);
+}
+
+.insert-flyout.word-popover[data-side=right]::before,
+.insert-flyout.word-popover[data-side=left]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+}
+
+.insert-flyout.word-popover[data-side=right]::before {
+  left: -9px;
+}
+
+.insert-flyout.word-popover[data-side=left]::before {
+  right: -9px;
 }
 
 .insert-flyout .action {
@@ -1902,6 +1926,7 @@ html[data-theme=dark] .rich-canvas .rich-code-block .token:is(.regex, .important
   .rich-columns-gutters,
   .rich-image-toolbar,
   .rich-image-resize,
+  .rich-image-corner,
   .rich-image-size-badge,
   .column-resize-handle,
   .table-caret-hint > p::before,
@@ -2686,10 +2711,15 @@ html[data-theme=dark] .tiptap .rich-block-selected {
   cursor: pointer;
 }
 
+body.rich-image-is-resizing,
+body.rich-image-is-resizing * {
+  user-select: none !important;
+}
+
 .rich-image-resize {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 16px;
+  bottom: 16px;
   z-index: 2;
   width: 16px;
   display: flex;
@@ -2700,27 +2730,63 @@ html[data-theme=dark] .tiptap .rich-block-selected {
   transition: opacity 120ms ease;
 }
 
-.rich-image-resize-left { left: 2px; }
-.rich-image-resize-right { right: 2px; }
+.rich-image-resize-left { left: -10px; }
+.rich-image-resize-right { right: -10px; }
 
 .rich-image-resize::after {
   content: '';
-  width: 4px;
+  width: 5px;
   height: min(44px, 46%);
-  min-height: 18px;
+  min-height: 20px;
   border-radius: 999px;
-  background: rgba(23, 24, 28, .72);
-  border: 1.5px solid rgba(255, 255, 255, .92);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+  background: var(--studio-surface);
+  border: 1.5px solid var(--studio-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
 }
 
+.rich-image-corner {
+  position: absolute;
+  z-index: 4;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.rich-image-corner::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--studio-surface);
+  border: 2px solid var(--studio-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .24);
+  transition: transform 100ms ease;
+}
+
+.rich-image-corner:hover::after {
+  transform: scale(1.18);
+}
+
+.rich-image-corner-nw { top: -11px; left: -11px; cursor: nwse-resize; }
+.rich-image-corner-ne { top: -11px; right: -11px; cursor: nesw-resize; }
+.rich-image-corner-sw { bottom: -11px; left: -11px; cursor: nesw-resize; }
+.rich-image-corner-se { bottom: -11px; right: -11px; cursor: nwse-resize; }
+
 .rich-image-frame:hover .rich-image-resize,
+.rich-image-frame:hover .rich-image-corner,
 .rich-image-block.ProseMirror-selectednode .rich-image-resize,
-.rich-image-block[data-resizing=true] .rich-image-resize {
+.rich-image-block.ProseMirror-selectednode .rich-image-corner,
+.rich-image-block[data-resizing=true] .rich-image-resize,
+.rich-image-block[data-resizing=true] .rich-image-corner {
   opacity: 1;
 }
 
-.rich-image-resize[hidden] {
+.rich-image-resize[hidden],
+.rich-image-corner[hidden] {
   display: none;
 }
 

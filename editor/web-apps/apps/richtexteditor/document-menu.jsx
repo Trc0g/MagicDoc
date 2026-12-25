@@ -4,7 +4,7 @@ import {Menu as MenuIcon,ChevronRight,Check} from 'lucide-react';
 
 function Branch({label,children,disabled}){
   return <Menu.Sub><Menu.SubTrigger className="document-menu-row" disabled={disabled}>{label}<ChevronRight size={13}/></Menu.SubTrigger>
-    <Menu.Portal><Menu.SubContent className="document-command-menu" sideOffset={10} alignOffset={-4} collisionPadding={8}>{children}</Menu.SubContent></Menu.Portal></Menu.Sub>;
+    <Menu.Portal><Menu.SubContent className="document-command-menu" sideOffset={12} alignOffset={-4} collisionPadding={8}>{children}</Menu.SubContent></Menu.Portal></Menu.Sub>;
 }
 function Item({children,action,disabled,selected}){
   return <Menu.Item className="document-menu-row" onSelect={action} disabled={disabled}>{children}{selected&&<Check className="command-check" size={14}/>}</Menu.Item>;
