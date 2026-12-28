@@ -90,7 +90,7 @@ function computeHandleOffset(node, dom) {
   const domRect = dom.getBoundingClientRect();
   const lineRect = lineEl.getBoundingClientRect();
   const relTop = Math.max(0, lineRect.top - domRect.top);
-  return Math.round(relTop + Math.max(0, (lineHeight - HANDLE_HEIGHT) / 2));
+  return Math.round(relTop + Math.max(-4, (lineHeight - HANDLE_HEIGHT) / 2));
 }
 
 // Collect all handleable blocks in the document (used for precise drag hit-testing and gutter fallback).
@@ -537,8 +537,8 @@ export function BlockTools({editor, paper, canvas, notify, blockURL}) {
       const flipUp = spaceBelow < menuH && r.top > spaceBelow;
       setMenuAnchor(
         flipUp
-          ? {left, bottom: Math.max(8, window.innerHeight - r.top + 4)}
-          : {left, top: r.bottom + 4},
+          ? {left, bottom: Math.max(8, window.innerHeight - r.top + 10)}
+          : {left, top: r.bottom + 6},
       );
     };
     updateMenuPos();
