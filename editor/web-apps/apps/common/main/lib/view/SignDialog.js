@@ -128,9 +128,9 @@ define([], function () { 'use strict';
             me.cmbFonts = new Common.UI.ComboBoxFonts({
                 el          : $('#id-dlg-sign-fonts'),
                 cls         : 'input-group-nr',
-                style       : 'width: 230px;',
+                style       : 'width: 214px;',
                 menuCls     : 'scrollable-menu',
-                menuStyle   : 'min-width: 230px;max-height: 270px;',
+                menuStyle   : 'min-width: 214px;max-height: 210px;',
                 store       : new Common.Collections.Fonts(),
                 recent      : 0,
                 takeFocusOnClose: true,
@@ -145,9 +145,9 @@ define([], function () { 'use strict';
             this.cmbFontSize = new Common.UI.ComboBox({
                 el: $('#id-dlg-sign-font-size'),
                 cls: 'input-group-nr',
-                style: 'width: 50px;',
+                style: 'width: 64px;',
                 menuCls     : 'scrollable-menu',
-                menuStyle: 'min-width: 50px;max-height: 270px;',
+                menuStyle: 'min-width: 64px;max-height: 210px;',
                 hint: this.tipFontSize,
                 takeFocusOnClose: true,
                 data: [

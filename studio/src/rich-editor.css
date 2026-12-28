@@ -779,7 +779,12 @@ html[data-theme=dark] .rich-canvas .rich-callout {
 .rich-column-divider:hover::after,
 .rich-column-divider[data-dragging=true]::after {
   width: 3px;
-  background: color-mix(in srgb, var(--studio-accent) 72%, transparent);
+  background: color-mix(in srgb, var(--studio-accent) 45%, transparent);
+}
+
+html[data-theme=dark] .rich-column-divider:hover::after,
+html[data-theme=dark] .rich-column-divider[data-dragging=true]::after {
+  background: color-mix(in srgb, var(--studio-accent-ink) 52%, transparent);
 }
 
 html[data-theme=dark] .rich-canvas [data-layout-column] {
@@ -2587,12 +2592,12 @@ body.rich-block-is-dragging * {
   position: absolute;
   z-index: 6;
   pointer-events: none;
-  background: color-mix(in srgb, var(--studio-accent) 75%, transparent);
+  background: color-mix(in srgb, var(--studio-accent) 38%, transparent);
   border-radius: 99px;
 }
 
 html[data-theme=dark] .rich-drop-indicator {
-  background: color-mix(in srgb, var(--studio-accent-ink) 85%, transparent);
+  background: color-mix(in srgb, var(--studio-accent-ink) 48%, transparent);
 }
 
 html[data-theme=dark] .tiptap .rich-block-selected {

@@ -28,66 +28,6 @@
         .input-label.margin {
             .margin-left-5();
         }
-
-        .md-para-checks {
-            display: grid;
-            gap: 6px;
-            padding-bottom: 8px;
-        }
-
-        .md-para-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            gap: 8px 6px;
-            padding-bottom: 8px;
-
-            .md-span-2 {
-                grid-column: 1 / -1;
-            }
-        }
-
-        .md-para-inline-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-        }
-
-        .md-para-border-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 4px;
-
-            > div {
-                display: flex;
-                justify-content: center;
-            }
-
-            .btn {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                padding: 0;
-            }
-
-            svg.icon {
-                width: 28px;
-                height: 28px;
-                flex: none;
-            }
-        }
-
-        .md-para-tab-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-
-            .btn {
-                flex: 1 1 auto;
-                min-width: 0;
-                padding: 0 6px;
-            }
-        }
     }
 
     &#id-table-settings {
@@ -109,14 +49,91 @@
         }
 
         #table-combo-border-size {
-            display: inline-block;
-            vertical-align: middle;
-            width: 93px;
+            display: block;
+            width: 100%;
+            min-width: 0;
         }
 
-        .table-color {
-            vertical-align: middle;
+        .md-table-border-top {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .md-table-color-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+
+            .input-label {
+                margin-bottom: 0;
+                white-space: nowrap;
+            }
+
             #table-border-color-btn {
+                display: inline-block;
+            }
+        }
+
+        .md-table-border-tray {
+            background: var(--md-surface, #ffffff);
+            border: 1px solid var(--md-border, #e5e5e5);
+            border-radius: 6px;
+            padding: 3px;
+            margin-bottom: 8px;
+        }
+
+        .md-table-border-row {
+            display: grid;
+            gap: 2px;
+
+            &.is-4 {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+
+            &.is-6 {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                margin-top: 3px;
+                padding-top: 3px;
+                border-top: 1px solid var(--md-border-subtle, #efefef);
+            }
+
+            > div {
+                display: flex;
+                justify-content: center;
+                min-width: 0;
+            }
+
+            .btn {
+                width: 100%;
+                height: 28px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border-radius: 4px;
+
+                &:hover:not(.disabled):not([disabled]) {
+                    background: var(--md-hover, #f2f2f2);
+                }
+            }
+        }
+
+        .md-table-back-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 6px;
+            border-top: 1px solid var(--md-border-subtle, #efefef);
+
+            .input-label {
+                margin-bottom: 0;
+            }
+
+            #table-back-color-btn {
                 display: inline-block;
             }
         }

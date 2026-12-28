@@ -166,9 +166,9 @@ define([], function () { 'use strict';
             this.cmbFonts = new Common.UI.ComboBoxFonts({
                 el          : $window.find('#pdf-sign-fonts'),
                 cls         : 'input-group-nr',
-                style       : 'width: 100px;',
+                style       : 'width: 136px;',
                 menuCls     : 'scrollable-menu',
-                menuStyle   : 'min-width: 100%;max-height: 270px;',
+                menuStyle   : 'min-width: 100%;max-height: 210px;',
                 store       : new Common.Collections.Fonts(),
                 recent      : 0,
                 takeFocusOnClose: true
@@ -180,9 +180,9 @@ define([], function () { 'use strict';
             this.cmbFontSize = new Common.UI.ComboBox({
                 el: $window.find('#pdf-sign-font-size'),
                 cls: 'input-group-nr',
-                style: 'width: 50px;',
+                style: 'width: 64px;',
                 menuCls     : 'scrollable-menu',
-                menuStyle: 'min-width: 50px;max-height: 270px;',
+                menuStyle: 'min-width: 64px;max-height: 210px;',
                 data: [
                     { value: 8, displayValue: "8" },
                     { value: 9, displayValue: "9" },

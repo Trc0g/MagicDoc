@@ -61,26 +61,50 @@
             <div class="separator horizontal"></div>
             <details class="md-para-section">
                 <summary><%= labels.strParagraphFont %></summary>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin-bottom:8px">
-                    <div id="paragraph-Strikeout"></div><div id="paragraph-DStrikeout"></div>
-                    <div id="paragraph-Superscript"></div><div id="paragraph-Subscript"></div>
-                    <div id="paragraph-SmallCaps"></div><div id="paragraph-AllCaps"></div>
-                    <label class="input-label"><%= labels.textCharacterSpacing %></label><div id="paragraph-tracking"></div>
+                <div class="md-para-groups">
+                    <div class="md-para-group">
+                        <div class="md-para-grid md-para-checks-grid">
+                            <div id="paragraph-Strikeout"></div><div id="paragraph-DStrikeout"></div>
+                            <div id="paragraph-Superscript"></div><div id="paragraph-Subscript"></div>
+                            <div id="paragraph-SmallCaps"></div><div id="paragraph-AllCaps"></div>
+                        </div>
+                    </div>
+                    <div class="md-para-group">
+                        <div class="md-para-inline-row">
+                            <label class="input-label"><%= labels.textCharacterSpacing %></label>
+                            <div id="paragraph-tracking"></div>
+                        </div>
+                    </div>
                 </div>
             </details>
             <div class="separator horizontal"></div>
             <details class="md-para-section">
                 <summary><%= labels.strTabs %></summary>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin-bottom:8px">
-                    <label class="input-label"><%= labels.textDefault %></label><div id="paragraph-default"></div>
-                    <div id="paragraph-stops" style="grid-column:1/-1"></div>
-                    <div><label class="input-label"><%= labels.textTabPosition %></label><div id="paragraph-stop"></div></div>
-                    <div><label class="input-label"><%= labels.textAlign %></label><div id="paragraph-stop-align"></div></div>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px">
-                    <button type="button" class="btn btn-text-default" data-tab-action="set"><%= labels.textSet %></button>
-                    <button type="button" class="btn btn-text-default" data-tab-action="remove"><%= labels.textRemove %></button>
-                    <button type="button" class="btn btn-text-default" data-tab-action="clear"><%= labels.textRemoveAll %></button>
+                <div class="md-para-groups">
+                    <div class="md-para-group">
+                        <div class="md-para-inline-row">
+                            <label class="input-label"><%= labels.textDefault %></label>
+                            <div id="paragraph-default"></div>
+                        </div>
+                    </div>
+                    <div class="md-para-group">
+                        <div class="md-para-grid">
+                            <div id="paragraph-stops" class="md-span-2"></div>
+                            <div class="md-para-field">
+                                <label class="input-label"><%= labels.textTabPosition %></label>
+                                <div id="paragraph-stop"></div>
+                            </div>
+                            <div class="md-para-field">
+                                <label class="input-label"><%= labels.textAlign %></label>
+                                <div id="paragraph-stop-align"></div>
+                            </div>
+                            <div class="md-span-2 md-para-tab-actions">
+                                <button type="button" class="btn btn-text-default" data-tab-action="set"><%= labels.textSet %></button>
+                                <button type="button" class="btn btn-text-default" data-tab-action="remove"><%= labels.textRemove %></button>
+                                <button type="button" class="btn btn-text-default" data-tab-action="clear"><%= labels.textRemoveAll %></button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </details>
         </td>

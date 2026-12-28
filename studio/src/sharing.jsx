@@ -92,7 +92,7 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
           <p className="share-note md-setting-tip">
             <Info size={14} aria-hidden="true" />
             <span>
-              允许添加协作者时，编辑成员可以邀请他人查看或编辑，不能授予管理权限。
+              可编辑用户只能添加查看或编辑成员，不能给管理权限，也不能修改已有权限。
               {p.reshare && p.requests && '可邀请协作者的文档创建人也能审批访问申请。'}
             </span>
           </p>

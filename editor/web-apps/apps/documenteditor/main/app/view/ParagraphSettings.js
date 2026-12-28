@@ -97,9 +97,12 @@ define([
         },
 
         render: function () {
+            var advLabels = DE.Views.ParagraphSettingsAdvanced.prototype;
+            var borderTitle = (DE.Views.Toolbar && DE.Views.Toolbar.prototype && DE.Views.Toolbar.prototype.tipBorders) || advLabels.strBorders;
             var $markup = $(this.template({
                 scope: this,
-                labels: DE.Views.ParagraphSettingsAdvanced.prototype
+                labels: advLabels,
+                borderTitle: borderTitle
             }));
 
             var me = this;
@@ -718,7 +721,7 @@ define([
             this._borders = new Asc.asc_CParagraphBorders();
             this.cmbBorderSize = new Common.UI.ComboBorderSize({
                 el: me.$('#paragraph-border-size'),
-                style: 'width: 85px;',
+                style: 'width: 100%;',
                 disabled: me._locked
             });
             var defaultRec = this.cmbBorderSize.store.at(2) || this.cmbBorderSize.store.at(0);

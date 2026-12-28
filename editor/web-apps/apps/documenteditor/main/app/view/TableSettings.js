@@ -347,7 +347,7 @@ define([
 
             this.cmbBorderSize = new Common.UI.ComboBorderSize({
                 el: $('#table-combo-border-size'),
-                style: "width: 93px;",
+                style: "width: 100%;",
                 dataHint: '1',
                 dataHintDirection: 'bottom',
                 dataHintOffset: 'big',

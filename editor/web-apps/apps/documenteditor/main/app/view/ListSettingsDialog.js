@@ -34,8 +34,9 @@ if (Common === undefined)
     var Common = {};
 
 define([
-    'documenteditor/main/app/view/ListTypesAdvanced'
-], function () { 'use strict';
+    'documenteditor/main/app/view/ListTypesAdvanced',
+    'common/main/lib/component/MagicDocCombo'
+], function (_ListTypesAdvanced, MagicDocCombo) { 'use strict';
     var nMaxRecent = 5;
 
     DE.Views.ListSettingsDialog = Common.UI.Window.extend(_.extend({
@@ -54,7 +55,7 @@ define([
             this.rightPanelWidth = 210;
             _.extend(this.options, {
                 title: this.txtTitle,
-                width: (this.type===2) ? 415 + (this.extended ? this.rightPanelWidth : 0) : 320
+                width: (this.type===2) ? 415 + (this.extended ? this.rightPanelWidth : 0) : 360
         }, options || {});
 
             this.template = [
@@ -143,16 +144,22 @@ define([
                     '</table>',
                     '<table cols="2" style="width: 100%;">',
                         '<tr>',
-                            '<td class="padding-right-5">',
+                            '<td class="padding-right-5" style="width: 100%;">',
                                 '<label class="input-label" style="display: block;">' + this.txtFontName + '</label>',
-                                '<div id="id-dlg-numbering-font-name" style="display: inline-block;width: 90px;margin-bottom: 10px;vertical-align: middle;"></div>',
-                                '<div id="id-dlg-numbering-bold" class="margin-left-4" style="display: inline-block;margin-bottom: 10px;vertical-align: middle;"></div>',
-                                '<div id="id-dlg-numbering-italic" class="margin-left-4" style="display: inline-block;margin-bottom: 10px;vertical-align: middle;"></div>',
-                                '<div id="id-dlg-bullet-color" class="margin-left-4" style="display: inline-block;margin-bottom: 10px;vertical-align: middle;"></div>',
+                                '<div id="id-dlg-numbering-font-name" style="width: 100%;margin-bottom: 8px;"></div>',
                             '</td>',
                             '<td class="padding-left-5">',
                                 '<label class="input-label">' + this.txtSize + '</label>',
-                                '<div id="id-dlg-bullet-size" class="input-group-nr" style="width: 85px;margin-bottom: 10px;"></div>',
+                                '<div id="id-dlg-bullet-size" class="input-group-nr" style="width: 104px;margin-bottom: 8px;"></div>',
+                            '</td>',
+                        '</tr>',
+                        '<tr>',
+                            '<td colspan="2">',
+                                '<div class="md-list-style-row">',
+                                    '<div id="id-dlg-numbering-bold"></div>',
+                                    '<div id="id-dlg-numbering-italic"></div>',
+                                    '<div id="id-dlg-bullet-color"></div>',
+                                '</div>',
                             '</td>',
                         '</tr>',
                     '</table>',
@@ -168,7 +175,7 @@ define([
                                 '<div id="levels-list" class="no-borders" style="width:100%; height:235px;"></div>',
                             '</td>',
                             '<td>',
-                                '<div id="bulleted-list-preview" style="height:' + (this.type === 2 ? 235 : 208) + 'px;"></div>',
+                                '<div id="bulleted-list-preview" style="height:' + (this.type === 2 ? 235 : 186) + 'px;"></div>',
                             '</td>',
                         '</tr>',
                     '</table>',
@@ -541,8 +548,10 @@ define([
                 cls         : 'input-group-nr',
                 style       : 'width: 100%;',
                 menuCls     : 'scrollable-menu',
-                menuStyle   : 'min-width: 100%;max-height: 270px;',
+                menuStyle   : 'min-width: 100%;max-height: 210px;',
                 store       : new Common.Collections.Fonts(),
+                preferredFonts: MagicDocCombo.PREFERRED_FONTS,
+                placeholder : this.txtLikeText,
                 recent      : 0,
                 hint        : this.tipFontName,
                 takeFocusOnClose: true

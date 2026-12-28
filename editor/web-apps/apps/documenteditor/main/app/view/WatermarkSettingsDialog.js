@@ -223,7 +223,7 @@ define([
                 cls         : 'input-group-nr',
                 style       : 'width: 142px;',
                 menuCls     : 'scrollable-menu',
-                menuStyle   : 'min-width: 100%;max-height: 270px;',
+                menuStyle   : 'min-width: 100%;max-height: 210px;',
                 store       : new Common.Collections.Fonts(),
                 recent      : 0,
                 hint        : this.tipFontName,

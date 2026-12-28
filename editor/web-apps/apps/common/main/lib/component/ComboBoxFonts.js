@@ -35,8 +35,9 @@ if (Common === undefined)
 var FONT_TYPE_RECENT = 4;
 
 define([
-    'common/main/lib/component/ComboBox'
-], function () {
+    'common/main/lib/component/ComboBox',
+    'common/main/lib/component/MagicDocCombo'
+], function (_ComboBox, MagicDocCombo) {
     'use strict';
 
     Common.UI.ComboBoxFonts = Common.UI.ComboBox.extend((function() {
@@ -307,7 +308,7 @@ define([
                         '<li class="divider">',
                     '<% _.each(items, function(item) { %>',
                         '<li id="<%= item.id %>">',
-                            '<a class="font-item" tabindex="-1" type="menuitem" role="menuitemcheckbox" aria-checked="false" style="height:<%=scope.getListItemHeight()%>px;"></a>',
+                            '<a class="font-item" tabindex="-1" type="menuitem" role="menuitemcheckbox" aria-checked="false" data-font-name="<%- scope.getFontLabel(item.name) %>" title="<%- item.name %>" style="height:<%=scope.getListItemHeight()%>px;"></a>',
                         '</li>',
                     '<% }); %>',
                     '</ul>',
@@ -346,6 +347,9 @@ define([
 
                 this.setRawValue(oldRawValue);
                 this._input.attr('tabindex', oldTabindex);
+                if (this.options.placeholder) {
+                    this._input.attr('placeholder', this.options.placeholder);
+                }
 
                 this._input.on('keyup',     _.bind(this.onInputKeyUp, this));
                 this._input.on('keydown',   _.bind(this.onInputKeyDown, this));
@@ -532,6 +536,10 @@ define([
                 return listItemHeight;
             },
 
+            getFontLabel: function(name) {
+                return MagicDocCombo.fontLabel(name);
+            },
+
             loadSprite: function(callback) {
                 this.spriteThumbs = new CThumbnailLoader();
                 this.spriteThumbs.load(thumbs[thumbIdx].path, callback);
@@ -542,7 +550,8 @@ define([
 
                 this.loadSprite(function() {
                     spriteCols = Math.floor(me.spriteThumbs.width / (thumbs[thumbIdx].width)) || 1;
-                    var fonts = store.toJSON(), preferred = me.options.preferredFonts;
+                    var fonts = store.toJSON(),
+                        preferred = me.options.preferredFonts === false ? null : (me.options.preferredFonts || MagicDocCombo.PREFERRED_FONTS);
                     if (preferred) {
                         const rank = name => preferred.includes(name) ? preferred.indexOf(name) : preferred.length;
                         fonts.sort((a,b) => rank(a.name) - rank(b.name));
@@ -634,7 +643,7 @@ define([
             onInsertItem: function(item) {
                 $(this.el).find('ul').prepend(_.template([
                     '<li id="<%= item.id %>">',
-                        '<a class="font-item" tabindex="-1" type="menuitem" role="menuitemcheckbox" aria-checked="false" style="height:<%=scope.getListItemHeight()%>px;"></a>',
+                        '<a class="font-item" tabindex="-1" type="menuitem" role="menuitemcheckbox" aria-checked="false" data-font-name="<%- scope.getFontLabel(item.name) %>" title="<%- item.name %>" style="height:<%=scope.getListItemHeight()%>px;"></a>',
                     '</li>'
                 ].join(''))({
                     item: item.attributes,
