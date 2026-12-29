@@ -10,6 +10,13 @@ func (c *request) prepareAccess(path string) {
 	}
 	var key string
 	switch path {
+	case "/personal/access-requests":
+		if c.post {
+			_, key, _ = strings.Cut(str(c.body["key"]), ":")
+			break
+		}
+		c.inboxAccess()
+		return
 	case "/personal/state":
 		c.listAccess()
 		return
@@ -118,11 +125,14 @@ func (c *request) verifyGroups(ids []string) {
 		c.verified = map[string]checkKey{}
 	}
 	matches := c.groupQueue().lookup(c.r.Context(), c.auth, keys)
-	if c.identity.TokenID != "" {
-		for _, k := range keys {
-			if _, ok := matches[k]; !ok {
+	for _, k := range keys {
+		if _, ok := matches[k]; !ok {
+			if c.identity.TokenID != "" {
 				fail(503, "delegation_unavailable")
 			}
+			// Background messages must distinguish a transient lookup
+			// failure from an authoritative "not a member" response.
+			c.groupsUnavailable = true
 		}
 	}
 	for k, r := range matches {

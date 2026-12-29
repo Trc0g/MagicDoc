@@ -64,6 +64,7 @@ function DocumentRoute({ initial, notify }) {
       <DocumentOpening error={error.message} />
     );
   }
+  if (data?.resolved?.unlockEdit) return <LinkReader id={id} unlock />;
   const View = { rich: RichEditor, md: MarkdownEditor, office: Editor }[data?.resolved?.kind];
   const loading = <DocumentOpening />;
   return View ? (

@@ -24,11 +24,12 @@ type policy struct {
 }
 
 type file struct {
+	creatorID                                                                                           string
 	officeKey                                                                                           string
 	id, kind, key, name, icon, storage, owner, ownerName, creator, library, node, role, issuer, created string
 	version, updated, deleted                                                                           int64
 	deletedBy                                                                                           string
-	linkEditor, libraryAdmin, hasAttachments                                                            bool
+	linkEditor, needsPassword, libraryAdmin, hasAttachments                                             bool
 	policy
 }
 
@@ -49,6 +50,12 @@ func (f *file) canMove() bool {
 }
 func (f *file) canShare() bool {
 	return f.administer() || f.role == "editor" && !f.linkEditor && f.Reshare
+}
+
+// Authoring a file confers no management rights. An author can approve
+// requests only while they can independently edit and invite collaborators.
+func (f *file) canApprove(uid string) bool {
+	return f.administer() || (uid != "" && uid == f.creatorID && f.Requests && f.canShare())
 }
 func (f *file) supportsMedia() bool { return f.kind == "rich" || f.kind == "md" }
 func (f *file) canDuplicate() bool {
@@ -134,7 +141,7 @@ func (c *request) files(key, kind string) []*file {
 	if key == "" {
 		c.listAccess()
 	}
-	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
+	q := `SELECT f.id,f.file_key,f.kind,f.name,f.icon,coalesce(f.storage_name,''),f.version,f.created,f.updated_at,f.node,coalesce(f.deleted_at,0),coalesce(f.owner_id,''),coalesce(u.display_name,''),coalesce(f.creator_id,''),coalesce(author.display_name,''),coalesce(f.library_id,''),coalesce(o.issuer,''),
  COALESCE((SELECT min(role) FROM effective_grants WHERE file_key=f.file_key AND principal=ANY($1)),''),EXISTS(SELECT FROM knowledge_managers WHERE node=f.library_id AND principal=$4),
  f.kind IN ('rich','md') AND EXISTS(SELECT 1 FROM document_attachments a JOIN files d ON d.id=a.doc_id WHERE a.doc_id=f.id AND NOT a.is_image AND strpos(d.content,'/studio/api/documents/'||f.id||'/attachments/'||a.id)>0),
  coalesce(p.scope,'private'),coalesce(p.token,''),coalesce(p.password_hash,''),coalesce(p.expires,0),coalesce(p.reshare,false),coalesce(p.requests,true),coalesce(p.copy_level,'viewer'),coalesce(p.download_level,'viewer'),coalesce(p.print_level,'viewer'),coalesce(p.revision,0),
@@ -152,7 +159,7 @@ func (c *request) files(key, kind string) []*file {
 	result := []*file{}
 	c.each(q, func(r *sql.Rows) {
 		f := new(file)
-		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creator, &f.library, &f.issuer, &f.role, &f.libraryAdmin, &f.hasAttachments, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy, &f.officeKey))
+		check(r.Scan(&f.id, &f.key, &f.kind, &f.name, &f.icon, &f.storage, &f.version, &f.created, &f.updated, &f.node, &f.deleted, &f.owner, &f.ownerName, &f.creatorID, &f.creator, &f.library, &f.issuer, &f.role, &f.libraryAdmin, &f.hasAttachments, &f.Scope, &f.token, &f.hash, &f.Expires, &f.Reshare, &f.Requests, &f.Copy, &f.Download, &f.Print, &f.Revision, &f.deletedBy, &f.officeKey))
 		f.Protected = f.hash != ""
 		switch {
 		case c.auth != nil && c.uid == "":
@@ -188,22 +195,52 @@ func (c *request) file(key string, trash bool) *file {
 	found(len(fs) == 1)
 	f := fs[0]
 	found(trash || f.deleted == 0)
-	if c.auth != nil && f.owner != "" && !f.editable() && f.active() && (f.Scope == "public" || c.uid != "" && c.auth.issuer == f.issuer) {
-		ticket := c.cookie("mdlink-" + key)
-		if ticket != "" {
-			var ok bool
-			check(c.row("SELECT EXISTS(SELECT 1 FROM link_visits WHERE digest=$1 AND file_key=$2 AND actor=$3 AND revision=$4 AND expires>$5)", digest(ticket), f.key, c.uid, f.Revision, now()).Scan(&ok))
-			if ok {
-				f.role = "viewer"
-				if f.Scope == "orgEdit" {
-					f.role = "editor"
-					f.linkEditor = true
-				}
-			}
+	// Apply address-based rights only to this individual file, never to a
+	// listing. Space membership and independent grants were resolved above.
+	if c.auth == nil || f.deleted != 0 || f.owner == "" || f.editable() {
+		return f
+	}
+	if f.Scope == "public" {
+		if f.role == "" && f.active() && c.linkTicket(f) {
+			f.role = "viewer"
 		}
+	} else if c.uid != "" {
+		f.applyOrganizationRole(c.auth.issuer, f.Protected && c.linkTicket(f))
 	}
 	return f
 }
+
+func (c *request) linkTicket(f *file) bool {
+	ticket := c.cookie("mdlink-" + f.id)
+	if ticket == "" {
+		return false
+	}
+	var ok bool
+	check(c.row("SELECT EXISTS(SELECT 1 FROM link_visits WHERE digest=$1 AND file_key=$2 AND actor=$3 AND revision=$4 AND expires>$5)", digest(ticket), f.key, c.uid, f.Revision, now()).Scan(&ok))
+	return ok
+}
+
+// Shared by direct document access and the delegated batch permission check.
+// Only a browser can present a password ticket. Existing grants take precedence.
+func (f *file) applyOrganizationRole(issuer string, unlocked bool) {
+	if f.owner == "" || f.issuer != issuer || !f.organization() || !f.active() || f.editable() {
+		return
+	}
+	if f.role == "viewer" && f.Scope == "orgView" {
+		return
+	}
+	if f.Protected && !unlocked {
+		f.needsPassword = true
+		return
+	}
+	if f.Scope == "orgEdit" {
+		f.role = "editor"
+		f.linkEditor = true
+	} else {
+		f.role = "viewer"
+	}
+}
+
 func (c *request) byKey(key string, trash bool) *file {
 	_, s, ok := strings.Cut(key, ":")
 	valid(ok)

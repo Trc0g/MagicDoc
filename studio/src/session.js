@@ -1,7 +1,14 @@
+import { documentId, loginDestination, restoredDocumentURL } from './document-links.js';
+
 // All workspace requests belong to the identity that opened this tab.
 export let account = null, guest = false;
-const linkDoc=location.pathname.match(/^\/studio\/docs\/([a-f0-9]{32})$/)?.[1];
-export const linkToken=linkDoc&&(new URLSearchParams(location.hash.slice(1)).get('share')||(new URLSearchParams(location.search).has('resumeShare')&&sessionStorage.getItem('md-login-link:'+linkDoc)));
+const linkDoc = documentId(location.pathname);
+const linkKey = 'md-login-link:' + linkDoc;
+const returning = new URLSearchParams(location.search);
+export let linkToken = linkDoc && new URLSearchParams(location.hash.slice(1)).get('share');
+if (linkDoc && !linkToken && returning.has('resumeShare')) {
+  try { linkToken = sessionStorage.getItem(linkKey); } catch { /* Storage may be disabled inside an iframe. */ }
+}
 let locked = false, pending, channel, notify, resume;
 let hasDraft = () => false;
 
@@ -11,7 +18,23 @@ export function trackDraft(check) {
 }
 
 export function loginURL(next = location.pathname + location.search) {
-  return '/studio/auth/login?next=' + encodeURIComponent(next);
+  // Never put the fragment's share credential in a login request.
+  const resumeShare = linkToken && next.split('?')[0] === location.pathname;
+  if (resumeShare) {
+    try { sessionStorage.setItem(linkKey, linkToken); } catch { /* Fall back to normal document access. */ }
+  }
+  const target = loginDestination(new URL(location.href), next, resumeShare);
+  return '/studio/auth/login?next=' + encodeURIComponent(target);
+}
+
+export function restoreDocumentHash(token = '') {
+  if (!linkDoc) return;
+  if (returning.has('resumeShare')) {
+    try { sessionStorage.removeItem(linkKey); } catch { /* Storage may be disabled. */ }
+  }
+  linkToken = token;
+  const target = restoredDocumentURL(location.href, token);
+  if (target.href !== location.href) history.replaceState(history.state, '', target);
 }
 
 async function readSession() {
@@ -124,6 +147,9 @@ function check() {
 
 export async function startSession(onChange, initial) {
   let session = initial ?? await readSession();
+  if (!linkToken && (returning.has('resumeBlock') || returning.has('resumeShare')) && location.hash !== '#login-unavailable') {
+    restoreDocumentHash();
+  }
   if (!session.enabled) return true;
   if (!session.user) {
     const retry = location.hash === '#login-unavailable';

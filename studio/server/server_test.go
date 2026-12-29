@@ -401,20 +401,21 @@ func TestSharing(t *testing.T) {
 	p["scope"] = "orgEdit"
 	p["protected"] = false
 	settings = save()
-	if m := writer.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != settings["token"] {
-		t.Fatalf("editor missing orgEdit share token: %v", m)
+	if settings["token"] != nil {
+		t.Fatal("organization URL should not return a secret")
 	}
-	if m := reader.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != nil {
-		t.Fatalf("viewer should see orgEdit scope without token: %v", m)
+	for _, member := range []browser{writer, reader} {
+		if m := member.api(share, nil, 200); obj(m["policy"])["scope"] != "orgEdit" || m["token"] != nil {
+			t.Fatalf("unexpected organization link: %v", m)
+		}
 	}
 	guest.api(route, nil, 403)
 	guest.bootstrap(doc, 403, shareHeaders)
-	if guest.api(link, M{"token": settings["token"]}, 200)["login"] != true {
+	if guest.api(link, M{"token": "old-organization-link"}, 200)["login"] != true {
 		t.Fatal("organization link accepted guest")
 	}
-	reader.api(link, M{"token": settings["token"]}, 200)
 	if reader.api(route, nil, 200)["role"] != "editor" {
-		t.Fatal("link role missing")
+		t.Fatal("ordinary URL did not apply organization editing rights")
 	}
 	if rights := obj(reader.api(route, nil, 200)["rights"]); rights["delete"] != false || rights["share"] != false {
 		t.Fatalf("link granted elevated rights: %v", rights)
@@ -426,7 +427,7 @@ func TestSharing(t *testing.T) {
 	if reader.api(route, nil, 200)["role"] != "viewer" {
 		t.Fatal("expired link overrode direct grant")
 	}
-	reader.api(link, M{"token": settings["token"]}, 410)
+	reader.api(link, M{"token": "old-organization-link"}, 410)
 	owner.api(share, M{"ids": []string{other}, "role": "none"}, 200)
 	reader.api(route, nil, 403)
 	p["scope"] = "private"
@@ -892,6 +893,61 @@ func TestGroupsAndCards(t *testing.T) {
 	reader.api("/"+doc, M{"rename": id()}, 200)
 	if calls.Load() != before {
 		t.Fatal("unnecessary group check for direct editor")
+	}
+
+	// Only current group managers see inbox rows. Polling does not require
+	// loading the user's entire address book or listing their groups.
+	private := str(owner.api("/", M{"name": "待审批.md", "text": ""}, 201)["id"])
+	member().api("/links/"+private, M{"action": "request", "role": "viewer"}, 200)
+	owner.api("/personal/share/md:"+private, M{"ids": []string{"group:" + mock.URL + "|g"}, "role": "admin"}, 200)
+	const inbox = "/personal/access-requests"
+	listCalls := lists.Load()
+	removed.Store(false)
+	result = reader.api(inbox, nil, 200)
+	if number(result["total"]) != 1 || lists.Load() != listCalls {
+		t.Fatal("group manager missing or unexpected directory lookup", result)
+	}
+	item := obj(arr(result["items"])[0])
+	item["action"] = "approve"
+	removed.Store(true)
+	p.memberships.mu.Lock()
+	for _, entry := range p.memberships.entries {
+		entry.until = 0
+	}
+	p.memberships.mu.Unlock()
+	if number(reader.api(inbox, nil, 200)["total"]) != 0 {
+		t.Fatal("former member can still see inbox")
+	}
+	reader.api(inbox, item, 403)
+	owner.api(inbox, item, 200)
+
+	// An inherited editor group enables approvals only for the creator.
+	removed.Store(false)
+	p.memberships.invalidate(uid, "test")
+	const dir = "/knowledge/"
+	root := str(owner.api(dir, M{"action": "create", "name": "群协作库"}, 201)["id"])
+	owner.api(dir, M{"action": "grant", "node": root, "principal": "group:" + mock.URL + "|g", "role": "editor"}, 200)
+	created := str(reader.api("/", M{"node": root, "name": "群协作.md", "text": ""}, 201)["id"])
+	removed.Store(true)
+	applicant := member()
+	applicant.api("/links/"+created, M{"action": "request", "role": "viewer"}, 200)
+	removed.Store(false)
+	p.memberships.invalidate(uid, "test")
+	result = reader.api(inbox, nil, 200)
+	if number(result["total"]) != 1 || number(member().api(inbox, nil, 200)["total"]) != 0 {
+		t.Fatal("inherited group editor approval was not scoped to creator")
+	}
+	item = obj(arr(result["items"])[0])
+	item["action"] = "approve"
+	removed.Store(true)
+	p.memberships.invalidate(uid, "test")
+	if number(reader.api(inbox, nil, 200)["total"]) != 0 {
+		t.Fatal("creator retained inbox access after leaving the group")
+	}
+	reader.api(inbox, item, 403)
+	owner.api(inbox, item, 200)
+	if applicant.api("/"+created, nil, 200)["role"] != "viewer" {
+		t.Fatal("owner could not approve after the creator lost group access")
 	}
 }
 

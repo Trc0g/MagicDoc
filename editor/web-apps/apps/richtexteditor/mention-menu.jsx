@@ -2,12 +2,20 @@ import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import {createPortal} from 'react-dom';
 import {Send} from 'lucide-react';
 import {findMentionTrigger} from './mention';
-import {advanceTriggerSession} from './slash-range';
+import {generateBlockId} from './block-ops';
+import {advanceTriggerSession, wasTriggerInserted} from './slash-range';
 
 const MENU_WIDTH = 240;
 const MENU_MAX_HEIGHT = 310;
-const CARD_WIDTH = 228;
-const CARD_EST_HEIGHT = 104;
+
+function MentionNotify({checked, onChange, disabled}) {
+  return (
+    <label className="rich-mention-notify">
+      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} disabled={disabled} />
+      <span>发送即应通知</span>
+    </label>
+  );
+}
 
 export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRef}) {
   const {data, loading, error, ensureLoaded, retry} = candidates;
@@ -24,6 +32,10 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
     }
     const onTx = ({transaction}) => {
       const next = findMentionTrigger(editor.state);
+      // A new @ can replace an open trigger without closing the menu first.
+      if (next && (transaction.getMeta('openMention') || wasTriggerInserted(transaction, next.from))) {
+        setShouldNotify(false);
+      }
       setArmedFrom(prev => advanceTriggerSession(prev, transaction, next, 'openMention'));
     };
     editor.on('transaction', onTx);
@@ -39,11 +51,7 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
   }, [enabled, editor, editor?.state, armedFrom]);
 
   useEffect(() => {
-    if (!active) {
-      setShouldNotify(false);
-      return;
-    }
-    ensureLoaded();
+    if (active) ensureLoaded();
   }, [Boolean(active), ensureLoaded]);
 
   const filtered = useMemo(() => {
@@ -81,12 +89,24 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
         '',
         '',
       );
-      const nodes = [{type: 'mention', attrs: {id: user.id, label: user.name}}];
+      const mentionKey = data?.app || data?.canGrant ? generateBlockId() : null;
+      const nodes = [{type: 'mention', attrs: {id: user.id, label: user.name, mentionKey}}];
       if (nextChar !== ' ') nodes.push({type: 'text', text: ' '});
-      const notifyTarget = shouldNotify;
       setArmedFrom(null);
-      editor.chain().focus().insertContentAt({from: active.from, to: active.to}, nodes).run();
-      onSelect?.(user, data, notifyTarget);
+      const chain = editor.chain().focus();
+      if (mentionKey) {
+        chain.command(({tr}) => {
+          const pos = tr.doc.resolve(active.from);
+          const attrs = pos.parent.attrs;
+          if ('blockId' in attrs && !attrs.blockId) {
+            tr.setNodeMarkup(pos.before(), undefined, {...attrs, blockId: generateBlockId()});
+          }
+          return true;
+        });
+      }
+      if (chain.insertContentAt({from: active.from, to: active.to}, nodes).run()) {
+        onSelect?.({...user, mentionKey}, data, shouldNotify, active.from);
+      }
     },
     [active, editor, onSelect, data, shouldNotify],
   );
@@ -240,14 +260,7 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
       </div>
       {data?.cards && !data?.reauthorize && (
         <div className="rich-mention-footer">
-          <label className="rich-mention-notify">
-            <input
-              type="checkbox"
-              checked={shouldNotify}
-              onChange={e => setShouldNotify(e.target.checked)}
-            />
-            <span>发送即应通知</span>
-          </label>
+          <MentionNotify checked={shouldNotify} onChange={setShouldNotify} />
         </div>
       )}
     </div>,
@@ -255,21 +268,27 @@ export function MentionMenu({editor, enabled, candidates, onSelect, keyHandlerRe
   );
 }
 
-export function MentionPopover({active, accountId, candidates, onNotify, onClose}) {
+export function MentionPopover({active, accountId, candidates, onAction, onClose}) {
   const {data, loading, error, ensureLoaded, retry} = candidates;
   const [sending, setSending] = useState(false);
+  const [role, setRole] = useState('viewer');
+  const [notifyChoice, setNotifyChoice] = useState(null);
   const [position, setPosition] = useState(null);
   const cardRef = useRef(null);
+  const resumeEditing = useCallback(() => {
+    if (cardRef.current?.contains(document.activeElement)) {
+      active?.dom?.closest('[contenteditable="true"]')?.focus({preventScroll: true});
+    }
+  }, [active]);
 
   useEffect(() => {
-    if (!active) return;
-    setSending(false);
+    if (!active || active.pending) return;
     ensureLoaded();
   }, [active, ensureLoaded]);
 
   useEffect(() => {
     const dom = active?.dom;
-    if (!dom) return;
+    if (!dom || active.pending) return;
     dom.dataset.active = 'true';
     return () => {
       delete dom.dataset.active;
@@ -278,30 +297,29 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
 
   useLayoutEffect(() => {
     const dom = active?.dom;
-    if (!dom || !dom.isConnected) {
-      setPosition(null);
-      return;
-    }
+    const card = cardRef.current;
+    if (!dom || !card) return;
     const updatePosition = () => {
       if (!dom.isConnected) {
         onClose?.();
         return;
       }
       const rect = dom.getBoundingClientRect();
-      const left = Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - CARD_WIDTH - 8));
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - card.offsetWidth - 8));
       const spaceBelow = window.innerHeight - rect.bottom;
-      const flipUp = spaceBelow < CARD_EST_HEIGHT + 12 && rect.top > spaceBelow;
-      if (flipUp) {
-        setPosition({left, bottom: Math.max(8, window.innerHeight - rect.top + 6)});
-      } else {
-        setPosition({left, top: rect.bottom + 6});
-      }
+      const height = card.offsetHeight;
+      const flipUp = spaceBelow < height + 14 && rect.top > spaceBelow;
+      const top = Math.max(8, Math.min(flipUp ? rect.top - height - 6 : rect.bottom + 6, window.innerHeight - height - 8));
+      setPosition(prev => prev?.left === left && prev?.top === top ? prev : {left, top});
     };
     updatePosition();
     const scroller = dom.closest('.rich-scroll');
+    const observer = new ResizeObserver(updatePosition);
+    observer.observe(card);
     window.addEventListener('resize', updatePosition);
     scroller?.addEventListener('scroll', updatePosition, {passive: true});
     return () => {
+      observer.disconnect();
       window.removeEventListener('resize', updatePosition);
       scroller?.removeEventListener('scroll', updatePosition);
     };
@@ -314,8 +332,9 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
       onClose?.();
     };
     const onKeyDown = e => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.isComposing) {
         e.preventDefault();
+        resumeEditing();
         onClose?.();
       }
     };
@@ -325,9 +344,9 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [active, onClose]);
+  }, [active, onClose, resumeEditing]);
 
-  if (!active || !position) return null;
+  if (!active || active.pending) return null;
 
   const matched = (data?.users || []).find(
     u => u.id === active.id || (u.contactId && u.contactId === active.id),
@@ -336,16 +355,15 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
   const avatar = matched?.avatar || '';
   const isSelf = matched ? !!matched.self : !!accountId && active.id === accountId;
   const canSend = !isSelf && !!data?.cards && !data?.reauthorize && (matched ? !!matched.canNotify : false);
+  const grant = active.grant && !isSelf;
+  const notify = canSend && (!grant || (notifyChoice ?? active.notify === true));
 
-  async function handleSend() {
-    if (sending || !canSend) return;
+  async function handleConfirm() {
+    if (sending || (!grant && !canSend)) return;
+    resumeEditing();
     setSending(true);
     try {
-      const ok = await onNotify?.(
-        {id: matched?.id || active.id, mentionId: active.id, name, self: isSelf, canNotify: true},
-        data,
-      );
-      if (ok !== false) onClose?.();
+      await onAction(active, data, {notify, grantRole: grant ? role : undefined});
     } finally {
       setSending(false);
     }
@@ -354,34 +372,47 @@ export function MentionPopover({active, accountId, candidates, onNotify, onClose
   return createPortal(
     <div
       ref={cardRef}
-      className="popover rich-mention-card"
+      className={grant ? 'popover rich-mention-card rich-mention-grant' : 'popover rich-mention-card'}
       data-state="open"
       role="dialog"
       aria-label={`@${name}`}
-      style={{
-        position: 'fixed',
-        left: position.left + 'px',
-        ...(position.top != null ? {top: position.top + 'px'} : {bottom: position.bottom + 'px'}),
-      }}
+      style={{position: 'fixed', ...position, visibility: position ? 'visible' : 'hidden'}}
       onMouseDown={e => e.preventDefault()}
     >
       <div className="rich-mention-card-person">
         <span className="rich-mention-avatar">
           {avatar ? <img src={avatar} referrerPolicy="no-referrer" alt="" /> : Array.from(name)[0]}
         </span>
-        <span className="rich-mention-name">{name}</span>
+        <span className="rich-mention-name" title={name}>{name}</span>
         {isSelf && <span className="rich-mention-tag">我</span>}
+        {grant && (
+          <div className="rich-mention-grant-role" role="group" aria-label="授予权限">
+            <button type="button" aria-pressed={role === 'viewer'} onClick={() => setRole('viewer')} disabled={sending}>可查看</button>
+            <button type="button" aria-pressed={role === 'editor'} onClick={() => setRole('editor')} disabled={sending}>可编辑</button>
+          </div>
+        )}
       </div>
       {!isSelf && (
         <div className="rich-mention-card-actions">
-          {loading && !data ? (
-            <span className="rich-mention-card-hint">正在检查通知状态…</span>
+          {active.inspect || (loading && !data) ? (
+            <span className="rich-mention-card-hint">正在检查访问权限…</span>
+          ) : grant ? (
+            <>
+              <p role="status">对方还没有此文档的访问权限</p>
+              {canSend && <MentionNotify checked={notify} onChange={setNotifyChoice} disabled={sending} />}
+              <div className="rich-mention-grant-actions">
+                <button type="button" disabled={sending} onClick={() => { resumeEditing(); onClose(); }}>仅提及</button>
+                <button type="button" disabled={sending} className="rich-mention-send" onClick={handleConfirm}>
+                  {sending ? '正在授权…' : notify ? '授权并通知' : '确认授权'}
+                </button>
+              </div>
+            </>
           ) : canSend ? (
             <button
               type="button"
               className="rich-mention-send"
               disabled={sending}
-              onClick={handleSend}
+              onClick={handleConfirm}
             >
               <Send size={13} aria-hidden="true" />
               <span>{sending ? '发送中…' : '发送即应通知'}</span>

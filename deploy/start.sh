@@ -48,6 +48,13 @@ if [ -n "${MAGICDOC_OIDC_CLIENT_SECRET_FILE:-}" ]; then
     fi
     install -m 0400 -o ds -g ds "$secret" "$MAGICDOC_OIDC_CLIENT_SECRET_FILE"
 fi
+if [ -n "${MAGICCHAT_APP_SECRET_FILE:-}" ]; then
+    if [ -z "${MAGICDOC_OIDC_CLIENT_SECRET_FILE:-}" ] || [ ! -s /run/secrets/magicchat_app_secret ]; then
+        echo "MagicChat app requires deploy/compose.oidc.yaml and MAGICCHAT_APP_SECRET." >&2
+        exit 1
+    fi
+    install -m 0400 -o ds -g ds /run/secrets/magicchat_app_secret "$MAGICCHAT_APP_SECRET_FILE"
+fi
 # A TLS-terminating proxy may omit X-Forwarded-Proto on WebSocket upgrades.
 # DocumentServer uses $the_scheme for redirects and signed Editor.bin URLs.
 # Match only the configured public host, leaving local HTTP callbacks alone.

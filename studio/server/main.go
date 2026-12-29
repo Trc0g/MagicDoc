@@ -32,6 +32,7 @@ type app struct {
 	db      *sql.DB
 	storage *storage
 	auth    *provider
+	chat    *chatConfig
 }
 type request struct {
 	deadline               int64
@@ -47,6 +48,7 @@ type request struct {
 	sourceClient, tokenBinding string
 	delegationExp              int64
 	verified                   map[string]checkKey
+	groupsUnavailable          bool
 	prepared                   string
 	body                       M
 	post                       bool
@@ -341,6 +343,8 @@ func (c *request) route(path string) any {
 		return c.editor()
 	case path == "/knowledge/":
 		return c.knowledge()
+	case path == "/personal/access-requests":
+		return c.accessRequests()
 	case path == "/personal/state":
 		return c.state()
 	case strings.HasPrefix(path, "/personal/share/"):
@@ -406,6 +410,9 @@ func (c *request) resolveDocument(key string, bootstrap bool) M {
 		fail(403, "你没有访问此文档的权限")
 	}
 	result := M{"kind": f.kind, "rights": f.rights()}
+	if f.needsPassword && mode == "edit" {
+		result["unlockEdit"] = true
+	}
 	if c.post || c.r.Header.Get("X-MagicDoc-Initial") != "1" {
 		return result
 	}
@@ -525,7 +532,14 @@ func main() {
 		auth.manageKeys(db, "init")
 		auth.sender = newSender(auth, db)
 	}
-	a := &app{db: db, auth: auth, storage: store}
+	chat, err := configureChat(auth)
+	if err != nil {
+		log.Fatal(err)
+	}
+	a := &app{db: db, auth: auth, storage: store, chat: chat}
+	if chat != nil {
+		go a.chatLoop(context.Background())
+	}
 	if !loginOnly {
 		go a.storageLoop()
 	}

@@ -131,6 +131,18 @@ func checkOfficeBootstrap(t *testing.T, owner, reader browser, ownerID, readerID
 	if office["mode"] != "edit" || draft() {
 		t.Fatal("editing did not close the draft")
 	}
+	// Opening the canonical address must apply organization rights to the
+	// signed editor config too, even for a member with an explicit view grant.
+	share := "/personal/share/office:" + key
+	policy := obj(owner.api(share, nil, 200)["policy"])
+	policy["scope"] = "orgEdit"
+	owner.api(share, M{"action": "settings", "policy": policy}, 200)
+	office = obj(reader.bootstrap(key, 200, nil)["office"])
+	verified = signedClaims(str(obj(office["config"])["token"]), []byte(secret))
+	if office["mode"] != "edit" || obj(obj(verified["document"])["permissions"])["edit"] != true ||
+		obj(obj(verified["editorConfig"])["user"])["id"] != readerID {
+		t.Fatal("organization editor missing signed Office rights")
+	}
 	html := owner.send("/native?fileName="+storage+"&lang=zh", nil, 200).Body.String()
 	if !strings.Contains(html, `"id":"`+ownerID+`"`) || !strings.HasSuffix(html, "};") {
 		t.Fatal("legacy editor config rewrite failed")

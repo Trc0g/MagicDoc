@@ -16,12 +16,13 @@ import { hasMentionOf, selfMentionHighlight } from '../../editor/web-apps/apps/r
 import { MentionMenu, MentionPopover } from '../../editor/web-apps/apps/richtexteditor/mention-menu';
 import { useRights } from './link-access';
 import { account, guest } from './session';
+import { blockURL, hashBlock } from './document-links';
 import { DocumentOpening } from './document-opening';
 import { DocumentHeader, OnlinePeople } from './document-header';
 import { Action, Glyph, Popup, PRODUCT_NAME, Tool } from './ui';
 import { newClientID } from './client-id';
 import { connectDocument } from './rich-sync';
-import { documentAPI, downloadAttachment, mentionCandidates, newDocument, notifyMentions, uploadMedia } from './rich-api';
+import { documentAPI, downloadAttachment, mentionCandidates, newDocument, updateMention, uploadMedia } from './rich-api';
 import { hasUploads, uploadPlaceholders } from '../../editor/web-apps/apps/richtexteditor/upload-placeholder';
 import { mediaInput, uploadEmbeddedImages } from '../../editor/web-apps/apps/richtexteditor/media';
 import { extOf, fileNode, fileURL, listFiles, meta, showTemplates, update, upload } from './files';
@@ -274,6 +275,7 @@ function Document({ id, initial, notify }) {
           if (!dom) return false;
           return mentionClickRef.current?.({
             id: node.attrs.id || '',
+            mentionKey: node.attrs.mentionKey,
             label: node.attrs.label || '用户',
             pos: nodePos,
             dom,
@@ -292,9 +294,13 @@ function Document({ id, initial, notify }) {
         if (!transaction.docChanged) sync.current?.cursor();
       },
       onUpdate: ({ transaction }) => {
-        if (transaction.docChanged) setActiveMention(null);
+        if (transaction.docChanged) {
+          // Keep a pending invitation attached while the author continues typing.
+          setActiveMention(item => item?.dom?.isConnected && (item.pending || item.grant) ? item : null);
+        }
         if (!transaction.getMeta('remoteSync')) {
-          const urgent = transaction.getMeta('uploadComplete') || ['paste', 'drop'].includes(transaction.getMeta('uiEvent'));
+          const urgent = transaction.getMeta('uploadComplete') || transaction.getMeta('blockLink') ||
+            ['paste', 'drop'].includes(transaction.getMeta('uiEvent'));
           sync.current?.changed(undefined, urgent);
         }
       },
@@ -390,63 +396,99 @@ function Document({ id, initial, notify }) {
       return;
     }
     mentionClickRef.current = item => {
-      setActiveMention(prev => (prev?.pos === item.pos && prev?.id === item.id ? null : item));
+      const inspect = rights?.share && item.id !== account.id;
+      setActiveMention(prev => (prev?.pos === item.pos && prev?.id === item.id ? null : { ...item, inspect }));
       return true;
     };
     return () => {
       mentionClickRef.current = null;
     };
-  }, [mentionsEnabled]);
+  }, [mentionsEnabled, rights?.share]);
 
-  const sendMentionNotify = useCallback(
-    async (user, meta) => {
-      if (!user || user.self || !meta?.cards || mentionCardsBlockedRef.current) return false;
-      if (!user.canNotify) {
-        notifyRef.current('对方暂时无法接收通知', 'warning');
-        return false;
-      }
+  const performMention = useCallback(
+    async (item, meta, { notify = false, grantRole }) => {
+      const probe = !notify && !grantRole;
       try {
         const saved = await flush();
-        if (!editor || editor.isDestroyed) return false;
+        if (!editor?.isEditable || editor.isDestroyed || mentionDocRef.current !== id) return false;
         if (!saved) {
-          notifyRef.current('文档尚未保存，未发送通知，请保存后重试', 'warning');
+          if (!probe) notifyRef.current('文档尚未保存，请保存后重试', 'warning');
           return false;
         }
-        if (!hasMentionOf(editor.state.doc, user.mentionId || user.id)) {
-          return false;
+        if (!hasMentionOf(editor.state.doc, item.id, item.mentionKey)) return false;
+        const occurrence = item.mentionKey || undefined;
+        // App notifications support an atomic grant and reminder. Legacy
+        // document cards can only be sent after access has been confirmed.
+        let result;
+        if (!notify || (!meta.app && (meta.canGrant || grantRole))) {
+          result = await updateMention(id, item.id, occurrence, { grantRole });
+          if (editor.isDestroyed || mentionDocRef.current !== id) return false;
+          if (result.hasAccess && !notify) return true;
         }
-        const result = await notifyMentions(id, [user.id]);
+        if (notify && (!result || result.hasAccess)) {
+          result = await updateMention(id, item.id, occurrence, { notify, grantRole: meta.app ? grantRole : undefined });
+          if (editor.isDestroyed || mentionDocRef.current !== id) return false;
+        }
+        if (result.notificationError === 'access_required' && result.canGrant === true) return 'grant';
+        if (probe) return false;
         if (result.reauthorize || result.notificationError === 'reauthorize') {
           mentionCardsBlockedRef.current = true;
           setMentionData(prev => (prev ? { ...prev, reauthorize: true, cards: false } : prev));
         }
-        if (result.sent >= 1) {
-          notifyRef.current(`已通知 ${user.name}`, 'success');
-          return true;
-        }
+        if (result.queued || result.duplicate || result.sent >= 1) return true;
         const reasons = {
+          access_required: '对方暂无访问权限，你无法为其授权',
+          access_unverified: '暂时无法确认对方的访问权限，请稍后重试',
+          mention_missing: '这处提及已移除，请重新提及',
+          mention_grant_revoked: '之前的授权已撤销，请重新提及或通过分享面板授权',
+          mention_already_sent: '此处的提醒已提交，对方当前无权查看，请通过分享面板授权',
           reauthorize: '请重新登录即应后发送通知',
           target_unavailable: '对方暂时无法接收通知',
           rate_limited: '通知发送过于频繁，请稍后再试',
           delivery_rejected: '即应拒绝了本次通知',
         };
         const code = result.notificationError || result.results?.find(item => item.status === 'failed')?.code;
-        notifyRef.current(reasons[code] || '暂时无法确认通知发送结果', 'warning');
+        notifyRef.current(reasons[code] || (notify ? '暂时无法确认通知发送结果' : '无法确认授权结果，请在分享面板查看'), 'warning');
         return false;
-      } catch {
-        notifyRef.current('暂时无法发送通知，请稍后重试', 'warning');
+      } catch (e) {
+        if (!probe && !editor?.isDestroyed && mentionDocRef.current === id) {
+          notifyRef.current(e.status === 403 ? '你已无权执行此操作' : '无法确认操作结果，请稍后重试', 'warning');
+        }
         return false;
       }
     },
     [editor, id],
   );
 
-  const handleMentionSelect = useCallback(
-    async (user, meta, shouldNotify) => {
-      if (!shouldNotify) return;
-      await sendMentionNotify(user, meta);
+  const handleMentionAction = useCallback(
+    async (item, meta, options) => {
+      const result = await performMention(item, meta, options);
+      // A delayed response must never reopen a dismissed card or replace a newer one.
+      setActiveMention(current => {
+        if (current !== item) return current;
+        if (result === 'grant') return { ...item, pending: false, inspect: false, grant: true, notify: options.notify };
+        if (item.inspect) return { ...item, inspect: false };
+        return result || item.pending || item.grant ? null : current;
+      });
     },
-    [sendMentionNotify],
+    [performMention],
+  );
+
+  useEffect(() => {
+    if (activeMention?.inspect) void handleMentionAction(activeMention, null, { notify: false });
+  }, [activeMention, handleMentionAction]);
+
+  const handleMentionSelect = useCallback(
+    (user, meta, shouldNotify, pos) => {
+      if (user.self) return;
+      const notify = shouldNotify && user.canNotify && meta.cards && !mentionCardsBlockedRef.current;
+      if (shouldNotify && !notify) notifyRef.current('对方暂时无法接收通知', 'warning');
+      if (!notify && !meta.canGrant) return;
+      const item = { id: user.id, label: user.name, mentionKey: user.mentionKey, pos, dom: editor.view.nodeDOM(pos), pending: true };
+      setActiveMention(item);
+      void handleMentionAction(item, meta, { notify });
+    },
+    [editor, handleMentionAction],
   );
 
   useEffect(() => {
@@ -454,9 +496,9 @@ function Document({ id, initial, notify }) {
     let flashTimer = 0;
     const focusHashBlock = () => {
       if (editor.isDestroyed) return;
-      const match = /^#block-([a-zA-Z0-9_-]{4,64})$/.exec(location.hash || '');
-      if (!match) return;
-      const pos = findBlockPosById(editor.state.doc, match[1]);
+      const blockId = hashBlock(location.hash);
+      if (!blockId) return;
+      const pos = findBlockPosById(editor.state.doc, blockId);
       if (pos == null) return;
       // Expand any collapsed ancestor toggle so the target block is visible (works in read-only mode too).
       const $pos = editor.state.doc.resolve(Math.min(pos + 1, editor.state.doc.content.size));
@@ -467,8 +509,8 @@ function Document({ id, initial, notify }) {
         }
       }
       requestAnimationFrame(() => {
-        if (editor.isDestroyed) return;
-        const freshPos = findBlockPosById(editor.state.doc, match[1]);
+        if (editor.isDestroyed || hashBlock(location.hash) !== blockId) return;
+        const freshPos = findBlockPosById(editor.state.doc, blockId);
         if (freshPos == null) return;
         const dom = editor.view.nodeDOM(freshPos);
         if (dom?.nodeType === 1) {
@@ -745,7 +787,7 @@ function Document({ id, initial, notify }) {
             </div>
             <div className="rich-body">
               <div className="rich-canvas" ref={canvas} data-empty={editor?.isEmpty && !uploading} data-readonly={readOnly} data-mentions={mentionsEnabled} />
-              {editor && !readOnly && <BlockTools editor={editor} paper={paper} canvas={canvas} notify={notify} />}
+              {editor && !readOnly && <BlockTools editor={editor} paper={paper} canvas={canvas} notify={notify} blockURL={blockURL} />}
               {editor && !readOnly && <TableTools editor={editor} canvas={canvas} />}
               {editor && mentionsEnabled && (
                 <>
@@ -757,10 +799,11 @@ function Document({ id, initial, notify }) {
                     keyHandlerRef={mentionKeyRef}
                   />
                   <MentionPopover
+                    key={activeMention?.mentionKey || activeMention?.pos}
                     active={activeMention}
                     accountId={account?.id}
                     candidates={mentionCandidatesState}
-                    onNotify={sendMentionNotify}
+                    onAction={handleMentionAction}
                     onClose={() => setActiveMention(null)}
                   />
                 </>

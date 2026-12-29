@@ -1,0 +1,120 @@
+.access-inbox-trigger {
+  margin-inline-start: auto;
+  flex: none;
+  height: 32px;
+  padding-inline: 8px;
+  border-radius: var(--studio-radius-md);
+  color: var(--studio-ink);
+  font-size: 13px;
+}
+
+.access-inbox-trigger:is(:hover, [data-state=open]) {
+  background: var(--studio-hover);
+}
+
+.access-inbox-trigger span {
+  min-width: 18px;
+  border-radius: 10px;
+  padding-inline: 5px;
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent-ink);
+  font: 600 12px/18px var(--studio-font-sans);
+}
+
+.popover.access-inbox {
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(480px, var(--radix-popover-content-available-height, 80dvh));
+  padding: 0;
+  border-radius: var(--studio-radius-lg);
+}
+
+.access-inbox :is(header, [role=status], .access-inbox-person, .access-inbox-decision, a) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.access-inbox header {
+  padding: 10px 12px 10px 16px;
+  border-bottom: 1px solid var(--studio-line);
+}
+
+.access-inbox :is(header span, time, [role=status]) {
+  font-size: 12px;
+  color: var(--studio-muted);
+}
+
+.access-inbox :is(header button, time) {
+  margin-inline-start: auto;
+}
+
+.access-inbox [role=status] {
+  padding: 8px 16px;
+  background: var(--studio-panel);
+}
+
+.access-inbox [role=status] button {
+  color: var(--studio-link);
+}
+
+.access-inbox ul {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.access-inbox li {
+  padding-block: 14px;
+  font-size: 13px;
+}
+
+.access-inbox li + li {
+  border-top: 1px solid var(--studio-line);
+}
+
+.access-inbox-person {
+  margin-bottom: 10px;
+  color: var(--studio-muted);
+  white-space: nowrap;
+}
+
+.access-inbox-person b {
+  color: var(--studio-ink);
+  font-weight: 600;
+}
+
+.access-inbox a {
+  min-width: 0;
+  margin-inline-end: auto;
+}
+
+.access-inbox :is(a span, b) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.access-inbox a:hover {
+  color: var(--studio-link);
+}
+
+.access-inbox-decision button {
+  flex: none;
+  padding: 0 11px;
+  height: 30px;
+  border-radius: var(--studio-radius-sm);
+  background: var(--studio-panel);
+}
+
+.access-inbox-decision button:last-child {
+  background: var(--studio-primary);
+  color: var(--studio-primary-ink);
+}
+
+.access-inbox-decision button:enabled:hover {
+  opacity: .82;
+}

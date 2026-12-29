@@ -209,19 +209,20 @@ func TestOpenAPI(t *testing.T) {
 	if len(arr(call(200, "GET", path, alice, "", nil)["grants"])) != 1 {
 		t.Fatal("grants")
 	}
-	checkEdit := func(want bool) {
-		m := call(200, "POST", "permissions/check", bob, "", M{"checks": []M{{"type": "document", "id": k, "actions": []string{"view", "edit", "delete", "manage", "share"}}}})
+	checkPermissions := func(doc string, view, edit, share bool) {
+		t.Helper()
+		m := call(200, "POST", "permissions/check", bob, "", M{"checks": []M{{"type": "document", "id": doc, "actions": []string{"view", "edit", "delete", "manage", "share"}}}})
 		actions := obj(obj(arr(m["results"])[0])["allowed"])
-		if actions["edit"] != want || actions["delete"] != false || actions["manage"] != false || actions["share"] != want {
-			t.Fatal("edit", actions)
+		if actions["view"] != view || actions["edit"] != edit || actions["delete"] != false || actions["manage"] != false || actions["share"] != share {
+			t.Fatalf("unexpected permissions for %s: %v", doc, actions)
 		}
 	}
-	checkEdit(true)
+	checkPermissions(k, true, true, true)
 	call(200, "PATCH", path, alice, "", M{"operations": []M{{"action": "revoke", "principal_type": "user", "principal_id": other}}})
 	call(404, "GET", "documents/"+k, bob, "", nil)
-	checkEdit(false)
+	checkPermissions(k, false, false, false)
 	call(200, "PATCH", path, alice, "", M{"operations": []M{{"action": "grant", "principal_type": "group", "principal_id": group, "role": "editor"}}})
-	checkEdit(true)
+	checkPermissions(k, true, true, true)
 	call(403, "DELETE", "documents/"+k, bob, "", nil)
 	scope += " magicdoc.documents.delete magicdoc.documents.export magicdoc.documents.write magicdoc.folders.write magicdoc.folders.delete magicdoc.content.read magicdoc.content.write magicdoc.links.read magicdoc.links.write magicdoc.spaces.create magicdoc.spaces.read magicdoc.spaces.manage"
 	alice, bob = token(owner, scope), token(other, scope)
@@ -272,11 +273,42 @@ func TestOpenAPI(t *testing.T) {
 	call(200, "PATCH", dp, alice, "", M{"title": "改名"})
 	call(201, "POST", dp+"/copy", alice, "copy", M{"title": "副本"})
 	call(200, "PATCH", "resources/document/"+doc+"/policy", alice, "", M{"revision": 0, "copy": "editor"})
-	link := call(200, "PUT", dp+"/link", alice, "", M{"scope": "orgView", "revision": 1})
-	if !strings.Contains(str(link["url"]), "#share=") {
-		t.Fatal(link)
+	t.Setenv("STUDIO_PUBLIC_LINKS", "1")
+	webURL := p.origin + "/studio/docs/" + doc
+	link := call(200, "PUT", dp+"/link", alice, "", M{"scope": "orgView", "revision": 1, "rotate": true})
+	if link["url"] != webURL || call(200, "GET", dp+"/link", alice, "", nil)["url"] != webURL {
+		t.Fatal("organization viewing must use the document address")
 	}
-	call(200, "DELETE", dp+"/link", alice, "", nil)
+	call(200, "GET", dp, bob, "", nil)
+	checkPermissions(doc, true, false, false)
+	link = call(200, "PUT", dp+"/link", alice, "", M{"scope": "orgEdit", "revision": link["revision"]})
+	checkPermissions(doc, true, true, false)
+	_, err = db.Exec("UPDATE policies SET expires=1 WHERE file_key=$1", "rich:"+doc)
+	check(err)
+	call(404, "GET", dp, bob, "", nil)
+	checkPermissions(doc, false, false, false)
+	link = call(200, "PUT", dp+"/link", alice, "", M{"scope": "orgEdit", "revision": link["revision"], "password": "abc123", "expires": 0})
+	if link["url"] != webURL || link["protected"] != true {
+		t.Fatal("password-protected organization editing must use the document address")
+	}
+	call(404, "GET", dp, bob, "", nil)
+	checkPermissions(doc, false, false, false)
+	call(200, "PATCH", "resources/document/"+doc+"/permissions", alice, "", M{"operations": []M{{"action": "grant", "principal_type": "user", "principal_id": other, "role": "viewer"}}})
+	checkPermissions(doc, true, false, false)
+	call(200, "PATCH", "resources/document/"+doc+"/permissions", alice, "", M{"operations": []M{{"action": "revoke", "principal_type": "user", "principal_id": other}}})
+	link = call(200, "PUT", dp+"/link", alice, "", M{"scope": "public", "revision": link["revision"], "password": ""})
+	checkPermissions(doc, false, false, false)
+	publicURL := str(link["url"])
+	if !strings.HasPrefix(publicURL, webURL+"#share=") || publicURL == webURL+"#share=" || link["protected"] != false {
+		t.Fatal("public link missing its token or still protected")
+	}
+	link = call(200, "PUT", dp+"/link", alice, "", M{"scope": "public", "revision": link["revision"], "rotate": true})
+	if !strings.HasPrefix(str(link["url"]), webURL+"#share=") || link["url"] == publicURL {
+		t.Fatal("public link not rotated")
+	}
+	if closed := call(200, "DELETE", dp+"/link", alice, "", nil); closed["scope"] != "private" || closed["url"] != nil {
+		t.Fatal("closed link must not expose a URL")
+	}
 	call(200, "DELETE", prefix, alice, "", nil)
 	call(404, "GET", dp, alice, "", nil)
 	call(200, "POST", prefix+"/restore", alice, "", nil)
@@ -342,8 +374,10 @@ func TestOpenAPI(t *testing.T) {
 		t.Fatal("same-title Markdown creation")
 	}
 	call(200, "PUT", "documents/"+sheet+"/content", alice, "", M{"version": 0, "content": M{"format": "markdown", "value": "你好"}})
+	call(200, "PUT", "documents/"+sheet+"/link", bob, "", M{"scope": "orgEdit", "revision": 0})
 	call(200, "POST", "spaces/"+rootID+"/archive", alice, "", nil)
 	call(404, "GET", "documents/"+sheet, bob, "", nil)
+	checkPermissions(sheet, false, false, false)
 	call(200, "POST", "spaces/"+rootID+"/restore", alice, "", nil)
 	call(200, "GET", "documents/"+sheet, bob, "", nil)
 	call(200, "GET", "spaces/"+rootID, bob, "", nil)
@@ -452,6 +486,7 @@ func TestOpenAPI(t *testing.T) {
 	left.Store(true)
 	p.invalidate(checkKey{Subject: other, SID: strings.Repeat("a", 64)})
 	call(404, "GET", "documents/"+sheet, bob, "", nil)
+	checkPermissions(sheet, false, false, false)
 	call(404, "GET", "spaces/"+rootID, bob, "", nil)
 	revoked.Store(true)
 	p.invalidate(checkKey{Subject: owner, SID: strings.Repeat("a", 64)})

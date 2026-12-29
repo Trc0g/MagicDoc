@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Action, Dropdown, Popup } from './ui';
 import { account, loginURL, workspaceFetch } from './session';
+import { documentFragment, restoredDocumentURL } from './document-links.js';
 import { copyText } from './share-dialog';
 
 const roles = { owner: '可管理的用户', editor: '可编辑的用户', viewer: '可查看的用户' };
@@ -64,6 +65,7 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
   const [p, set] = useState(policy);
   const [password, pass] = useState('');
   const [rotate, reset] = useState(false);
+  const canRotate = policy.scope === 'public' && p.scope === 'public';
   const patch = changes => set({ ...p, ...changes });
   const choices = { ...scopes };
   if (!publicAllowed) delete choices.public;
@@ -73,7 +75,7 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
       className="md-settings"
       onSubmit={e => {
         e.preventDefault();
-        save({ action: 'settings', policy: p, password, rotate });
+        save({ action: 'settings', policy: p, password, rotate: canRotate && rotate });
       }}
     >
       {advanced ? (
@@ -89,7 +91,10 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
           </label>
           <p className="share-note md-setting-tip">
             <Info size={14} aria-hidden="true" />
-            <span>允许添加协作者时，编辑成员可以邀请他人查看或编辑，不能授予可管理或修改已有成员的权限。</span>
+            <span>
+              允许添加协作者时，编辑成员可以邀请他人查看或编辑，不能授予管理权限。
+              {p.reshare && p.requests && '可邀请协作者的文档创建人也能审批访问申请。'}
+            </span>
           </p>
           <label>
             谁可以复制内容
@@ -174,7 +179,7 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
                   onChange={e => patch({ expires: Date.parse(e.target.value) || 0 })}
                 />
               )}
-              {policy.scope !== 'private' && (
+              {canRotate && (
                 <label>
                   <span>
                     <RefreshCw size={14} />
@@ -183,14 +188,14 @@ function PolicySettings({ policy, advanced, publicAllowed, save }) {
                   <input type="checkbox" checked={rotate} onChange={e => reset(e.target.checked)} />
                 </label>
               )}
-              <p className={`share-note md-setting-tip${rotate || p.scope === 'public' ? ' is-warn' : ''}`}>
+              <p className={`share-note md-setting-tip${p.scope === 'public' ? ' is-warn' : ''}`}>
                 <Info size={14} aria-hidden="true" />
                 <span>
-                  {rotate
+                  {canRotate && rotate
                     ? '保存后旧链接立即失效。'
                     : p.scope === 'public'
-                      ? '无需登录即可通过链接查看，请谨慎分享。'
-                      : '仅限在同一即应主站登录的用户。'}
+                      ? '请使用「复制链接」获取公开链接。持有链接的人无需登录即可查看。'
+                      : '同一即应主站的登录用户可直接打开文档地址，已发出的地址也按当前权限生效。'}
                 </span>
               </p>
             </>
@@ -272,6 +277,8 @@ function Panel({ fileKey, notify, close }) {
           : '暂时无法确认卡片发送结果';
         const message = result.sent > 0 || !reasons[code] ? summary : reasons[code];
         notify(cardOnly ? message : '已授权，' + message, 'warning');
+      } else if (body.action === 'approve' || body.action === 'reject') {
+        notify(body.action === 'approve' ? '已同意访问申请' : '已拒绝访问申请', 'success');
       } else {
         notify(
           cardOnly
@@ -291,7 +298,6 @@ function Panel({ fileKey, notify, close }) {
     }
   }
 
-  const link = location.origin + '/studio/docs/' + fileKey.split(':')[1] + (data?.token ? '#share=' + data.token : '');
   const isOwner = data?.role === 'owner';
   const owner = ['owner', 'admin'].includes(data?.role);
   const policy = data?.policy;
@@ -305,9 +311,20 @@ function Panel({ fileKey, notify, close }) {
       i.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const expired = policy?.expires > 0 && policy.expires <= Date.now();
+  const publicToken = policy?.scope === 'public' && !expired && data.token;
+  const shared = !expired && (policy?.scope === 'orgView' || policy?.scope === 'orgEdit' || !!publicToken);
+  const link = location.origin + '/studio/docs/' + fileKey.split(':')[1] + documentFragment('', publicToken);
   const ownerItem = isOwner ? account : { name: data?.owner || '' };
   const ScopeIcon = policy?.scope === 'private' ? LockKeyhole : policy?.scope === 'public' ? Globe2 : Users;
   const scopeText = policy ? (expired ? '链接已过期' : scopes[policy.scope]) + (policy.protected ? ' · 有密码' : '') : '';
+
+  function unlockEdit() {
+    const target = restoredDocumentURL(location.href, '');
+    target.searchParams.delete('share');
+    target.searchParams.set('mode', 'edit');
+    history.replaceState(history.state, '', target);
+    location.reload();
+  }
 
   const pendingBlock = data?.pending?.length > 0 && (
     <section className="md-pending">
@@ -316,12 +333,12 @@ function Panel({ fileKey, notify, close }) {
         <div key={t.id} className="md-person">
           <Avatar item={t} />
           <span>
-            {t.name} · {labels[t.role]}
+            {t.name} · {t.role === 'editor' ? '申请编辑' : '申请查看'}
           </span>
-          <button type="button" onClick={() => save({ action: 'reject', id: t.id })}>
+          <button type="button" onClick={() => save({ action: 'reject', id: t.id, role: t.role, requestedAt: t.requestedAt })}>
             拒绝
           </button>
-          <button type="button" onClick={() => save({ ids: [t.id], role: t.role })}>
+          <button type="button" onClick={() => save({ action: 'approve', id: t.id, role: t.role, requestedAt: t.requestedAt })}>
             同意
           </button>
         </div>
@@ -442,7 +459,7 @@ function Panel({ fileKey, notify, close }) {
                     <p className="share-note">
                       {data.role === 'legacy'
                         ? '历史文档沿用工作台共享权限。'
-                        : data.token && !expired
+                        : shared
                           ? '当前权限为' + labels[data.role] + '，复制链接将按当前分享范围生效。'
                           : '当前权限为' + labels[data.role] + '，复制地址不会授予他人权限。'}
                     </p>
@@ -569,7 +586,7 @@ function Panel({ fileKey, notify, close }) {
           <button
             type="button"
             className="md-footer-action"
-            disabled={busy || (owner && policy.scope !== 'private' && (!data.token || expired))}
+            disabled={busy || (owner && policy.scope !== 'private' && !shared)}
             onClick={async () => {
               if (await copyText(link)) {
                 notify('已复制链接');
@@ -582,6 +599,12 @@ function Panel({ fileKey, notify, close }) {
             <Link size={15} />
             <span>复制链接</span>
           </button>
+          {data.unlockEdit && !expired && (
+            <button type="button" className="md-footer-action" disabled={busy} onClick={unlockEdit}>
+              <LockKeyhole size={15} />
+              <span>输入密码编辑</span>
+            </button>
+          )}
           {owner && (
             <button
               type="button"

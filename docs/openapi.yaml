@@ -948,6 +948,7 @@ paths:
   /permissions/check:
     post:
       summary: 批量查询文档权限
+      description: 查询当前委托用户访问指定文档的权限，计入同一主站有效且免密码的组织分享。群空间仍需在群。委托请求不使用浏览器的密码凭证或公开分享令牌。
       operationId: postPermissionsCheck
       x-required-scopes:
       - magicdoc.permissions.check
@@ -1849,6 +1850,7 @@ components:
           type: boolean
         url:
           type: string
+          description: 组织内分享返回文档的固定 web_url，仅公开分享地址携带令牌。分享关闭或过期时省略。
       required:
       - scope
       - revision
@@ -1874,6 +1876,7 @@ components:
           writeOnly: true
         rotate:
           type: boolean
+          description: 仅 public 可重置分享令牌。orgView 和 orgEdit 使用固定文档地址，兼容旧请求时忽略此字段。
       required:
       - scope
       - revision

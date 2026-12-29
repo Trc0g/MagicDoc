@@ -10,8 +10,11 @@ import (
 	"sync"
 )
 
+func (f *file) organization() bool { return f.Scope == "orgView" || f.Scope == "orgEdit" }
+
 func (f *file) active() bool {
-	return f.Scope != "private" && f.token != "" && (f.Expires == 0 || f.Expires > now()) && (f.Scope != "public" || os.Getenv("STUDIO_PUBLIC_LINKS") != "0")
+	return (f.Expires == 0 || f.Expires > now()) &&
+		(f.organization() || f.Scope == "public" && f.token != "" && os.Getenv("STUDIO_PUBLIC_LINKS") != "0")
 }
 func (c *request) setPolicy(f *file) {
 	allow(f.administer())
@@ -34,7 +37,9 @@ func (c *request) setPolicy(f *file) {
 		if p.Expires != 0 && p.Expires <= now() && p.Expires != f.Expires {
 			fail(400, "请选择未来的到期时间")
 		}
-		if p.token == "" || c.body["rotate"] == true {
+		if p.Scope != "public" {
+			p.token = ""
+		} else if f.Scope != "public" || p.token == "" || c.body["rotate"] == true {
 			p.token = token()
 		}
 		if !p.Protected {
@@ -78,8 +83,11 @@ func (c *request) share(key string) M {
 	}
 	if !manager {
 		allow(!c.post)
-		if f.active() && (f.Scope != "orgEdit" || f.editable()) {
+		if f.Scope == "public" && f.active() {
 			result["token"] = f.token
+		}
+		if f.needsPassword && f.Scope == "orgEdit" {
+			result["unlockEdit"] = true
 		}
 		return result
 	}
@@ -110,9 +118,8 @@ func (c *request) share(key string) M {
 			c.notify(f, ids, visible, result)
 		case "settings":
 			c.setPolicy(f)
-		case "reject":
-			allow(owner)
-			c.exec("DELETE FROM access_requests WHERE file_key=$1 AND user_id=$2", key, str(b["id"]))
+		case "approve", "reject":
+			c.decideAccess(f)
 		case "grant", nil:
 			ids, role := arr(b["ids"]), str(b["role"])
 			valid(len(ids) > 0 && len(ids) <= 100 && (role == "admin" || role == "editor" || role == "viewer" || role == "none"))
@@ -151,8 +158,8 @@ func (c *request) share(key string) M {
 					allow(!existing)
 				}
 				c.exec("INSERT INTO file_grants VALUES($1,$2,$3) ON CONFLICT(file_key,principal) DO UPDATE SET role=excluded.role WHERE $4", key, uid, role, owner)
-				if owner {
-					c.exec("DELETE FROM access_requests WHERE file_key=$1 AND user_id=$2", key, uid)
+				if f.canApprove(c.uid) {
+					c.finishGrantedRequest(key, uid, role)
 				}
 			}
 			if b["notify"] == true && role != "none" && c.auth.directory && c.auth.cards {
@@ -162,7 +169,7 @@ func (c *request) share(key string) M {
 			valid(false)
 		}
 	}
-	if f.active() {
+	if f.Scope == "public" && f.active() {
 		result["token"] = f.token
 	}
 	if owner {
@@ -175,12 +182,18 @@ func (c *request) share(key string) M {
 			}
 		}
 		result["policy"] = f.policy
+	}
+	if f.canApprove(c.uid) && f.issuer == c.auth.issuer {
 		pending := []M{}
-		c.each("SELECT user_id,display_name,role FROM access_requests JOIN workspace_users ON user_id=id WHERE file_key=$1", func(r *sql.Rows) {
+		c.each(`SELECT r.user_id,u.display_name,r.role,r.requested_at
+ FROM access_requests r JOIN workspace_users u ON u.id=r.user_id
+ JOIN oidc_users o ON o.user_id=r.user_id AND o.issuer=$2
+ WHERE r.file_key=$1 AND r.user_id<>$3 AND r.user_id<>$4 ORDER BY r.requested_at DESC,r.user_id`, func(r *sql.Rows) {
 			var uid, n, role string
-			check(r.Scan(&uid, &n, &role))
-			pending = append(pending, M{"id": uid, "name": n, "role": role})
-		}, key)
+			var requestedAt int64
+			check(r.Scan(&uid, &n, &role, &requestedAt))
+			pending = append(pending, M{"id": uid, "name": n, "role": role, "requestedAt": requestedAt})
+		}, key, c.auth.issuer, c.uid, f.owner)
 		result["pending"] = pending
 	}
 
@@ -246,30 +259,46 @@ func (c *request) verifyPassword(f *file) {
 	}
 }
 
-// A link secret travels only in the fragment and a POST body. Redeem it for a
-// revocable, per-document cookie, never a permanent grant.
+// Only a public link carries a secret. Organization URLs authorize by
+// identity, with a revocable per-document ticket if a password is required.
 func (c *request) visit(k string) M {
 	valid(c.post && docID.MatchString(k))
 	f := c.file(k, false)
 	b := c.body
 	if b["action"] == "request" || b["action"] == "check" {
+		if b["action"] == "check" && f.needsPassword {
+			return M{"password": true}
+		}
 		allow(c.uid != "" && c.auth.issuer == f.issuer && f.Requests && f.owner != "" && f.owner != c.uid)
 		var role string
 		exists(c.row("SELECT role FROM access_requests WHERE file_key=$1 AND user_id=$2", f.key, c.uid).Scan(&role))
 		if b["action"] == "request" {
 			role = str(b["role"])
 			valid(role == "viewer" || role == "editor")
-			c.exec("INSERT INTO access_requests VALUES($1,$2,$3) ON CONFLICT(file_key,user_id) DO UPDATE SET role=excluded.role", f.key, c.uid, role)
+			allow(!f.editable() && (f.role == "" || role == "editor"))
+			var generation string
+			if exists(c.row(`INSERT INTO access_requests(file_key,user_id,role,requested_at) VALUES($1,$2,$3,$4)
+ ON CONFLICT(file_key,user_id) DO UPDATE SET role=excluded.role,requested_at=GREATEST(excluded.requested_at,access_requests.requested_at+1),request_id=excluded.request_id
+ WHERE access_requests.role<>excluded.role RETURNING request_id`, f.key, c.uid, role, now()).Scan(&generation)) {
+				c.queueAccessRequest(f, role, generation)
+			}
 		}
 		return M{"requested": role}
 	}
-	if !f.active() || f.token != str(b["token"]) {
+	// Old organization URLs may still have a fragment. Treat them like the
+	// stable address; an old token never authenticates a user or unlocks it.
+	if !f.active() || f.Scope == "public" && f.token != str(b["token"]) {
 		fail(410, "分享链接已过期或已关闭")
 	}
-	if f.Scope != "public" && c.uid == "" {
-		return M{"login": true}
+	if f.organization() {
+		if c.uid == "" {
+			return M{"login": true}
+		}
+		allow(c.auth.issuer == f.issuer)
+		if !f.needsPassword {
+			return M{"ok": true}
+		}
 	}
-	allow(f.Scope == "public" || c.auth.issuer == f.issuer)
 	if f.Protected {
 		if b["password"] == nil {
 			return M{"password": true}
@@ -280,5 +309,5 @@ func (c *request) visit(k string) M {
 	c.exec("DELETE FROM link_visits WHERE expires<=$1", now())
 	c.exec("INSERT INTO link_visits VALUES($1,$2,$3,$4,$5)", digest(ticket), f.key, f.Revision, c.uid, now()+86400000)
 	c.setCookie("mdlink-"+k, ticket, 86400)
-	return M{"ok": true}
+	return M{"ok": true, "public": f.Scope == "public"}
 }

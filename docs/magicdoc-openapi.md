@@ -97,6 +97,8 @@ htu 使用规范化外部路径，排除查询和片段。ath 无 Base64 填充�
 
 4. POST /permissions/check。按输入顺序返回 results，每项包含 id 和 allowed 权限字典。仅查询当前用户，支持 1 至 100 份文档。delete 表示当前用户能把文档移入回收站。移入回收站和恢复均仅限所有者或管理员（含文档可管理成员与知识库管理员）操作，不含永久删除。删除和恢复均须另有 magicdoc.documents.delete Scope。share 指工作台的分享能力，成员管理接口要求所有者或管理员身份。
 
+按文档 ID 查询权限和单独访问文档都计入同一主站下有效、免密码的组织分享。`orgView` 允许查看，`orgEdit` 允许查看和编辑。仅凭组织分享无法转分享或管理文档。委托请求不使用浏览器的密码凭证或公开分享令牌，保留当前用户已有的独立授权。群空间仍要求在群，回收或归档的内容不可访问。仅通过文档地址取得的权限不会让文档出现在列表中。
+
 ```json
 {"checks":[{"type":"document","id":"22222222222222222222222222222222","actions":["view","edit","delete","manage","share"]}]}
 ```
@@ -214,10 +216,14 @@ POST /documents/{id}/export 要求 documents.export 及下载权限。省略 for
 
 后台保存发起人、来源客户端、委托 sid、token_id、到期时间和校验摘要，不保存完整令牌。执行和提交时复核委托状态，任务只能在原委托有效期内执行，最多五分钟。临时错误最多尝试三次。进程中断后任务领取满六分钟时检查过期并关闭，禁止自动借用其他会话继续。超时后先核对资源结果，确认任务失败后再用新委托和新幂等键提交。旧版缺少委托元数据的待执行任务不会放行。目录复制使用单个事务，失败整体回滚。
 
-GET 或 PATCH /resources/document/{id}/policy 读取或设置复制、打印、下载、转分享及访问申请策略。GET、PUT 或 DELETE /documents/{id}/link 管理链接。PATCH 策略和 PUT 链接前先读取最新 revision，二者共享版本。expires 为 Unix 毫秒，0 表示永久。password 省略保留，空字符串解除保护，rotate=true 更换链接。禁止把含链接令牌的 URL 记录到日志。
+GET 或 PATCH /resources/document/{id}/policy 读取或设置复制、打印、下载、转分享及访问申请策略。GET、PUT 或 DELETE /documents/{id}/link 管理链接。PATCH 策略和 PUT 链接前先读取最新 revision，二者共享版本。expires 为 Unix 毫秒，0 表示永久。password 省略保留，空字符串解除保护。
+
+- `orgView` 和 `orgEdit` 返回与文档 `web_url` 相同的固定地址 `/studio/docs/{id}`。同一即应主站登录的用户按当前范围访问，之前发出的文档地址也按新范围生效。组织内地址无法单独重置，兼容旧请求时忽略 `rotate`。如需停止组织内分享，请关闭链接或改为 `private`。
+- 仅启用公开分享时可设置 `public`。公开地址带有 `#share=` 令牌，可用 `rotate=true` 重置，旧公开链接随即失效。禁止把含链接令牌的 URL 记录到日志。
+- 关闭或到期后，链接接口不再返回 `url`。成员原有的独立授权继续生效。
 
 ```json
-{"revision":0,"scope":"orgView","expires":0,"rotate":true}
+{"revision":0,"scope":"orgView","expires":0}
 ```
 
 ## 审计和 Webhook

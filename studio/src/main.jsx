@@ -21,6 +21,7 @@ import { account, logout } from './session';
 import { importDocument } from './rich-api';
 import { knowledgeAPI } from './knowledge-api';
 import { WorkspaceSidebar } from './workspace/WorkspaceSidebar';
+import { AccessInbox } from './workspace/AccessInbox';
 import { FileTable, TrashTable } from './workspace/FileTable';
 import { DeleteFileDialog, KnowledgeDialog } from './workspace/KnowledgeDialog';
 
@@ -388,6 +389,7 @@ function Workspace({ notify }) {
               {trashView ? '回收站' : node ? current?.name || (catalog ? '目录不存在' : '正在加载知识库…') : '首页'}
             </h1>
           )}
+          {account && <AccessInbox notify={notify} />}
         </header>
         <main className="workbody">
           {trashView ? (

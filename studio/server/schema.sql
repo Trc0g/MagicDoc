@@ -52,6 +52,54 @@ ALTER TABLE policies ALTER COLUMN reshare SET DEFAULT false,
 CREATE TABLE IF NOT EXISTS link_visits(digest text PRIMARY KEY,file_key text REFERENCES policies,revision bigint NOT NULL,actor text NOT NULL,expires bigint NOT NULL);
 CREATE INDEX IF NOT EXISTS visits_expiry ON link_visits(expires);
 CREATE TABLE IF NOT EXISTS access_requests(file_key text REFERENCES files(file_key),user_id text REFERENCES workspace_users,role text NOT NULL CHECK(role IN ('editor','viewer')),PRIMARY KEY(file_key,user_id));
+ALTER TABLE access_requests ADD COLUMN IF NOT EXISTS requested_at bigint NOT NULL DEFAULT 0;
+-- Each application message is bound to one issuer, recipient and request
+-- generation. New applications for the same role create different choices.
+ALTER TABLE access_requests ADD COLUMN IF NOT EXISTS request_id text NOT NULL DEFAULT gen_random_uuid()::text;
+-- Grant confirmations and reminder delivery have independent lifetimes.
+-- A revoked grant must not be recreated by a delayed confirmation.
+CREATE TABLE IF NOT EXISTS mention_grants(
+ file_key text REFERENCES files(file_key) ON DELETE CASCADE, recipient text NOT NULL, occurrence text NOT NULL,
+ PRIMARY KEY(file_key,recipient,occurrence));
+CREATE TABLE IF NOT EXISTS chat_outbox(
+ id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+ issuer text NOT NULL,app_id text NOT NULL,kind text NOT NULL CHECK(kind IN ('request','approved','rejected','mention','stale')),
+ file_key text NOT NULL,actor text NOT NULL,recipient text NOT NULL,subject text NOT NULL,
+ occurrence text NOT NULL,role text NOT NULL DEFAULT '',block_id text NOT NULL DEFAULT '',
+ state text NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','sent','cancelled','failed')),
+ created_at timestamptz NOT NULL DEFAULT now(),ready timestamptz NOT NULL DEFAULT now(),attempts integer NOT NULL DEFAULT 0,
+ last_error text,conversation_id text,message_id text,body text,
+ UNIQUE(issuer,app_id,kind,file_key,recipient,occurrence));
+CREATE INDEX IF NOT EXISTS chat_ready ON chat_outbox(issuer,app_id,ready) WHERE state='pending';
+CREATE UNIQUE INDEX IF NOT EXISTS chat_choice ON chat_outbox(issuer,app_id,message_id) WHERE kind='request' AND message_id IS NOT NULL;
+-- Earlier builds queued one choice per manager. Keep delivered bindings
+-- and at most one pending attempt. Prefer a possibly delivered RPC, then
+-- the author, then the current owner. Never backfill historical requests.
+DO $$ BEGIN
+ IF to_regclass('chat_admin_checks') IS NOT NULL THEN
+  WITH ordered AS (
+   SELECT o.id,row_number() OVER (PARTITION BY o.issuer,o.app_id,o.file_key,o.occurrence
+    ORDER BY (o.state='sent') DESC,(o.attempts>0) DESC,
+      (o.recipient=f.creator_id) DESC NULLS LAST,(o.recipient=f.owner_id) DESC NULLS LAST,o.id) AS pos
+   FROM chat_outbox o LEFT JOIN file_scope f USING(file_key)
+   WHERE o.kind='request' AND o.state IN ('pending','sent')
+  )
+  UPDATE chat_outbox o SET state='cancelled',body=NULL,last_error='superseded'
+  FROM ordered d WHERE o.id=d.id AND o.state='pending' AND d.pos>1;
+  DROP TABLE chat_admin_checks;
+ END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS chat_pending_request ON chat_outbox(issuer,app_id,file_key,occurrence)
+ WHERE kind='request' AND state='pending';
+CREATE INDEX IF NOT EXISTS chat_active_users ON oidc_sessions(issuer,client,user_id,expires DESC);
+-- Persist just the authenticated choice fields. Never store incoming chat
+-- content, profile details or the connection secret.
+CREATE TABLE IF NOT EXISTS chat_replies(
+ issuer text NOT NULL,app_id text NOT NULL,event_cursor bigint NOT NULL,subject text NOT NULL,
+ conversation_id text NOT NULL,message_id text NOT NULL,action text NOT NULL CHECK(action IN ('approve','reject')),
+ received_at timestamptz NOT NULL DEFAULT now(),processed_at timestamptz,ready timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(issuer,app_id,event_cursor),UNIQUE(issuer,app_id,message_id,conversation_id,subject));
+CREATE INDEX IF NOT EXISTS chat_unprocessed ON chat_replies(issuer,app_id,event_cursor) WHERE processed_at IS NULL;
 CREATE TABLE IF NOT EXISTS archived_changes (LIKE changes INCLUDING INDEXES);
 CREATE TABLE IF NOT EXISTS migrations(name text PRIMARY KEY,applied_at timestamptz DEFAULT now());
 

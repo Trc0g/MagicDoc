@@ -359,7 +359,7 @@ function copyText(text) {
   return Promise.resolve(ok);
 }
 
-export function BlockTools({editor, paper, canvas, notify}) {
+export function BlockTools({editor, paper, canvas, notify, blockURL}) {
   const [hoverPos, setHoverPos] = useState(null);
   const [menuPos, setMenuPos] = useState(null);
   const [turnOpen, setTurnOpen] = useState(false);
@@ -785,19 +785,23 @@ export function BlockTools({editor, paper, canvas, notify}) {
     if (menuPos == null) return;
     const block = resolveBlock(editor.state.doc, menuPos);
     closeMenu(false);
-    if (!block) return;
-    let blockId = block.node.attrs?.blockId;
-    if (!blockId) {
+    if (!block || !editor.isEditable) return;
+    let url = blockURL(block.node.attrs?.blockId);
+    if (!url) {
       if (!('blockId' in (block.node.attrs || {}))) {
         notify?.('当前内容块不支持块链接');
         return;
       }
-      blockId = generateBlockId();
+      const blockId = generateBlockId();
+      url = blockURL(blockId);
+      if (!url) {
+        notify?.('复制块链接失败', 'warning');
+        return;
+      }
       editor.view.dispatch(
-        editor.state.tr.setNodeMarkup(block.pos, undefined, {...block.node.attrs, blockId}),
+        editor.state.tr.setNodeMarkup(block.pos, undefined, {...block.node.attrs, blockId}).setMeta('blockLink', true),
       );
     }
-    const url = `${location.origin}${location.pathname}${location.search}#block-${blockId}`;
     const ok = await copyText(url);
     notify?.(ok ? '已复制块链接' : '复制块链接失败', ok ? 'success' : 'warning');
   }

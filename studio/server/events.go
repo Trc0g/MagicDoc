@@ -21,6 +21,10 @@ func (c *request) actor() {
 		requestID = id()
 		c.w.Header().Set("X-Request-Id", requestID)
 	}
+	c.setActor(requestID)
+}
+
+func (c *request) setActor(requestID string) {
 	notify := "0"
 	if os.Getenv("MAGICDOC_WEBHOOK_URL") != "" {
 		notify = "1"

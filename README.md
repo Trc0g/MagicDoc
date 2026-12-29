@@ -143,7 +143,7 @@ curl -fsS https://docs.example.com/studio/auth/session
 
 如果在 WAF 或反向代理上终止 HTTPS，请保留原始 Host，支持 WebSocket 升级，并转发 `X-Forwarded-Proto: https`。当 `MAGICDOC_OIDC_ORIGIN` 为 HTTPS 时，编辑器也会按该主机名生成 HTTPS 跳转和下载链接，避免代理遗漏协议头导致浏览器拦截下载。容器内的 localhost 回调仍走 HTTP。
 
-若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。该证书仅供 OIDC 客户端验证主站。
+若主站使用内部 CA，在 `.env` 中设置 `MAGICDOC_OIDC_CA_CERT` 为已验证的根证书 PEM 文件路径，并在 `up` 前增加 `-f deploy/compose.oidc-ca.yaml`。OIDC 和下方可选的即应文档应用共用这套主站证书信任配置。
 
 跨服务用户委托见 [MagicDoc 接收调用](docs/magicdoc-openapi.md) 和 [Sender 配置与轮换](docs/magicdoc-sender.md)。
 
@@ -165,6 +165,31 @@ curl -fsS https://docs.example.com/studio/auth/session
 | `MAGICDOC_SESSION_SLIDING` | `1` | 设成 `0` 后停止滑动续期 |
 
 时长使用 Go duration 格式，须为正整数秒的倍数，例如 `30m`、`12h`。修改后重建工作台容器。已有会话保留原到期时间，进入窗口后可按新配置续期，新的上限立即约束访问。详见[会话与授权恢复](studio/README.md#用户令牌)。
+
+## 即应文档应用（可选）
+
+已有可用的 OIDC 登录后，在即应管理后台「应用 → 添加」创建即应文档应用。使用独立的 App ID 和连接密钥，保留原有的 OIDC Client ID 和 Client Secret。应用通过 Studio 主动建立的 WebSocket 连接发送访问申请、接收聊天审批、通知申请人并投递在线文档的 @ 提醒，无需增加入站端口。主站反向代理需允许 `/api/app/ws` 升级为 WebSocket。
+
+在权限为 `0600` 的部署目录 `.env` 文件中追加以下内容，替换两个占位值。连接地址默认沿用 OIDC Issuer 的主机与端口。如站点使用自定义代理路径，可指定同一主机和端口下的 WSS 地址。
+
+```dotenv
+MAGICCHAT_APP_ENABLED=1
+MAGICCHAT_APP_ID=替换为主站应用UUID
+MAGICCHAT_APP_SECRET='替换为应用连接密钥'
+# MAGICCHAT_APP_WS_URL=wss://chat.example.com/api/app/ws
+```
+
+保留原来的部署参数，在 `up` 前追加 `-f deploy/compose.app.yaml`。以下示例使用包含该功能的预构建部署包。
+
+```sh
+sh deploy/compose.sh -f deploy/compose.oidc.yaml -f deploy/compose.app.yaml up -d --wait --force-recreate editor
+```
+
+Compose 使用 secret 挂载密钥，轮换后需重建 editor。首次联调建议使用两个测试账号，先向私有文档申请访问，再在应用私聊中选择「同意」并提交，确认申请人收到结果且能打开文档。工作台健康检查只验证 HTTP 服务。每套环境使用独立的应用 ID。详见[审批、@ 提醒与投递排障](studio/README.md#即应文档应用)。
+
+访问申请优先私信有审批资格的文档创建人。创建人无资格时通知当前文档所有者或知识库所有者。其他管理员仍可在工作台审批，管理群成员不会逐人收到私信。
+
+默认部署不加载应用配置。移除 `-f deploy/compose.app.yaml` 并重建 editor 可停用应用，工作台仍可审批。直接运行 Studio 时需显式启用 `MAGICCHAT_APP_ENABLED=1`，可设置 `MAGICCHAT_APP_SECRET_FILE` 从受限文件读取密钥，优先于 `MAGICCHAT_APP_SECRET`。
 
 ## 维护与许可
 

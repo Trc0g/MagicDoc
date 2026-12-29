@@ -109,14 +109,15 @@ export async function mentionCandidates(id, signal) {
   return result;
 }
 
-export async function notifyMentions(id, ids) {
-  const response = await workspaceFetch('/studio/api/documents/' + encodeURIComponent(id) + '/mentions', {
+export async function updateMention(id, uid, occurrence, { notify = false, grantRole } = {}) {
+  const path = notify ? '/mentions' : '/mentions/access';
+  const response = await workspaceFetch('/studio/api/documents/' + encodeURIComponent(id) + path, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({ids}),
+    body: JSON.stringify({ids: [uid], occurrence, grantRole}),
     cache: 'no-store',
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(result.error || '无法发送通知'), {status: response.status});
+  if (!response.ok) throw Object.assign(new Error(result.error || '无法处理提及'), {status: response.status});
   return result;
 }

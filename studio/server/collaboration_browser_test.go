@@ -107,3 +107,42 @@ func TestRichShortcutsBrowser(t *testing.T) {
 		t.Fatalf("%v %s", err, out)
 	}
 }
+
+// Real Studio, separate browser contexts and test issuer sessions. No chat cards are sent.
+func TestDocumentAddressBrowser(t *testing.T) {
+	if os.Getenv("STUDIO_BROWSER_TEST") != "1" {
+		t.Skip("set STUDIO_BROWSER_TEST=1 for Chrome integration tests")
+	}
+	a, member := collaborationFixture(t)
+	owner, _ := member("协作甲")
+	reader, _ := member("协作乙")
+	creator, cid := member("创建人丙")
+	create := func(author browser, name, node string) string {
+		target := block("paragraph", txt("目标段落", nil))
+		target["attrs"] = M{"blockId": "target123"}
+		return str(author.api("/rich/", M{"name": name, "node": node, "content": block("doc", block("paragraph", txt("开始", nil)), target)}, 201)["id"])
+	}
+	private, protected := create(owner, "访问申请测试", "default"), create(owner, "组织地址测试", "default")
+	share := "/personal/share/rich:" + protected
+	policy := obj(owner.api(share, nil, 200)["policy"])
+	policy["scope"], policy["protected"], policy["requests"] = "orgEdit", true, false
+	owner.api(share, M{"action": "settings", "policy": policy, "password": "test-password"}, 200)
+
+	library := str(owner.api("/knowledge/", M{"action": "create", "name": "审批测试库"}, 201)["id"])
+	owner.api("/knowledge/", M{"action": "grant", "node": library, "principal": cid, "role": "editor"}, 200)
+	created := create(creator, "创建人审批测试", library)
+	share = "/personal/share/rich:" + created
+	policy = obj(owner.api(share, nil, 200)["policy"])
+	policy["reshare"], policy["requests"] = true, true
+	owner.api(share, M{"action": "settings", "policy": policy}, 200)
+	cmd := exec.CommandContext(t.Context(), "node", "../../scripts/check-document-address.cjs")
+	cmd.Env = append(os.Environ(), "ROOT="+workspaceTestServer(t, a), "PRIVATE_DOC="+private, "PROTECTED_DOC="+protected,
+		"CREATED_DOC="+created, "CREATOR="+creator.cookies["test"].Value,
+		"LEFT="+owner.cookies["test"].Value, "RIGHT="+reader.cookies["test"].Value)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	if reader.api("/rich/"+created, nil, 200)["role"] != "editor" || creator.api("/rich/"+created, nil, 200)["role"] != "editor" {
+		t.Fatal("expected creator and approved applicant to be editors")
+	}
+}

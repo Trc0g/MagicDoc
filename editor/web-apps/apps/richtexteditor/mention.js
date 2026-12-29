@@ -21,6 +21,8 @@ export const Mention = Node.create({
         parseHTML: el => el.getAttribute('data-mention-label') || el.textContent?.replace(/^@/, '') || '',
         renderHTML: attrs => ({'data-mention-label': attrs.label || ''}),
       },
+      // Keep the occurrence across collaborative edits, not HTML pastes.
+      mentionKey: {default: null, rendered: false, parseHTML: () => null},
     };
   },
   parseHTML() {
@@ -34,12 +36,12 @@ export const Mention = Node.create({
   },
 });
 
-export function hasMentionOf(doc, userId) {
+export function hasMentionOf(doc, userId, mentionKey) {
   if (!doc || !userId) return false;
   let found = false;
   doc.descendants(node => {
     if (found) return false;
-    if (node.type.name === 'mention' && node.attrs?.id === userId) {
+    if (node.type.name === 'mention' && node.attrs?.id === userId && (!mentionKey || mentionKey === node.attrs.mentionKey)) {
       found = true;
       return false;
     }

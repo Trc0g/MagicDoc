@@ -1,0 +1,15 @@
+# Optional MagicChat application. Append after deploy/compose.oidc.yaml.
+# Keep the connection secret out of the editor environment and public assets.
+services:
+  editor:
+    environment:
+      MAGICCHAT_APP_ENABLED: ${MAGICCHAT_APP_ENABLED:-1}
+      MAGICCHAT_APP_ID: ${MAGICCHAT_APP_ID:?Set MagicChat application ID}
+      MAGICCHAT_APP_WS_URL: ${MAGICCHAT_APP_WS_URL:-}
+      MAGICCHAT_APP_SECRET_FILE: /run/magicdoc-oidc/app-secret
+    secrets:
+      - source: magicchat_app_secret
+        mode: 0400
+secrets:
+  magicchat_app_secret:
+    environment: MAGICCHAT_APP_SECRET

@@ -330,7 +330,7 @@ func (c *request) applyGrants(f *file, ops []apiGrant) {
 			continue
 		}
 		c.exec("INSERT INTO file_grants VALUES($1,$2,$3) ON CONFLICT(file_key,principal) DO UPDATE SET role=excluded.role", f.key, principal, g.Role)
-		c.exec("DELETE FROM access_requests WHERE file_key=$1 AND user_id=$2", f.key, principal)
+		c.finishGrantedRequest(f.key, principal, g.Role)
 	}
 }
 func (c *request) readGrants(f *file) []apiGrant {
@@ -383,10 +383,13 @@ func (c *request) apiChecks() M {
 		c.verifyGroups(groups)
 	}
 	roles := map[string]*file{}
-	c.each(`SELECT f.id,coalesce(p.reshare,false),CASE WHEN f.owner_id=$2 THEN 'owner' ELSE coalesce((SELECT min(role) FROM effective_grants g WHERE g.file_key=f.file_key AND principal=ANY($3)),'') END
+	c.each(`SELECT f.id,f.owner_id,u.issuer,coalesce(p.scope,'private'),coalesce(p.expires,0),coalesce(p.password_hash,'')<>'',coalesce(p.reshare,false),
+ CASE WHEN f.owner_id=$2 THEN 'owner' ELSE coalesce((SELECT min(role) FROM effective_grants g WHERE g.file_key=f.file_key AND principal=ANY($3)),'') END
  FROM file_scope f LEFT JOIN policies p ON p.file_key=f.file_key JOIN oidc_users u ON f.owner_id=u.user_id WHERE f.id=ANY($1) AND f.deleted_at IS NULL AND u.issuer=$4 AND f.node NOT IN (SELECT node FROM hidden_nodes) AND NOT EXISTS(SELECT FROM space_nodes WHERE node=f.node AND NOT(principal=ANY($3)))`, func(r *sql.Rows) {
 		f := new(file)
-		check(r.Scan(&f.id, &f.Reshare, &f.role))
+		check(r.Scan(&f.id, &f.owner, &f.issuer, &f.Scope, &f.Expires, &f.Protected, &f.Reshare, &f.role))
+		// Delegated requests have an authenticated subject but no browser unlock ticket.
+		f.applyOrganizationRole(c.auth.issuer, false)
 		roles[f.id] = f
 	}, ids, c.uid, c.principals(), c.auth.issuer)
 	results := []M{}

@@ -29,7 +29,7 @@ async function run() {
         assert.equal(req.postDataJSON().token, 'test');
         exchanged = req.postDataJSON().password === '123456';
         events.push(exchanged ? 'grant' : 'password');
-        return route.fulfill({ json: exchanged ? { ok: true } : { password: true } });
+        return route.fulfill({ json: exchanged ? { ok: true, public: scenario === 'share' } : { password: true } });
       }
       if (path === '/studio/api/bootstrap/' + id) {
         events.push('bootstrap');
@@ -122,6 +122,15 @@ async function run() {
     assert.deepEqual(events, ['session', 'password']);
     await page.getByRole('button', { name: '打开文档' }).click();
     await expectMode('view');
+    assert.equal(new URL(page.url()).hash, '#share=test');
+    assert.deepEqual(events, ['session', 'password', 'grant', 'bootstrap', 'api']);
+    events = [];
+    scenario = 'legacy-org-share';
+    await page.goto(doc.href + '?mode=view#share=test');
+    await page.getByLabel('访问密码').fill('123456');
+    await page.getByRole('button', { name: '打开文档' }).click();
+    await expectMode('view');
+    assert.equal(page.url(), doc.href + '?mode=view');
     assert.deepEqual(events, ['session', 'password', 'grant', 'bootstrap', 'api']);
     events = [];
     scenario = 'denied';

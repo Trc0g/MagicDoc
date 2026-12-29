@@ -2352,6 +2352,10 @@ html[data-theme=dark] .tiptap .rich-mention.rich-mention-self[data-active=true] 
 .rich-mention-card {
   z-index: var(--z-popover);
   width: 228px;
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
   padding: 10px;
   border-radius: var(--studio-radius-lg);
   background: var(--studio-surface);
@@ -2413,6 +2417,78 @@ html[data-theme=dark] .tiptap .rich-mention.rich-mention-self[data-active=true] 
   color: var(--studio-muted);
   text-align: center;
   padding: 2px 0;
+}
+
+.rich-mention-grant {
+  width: 292px;
+  padding: 12px;
+}
+
+.rich-mention-grant-role {
+  display: flex;
+  flex: none;
+  border-radius: var(--studio-radius-sm);
+  background: var(--studio-panel);
+  padding: 2px;
+}
+
+.rich-mention-grant-role button {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: calc(var(--studio-radius-sm) - 2px);
+  color: var(--studio-muted);
+}
+
+.rich-mention-grant-role button[aria-pressed=true] {
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 0 0 1px var(--studio-line);
+}
+
+.rich-mention-grant .rich-mention-card-actions {
+  border: 0;
+  padding: 0;
+}
+
+.rich-mention-grant p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--studio-muted);
+}
+
+.rich-mention-grant .rich-mention-notify {
+  display: flex;
+  width: fit-content;
+  margin-top: 8px;
+}
+
+.rich-mention-grant-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rich-mention-grant-actions button {
+  flex: 1 0 auto;
+  height: 32px;
+  border-radius: var(--studio-radius-sm);
+  font-size: 13px;
+}
+
+.rich-mention-grant-actions .rich-mention-send {
+  width: auto;
+}
+
+.rich-mention-grant-actions button:first-child {
+  background: var(--studio-panel);
+}
+
+.rich-mention-grant-actions button:first-child:hover:not(:disabled),
+.rich-mention-grant-role button[aria-pressed=false]:hover:not(:disabled) {
+  background: var(--studio-hover);
 }
 
 /* Block Handle, Action Menu, Drag & Drop, Toggle, and Block Image */

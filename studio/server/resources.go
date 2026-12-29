@@ -238,7 +238,8 @@ func (c *request) policyAPI(d *delegated, k string, link bool) M {
 		}
 		var data M
 		check(json.Unmarshal([]byte(encode(p)), &data))
-		c.body = M{"policy": data, "rotate": b.Rotate}
+		// Older clients send rotate for every scope. Only public URLs have a secret.
+		c.body = M{"policy": data, "rotate": p.Scope == "public" && b.Rotate}
 		if b.Password != nil {
 			c.body["password"] = *b.Password
 		}
@@ -247,7 +248,11 @@ func (c *request) policyAPI(d *delegated, k string, link bool) M {
 	if link {
 		m := M{"revision": f.Revision, "scope": f.Scope, "protected": f.Protected, "expires": f.Expires}
 		if f.active() {
-			m["url"] = c.auth.origin + "/studio/docs/" + f.id + "#share=" + f.token
+			url := c.auth.origin + "/studio/docs/" + f.id
+			if f.Scope == "public" {
+				url += "#share=" + f.token
+			}
+			m["url"] = url
 		}
 		return m
 	}
