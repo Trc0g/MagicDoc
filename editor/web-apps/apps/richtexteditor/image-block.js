@@ -45,8 +45,6 @@ const ICONS = {
   caption: [['rect', {x: '3', y: '5', width: '18', height: '14', rx: '2'}], ['line', {x1: '7', y1: '15', x2: '17', y2: '15'}]],
   zoom: [['circle', {cx: '11', cy: '11', r: '7'}], ['line', {x1: '21', y1: '21', x2: '16.65', y2: '16.65'}], ['line', {x1: '11', y1: '8', x2: '11', y2: '14'}], ['line', {x1: '8', y1: '11', x2: '14', y2: '11'}]],
   trash: [['polyline', {points: '3 6 5 6 21 6'}], ['path', {d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'}], ['path', {d: 'M10 11v6'}], ['path', {d: 'M14 11v6'}], ['path', {d: 'M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'}]],
-  check: [['polyline', {points: '20 6 9 17 4 12'}]],
-  close: [['line', {x1: '18', y1: '6', x2: '6', y2: '18'}], ['line', {x1: '6', y1: '6', x2: '18', y2: '18'}]],
 };
 
 function openLightbox(src, alt, caption) {
@@ -180,6 +178,7 @@ export const ImageBlock = Node.create({
       });
       img.addEventListener('click', e => {
         if (!editor.isEditable || typeof getPos !== 'function') return;
+        if (editingCaption) commitCaption(false);
         const pos = getPos();
         if (typeof pos !== 'number') return;
         e.stopPropagation();
@@ -273,21 +272,23 @@ export const ImageBlock = Node.create({
       const captionBtn = document.createElement('button');
       captionBtn.type = 'button';
       captionBtn.className = 'rich-image-tool';
-      captionBtn.title = '添加图注';
-      captionBtn.setAttribute('aria-label', '添加图注');
+      captionBtn.title = '图片描述';
+      captionBtn.setAttribute('aria-label', '图片描述');
       captionBtn.append(svgIcon(ICONS.caption));
       captionBtn.addEventListener('pointerdown', e => {
-        if (editingCaption) e.preventDefault();
+        e.preventDefault();
+        e.stopPropagation();
       });
       captionBtn.addEventListener('mousedown', e => {
-        if (editingCaption) e.preventDefault();
+        e.preventDefault();
+        e.stopPropagation();
       });
       captionBtn.addEventListener('click', e => {
         e.stopPropagation();
         if (editingCaption) {
           commitCaption(true);
         } else {
-          startEditCaption(true);
+          startEditCaption();
         }
       });
       toolbar.append(captionBtn);
@@ -324,106 +325,75 @@ export const ImageBlock = Node.create({
       });
       toolbar.append(delBtn);
 
+      const CAPTION_MAX = 240;
+
       const captionWrap = document.createElement('figcaption');
       captionWrap.className = 'rich-image-caption';
-
-      const captionEditor = document.createElement('div');
-      captionEditor.className = 'rich-image-caption-editor';
+      captionWrap.dataset.replicatedValue = '';
 
       const captionInput = document.createElement('textarea');
-      captionInput.rows = 1;
       captionInput.className = 'rich-image-caption-input';
-      captionInput.placeholder = '添加图片说明…';
-      captionInput.maxLength = 240;
-      captionInput.setAttribute('aria-label', '图片说明');
+      captionInput.rows = 1;
+      captionInput.maxLength = CAPTION_MAX;
+      captionInput.placeholder = '输入图片描述';
+      captionInput.setAttribute('aria-label', '图片描述');
+      captionInput.spellcheck = false;
 
-      const captionActions = document.createElement('div');
-      captionActions.className = 'rich-image-caption-actions';
+      captionWrap.append(captionInput);
 
-      const captionCount = document.createElement('span');
-      captionCount.className = 'rich-image-caption-count';
-      captionCount.hidden = true;
+      function syncCaptionMirror(value) {
+        captionWrap.dataset.replicatedValue = value || '';
+      }
 
-      const captionClearBtn = document.createElement('button');
-      captionClearBtn.type = 'button';
-      captionClearBtn.className = 'rich-image-caption-act';
-      captionClearBtn.title = '清空内容';
-      captionClearBtn.setAttribute('aria-label', '清空内容');
-      captionClearBtn.append(svgIcon(ICONS.close, 12));
+      function writeCaptionText(text) {
+        const clean = (text || '').slice(0, CAPTION_MAX);
+        if (captionInput.value !== clean) {
+          captionInput.value = clean;
+        }
+        syncCaptionMirror(clean);
+      }
 
-      const captionDoneBtn = document.createElement('button');
-      captionDoneBtn.type = 'button';
-      captionDoneBtn.className = 'rich-image-caption-act is-confirm';
-      captionDoneBtn.title = '完成 (Enter)';
-      captionDoneBtn.setAttribute('aria-label', '完成图注');
-      captionDoneBtn.append(svgIcon(ICONS.check, 12));
-
-      captionActions.append(captionCount, captionClearBtn, captionDoneBtn);
-      captionEditor.append(captionInput, captionActions);
-
-      const captionView = document.createElement('div');
-      captionView.className = 'rich-image-caption-view';
-
-      const captionText = document.createElement('span');
-      captionText.className = 'rich-image-caption-text';
-
-      const captionRemoveBtn = document.createElement('button');
-      captionRemoveBtn.type = 'button';
-      captionRemoveBtn.className = 'rich-image-caption-remove';
-      captionRemoveBtn.title = '移除图注';
-      captionRemoveBtn.setAttribute('aria-label', '移除图注');
-      captionRemoveBtn.append(svgIcon(ICONS.close, 12));
-
-      captionView.append(captionText, captionRemoveBtn);
-      captionWrap.append(captionEditor, captionView);
-
-      function autoSizeCaption() {
-        captionInput.style.height = 'auto';
-        captionInput.style.height = Math.min(120, Math.max(28, captionInput.scrollHeight)) + 'px';
-        const len = captionInput.value.length;
-        const showCount = len >= 180;
-        captionCount.hidden = !showCount;
-        captionEditor.dataset.count = showCount ? 'true' : 'false';
-        if (showCount) captionCount.textContent = `${len}/240`;
-        const hasVal = len > 0;
-        captionClearBtn.title = hasVal ? '清空内容' : '关闭图注';
-        captionClearBtn.setAttribute('aria-label', captionClearBtn.title);
+      function focusCaptionInput(atEnd = true) {
+        captionInput.focus({preventScroll: true});
+        if (atEnd) {
+          const end = captionInput.value.length;
+          captionInput.setSelectionRange(end, end);
+        }
       }
 
       function syncCaptionState() {
         const editable = editor.isEditable;
         const caption = currentNode.attrs.caption || '';
         const isEditing = editable && editingCaption;
+        captionInput.readOnly = !editable;
+        captionInput.tabIndex = editable ? 0 : -1;
+        dom.dataset.captionEditing = isEditing ? 'true' : 'false';
         captionWrap.dataset.editing = isEditing ? 'true' : 'false';
-        captionEditor.hidden = !isEditing;
-        captionView.hidden = isEditing || !caption;
-        captionRemoveBtn.hidden = !editable || !caption;
-        captionView.title = editable ? '点击编辑图注' : '';
         captionWrap.hidden = !isEditing && !caption;
         captionBtn.setAttribute('aria-pressed', String(isEditing || Boolean(caption)));
-        captionBtn.title = caption ? '编辑图注' : '添加图注';
+        captionBtn.title = caption ? '编辑图片描述' : '添加图片描述';
         captionBtn.setAttribute('aria-label', captionBtn.title);
       }
 
-      function startEditCaption(selectAll = false) {
+      function startEditCaption() {
         if (!editor.isEditable) return;
         editingCaption = true;
-        captionInput.value = currentNode.attrs.caption || '';
+        writeCaptionText(currentNode.attrs.caption || '');
         syncCaptionState();
-        autoSizeCaption();
-        captionInput.focus();
-        if (selectAll) {
-          captionInput.select();
-        } else {
-          const end = captionInput.value.length;
-          captionInput.setSelectionRange(end, end);
-        }
+        focusCaptionInput(true);
+        captionWrap.scrollIntoView({block: 'nearest'});
+        requestAnimationFrame(() => {
+          if (editingCaption && document.activeElement !== captionInput) {
+            focusCaptionInput(true);
+          }
+        });
       }
 
       function commitCaption(refocusEditor = false) {
         if (!editingCaption) return;
         editingCaption = false;
-        const next = captionInput.value.replace(/\r?\n+/g, ' ').trim();
+        const next = captionInput.value.replace(/\r?\n+/g, ' ').trim().slice(0, CAPTION_MAX);
+        writeCaptionText(next);
         if (next !== (currentNode.attrs.caption || '')) {
           updateAttrs({caption: next});
         }
@@ -433,64 +403,51 @@ export const ImageBlock = Node.create({
 
       function cancelCaption() {
         editingCaption = false;
-        captionInput.value = currentNode.attrs.caption || '';
+        writeCaptionText(currentNode.attrs.caption || '');
         syncCaptionState();
         captionInput.blur();
         if (!editor.isDestroyed) editor.view.focus();
       }
 
-      for (const btn of [captionClearBtn, captionDoneBtn]) {
-        btn.addEventListener('pointerdown', e => {
-          e.preventDefault();
-          e.stopPropagation();
-        });
-        btn.addEventListener('mousedown', e => {
-          e.preventDefault();
-          e.stopPropagation();
-        });
-      }
-
-      captionClearBtn.addEventListener('click', e => {
+      captionWrap.addEventListener('pointerdown', e => {
+        if (!editor.isEditable) return;
         e.stopPropagation();
-        if (captionInput.value.length > 0) {
-          captionInput.value = '';
-          autoSizeCaption();
-          captionInput.focus();
-        } else {
-          cancelCaption();
+      });
+      captionWrap.addEventListener('mousedown', e => {
+        if (!editor.isEditable) return;
+        e.stopPropagation();
+      });
+      captionWrap.addEventListener('click', e => {
+        if (!editor.isEditable) return;
+        e.stopPropagation();
+        if (e.target === captionWrap && document.activeElement !== captionInput) {
+          focusCaptionInput(true);
         }
       });
-
-      captionDoneBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        commitCaption(true);
+      captionInput.addEventListener('input', e => {
+        if (!e.isComposing && /[\r\n]/.test(captionInput.value)) {
+          const pos = captionInput.selectionStart ?? captionInput.value.length;
+          const cleaned = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, CAPTION_MAX);
+          const nextPos = Math.min(pos, cleaned.length);
+          captionInput.value = cleaned;
+          captionInput.setSelectionRange(nextPos, nextPos);
+        }
+        syncCaptionMirror(captionInput.value);
       });
-
-      captionView.addEventListener('click', e => {
-        if (!editor.isEditable || captionRemoveBtn.contains(e.target)) return;
-        e.stopPropagation();
-        startEditCaption(false);
+      captionInput.addEventListener('compositionend', () => {
+        if (/[\r\n]/.test(captionInput.value)) {
+          captionInput.value = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, CAPTION_MAX);
+        }
+        syncCaptionMirror(captionInput.value);
       });
-
-      captionRemoveBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        if (!editor.isEditable) return;
-        editingCaption = false;
-        captionInput.value = '';
-        updateAttrs({caption: ''});
-        syncCaptionState();
-        if (!editor.isDestroyed) editor.view.focus();
-      });
-
-      captionInput.addEventListener('input', autoSizeCaption);
       captionInput.addEventListener('focus', () => {
+        if (!editor.isEditable) return;
         editingCaption = true;
-        autoSizeCaption();
         syncCaptionState();
       });
       captionInput.addEventListener('blur', () => commitCaption(false));
       captionInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        if (e.key === 'Enter' && !e.isComposing) {
           e.preventDefault();
           commitCaption(false);
           if (typeof getPos === 'function') {
@@ -502,9 +459,9 @@ export const ImageBlock = Node.create({
         } else if (e.key === 'Escape') {
           e.preventDefault();
           cancelCaption();
-        } else if (e.key === 'Backspace' && !e.isComposing && captionInput.value === '' && !(currentNode.attrs.caption || '')) {
+        } else if (e.key === 'Backspace' && !e.isComposing && captionInput.value === '') {
           e.preventDefault();
-          cancelCaption();
+          commitCaption(true);
         }
       });
 
@@ -648,10 +605,9 @@ export const ImageBlock = Node.create({
         captionBtn.hidden = !editable;
         delBtn.hidden = !editable;
 
-        if (!editingCaption && captionInput.value !== caption) {
-          captionInput.value = caption;
+        if (!editingCaption) {
+          writeCaptionText(caption);
         }
-        captionText.textContent = caption;
         syncCaptionState();
       }
 

@@ -825,10 +825,7 @@ html[data-theme=dark] .rich-canvas [data-layout-column] {
 .rich-canvas[data-readonly=true] .rich-image-resize,
 .rich-canvas[data-readonly=true] .rich-image-corner,
 .rich-canvas[data-readonly=true] .rich-image-tool:not([aria-label="查看大图"]),
-.rich-canvas[data-readonly=true] .rich-image-tool-sep,
-.rich-canvas[data-readonly=true] .rich-image-caption-editor,
-.rich-canvas[data-readonly=true] .rich-image-caption-remove,
-.rich-canvas[data-readonly=true] .rich-image-caption-input {
+.rich-canvas[data-readonly=true] .rich-image-tool-sep {
   display: none !important;
 }
 
@@ -1974,8 +1971,6 @@ html[data-theme=dark] .rich-canvas .rich-code-block .token:is(.regex, .important
   .rich-image-resize,
   .rich-image-corner,
   .rich-image-size-badge,
-  .rich-image-caption-editor,
-  .rich-image-caption-remove,
   .column-resize-handle,
   .table-caret-hint > p::before,
   .rich-peer-caret,
@@ -3009,6 +3004,17 @@ body.rich-image-is-resizing * {
   pointer-events: none;
 }
 
+.rich-canvas .rich-image-block[data-caption-editing=true]:not([data-resizing=true]) .rich-image-frame {
+  box-shadow: none;
+}
+
+.rich-canvas .rich-image-block[data-caption-editing=true]:not([data-resizing=true]) .rich-image-resize,
+.rich-canvas .rich-image-block[data-caption-editing=true]:not([data-resizing=true]) .rich-image-corner,
+.rich-canvas .rich-image-block[data-caption-editing=true]:not([data-resizing=true]) .rich-image-toolbar {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .rich-image-tool {
   flex: none;
   display: inline-flex;
@@ -3077,190 +3083,101 @@ body.rich-image-is-resizing * {
 }
 
 .rich-image-caption {
+  display: grid;
   width: min(100%, max(var(--rich-image-w, 320px), 260px));
   max-width: 100%;
   margin-top: 8px;
-  font: 12.5px/1.5 var(--studio-font-sans);
+  font: 13px/1.5 var(--studio-font-sans);
   color: var(--studio-muted);
   user-select: text;
+  -webkit-user-select: text;
 }
 
 .rich-image-caption[hidden] {
   display: none;
 }
 
-.rich-image-caption-editor {
-  position: relative;
-  display: flex;
-  align-items: center;
+.rich-image-caption::after,
+.rich-image-caption-input {
+  grid-area: 1 / 1 / 2 / 2;
+  box-sizing: border-box;
   width: 100%;
-  border-radius: 7px;
-  background: var(--studio-panel);
-  border: 1px solid color-mix(in srgb, var(--studio-accent) 42%, var(--studio-line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent) 9%, transparent);
-  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+  margin: 0;
+  padding: 2px 1px;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-html[data-theme=dark] .rich-image-caption-editor {
-  border-color: color-mix(in srgb, var(--studio-accent-ink) 50%, var(--studio-line));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent-ink) 12%, transparent);
-}
-
-.rich-image-caption-editor[hidden],
-.rich-image-caption-view[hidden] {
-  display: none;
+.rich-image-caption::after {
+  content: attr(data-replicated-value) "\200B";
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .rich-image-caption-input {
   display: block;
-  width: 100%;
-  min-height: 28px;
-  max-height: 120px;
+  min-height: 0;
+  overflow: hidden;
   resize: none;
-  overflow-y: auto;
   border: 0;
   outline: none;
   box-shadow: none;
-  padding: 5px 56px 5px 10px;
   background: transparent;
-  color: var(--studio-ink);
-  font: inherit;
-  line-height: 1.5;
+  color: var(--studio-muted);
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  transition: color 120ms ease;
 }
 
-.rich-image-block[data-align=left] .rich-image-caption-input {
-  text-align: left;
-  padding: 5px 56px 5px 10px;
+.rich-canvas .ProseMirror .rich-image-caption-input,
+.rich-canvas .ProseMirror.ProseMirror-hideselection .rich-image-caption-input {
+  caret-color: var(--studio-ink);
 }
 
-.rich-image-block[data-align=center] .rich-image-caption-input {
-  text-align: center;
-  padding: 5px 56px;
+.rich-canvas .ProseMirror.ProseMirror-hideselection .rich-image-caption-input::selection {
+  background: color-mix(in srgb, var(--studio-accent) 26%, transparent);
 }
 
-.rich-image-block[data-align=right] .rich-image-caption-input {
-  text-align: right;
-  padding: 5px 56px 5px 10px;
+.rich-canvas .ProseMirror.ProseMirror-hideselection .rich-image-caption-input::-moz-selection {
+  background: color-mix(in srgb, var(--studio-accent) 26%, transparent);
 }
 
-.rich-image-caption-editor[data-count=true] .rich-image-caption-input {
-  padding-right: 98px;
+.rich-image-block[data-align=left] .rich-image-caption::after,
+.rich-image-block[data-align=left] .rich-image-caption-input { text-align: left; }
+.rich-image-block[data-align=center] .rich-image-caption::after,
+.rich-image-block[data-align=center] .rich-image-caption-input { text-align: center; }
+.rich-image-block[data-align=right] .rich-image-caption::after,
+.rich-image-block[data-align=right] .rich-image-caption-input { text-align: right; }
+
+.rich-canvas:not([data-readonly=true]) .rich-image-caption-input:hover {
+  color: color-mix(in srgb, var(--studio-ink) 72%, var(--studio-muted));
 }
 
 .rich-image-caption-input:focus,
 .rich-image-caption-input:focus-visible {
   outline: none;
   box-shadow: none;
+  color: color-mix(in srgb, var(--studio-ink) 84%, var(--studio-muted));
 }
 
 .rich-image-caption-input::placeholder {
   color: var(--studio-muted);
-  opacity: .65;
+  opacity: .58;
 }
 
-.rich-image-caption-actions {
-  position: absolute;
-  right: 5px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+.rich-canvas[data-readonly=true] .ProseMirror .rich-image-caption-input,
+.rich-canvas[data-readonly=true] .ProseMirror.ProseMirror-hideselection .rich-image-caption-input {
+  cursor: default;
+  caret-color: transparent;
 }
 
-.rich-image-caption-count {
-  margin-right: 3px;
-  font: 11px/1 var(--studio-font-sans);
-  font-variant-numeric: tabular-nums;
-  color: var(--studio-muted);
-  user-select: none;
-}
-
-.rich-image-caption-act,
-.rich-image-caption-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--studio-muted);
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
-}
-
-.rich-image-caption-act:hover,
-.rich-image-caption-remove:hover {
-  background: var(--studio-hover);
-  color: var(--studio-ink);
-}
-
-.rich-image-caption-act.is-confirm {
-  color: var(--studio-accent-ink);
-}
-
-.rich-image-caption-act.is-confirm:hover {
-  background: color-mix(in srgb, var(--studio-accent) 14%, transparent);
-}
-
-.rich-image-caption-view {
-  position: relative;
-  width: 100%;
-  padding: 3px 26px 3px 6px;
-  border-radius: 6px;
-  transition: background-color 120ms ease;
-}
-
-.rich-image-block[data-align=left] .rich-image-caption-view {
-  text-align: left;
-  padding: 3px 26px 3px 6px;
-}
-
-.rich-image-block[data-align=center] .rich-image-caption-view {
-  text-align: center;
-  padding: 3px 26px;
-}
-
-.rich-image-block[data-align=right] .rich-image-caption-view {
-  text-align: right;
-  padding: 3px 26px 3px 6px;
-}
-
-.rich-canvas:not([data-readonly=true]) .rich-image-caption-view {
-  cursor: text;
-}
-
-.rich-canvas:not([data-readonly=true]) .rich-image-caption-view:hover {
-  background: var(--studio-hover);
-}
-
-.rich-image-caption-text {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.rich-image-caption-remove {
-  position: absolute;
-  right: 3px;
-  top: 50%;
-  transform: translateY(-50%);
-  opacity: 0;
-}
-
-.rich-image-caption-remove[hidden] {
-  display: none;
-}
-
-.rich-canvas:not([data-readonly=true]) .rich-image-caption-view:hover .rich-image-caption-remove,
-.rich-canvas:not([data-readonly=true]) .rich-image-caption-remove:focus-visible {
-  opacity: 1;
-}
-
-.rich-canvas[data-readonly=true] .rich-image-caption-view {
-  padding-inline: 2px;
+@media print {
+  .rich-image-caption::after { visibility: visible; }
+  .rich-image-caption-input { display: none; }
 }
 
 .rich-image-lightbox {
