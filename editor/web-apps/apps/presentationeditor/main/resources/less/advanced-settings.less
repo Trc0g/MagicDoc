@@ -11,8 +11,8 @@
         box-shadow: none;
         color: var(--md-muted);
 
-        &:hover:not(.disabled) { background-color: var(--md-hover) !important; }
-        &.active:not(.disabled) {
+        &:hover:not(.disabled):not([disabled]) { background-color: var(--md-hover) !important; }
+        &.active:not(.disabled):not([disabled]) {
             background-color: var(--md-active) !important;
             color: var(--md-ink);
             font-weight: 600;

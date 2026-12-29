@@ -826,6 +826,8 @@ html[data-theme=dark] .rich-canvas [data-layout-column] {
 .rich-canvas[data-readonly=true] .rich-image-corner,
 .rich-canvas[data-readonly=true] .rich-image-tool:not([aria-label="查看大图"]),
 .rich-canvas[data-readonly=true] .rich-image-tool-sep,
+.rich-canvas[data-readonly=true] .rich-image-caption-editor,
+.rich-canvas[data-readonly=true] .rich-image-caption-remove,
 .rich-canvas[data-readonly=true] .rich-image-caption-input {
   display: none !important;
 }
@@ -1972,6 +1974,8 @@ html[data-theme=dark] .rich-canvas .rich-code-block .token:is(.regex, .important
   .rich-image-resize,
   .rich-image-corner,
   .rich-image-size-badge,
+  .rich-image-caption-editor,
+  .rich-image-caption-remove,
   .column-resize-handle,
   .table-caret-hint > p::before,
   .rich-peer-caret,
@@ -2631,6 +2635,12 @@ html[data-theme=dark] .tiptap .rich-block-selected {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent-ink) 14%, transparent);
 }
 
+.tiptap .rich-image-block.rich-block-selected,
+html[data-theme=dark] .tiptap .rich-image-block.rich-block-selected {
+  border-radius: var(--studio-radius-sm);
+  box-shadow: none;
+}
+
 .rich-drop-horizontal {
   height: 2px;
 }
@@ -3067,9 +3077,10 @@ body.rich-image-is-resizing * {
 }
 
 .rich-image-caption {
-  width: 100%;
-  margin-top: 6px;
-  font: 12.5px/1.45 var(--studio-font-sans);
+  width: min(100%, max(var(--rich-image-w, 320px), 260px));
+  max-width: 100%;
+  margin-top: 8px;
+  font: 12.5px/1.5 var(--studio-font-sans);
   color: var(--studio-muted);
   user-select: text;
 }
@@ -3078,36 +3089,178 @@ body.rich-image-is-resizing * {
   display: none;
 }
 
-.rich-image-block[data-align=left] .rich-image-caption,
-.rich-image-block[data-align=left] .rich-image-caption-input { text-align: left; }
-.rich-image-block[data-align=center] .rich-image-caption,
-.rich-image-block[data-align=center] .rich-image-caption-input { text-align: center; }
-.rich-image-block[data-align=right] .rich-image-caption,
-.rich-image-block[data-align=right] .rich-image-caption-input { text-align: right; }
+.rich-image-caption-editor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 7px;
+  background: var(--studio-panel);
+  border: 1px solid color-mix(in srgb, var(--studio-accent) 42%, var(--studio-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent) 9%, transparent);
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+html[data-theme=dark] .rich-image-caption-editor {
+  border-color: color-mix(in srgb, var(--studio-accent-ink) 50%, var(--studio-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-accent-ink) 12%, transparent);
+}
+
+.rich-image-caption-editor[hidden],
+.rich-image-caption-view[hidden] {
+  display: none;
+}
 
 .rich-image-caption-input {
+  display: block;
   width: 100%;
+  min-height: 28px;
+  max-height: 120px;
+  resize: none;
+  overflow-y: auto;
   border: 0;
   outline: none;
   box-shadow: none;
-  padding: 2px 4px;
+  padding: 5px 56px 5px 10px;
   background: transparent;
-  color: var(--studio-muted);
+  color: var(--studio-ink);
   font: inherit;
+  line-height: 1.5;
 }
 
-.rich-image-caption-input:focus {
-  color: var(--studio-ink);
+.rich-image-block[data-align=left] .rich-image-caption-input {
+  text-align: left;
+  padding: 5px 56px 5px 10px;
+}
+
+.rich-image-block[data-align=center] .rich-image-caption-input {
+  text-align: center;
+  padding: 5px 56px;
+}
+
+.rich-image-block[data-align=right] .rich-image-caption-input {
+  text-align: right;
+  padding: 5px 56px 5px 10px;
+}
+
+.rich-image-caption-editor[data-count=true] .rich-image-caption-input {
+  padding-right: 98px;
+}
+
+.rich-image-caption-input:focus,
+.rich-image-caption-input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .rich-image-caption-input::placeholder {
   color: var(--studio-muted);
-  opacity: .6;
+  opacity: .65;
 }
 
-.rich-image-caption-input[hidden],
-.rich-image-caption-text[hidden] {
+.rich-image-caption-actions {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rich-image-caption-count {
+  margin-right: 3px;
+  font: 11px/1 var(--studio-font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--studio-muted);
+  user-select: none;
+}
+
+.rich-image-caption-act,
+.rich-image-caption-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--studio-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.rich-image-caption-act:hover,
+.rich-image-caption-remove:hover {
+  background: var(--studio-hover);
+  color: var(--studio-ink);
+}
+
+.rich-image-caption-act.is-confirm {
+  color: var(--studio-accent-ink);
+}
+
+.rich-image-caption-act.is-confirm:hover {
+  background: color-mix(in srgb, var(--studio-accent) 14%, transparent);
+}
+
+.rich-image-caption-view {
+  position: relative;
+  width: 100%;
+  padding: 3px 26px 3px 6px;
+  border-radius: 6px;
+  transition: background-color 120ms ease;
+}
+
+.rich-image-block[data-align=left] .rich-image-caption-view {
+  text-align: left;
+  padding: 3px 26px 3px 6px;
+}
+
+.rich-image-block[data-align=center] .rich-image-caption-view {
+  text-align: center;
+  padding: 3px 26px;
+}
+
+.rich-image-block[data-align=right] .rich-image-caption-view {
+  text-align: right;
+  padding: 3px 26px 3px 6px;
+}
+
+.rich-canvas:not([data-readonly=true]) .rich-image-caption-view {
+  cursor: text;
+}
+
+.rich-canvas:not([data-readonly=true]) .rich-image-caption-view:hover {
+  background: var(--studio-hover);
+}
+
+.rich-image-caption-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.rich-image-caption-remove {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.rich-image-caption-remove[hidden] {
   display: none;
+}
+
+.rich-canvas:not([data-readonly=true]) .rich-image-caption-view:hover .rich-image-caption-remove,
+.rich-canvas:not([data-readonly=true]) .rich-image-caption-remove:focus-visible {
+  opacity: 1;
+}
+
+.rich-canvas[data-readonly=true] .rich-image-caption-view {
+  padding-inline: 2px;
 }
 
 .rich-image-lightbox {

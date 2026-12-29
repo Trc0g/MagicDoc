@@ -57,6 +57,7 @@
     &[disabled], &.disabled {
         opacity: @component-disabled-opacity-ie;
         opacity: @component-disabled-opacity;
+        cursor: default;
     }
     
     &:focus {
@@ -93,8 +94,8 @@
     }
 
     //&:active,
-    &:active:not(.disabled),
-    &.active:not(.disabled){
+    &:active:not(.disabled):not([disabled]),
+    &.active:not(.disabled):not([disabled]){
         .caret {
             transform: rotate(45deg);
             border-color: @icon-normal-pressed-ie;
@@ -468,7 +469,7 @@
         .border-radius(@border-radius-button-normal-ie);
         .border-radius(@border-radius-button-normal);
 
-        &:focus:not(.disabled) {
+        &:focus:not(.disabled):not([disabled]) {
             border-color: @border-control-focus-ie;
             border-color: @border-control-focus;
             .box-shadow(@shadow-fill-input-ie);
@@ -482,16 +483,16 @@
         display: none;
     }
 
-    &:hover:not(.disabled),
-    .over:not(.disabled),
+    &:hover:not(.disabled):not([disabled]),
+    .over:not(.disabled):not([disabled]),
     .highlight-tip & {
         background-color: @highlight-button-hover-ie;
         background-color: @highlight-button-hover;
     }
 
 
-    &:active:not(.disabled),
-    &.active:not(.disabled) {
+    &:active:not(.disabled):not([disabled]),
+    &.active:not(.disabled):not([disabled]) {
         color: @text-normal-pressed-ie;
         color: @text-normal-pressed;
         background-color: @highlight-button-pressed-ie;
@@ -1158,7 +1159,7 @@
         text-overflow: ellipsis;
     }
 
-    &:focus:not(.disabled) {
+    &:focus:not(.disabled):not([disabled]) {
         border-color: @border-control-focus-ie;
         border-color: @border-control-focus;
         .box-shadow(@shadow-fill-input-ie);
@@ -1169,14 +1170,14 @@
         }
     }
 
-    &:hover:not(.disabled),
-    .over:not(.disabled) {
+    &:hover:not(.disabled):not([disabled]),
+    .over:not(.disabled):not([disabled]) {
         background-color: @highlight-button-hover-ie !important;
         background-color: @highlight-button-hover !important;
     }
 
-    &:active:not(.disabled),
-    &.active:not(.disabled) {
+    &:active:not(.disabled):not([disabled]),
+    &.active:not(.disabled):not([disabled]) {
         background-color: @highlight-button-pressed-ie !important;
         background-color: @highlight-button-pressed !important;
         color: @text-normal-pressed-ie;
@@ -1191,6 +1192,7 @@
     &.disabled {
         opacity: @component-disabled-opacity-ie;
         opacity: @component-disabled-opacity;
+        cursor: default;
     }
 
     &.yellow {
@@ -1201,14 +1203,14 @@
         background-color: @background-fill-button-ie;
         background-color: @background-fill-button;
 
-        &:hover:not(.disabled),
-        .over:not(.disabled) {
+        &:hover:not(.disabled):not([disabled]),
+        .over:not(.disabled):not([disabled]) {
             background-color: @highlight-fill-button-hover-ie !important;
             background-color: @highlight-fill-button-hover !important;
         }
 
-        &:active:not(.disabled),
-        &.active:not(.disabled) {
+        &:active:not(.disabled):not([disabled]),
+        &.active:not(.disabled):not([disabled]) {
             background-color: @highlight-fill-button-pressed-ie !important;
             background-color: @highlight-fill-button-pressed !important;
         }
@@ -1232,8 +1234,8 @@
             opacity: @header-component-normal-icon-opacity;
         }
 
-        &:hover:not(.disabled),
-        .over:not(.disabled) {
+        &:hover:not(.disabled):not([disabled]),
+        .over:not(.disabled):not([disabled]) {
             background-color: @highlight-header-button-hover-ie  !important;
             background-color: @highlight-header-button-hover  !important;
 
@@ -1243,8 +1245,8 @@
             }
         }
 
-        &:active:not(.disabled),
-        &.active:not(.disabled) {
+        &:active:not(.disabled):not([disabled]),
+        &.active:not(.disabled):not([disabled]) {
             background-color: @highlight-header-button-pressed-ie !important;
             background-color: @highlight-header-button-pressed !important;
 
@@ -1287,7 +1289,7 @@
         }
     }
 
-    &:not(.disabled) {
+    &:not(.disabled):not([disabled]) {
         &:focus, .btn-group.open & {
             border-color: @border-control-focus-ie;
             border-color: @border-control-focus;
@@ -1296,14 +1298,14 @@
         }
     }
 
-    &:hover:not(.disabled),
-    .over:not(.disabled) {
+    &:hover:not(.disabled):not([disabled]),
+    .over:not(.disabled):not([disabled]) {
         background-color: @highlight-button-hover-ie !important;
         background-color: @highlight-button-hover !important;
     }
 
-    &:active:not(.disabled),
-    &.active:not(.disabled) {
+    &:active:not(.disabled):not([disabled]),
+    &.active:not(.disabled):not([disabled]) {
         background-color: @highlight-button-pressed-ie !important;
         background-color: @highlight-button-pressed !important;
         color: @text-normal-pressed-ie;
@@ -1314,6 +1316,7 @@
     &.disabled {
         opacity: @component-disabled-opacity-ie;
         opacity: @component-disabled-opacity;
+        cursor: default;
     }
 }
 
@@ -1348,7 +1351,7 @@
         }
     }
 
-    &:not(.disabled) {
+    &:not(.disabled):not([disabled]) {
         .btn-group.open &,
         .btn-group.active &,
         .btn-group:active &,
@@ -1360,14 +1363,14 @@
         }
     }
 
-    &:hover:not(.disabled),
-    .over:not(.disabled) {
+    &:hover:not(.disabled):not([disabled]),
+    .over:not(.disabled):not([disabled]) {
         background-color: @highlight-button-hover-ie !important;
         background-color: @highlight-button-hover !important;
     }
 
-    &:active:not(.disabled),
-    &.active:not(.disabled) {
+    &:active:not(.disabled):not([disabled]),
+    &.active:not(.disabled):not([disabled]) {
         background-color: @highlight-button-pressed-ie !important;
         background-color: @highlight-button-pressed !important;
         color: @text-normal-pressed-ie;
@@ -1382,6 +1385,7 @@
     &.disabled {
         opacity: @component-disabled-opacity-ie;
         opacity: @component-disabled-opacity;
+        cursor: default;
     }
 }
 
@@ -1412,14 +1416,14 @@
         }
     }
 
-    &:hover:not(.disabled),
-    .over:not(.disabled) {
+    &:hover:not(.disabled):not([disabled]),
+    .over:not(.disabled):not([disabled]) {
         background-color: @highlight-button-hover-ie !important;
         background-color: @highlight-button-hover !important;
     }
 
-    &:active:not(.disabled),
-    &.active:not(.disabled) {
+    &:active:not(.disabled):not([disabled]),
+    &.active:not(.disabled):not([disabled]) {
         background-color: @highlight-button-pressed-ie !important;
         background-color: @highlight-button-pressed !important;
     }
@@ -1428,6 +1432,7 @@
     &.disabled {
         opacity: @component-disabled-opacity-ie;
         opacity: @component-disabled-opacity;
+        cursor: default;
     }
 }
 

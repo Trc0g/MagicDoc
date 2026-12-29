@@ -77,7 +77,7 @@ function computeHandleOffset(node, dom) {
     return Math.round((dom.getBoundingClientRect().height - HANDLE_HEIGHT) / 2);
   }
   if (['imageBlock', 'codeBlock', 'fileCard', 'table', 'contents', 'layoutColumns'].includes(name)) {
-    return 4;
+    return 0;
   }
   let lineEl = dom;
   if (name === 'toggle') {

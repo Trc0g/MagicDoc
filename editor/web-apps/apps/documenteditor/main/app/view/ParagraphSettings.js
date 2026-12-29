@@ -636,8 +636,8 @@ define([
                 tab = Asc.c_oAscTabType,
                 leader = Asc.c_oAscTabLeader;
 
-            function combo(id, label, pairs, select, menuStyle) {
-                var control = new Common.UI.ComboBox({
+            function combo(id, label, pairs, select, menuStyle, extra) {
+                var control = new Common.UI.ComboBox(_.extend({
                     el: me.$('#paragraph-' + id),
                     cls: 'input-group-nr',
                     editable: false,
@@ -645,7 +645,7 @@ define([
                     ariaLabel: label,
                     menuStyle: menuStyle || 'min-width: 100%;',
                     data: pairs.map(function(pair) { return { value: pair[0], displayValue: pair[1] }; })
-                });
+                }, extra));
                 if (select) control.on('selected', function(field, record) { select(record.value); });
                 me.lockedControls.push(control);
                 return control;
@@ -861,10 +861,20 @@ define([
             this.stopLeader = combo('tab-leader', labels.textLeader, this.tabLeaders);
             this.stopLeader.setValue(leader.None);
             this.stops = [];
-            this.stopList = combo('tab-stops', labels.strTabs, [], this.selectStop.bind(this));
+            this.stopList = combo('tab-stops', this.strTabStops, [], this.selectStop.bind(this), null, {
+                placeHolder: this.textNoTabStops
+            });
             this.$('[data-tab-action]').on('click', function() { me.editStops(this.dataset.tabAction); });
-            this.$('[data-tab-action]').prop('disabled', this._locked);
+            this._syncTabActionButtons(this._locked);
             this.$('details').on('toggle', function() { me.fireEvent('updatescroller', me); });
+        },
+
+        _syncTabActionButtons: function(locked) {
+            var allDisabled = !!locked,
+                removeDisabled = allDisabled || !this.stops || !this.stops.length;
+            if (this.stopList) this.stopList.setDisabled(removeDisabled);
+            this.$('[data-tab-action=set]').prop('disabled', allDisabled).toggleClass('disabled', allDisabled);
+            this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', removeDisabled).toggleClass('disabled', removeDisabled);
         },
 
         _makeBorderStyle: function(border, visible) {
@@ -981,7 +991,7 @@ define([
             }));
             this.stopList.setValue(stops.length ? (stops[index] ? index : 0) : '');
             this.selectStop(this.stopList.getValue());
-            this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', this._locked || !stops.length);
+            this._syncTabActionButtons(this._locked);
         },
 
         syncInlineControls: function(prop) {
@@ -1065,8 +1075,7 @@ define([
                     item.setDisabled(disable);
                 });
                 if (this.outlineLevel && this._outlineLocked) this.outlineLevel.setDisabled(true);
-                this.$('[data-tab-action]').prop('disabled', disable);
-                if (!this.stops || !this.stops.length) this.$('[data-tab-action]').not('[data-tab-action=set]').prop('disabled', true);
+                this._syncTabActionButtons(disable);
             }
         },
 
@@ -1104,6 +1113,8 @@ define([
         strIndentsSpecial: 'Special',
         textNoneSpecial: '(none)',
         textFirstLine: 'First line',
-        textHanging: 'Hanging'
+        textHanging: 'Hanging',
+        strTabStops: 'Tab stops',
+        textNoTabStops: 'No tab stops'
     }, DE.Views.ParagraphSettings || {}));
 });

@@ -628,6 +628,7 @@ define([
             },
 
             onInputClick: function(e) {
+                if (this.disabled) return;
                 if (this._button)
                     this._button.dropdown('toggle');
 

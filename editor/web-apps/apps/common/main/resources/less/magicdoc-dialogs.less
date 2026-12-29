@@ -324,12 +324,17 @@
             color: var(--md-ink);
         }
 
-        &.active:not(.disabled),
-        &:active:not(.disabled) {
+        &.active:not(.disabled):not([disabled]),
+        &:active:not(.disabled):not([disabled]) {
             background-color: var(--md-active);
             border-color: var(--md-border-strong);
             color: var(--md-ink);
             font-weight: 500;
+        }
+
+        &[disabled],
+        &.disabled {
+            cursor: default;
         }
     }
 
@@ -365,7 +370,7 @@
             box-shadow: none;
         }
 
-        &:focus:not(.disabled) {
+        &:focus:not(.disabled):not([disabled]) {
             box-shadow: inset 0 0 0 1px var(--md-opt-border);
 
             &.border-off {
@@ -381,7 +386,7 @@
             }
         }
 
-        &:is(.active, :active):not(.disabled) {
+        &:is(.active, :active):not(.disabled, [disabled]) {
             background-color: var(--md-active);
 
             &:not(.border-off) {
@@ -389,7 +394,7 @@
             }
         }
 
-        &:focus-visible:not(.disabled) {
+        &:focus-visible:not(.disabled, [disabled]) {
             &:not(.border-off) {
                 box-shadow: inset 0 0 0 1px var(--md-ink), 0 0 0 2px var(--md-focus-ring);
             }
@@ -431,16 +436,21 @@
         border: 1px solid var(--md-border-strong);
         transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 
-        &:hover:not(.disabled),
-        &.hover:not(.disabled) {
+        &:hover:not(.disabled):not([disabled]),
+        &.hover:not(.disabled):not([disabled]) {
             background-color: var(--md-hover);
             border-color: var(--md-border-strong);
             color: var(--md-ink);
         }
 
-        &:not(.disabled):focus {
+        &:not(.disabled):not([disabled]):focus {
             border-color: var(--md-muted);
             box-shadow: 0 0 0 2px var(--md-focus-ring);
+        }
+
+        &[disabled],
+        &.disabled {
+            cursor: default;
         }
 
         &.primary {
@@ -448,7 +458,7 @@
             background-color: var(--md-primary);
             border-color: var(--md-primary);
 
-            &:not(.disabled) {
+            &:not(.disabled):not([disabled]) {
                 &:hover,
                 &.hover {
                     background-color: var(--md-primary-hover);

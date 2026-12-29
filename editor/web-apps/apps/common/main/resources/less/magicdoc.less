@@ -201,6 +201,18 @@ html:is(.md-writing:not(.md-rail-hidden):has(.panel.active .md-word):not(:has(#f
             width: 100% !important;
             box-sizing: border-box;
         }
+
+        .combobox.disabled {
+            .form-control,
+            .btn {
+                cursor: default;
+            }
+
+            .form-control::placeholder {
+                color: var(--md-muted, #666666);
+                opacity: 1;
+            }
+        }
     }
 
     .md-para-group-title {

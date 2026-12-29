@@ -45,6 +45,8 @@ const ICONS = {
   caption: [['rect', {x: '3', y: '5', width: '18', height: '14', rx: '2'}], ['line', {x1: '7', y1: '15', x2: '17', y2: '15'}]],
   zoom: [['circle', {cx: '11', cy: '11', r: '7'}], ['line', {x1: '21', y1: '21', x2: '16.65', y2: '16.65'}], ['line', {x1: '11', y1: '8', x2: '11', y2: '14'}], ['line', {x1: '8', y1: '11', x2: '14', y2: '11'}]],
   trash: [['polyline', {points: '3 6 5 6 21 6'}], ['path', {d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6'}], ['path', {d: 'M10 11v6'}], ['path', {d: 'M14 11v6'}], ['path', {d: 'M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2'}]],
+  check: [['polyline', {points: '20 6 9 17 4 12'}]],
+  close: [['line', {x1: '18', y1: '6', x2: '6', y2: '18'}], ['line', {x1: '6', y1: '6', x2: '18', y2: '18'}]],
 };
 
 function openLightbox(src, alt, caption) {
@@ -271,15 +273,22 @@ export const ImageBlock = Node.create({
       const captionBtn = document.createElement('button');
       captionBtn.type = 'button';
       captionBtn.className = 'rich-image-tool';
-      captionBtn.title = '编辑图注';
-      captionBtn.setAttribute('aria-label', '编辑图注');
+      captionBtn.title = '添加图注';
+      captionBtn.setAttribute('aria-label', '添加图注');
       captionBtn.append(svgIcon(ICONS.caption));
+      captionBtn.addEventListener('pointerdown', e => {
+        if (editingCaption) e.preventDefault();
+      });
+      captionBtn.addEventListener('mousedown', e => {
+        if (editingCaption) e.preventDefault();
+      });
       captionBtn.addEventListener('click', e => {
         e.stopPropagation();
-        editingCaption = true;
-        captionWrap.hidden = false;
-        captionInput.focus();
-        captionInput.select();
+        if (editingCaption) {
+          commitCaption(true);
+        } else {
+          startEditCaption(true);
+        }
       });
       toolbar.append(captionBtn);
 
@@ -317,31 +326,173 @@ export const ImageBlock = Node.create({
 
       const captionWrap = document.createElement('figcaption');
       captionWrap.className = 'rich-image-caption';
-      const captionInput = document.createElement('input');
-      captionInput.type = 'text';
+
+      const captionEditor = document.createElement('div');
+      captionEditor.className = 'rich-image-caption-editor';
+
+      const captionInput = document.createElement('textarea');
+      captionInput.rows = 1;
       captionInput.className = 'rich-image-caption-input';
       captionInput.placeholder = '添加图片说明…';
       captionInput.maxLength = 240;
       captionInput.setAttribute('aria-label', '图片说明');
+
+      const captionActions = document.createElement('div');
+      captionActions.className = 'rich-image-caption-actions';
+
+      const captionCount = document.createElement('span');
+      captionCount.className = 'rich-image-caption-count';
+      captionCount.hidden = true;
+
+      const captionClearBtn = document.createElement('button');
+      captionClearBtn.type = 'button';
+      captionClearBtn.className = 'rich-image-caption-act';
+      captionClearBtn.title = '清空内容';
+      captionClearBtn.setAttribute('aria-label', '清空内容');
+      captionClearBtn.append(svgIcon(ICONS.close, 12));
+
+      const captionDoneBtn = document.createElement('button');
+      captionDoneBtn.type = 'button';
+      captionDoneBtn.className = 'rich-image-caption-act is-confirm';
+      captionDoneBtn.title = '完成 (Enter)';
+      captionDoneBtn.setAttribute('aria-label', '完成图注');
+      captionDoneBtn.append(svgIcon(ICONS.check, 12));
+
+      captionActions.append(captionCount, captionClearBtn, captionDoneBtn);
+      captionEditor.append(captionInput, captionActions);
+
+      const captionView = document.createElement('div');
+      captionView.className = 'rich-image-caption-view';
+
       const captionText = document.createElement('span');
       captionText.className = 'rich-image-caption-text';
-      captionWrap.append(captionInput, captionText);
 
-      function commitCaption() {
+      const captionRemoveBtn = document.createElement('button');
+      captionRemoveBtn.type = 'button';
+      captionRemoveBtn.className = 'rich-image-caption-remove';
+      captionRemoveBtn.title = '移除图注';
+      captionRemoveBtn.setAttribute('aria-label', '移除图注');
+      captionRemoveBtn.append(svgIcon(ICONS.close, 12));
+
+      captionView.append(captionText, captionRemoveBtn);
+      captionWrap.append(captionEditor, captionView);
+
+      function autoSizeCaption() {
+        captionInput.style.height = 'auto';
+        captionInput.style.height = Math.min(120, Math.max(28, captionInput.scrollHeight)) + 'px';
+        const len = captionInput.value.length;
+        const showCount = len >= 180;
+        captionCount.hidden = !showCount;
+        captionEditor.dataset.count = showCount ? 'true' : 'false';
+        if (showCount) captionCount.textContent = `${len}/240`;
+        const hasVal = len > 0;
+        captionClearBtn.title = hasVal ? '清空内容' : '关闭图注';
+        captionClearBtn.setAttribute('aria-label', captionClearBtn.title);
+      }
+
+      function syncCaptionState() {
+        const editable = editor.isEditable;
+        const caption = currentNode.attrs.caption || '';
+        const isEditing = editable && editingCaption;
+        captionWrap.dataset.editing = isEditing ? 'true' : 'false';
+        captionEditor.hidden = !isEditing;
+        captionView.hidden = isEditing || !caption;
+        captionRemoveBtn.hidden = !editable || !caption;
+        captionView.title = editable ? '点击编辑图注' : '';
+        captionWrap.hidden = !isEditing && !caption;
+        captionBtn.setAttribute('aria-pressed', String(isEditing || Boolean(caption)));
+        captionBtn.title = caption ? '编辑图注' : '添加图注';
+        captionBtn.setAttribute('aria-label', captionBtn.title);
+      }
+
+      function startEditCaption(selectAll = false) {
+        if (!editor.isEditable) return;
+        editingCaption = true;
+        captionInput.value = currentNode.attrs.caption || '';
+        syncCaptionState();
+        autoSizeCaption();
+        captionInput.focus();
+        if (selectAll) {
+          captionInput.select();
+        } else {
+          const end = captionInput.value.length;
+          captionInput.setSelectionRange(end, end);
+        }
+      }
+
+      function commitCaption(refocusEditor = false) {
+        if (!editingCaption) return;
         editingCaption = false;
-        const next = captionInput.value.trim();
+        const next = captionInput.value.replace(/\r?\n+/g, ' ').trim();
         if (next !== (currentNode.attrs.caption || '')) {
           updateAttrs({caption: next});
         }
-        captionWrap.hidden = !next;
+        syncCaptionState();
+        if (refocusEditor && !editor.isDestroyed) editor.view.focus();
       }
 
-      captionInput.addEventListener('focus', () => { editingCaption = true; });
-      captionInput.addEventListener('blur', commitCaption);
-      captionInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.isComposing) {
+      function cancelCaption() {
+        editingCaption = false;
+        captionInput.value = currentNode.attrs.caption || '';
+        syncCaptionState();
+        captionInput.blur();
+        if (!editor.isDestroyed) editor.view.focus();
+      }
+
+      for (const btn of [captionClearBtn, captionDoneBtn]) {
+        btn.addEventListener('pointerdown', e => {
           e.preventDefault();
-          commitCaption();
+          e.stopPropagation();
+        });
+        btn.addEventListener('mousedown', e => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      }
+
+      captionClearBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (captionInput.value.length > 0) {
+          captionInput.value = '';
+          autoSizeCaption();
+          captionInput.focus();
+        } else {
+          cancelCaption();
+        }
+      });
+
+      captionDoneBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        commitCaption(true);
+      });
+
+      captionView.addEventListener('click', e => {
+        if (!editor.isEditable || captionRemoveBtn.contains(e.target)) return;
+        e.stopPropagation();
+        startEditCaption(false);
+      });
+
+      captionRemoveBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (!editor.isEditable) return;
+        editingCaption = false;
+        captionInput.value = '';
+        updateAttrs({caption: ''});
+        syncCaptionState();
+        if (!editor.isDestroyed) editor.view.focus();
+      });
+
+      captionInput.addEventListener('input', autoSizeCaption);
+      captionInput.addEventListener('focus', () => {
+        editingCaption = true;
+        autoSizeCaption();
+        syncCaptionState();
+      });
+      captionInput.addEventListener('blur', () => commitCaption(false));
+      captionInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          commitCaption(false);
           if (typeof getPos === 'function') {
             const pos = getPos();
             if (typeof pos === 'number') {
@@ -350,12 +501,25 @@ export const ImageBlock = Node.create({
           }
         } else if (e.key === 'Escape') {
           e.preventDefault();
-          captionInput.value = currentNode.attrs.caption || '';
-          editingCaption = false;
-          captionInput.blur();
-          editor.view.focus();
+          cancelCaption();
+        } else if (e.key === 'Backspace' && !e.isComposing && captionInput.value === '' && !(currentNode.attrs.caption || '')) {
+          e.preventDefault();
+          cancelCaption();
         }
       });
+
+      function syncFrameWidth(w) {
+        const px = Math.round(w || frame.getBoundingClientRect().width);
+        if (px > 0) dom.style.setProperty('--rich-image-w', px + 'px');
+      }
+      img.addEventListener('load', () => syncFrameWidth());
+      const frameResizeObserver = typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(entries => {
+            const w = entries[0]?.contentRect?.width;
+            if (w) syncFrameWidth(w);
+          })
+        : null;
+      frameResizeObserver?.observe(frame);
 
       function bindResize(handle, dxDir, dyDir = 0) {
         handle.addEventListener('pointerdown', e => {
@@ -380,6 +544,7 @@ export const ImageBlock = Node.create({
 
           function showWidth(w) {
             frame.style.width = w + 'px';
+            syncFrameWidth(w);
             const pct = Math.min(100, Math.max(1, Math.round((w / maxWidth) * 100)));
             sizeBadge.textContent = `${w} px · ${pct}%`;
             sizeBadge.hidden = false;
@@ -457,6 +622,7 @@ export const ImageBlock = Node.create({
 
         if (!resizing) {
           frame.style.width = width ? width + 'px' : '';
+          if (width) syncFrameWidth(width);
         }
 
         if (img.getAttribute('src') !== src) {
@@ -482,13 +648,11 @@ export const ImageBlock = Node.create({
         captionBtn.hidden = !editable;
         delBtn.hidden = !editable;
 
-        captionInput.hidden = !editable;
-        captionText.hidden = editable;
         if (!editingCaption && captionInput.value !== caption) {
           captionInput.value = caption;
         }
         captionText.textContent = caption;
-        captionWrap.hidden = editable ? (!caption && !editingCaption) : !caption;
+        syncCaptionState();
       }
 
       sync(currentNode);
@@ -515,7 +679,10 @@ export const ImageBlock = Node.create({
           );
         },
         ignoreMutation: () => true,
-        destroy() { activeResizeCleanup?.(); },
+        destroy() {
+          activeResizeCleanup?.();
+          frameResizeObserver?.disconnect();
+        },
       };
     };
   },
