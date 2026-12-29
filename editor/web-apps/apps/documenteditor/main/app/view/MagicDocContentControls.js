@@ -315,6 +315,7 @@ define([], function () {
             };
         }
 
+        const origMeasures = cc.measures;
         const origMeasure = cc.measure;
         const origGetFont = cc.getFont;
         const origAddInFn = typeof cc.addTrackIn === 'function' ? cc.addTrackIn : null;
@@ -364,6 +365,7 @@ define([], function () {
 
         function fallbackToNative(err) {
             cc.DrawContentControlsTrack = origDrawFn;
+            cc.measures = (origMeasures && typeof origMeasures === 'object') ? origMeasures : {};
             cc.measure = origMeasure;
             cc.getFont = origGetFont;
             if (origGetImageFn && cc.icons) cc.icons.getImage = origGetImageFn;

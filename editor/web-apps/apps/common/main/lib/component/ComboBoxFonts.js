@@ -415,9 +415,14 @@ define([
                                 clearInterval(me._timerSelection);
                                 me._timerSelection = undefined;
                                 var input = me._input[0],
-                                    text = me._selectedItem.get(me.displayField),
-                                    inputVal = input.value;
-                                if (me.rendered)  {
+                                    rawText = me._selectedItem.get(me.displayField),
+                                    labelText = me.getFontLabel ? me.getFontLabel(rawText) : rawText,
+                                    inputVal = input.value,
+                                    inputLower = inputVal.toLowerCase(),
+                                    text = (rawText.toLowerCase().indexOf(inputLower) === 0)
+                                        ? rawText
+                                        : (labelText && labelText.toLowerCase().indexOf(inputLower) === 0 ? labelText : null);
+                                if (me.rendered && text)  {
                                     if (document.selection) { // IE
                                         document.selection.createRange().text = text;
                                     } else if (input.selectionStart || input.selectionStart == '0') { //FF and Webkit
@@ -496,6 +501,21 @@ define([
 
                 if (e.isDefaultPrevented())
                     return;
+
+                if (val) {
+                    var selectedMatchesVal = false;
+                    if (this._selectedItem) {
+                        var selName = (this._selectedItem.get(this.displayField) || '').toLowerCase(),
+                            selLabel = (this.getFontLabel ? this.getFontLabel(this._selectedItem.get(this.displayField)) : selName).toLowerCase(),
+                            valLower = val.toLowerCase();
+                        selectedMatchesVal = (selName.indexOf(valLower) === 0) || (selLabel.indexOf(valLower) === 0);
+                    }
+                    if (!selectedMatchesVal) {
+                        this.selectCandidate(true);
+                    }
+                } else {
+                    this._selectedItem = null;
+                }
 
                 if (this._selectedItem) {
                     record[this.valueField] = this._selectedItem.get(this.displayField);
@@ -729,8 +749,15 @@ define([
                 if (!this._fontsArray)
                     this._fontsArray = this.store.toJSON();
 
+                var matches = function(candidate) {
+                    var lower = (candidate || '').toLowerCase();
+                    return full ? (lower === inputVal) : (lower.indexOf(inputVal) === 0);
+                };
+
                 var font = _.find(this._fontsArray, function(font) {
-                    return (full) ? (font[me.displayField].toLowerCase() == inputVal) : (font[me.displayField].toLowerCase().indexOf(inputVal) == 0)
+                    var rawName = font[me.displayField] || '',
+                        label = me.getFontLabel ? me.getFontLabel(rawName) : rawName;
+                    return matches(rawName) || (label !== rawName && matches(label));
                 });
 
                 if (font) {

@@ -1,7 +1,9 @@
 import {Node} from '@tiptap/core';
-import {NodeSelection} from '@tiptap/pm/state';
+import {NodeSelection, Plugin, TextSelection} from '@tiptap/pm/state';
 import {storedImage} from './media';
 import {deleteBlockNode} from './block-ops';
+
+const editableSyncMap = new WeakMap();
 
 const VALID_ALIGNS = new Set(['left', 'center', 'right']);
 const MIN_IMAGE_WIDTH = 80;
@@ -153,6 +155,28 @@ export const ImageBlock = Node.create({
     const children = [['img', imgAttrs]];
     if (caption) children.push(['figcaption', {}, caption]);
     return ['figure', figureAttrs, ...children];
+  },
+
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [
+      new Plugin({
+        view() {
+          let lastEditable = editor.isEditable;
+          return {
+            update() {
+              const nextEditable = editor.isEditable;
+              if (nextEditable === lastEditable) return;
+              lastEditable = nextEditable;
+              const listeners = editableSyncMap.get(editor);
+              if (listeners) {
+                for (const fn of listeners) fn();
+              }
+            },
+          };
+        },
+      }),
+    ];
   },
 
   addNodeView() {
@@ -324,6 +348,7 @@ export const ImageBlock = Node.create({
       const CAPTION_MAX = 240;
       let captionDirty = false;
       let captionEditLimit = CAPTION_MAX;
+      let pendingBackspaceClose = false;
 
       const captionWrap = document.createElement('figcaption');
       captionWrap.className = 'rich-image-caption';
@@ -348,6 +373,7 @@ export const ImageBlock = Node.create({
       function beginCaptionEdit(baseText) {
         editingCaption = true;
         captionDirty = false;
+        pendingBackspaceClose = false;
         captionEditLimit = Math.max(CAPTION_MAX, (baseText || '').length);
       }
 
@@ -369,6 +395,39 @@ export const ImageBlock = Node.create({
           const end = captionInput.value.length;
           captionInput.setSelectionRange(end, end);
         }
+      }
+
+      function focusSafeAfterImage() {
+        if (editor.isDestroyed) return;
+        if (typeof getPos === 'function') {
+          const pos = getPos();
+          if (typeof pos === 'number') {
+            const {state} = editor;
+            const afterPos = Math.min(pos + currentNode.nodeSize, state.doc.content.size);
+            const $after = state.doc.resolve(afterPos);
+            const nextText = TextSelection.findFrom($after, 1, true);
+            if (nextText) {
+              editor.view.dispatch(state.tr.setSelection(nextText).scrollIntoView());
+              editor.view.focus();
+              return;
+            }
+            const paragraph = state.schema.nodes.paragraph;
+            if (paragraph) {
+              const tr = state.tr.insert(afterPos, paragraph.create());
+              tr.setSelection(TextSelection.create(tr.doc, afterPos + 1));
+              editor.view.dispatch(tr.scrollIntoView());
+              editor.view.focus();
+              return;
+            }
+            const prevText = TextSelection.findFrom($after, -1, true);
+            if (prevText) {
+              editor.view.dispatch(state.tr.setSelection(prevText).scrollIntoView());
+              editor.view.focus();
+              return;
+            }
+          }
+        }
+        editor.view.focus();
       }
 
       function syncCaptionState() {
@@ -407,9 +466,10 @@ export const ImageBlock = Node.create({
         const limit = captionEditLimit;
         editingCaption = false;
         captionDirty = false;
+        pendingBackspaceClose = false;
         captionEditLimit = CAPTION_MAX;
         const saved = currentNode.attrs.caption || '';
-        if (wasDirty) {
+        if (wasDirty && editor.isEditable) {
           const next = captionInput.value.replace(/\r?\n+/g, ' ').trim().slice(0, limit);
           writeCaptionText(next);
           if (next !== saved) {
@@ -425,6 +485,7 @@ export const ImageBlock = Node.create({
       function cancelCaption() {
         editingCaption = false;
         captionDirty = false;
+        pendingBackspaceClose = false;
         captionEditLimit = CAPTION_MAX;
         writeCaptionText(currentNode.attrs.caption || '');
         syncCaptionState();
@@ -445,10 +506,22 @@ export const ImageBlock = Node.create({
         e.stopPropagation();
         if (e.target === captionWrap && document.activeElement !== captionInput) {
           focusCaptionInput(true);
+        } else if (!editingCaption) {
+          beginCaptionEdit(captionInput.value || currentNode.attrs.caption || '');
+          syncCaptionState();
         }
       });
       captionInput.addEventListener('input', e => {
+        if (!editor.isEditable) {
+          writeCaptionText(currentNode.attrs.caption || '');
+          return;
+        }
+        if (!editingCaption) {
+          beginCaptionEdit(currentNode.attrs.caption || '');
+          syncCaptionState();
+        }
         captionDirty = true;
+        if (captionInput.value !== '') pendingBackspaceClose = false;
         if (!e.isComposing && /[\r\n]/.test(captionInput.value)) {
           const pos = captionInput.selectionStart ?? captionInput.value.length;
           const cleaned = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, captionMaxLength());
@@ -459,7 +532,9 @@ export const ImageBlock = Node.create({
         syncCaptionMirror(captionInput.value);
       });
       captionInput.addEventListener('compositionend', () => {
+        if (!editor.isEditable) return;
         captionDirty = true;
+        if (captionInput.value !== '') pendingBackspaceClose = false;
         if (/[\r\n]/.test(captionInput.value)) {
           captionInput.value = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, captionMaxLength());
         }
@@ -474,21 +549,30 @@ export const ImageBlock = Node.create({
       });
       captionInput.addEventListener('blur', () => commitCaption(false));
       captionInput.addEventListener('keydown', e => {
+        if (!editor.isEditable) return;
         if (e.key === 'Enter' && !e.isComposing) {
           e.preventDefault();
           commitCaption(false);
-          if (typeof getPos === 'function') {
-            const pos = getPos();
-            if (typeof pos === 'number') {
-              editor.chain().focus().setTextSelection(Math.min(pos + currentNode.nodeSize, editor.state.doc.content.size)).run();
-            }
-          }
+          focusSafeAfterImage();
         } else if (e.key === 'Escape') {
           e.preventDefault();
           cancelCaption();
         } else if (e.key === 'Backspace' && !e.isComposing && captionInput.value === '') {
           e.preventDefault();
-          commitCaption(true);
+          e.stopPropagation();
+          pendingBackspaceClose = true;
+        }
+      });
+      captionInput.addEventListener('keyup', e => {
+        if (!editor.isEditable) return;
+        if (e.key === 'Backspace' && pendingBackspaceClose) {
+          e.preventDefault();
+          e.stopPropagation();
+          pendingBackspaceClose = false;
+          if (editingCaption && captionInput.value === '') {
+            commitCaption(false);
+            focusSafeAfterImage();
+          }
         }
       });
 
@@ -632,11 +716,19 @@ export const ImageBlock = Node.create({
         captionBtn.hidden = !editable;
         delBtn.hidden = !editable;
 
-        if (!editable && editingCaption) {
+        if (!editable && resizing) {
+          activeResizeCleanup?.();
+        }
+
+        if (!editable) {
           editingCaption = false;
           captionDirty = false;
+          pendingBackspaceClose = false;
           captionEditLimit = CAPTION_MAX;
           writeCaptionText(caption);
+          if (document.activeElement === captionInput) {
+            captionInput.blur();
+          }
         } else if (!editingCaption) {
           writeCaptionText(caption);
         } else if (!captionDirty && captionInput.value !== caption) {
@@ -650,6 +742,14 @@ export const ImageBlock = Node.create({
         }
         syncCaptionState();
       }
+
+      let editableListeners = editableSyncMap.get(editor);
+      if (!editableListeners) {
+        editableListeners = new Set();
+        editableSyncMap.set(editor, editableListeners);
+      }
+      const onEditableChange = () => sync(currentNode);
+      editableListeners.add(onEditableChange);
 
       sync(currentNode);
 
@@ -676,6 +776,7 @@ export const ImageBlock = Node.create({
         },
         ignoreMutation: () => true,
         destroy() {
+          editableSyncMap.get(editor)?.delete(onEditableChange);
           activeResizeCleanup?.();
           frameResizeObserver?.disconnect();
         },
