@@ -323,6 +323,7 @@ export const ImageBlock = Node.create({
 
       const CAPTION_MAX = 240;
       let captionDirty = false;
+      let captionEditLimit = CAPTION_MAX;
 
       const captionWrap = document.createElement('figcaption');
       captionWrap.className = 'rich-image-caption';
@@ -339,7 +340,15 @@ export const ImageBlock = Node.create({
       captionWrap.append(captionInput);
 
       function captionMaxLength() {
-        return Math.max(CAPTION_MAX, (currentNode.attrs.caption || '').length);
+        return editingCaption
+          ? captionEditLimit
+          : Math.max(CAPTION_MAX, (currentNode.attrs.caption || '').length);
+      }
+
+      function beginCaptionEdit(baseText) {
+        editingCaption = true;
+        captionDirty = false;
+        captionEditLimit = Math.max(CAPTION_MAX, (baseText || '').length);
       }
 
       function syncCaptionMirror(value) {
@@ -379,9 +388,9 @@ export const ImageBlock = Node.create({
 
       function startEditCaption() {
         if (!editor.isEditable) return;
-        editingCaption = true;
-        captionDirty = false;
-        writeCaptionText(currentNode.attrs.caption || '');
+        const initial = currentNode.attrs.caption || '';
+        beginCaptionEdit(initial);
+        writeCaptionText(initial);
         syncCaptionState();
         focusCaptionInput(true);
         captionWrap.scrollIntoView({block: 'nearest'});
@@ -395,11 +404,13 @@ export const ImageBlock = Node.create({
       function commitCaption(refocusEditor = false) {
         if (!editingCaption) return;
         const wasDirty = captionDirty;
+        const limit = captionEditLimit;
         editingCaption = false;
         captionDirty = false;
+        captionEditLimit = CAPTION_MAX;
         const saved = currentNode.attrs.caption || '';
         if (wasDirty) {
-          const next = captionInput.value.replace(/\r?\n+/g, ' ').trim().slice(0, captionMaxLength());
+          const next = captionInput.value.replace(/\r?\n+/g, ' ').trim().slice(0, limit);
           writeCaptionText(next);
           if (next !== saved) {
             updateAttrs({caption: next});
@@ -414,6 +425,7 @@ export const ImageBlock = Node.create({
       function cancelCaption() {
         editingCaption = false;
         captionDirty = false;
+        captionEditLimit = CAPTION_MAX;
         writeCaptionText(currentNode.attrs.caption || '');
         syncCaptionState();
         captionInput.blur();
@@ -456,8 +468,7 @@ export const ImageBlock = Node.create({
       captionInput.addEventListener('focus', () => {
         if (!editor.isEditable) return;
         if (!editingCaption) {
-          editingCaption = true;
-          captionDirty = false;
+          beginCaptionEdit(captionInput.value || currentNode.attrs.caption || '');
           syncCaptionState();
         }
       });
@@ -621,8 +632,21 @@ export const ImageBlock = Node.create({
         captionBtn.hidden = !editable;
         delBtn.hidden = !editable;
 
-        if (!editingCaption) {
+        if (!editable && editingCaption) {
+          editingCaption = false;
+          captionDirty = false;
+          captionEditLimit = CAPTION_MAX;
           writeCaptionText(caption);
+        } else if (!editingCaption) {
+          writeCaptionText(caption);
+        } else if (!captionDirty && captionInput.value !== caption) {
+          const sel = captionInput.selectionStart ?? caption.length;
+          captionEditLimit = Math.max(CAPTION_MAX, caption.length);
+          writeCaptionText(caption);
+          if (document.activeElement === captionInput) {
+            const clamped = Math.min(sel, caption.length);
+            captionInput.setSelectionRange(clamped, clamped);
+          }
         }
         syncCaptionState();
       }
