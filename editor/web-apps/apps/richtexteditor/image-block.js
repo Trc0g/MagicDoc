@@ -285,11 +285,7 @@ export const ImageBlock = Node.create({
       });
       captionBtn.addEventListener('click', e => {
         e.stopPropagation();
-        if (editingCaption) {
-          commitCaption(true);
-        } else {
-          startEditCaption();
-        }
+        if (!editingCaption) startEditCaption();
       });
       toolbar.append(captionBtn);
 
@@ -326,6 +322,7 @@ export const ImageBlock = Node.create({
       toolbar.append(delBtn);
 
       const CAPTION_MAX = 240;
+      let captionDirty = false;
 
       const captionWrap = document.createElement('figcaption');
       captionWrap.className = 'rich-image-caption';
@@ -341,16 +338,20 @@ export const ImageBlock = Node.create({
 
       captionWrap.append(captionInput);
 
+      function captionMaxLength() {
+        return Math.max(CAPTION_MAX, (currentNode.attrs.caption || '').length);
+      }
+
       function syncCaptionMirror(value) {
         captionWrap.dataset.replicatedValue = value || '';
       }
 
       function writeCaptionText(text) {
-        const clean = (text || '').slice(0, CAPTION_MAX);
-        if (captionInput.value !== clean) {
-          captionInput.value = clean;
+        const value = text || '';
+        if (captionInput.value !== value) {
+          captionInput.value = value;
         }
-        syncCaptionMirror(clean);
+        syncCaptionMirror(value);
       }
 
       function focusCaptionInput(atEnd = true) {
@@ -367,6 +368,7 @@ export const ImageBlock = Node.create({
         const isEditing = editable && editingCaption;
         captionInput.readOnly = !editable;
         captionInput.tabIndex = editable ? 0 : -1;
+        captionInput.maxLength = captionMaxLength();
         dom.dataset.captionEditing = isEditing ? 'true' : 'false';
         captionWrap.dataset.editing = isEditing ? 'true' : 'false';
         captionWrap.hidden = !isEditing && !caption;
@@ -378,6 +380,7 @@ export const ImageBlock = Node.create({
       function startEditCaption() {
         if (!editor.isEditable) return;
         editingCaption = true;
+        captionDirty = false;
         writeCaptionText(currentNode.attrs.caption || '');
         syncCaptionState();
         focusCaptionInput(true);
@@ -391,11 +394,18 @@ export const ImageBlock = Node.create({
 
       function commitCaption(refocusEditor = false) {
         if (!editingCaption) return;
+        const wasDirty = captionDirty;
         editingCaption = false;
-        const next = captionInput.value.replace(/\r?\n+/g, ' ').trim().slice(0, CAPTION_MAX);
-        writeCaptionText(next);
-        if (next !== (currentNode.attrs.caption || '')) {
-          updateAttrs({caption: next});
+        captionDirty = false;
+        const saved = currentNode.attrs.caption || '';
+        if (wasDirty) {
+          const next = captionInput.value.replace(/\r?\n+/g, ' ').trim().slice(0, captionMaxLength());
+          writeCaptionText(next);
+          if (next !== saved) {
+            updateAttrs({caption: next});
+          }
+        } else {
+          writeCaptionText(saved);
         }
         syncCaptionState();
         if (refocusEditor && !editor.isDestroyed) editor.view.focus();
@@ -403,6 +413,7 @@ export const ImageBlock = Node.create({
 
       function cancelCaption() {
         editingCaption = false;
+        captionDirty = false;
         writeCaptionText(currentNode.attrs.caption || '');
         syncCaptionState();
         captionInput.blur();
@@ -425,9 +436,10 @@ export const ImageBlock = Node.create({
         }
       });
       captionInput.addEventListener('input', e => {
+        captionDirty = true;
         if (!e.isComposing && /[\r\n]/.test(captionInput.value)) {
           const pos = captionInput.selectionStart ?? captionInput.value.length;
-          const cleaned = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, CAPTION_MAX);
+          const cleaned = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, captionMaxLength());
           const nextPos = Math.min(pos, cleaned.length);
           captionInput.value = cleaned;
           captionInput.setSelectionRange(nextPos, nextPos);
@@ -435,15 +447,19 @@ export const ImageBlock = Node.create({
         syncCaptionMirror(captionInput.value);
       });
       captionInput.addEventListener('compositionend', () => {
+        captionDirty = true;
         if (/[\r\n]/.test(captionInput.value)) {
-          captionInput.value = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, CAPTION_MAX);
+          captionInput.value = captionInput.value.replace(/\r?\n+/g, ' ').slice(0, captionMaxLength());
         }
         syncCaptionMirror(captionInput.value);
       });
       captionInput.addEventListener('focus', () => {
         if (!editor.isEditable) return;
-        editingCaption = true;
-        syncCaptionState();
+        if (!editingCaption) {
+          editingCaption = true;
+          captionDirty = false;
+          syncCaptionState();
+        }
       });
       captionInput.addEventListener('blur', () => commitCaption(false));
       captionInput.addEventListener('keydown', e => {

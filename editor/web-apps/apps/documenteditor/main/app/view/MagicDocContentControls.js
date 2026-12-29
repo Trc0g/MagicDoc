@@ -175,14 +175,25 @@ define([], function () {
     }
 
     function patchTrackPrototype(track) {
-        if (!track) return;
+        if (!track) return null;
         const proto = Object.getPrototypeOf(track);
-        if (!proto || proto._magicDocStyled) return;
-        proto._magicDocStyled = true;
+        if (!proto) return null;
+        if (proto._magicDocStyled) return proto;
 
         const origCalcName = proto.CalculateNameRect;
         const origCalcMove = proto.CalculateMoveRect;
         const origGetButton = proto.getButton;
+        if (typeof origCalcName !== 'function' ||
+            typeof origCalcMove !== 'function' ||
+            typeof origGetButton !== 'function') {
+            return null;
+        }
+        proto._magicDocStyled = true;
+        proto._magicDocOrig = {
+            CalculateNameRect: origCalcName,
+            CalculateMoveRect: origCalcMove,
+            getButton: origGetButton
+        };
 
         proto.CalculateNameRect = function (koefX, koefY) {
             if (this.isForm || this.transform) {
@@ -245,10 +256,20 @@ define([], function () {
             }
             return null;
         };
+        return proto;
+    }
+
+    function restoreTrackPrototype(proto) {
+        if (!proto || !proto._magicDocOrig) return;
+        proto.CalculateNameRect = proto._magicDocOrig.CalculateNameRect;
+        proto.CalculateMoveRect = proto._magicDocOrig.CalculateMoveRect;
+        proto.getButton = proto._magicDocOrig.getButton;
+        delete proto._magicDocOrig;
+        delete proto._magicDocStyled;
     }
 
     function applyOutlineColor(ctx, obj, palette) {
-        if (obj.Color) {
+        if (obj.Color && typeof obj.SetColor === 'function') {
             obj.SetColor(ctx);
         } else {
             ctx.strokeStyle = palette.border;
@@ -259,16 +280,31 @@ define([], function () {
     function attach(api) {
         const drawDoc = api && api.WordControl && api.WordControl.m_oDrawingDocument;
         const cc = drawDoc && drawDoc.contentControls;
-        if (!cc || cc._magicDocStyled || !window.AscCommon) return;
+        if (!cc || cc._magicDocStyled || !window.AscCommon ||
+            !AscCommon.CCButtonType || !AscCommon.ContentControlTrack ||
+            typeof cc.DrawContentControlsTrack !== 'function' ||
+            typeof cc.ContentControlsSaveLast !== 'function') {
+            return;
+        }
         cc._magicDocStyled = true;
 
+        const patchedProtos = [];
+        function ensureTrackPatched(track) {
+            const proto = patchTrackPrototype(track);
+            if (proto && patchedProtos.indexOf(proto) === -1) {
+                patchedProtos.push(proto);
+            }
+            return !!proto;
+        }
+
         const iconCache = Object.create(null);
-        if (cc.icons && typeof cc.icons.getImage === 'function') {
-            const origGetImage = cc.icons.getImage.bind(cc.icons);
+        const origGetImageFn = cc.icons && typeof cc.icons.getImage === 'function' ? cc.icons.getImage : null;
+        if (origGetImageFn) {
+            const origGetImage = origGetImageFn.bind(cc.icons);
             cc.icons.getImage = function (type, isActive, isHover) {
                 if (type === AscCommon.CCButtonType.Toc || type === AscCommon.CCButtonType.Image) {
                     const dark = isDarkTheme();
-                    const rPR = AscCommon.AscBrowser.retinaPixelRatio || 1;
+                    const rPR = (AscCommon.AscBrowser && AscCommon.AscBrowser.retinaPixelRatio) || 1;
                     const key = type + ':' + (dark ? 'd' : 'l') + ':' + (isActive ? 'a' : isHover ? 'h' : 'n') + ':' + Math.round(rPR * 100);
                     if (!iconCache[key]) {
                         iconCache[key] = makeIconCanvas(type, dark, !!isActive, !!isHover, rPR);
@@ -279,10 +315,20 @@ define([], function () {
             };
         }
 
+        const origMeasure = cc.measure;
+        const origGetFont = cc.getFont;
+        const origAddInFn = typeof cc.addTrackIn === 'function' ? cc.addTrackIn : null;
+        const origAddHoverFn = typeof cc.addTrackHover === 'function' ? cc.addTrackHover : null;
+        const origDrawFn = cc.DrawContentControlsTrack;
+        const origDraw = origDrawFn.bind(cc);
+
         cc.measures = {};
         cc.measure = function (text) {
             if (!this.measures[text]) {
-                const ctx = this.document.CanvasHitContext;
+                const ctx = this.document && this.document.CanvasHitContext;
+                if (!ctx || typeof ctx.measureText !== 'function') {
+                    return typeof origMeasure === 'function' ? origMeasure.call(this, text) : 0;
+                }
                 ctx.font = FONT_SIZE + 'px ' + FONT_FAMILY;
                 this.measures[text] = ctx.measureText(text).width;
             }
@@ -295,293 +341,328 @@ define([], function () {
             return (1 & size ? (size >> 1) + '.5px ' : (size >> 1) + 'px ') + FONT_FAMILY;
         };
 
-        if (typeof cc.addTrackIn === 'function') {
-            const origAddIn = cc.addTrackIn.bind(cc);
+        if (origAddInFn) {
+            const origAddIn = origAddInFn.bind(cc);
             cc.addTrackIn = function (obj, geom) {
                 const res = origAddIn(obj, geom);
-                if (cc.ContentControlObjects.length) {
-                    patchTrackPrototype(cc.ContentControlObjects[cc.ContentControlObjects.length - 1]);
+                if (cc.ContentControlObjects && cc.ContentControlObjects.length) {
+                    ensureTrackPatched(cc.ContentControlObjects[cc.ContentControlObjects.length - 1]);
                 }
                 return res;
             };
         }
-        if (typeof cc.addTrackHover === 'function') {
-            const origAddHover = cc.addTrackHover.bind(cc);
+        if (origAddHoverFn) {
+            const origAddHover = origAddHoverFn.bind(cc);
             cc.addTrackHover = function (obj, geom) {
                 const res = origAddHover(obj, geom);
-                if (cc.ContentControlObjects.length) {
-                    patchTrackPrototype(cc.ContentControlObjects[cc.ContentControlObjects.length - 1]);
+                if (cc.ContentControlObjects && cc.ContentControlObjects.length) {
+                    ensureTrackPatched(cc.ContentControlObjects[cc.ContentControlObjects.length - 1]);
                 }
                 return res;
             };
         }
 
-        const origDraw = cc.DrawContentControlsTrack.bind(cc);
-        cc.DrawContentControlsTrack = function (overlay) {
-            const pages = this.document.m_arrPages;
-            const pageStart = this.document.m_lDrawingFirst;
-            const pageEnd = this.document.m_lDrawingEnd;
-            if (pageStart < 0) return;
+        function fallbackToNative(err) {
+            cc.DrawContentControlsTrack = origDrawFn;
+            cc.measure = origMeasure;
+            cc.getFont = origGetFont;
+            if (origGetImageFn && cc.icons) cc.icons.getImage = origGetImageFn;
+            if (origAddInFn) cc.addTrackIn = origAddInFn;
+            if (origAddHoverFn) cc.addTrackHover = origAddHoverFn;
+            for (let i = 0; i < patchedProtos.length; i++) {
+                restoreTrackPrototype(patchedProtos[i]);
+            }
+            patchedProtos.length = 0;
+            if (typeof console !== 'undefined' && console.warn) {
+                console.warn('[MagicDoc] ContentControls custom draw fell back to native renderer:', err);
+            }
+        }
 
-            const objects = this.ContentControlObjects;
-            if (!objects || !objects.length) {
-                this.ContentControlsSaveLast();
-                return;
+        cc.DrawContentControlsTrack = function (overlay) {
+            const ctx = overlay && overlay.m_oContext;
+            if (!ctx || !this.document || !this.document.m_arrPages ||
+                typeof overlay.CheckRect !== 'function' || typeof overlay.CheckPoint !== 'function') {
+                fallbackToNative(new Error('Incompatible SDK overlay or document interface'));
+                return origDraw(overlay);
             }
 
-            const ctx = overlay.m_oContext;
-            const koefX = (pages[pageStart].drawingPage.right - pages[pageStart].drawingPage.left) / pages[pageStart].width_mm;
-            const koefY = (pages[pageStart].drawingPage.bottom - pages[pageStart].drawingPage.top) / pages[pageStart].height_mm;
-            const rPR = AscCommon.AscBrowser.retinaPixelRatio || 1;
-            const lw = Math.max(1, Math.round(rPR));
-            const snap = function (v) { return (v | 0) + (lw % 2 ? 0.5 : 0); };
-            const dark = isDarkTheme();
-            const palette = getPalette(dark);
-            const headerH = Math.round(HEADER_H * rPR);
-            const moveW = Math.round(MOVE_W * rPR);
-            const btnW = Math.round(BTN_W * rPR);
-            const tabRadius = TAB_RADIUS * rPR;
+            let ctxDepth = 0;
+            const saveCtx = function () { ctx.save(); ctxDepth++; };
+            const restoreCtx = function () { if (ctxDepth > 0) { ctx.restore(); ctxDepth--; } };
 
-            for (let nIdx = 0; nIdx < objects.length; nIdx++) {
-                const obj = objects[nIdx];
-                patchTrackPrototype(obj);
+            try {
+                const pages = this.document.m_arrPages;
+                const pageStart = this.document.m_lDrawingFirst;
+                const pageEnd = this.document.m_lDrawingEnd;
+                if (pageStart < 0) return;
 
-                if (obj.isForm || obj.transform) {
-                    const saved = this.ContentControlObjects;
-                    this.ContentControlObjects = [obj];
-                    try {
-                        origDraw(overlay);
-                    } finally {
-                        this.ContentControlObjects = saved;
-                    }
-                    continue;
+                const objects = this.ContentControlObjects;
+                if (!objects || !objects.length) {
+                    this.ContentControlsSaveLast();
+                    return;
                 }
 
-                ctx.save();
-                applyOutlineColor(ctx, obj, palette);
-                ctx.lineWidth = lw;
-
-                // 1. Body outline (rects or paths)
-                if (obj.rects) {
-                    for (let j = 0; j < obj.rects.length; j++) {
-                        const geom = obj.rects[j];
-                        if (geom.Page < pageStart || geom.Page > pageEnd) continue;
-                        const drPage = pages[geom.Page].drawingPage;
-                        const rx = (drPage.left + koefX * (geom.X + obj.OffsetX)) * rPR;
-                        const ry = (drPage.top + koefY * (geom.Y + obj.OffsetY)) * rPR;
-                        const rr = (drPage.left + koefX * (geom.R + obj.OffsetX)) * rPR;
-                        const rb = (drPage.top + koefY * (geom.B + obj.OffsetY)) * rPR;
-                        overlay.CheckRect(rx - lw, ry - lw, rr - rx + lw * 2, rb - ry + lw * 2);
-                        ctx.beginPath();
-                        ctx.rect(snap(rx), snap(ry), (rr - rx) | 0, (rb - ry) | 0);
-                        if (obj.state == AscCommon.ContentControlTrack.Hover) ctx.fill();
-                        ctx.stroke();
-                    }
-                } else if (obj.paths) {
-                    for (let j = 0; j < obj.paths.length; j++) {
-                        const geom = obj.paths[j];
-                        if (geom.Page < pageStart || geom.Page > pageEnd) continue;
-                        const drPage = pages[geom.Page].drawingPage;
-                        ctx.beginPath();
-                        for (let p = 0; p < geom.Points.length; p++) {
-                            const px = (drPage.left + koefX * (geom.Points[p].X + obj.OffsetX)) * rPR;
-                            const py = (drPage.top + koefY * (geom.Points[p].Y + obj.OffsetY)) * rPR;
-                            overlay.CheckPoint(px, py);
-                            if (p === 0) ctx.moveTo(snap(px), snap(py));
-                            else ctx.lineTo(snap(px), snap(py));
-                        }
-                        ctx.closePath();
-                        if (obj.state == AscCommon.ContentControlTrack.Hover) ctx.fill();
-                        ctx.stroke();
-                    }
+                const startPage = pages[pageStart];
+                if (!startPage || !startPage.drawingPage) {
+                    return origDraw(overlay);
                 }
+                const koefX = (startPage.drawingPage.right - startPage.drawingPage.left) / startPage.width_mm;
+                const koefY = (startPage.drawingPage.bottom - startPage.drawingPage.top) / startPage.height_mm;
+                const rPR = (AscCommon.AscBrowser && AscCommon.AscBrowser.retinaPixelRatio) || 1;
+                const lw = Math.max(1, Math.round(rPR));
+                const snap = function (v) { return (v | 0) + (lw % 2 ? 0.5 : 0); };
+                const dark = isDarkTheme();
+                const palette = getPalette(dark);
+                const headerH = Math.round(HEADER_H * rPR);
+                const moveW = Math.round(MOVE_W * rPR);
+                const btnW = Math.round(BTN_W * rPR);
+                const tabRadius = TAB_RADIUS * rPR;
 
-                // 2. Active Content Control header tab & ComboRect
-                if (obj.state == AscCommon.ContentControlTrack.In &&
-                    obj.Pos.Page >= pageStart && obj.Pos.Page <= pageEnd) {
-                    const drPage = pages[obj.Pos.Page].drawingPage;
-                    const sideOnly = ('' == obj.Name && 0 == obj.Buttons.length);
-                    let hx = snap((drPage.left + koefX * (obj.Pos.X + obj.OffsetX)) * rPR);
-                    let hy = snap((drPage.top + koefY * (obj.Pos.Y + obj.OffsetY)) * rPR);
-                    if (sideOnly) hx -= moveW;
-                    else hy -= headerH;
+                for (let nIdx = 0; nIdx < objects.length; nIdx++) {
+                    const obj = objects[nIdx];
+                    const patched = ensureTrackPatched(obj);
 
-                    const hasMove = obj.IsUseMoveRect();
-                    const nameRect = '' != obj.Name ? obj.CalculateNameRect(koefX, koefY) : null;
-                    const widthName = nameRect ? Math.round(nameRect.W * koefX * rPR) : 0;
-                    const xText = hx + (hasMove ? moveW : 0);
-                    const widthHeader = (hasMove ? moveW : 0) + widthName + btnW * obj.Buttons.length;
-
-                    if (widthHeader > 0) {
-                        const pad = Math.ceil(3 * rPR);
-                        overlay.CheckRect(hx - pad, hy - pad, widthHeader + pad * 2, headerH + pad * 2);
-
-                        const tl = tabRadius;
-                        const tr = sideOnly ? 0 : tabRadius;
-                        const br = 0;
-                        const bl = sideOnly ? tabRadius : 0;
-
-                        // Base tab fill
-                        traceRoundedRect(ctx, hx, hy, widthHeader, headerH, tl, tr, br, bl);
-                        ctx.fillStyle = palette.bg;
-                        ctx.fill();
-
-                        // Segment highlights clipped cleanly inside the rounded tab silhouette
-                        ctx.save();
-                        traceRoundedRect(ctx, hx, hy, widthHeader, headerH, tl, tr, br, bl);
-                        ctx.clip();
-
-                        // 2a. Drag handle segment
-                        if (hasMove) {
-                            const moveActive = 1 === obj.visualState;
-                            const moveHover = 0 === obj.visualState;
-                            if (moveActive || moveHover) {
-                                ctx.fillStyle = moveActive ? palette.active : palette.hover;
-                                ctx.fillRect(hx, hy, moveW, headerH);
-                            }
-                            drawGripDots(
-                                ctx,
-                                hx + moveW / 2,
-                                hy + headerH / 2,
-                                rPR,
-                                (moveActive || moveHover) ? palette.gripActive : palette.grip
-                            );
+                    if (!patched || obj.isForm || obj.transform) {
+                        const saved = this.ContentControlObjects;
+                        this.ContentControlObjects = [obj];
+                        try {
+                            origDraw(overlay);
+                        } finally {
+                            this.ContentControlObjects = saved;
                         }
+                        continue;
+                    }
 
-                        // 2b. Label + dropdown chevron segment
-                        const nameActive = -1 === obj.ActiveButtonIndex;
-                        const nameHover = -1 === obj.HoverButtonIndex;
-                        if ('' != obj.Name && widthName > 0) {
-                            if (nameActive || nameHover) {
-                                ctx.fillStyle = nameActive ? palette.active : palette.hover;
-                                ctx.fillRect(xText, hy, widthName, headerH);
+                    saveCtx();
+                    applyOutlineColor(ctx, obj, palette);
+                    ctx.lineWidth = lw;
+
+                    // 1. Body outline (rects or paths)
+                    if (obj.rects) {
+                        for (let j = 0; j < obj.rects.length; j++) {
+                            const geom = obj.rects[j];
+                            if (geom.Page < pageStart || geom.Page > pageEnd) continue;
+                            const drPage = pages[geom.Page].drawingPage;
+                            const rx = (drPage.left + koefX * (geom.X + obj.OffsetX)) * rPR;
+                            const ry = (drPage.top + koefY * (geom.Y + obj.OffsetY)) * rPR;
+                            const rr = (drPage.left + koefX * (geom.R + obj.OffsetX)) * rPR;
+                            const rb = (drPage.top + koefY * (geom.B + obj.OffsetY)) * rPR;
+                            overlay.CheckRect(rx - lw, ry - lw, rr - rx + lw * 2, rb - ry + lw * 2);
+                            ctx.beginPath();
+                            ctx.rect(snap(rx), snap(ry), (rr - rx) | 0, (rb - ry) | 0);
+                            if (obj.state == AscCommon.ContentControlTrack.Hover) ctx.fill();
+                            ctx.stroke();
+                        }
+                    } else if (obj.paths) {
+                        for (let j = 0; j < obj.paths.length; j++) {
+                            const geom = obj.paths[j];
+                            if (geom.Page < pageStart || geom.Page > pageEnd) continue;
+                            const drPage = pages[geom.Page].drawingPage;
+                            ctx.beginPath();
+                            for (let p = 0; p < geom.Points.length; p++) {
+                                const px = (drPage.left + koefX * (geom.Points[p].X + obj.OffsetX)) * rPR;
+                                const py = (drPage.top + koefY * (geom.Points[p].Y + obj.OffsetY)) * rPR;
+                                overlay.CheckPoint(px, py);
+                                if (p === 0) ctx.moveTo(snap(px), snap(py));
+                                else ctx.lineTo(snap(px), snap(py));
                             }
+                            ctx.closePath();
+                            if (obj.state == AscCommon.ContentControlTrack.Hover) ctx.fill();
+                            ctx.stroke();
+                        }
+                    }
 
-                            const hasArrow = obj.IsNameAdvanced() && !obj.IsNoUseButtons();
-                            const isRtl = ctx.direction === 'rtl';
-                            const padL = (hasMove ? 4 : 8) * rPR;
-                            const naturalW = obj.CalculateNameRectNatural() * rPR;
+                    // 2. Active Content Control header tab & ComboRect
+                    if (obj.state == AscCommon.ContentControlTrack.In &&
+                        obj.Pos.Page >= pageStart && obj.Pos.Page <= pageEnd) {
+                        const drPage = pages[obj.Pos.Page].drawingPage;
+                        const sideOnly = ('' == obj.Name && 0 == obj.Buttons.length);
+                        let hx = snap((drPage.left + koefX * (obj.Pos.X + obj.OffsetX)) * rPR);
+                        let hy = snap((drPage.top + koefY * (obj.Pos.Y + obj.OffsetY)) * rPR);
+                        if (sideOnly) hx -= moveW;
+                        else hy -= headerH;
 
-                            ctx.font = Math.round(FONT_SIZE * rPR) + 'px ' + FONT_FAMILY;
-                            ctx.textAlign = 'start';
-                            ctx.textBaseline = 'middle';
-                            ctx.fillStyle = (nameActive || nameHover) ? palette.textActive : palette.text;
+                        const hasMove = obj.IsUseMoveRect();
+                        const nameRect = '' != obj.Name ? obj.CalculateNameRect(koefX, koefY) : null;
+                        const widthName = nameRect ? Math.round(nameRect.W * koefX * rPR) : 0;
+                        const xText = hx + (hasMove ? moveW : 0);
+                        const widthHeader = (hasMove ? moveW : 0) + widthName + btnW * obj.Buttons.length;
 
-                            const textX = isRtl
-                                ? xText + widthName - padL
-                                : xText + padL;
-                            obj.fillText(ctx, obj.Name, textX, hy + headerH / 2 + 0.5 * rPR, naturalW);
+                        if (widthHeader > 0) {
+                            const pad = Math.ceil(3 * rPR);
+                            overlay.CheckRect(hx - pad, hy - pad, widthHeader + pad * 2, headerH + pad * 2);
 
-                            if (hasArrow) {
-                                const chevX = isRtl ? xText + 9 * rPR : xText + widthName - 9 * rPR;
-                                drawChevron(
+                            const tl = tabRadius;
+                            const tr = sideOnly ? 0 : tabRadius;
+                            const br = 0;
+                            const bl = sideOnly ? tabRadius : 0;
+
+                            // Base tab fill
+                            traceRoundedRect(ctx, hx, hy, widthHeader, headerH, tl, tr, br, bl);
+                            ctx.fillStyle = palette.bg;
+                            ctx.fill();
+
+                            // Segment highlights clipped cleanly inside the rounded tab silhouette
+                            saveCtx();
+                            traceRoundedRect(ctx, hx, hy, widthHeader, headerH, tl, tr, br, bl);
+                            ctx.clip();
+
+                            // 2a. Drag handle segment
+                            if (hasMove) {
+                                const moveActive = 1 === obj.visualState;
+                                const moveHover = 0 === obj.visualState;
+                                if (moveActive || moveHover) {
+                                    ctx.fillStyle = moveActive ? palette.active : palette.hover;
+                                    ctx.fillRect(hx, hy, moveW, headerH);
+                                }
+                                drawGripDots(
                                     ctx,
-                                    chevX,
+                                    hx + moveW / 2,
                                     hy + headerH / 2,
                                     rPR,
-                                    (nameActive || nameHover) ? palette.textActive : palette.chevron
+                                    (moveActive || moveHover) ? palette.gripActive : palette.grip
                                 );
                             }
-                        }
 
-                        // 2c. Action buttons (e.g. TOC refresh, Picture pick, plugin buttons)
-                        for (let bIdx = 0; bIdx < obj.Buttons.length; bIdx++) {
-                            const btnType = obj.Buttons[bIdx];
-                            if (btnType === AscCommon.CCButtonType.Signature) continue;
-                            const bx = xText + widthName + btnW * bIdx;
-                            const btnActive = obj.ActiveButtonIndex === bIdx;
-                            const btnHover = obj.HoverButtonIndex === bIdx;
+                            // 2b. Label + dropdown chevron segment
+                            const nameActive = -1 === obj.ActiveButtonIndex;
+                            const nameHover = -1 === obj.HoverButtonIndex;
+                            if ('' != obj.Name && widthName > 0) {
+                                if (nameActive || nameHover) {
+                                    ctx.fillStyle = nameActive ? palette.active : palette.hover;
+                                    ctx.fillRect(xText, hy, widthName, headerH);
+                                }
 
-                            // Subtle vertical divider before this button unless either side is highlighted
-                            const prevHighlighted = bIdx === 0
-                                ? (nameActive || nameHover)
-                                : (obj.ActiveButtonIndex === bIdx - 1 || obj.HoverButtonIndex === bIdx - 1);
-                            if ((bIdx > 0 || widthName > 0) && !btnActive && !btnHover && !prevHighlighted) {
-                                const divX = snap(bx);
-                                ctx.beginPath();
-                                ctx.moveTo(divX, hy + 5 * rPR);
-                                ctx.lineTo(divX, hy + headerH - 5 * rPR);
-                                ctx.strokeStyle = palette.divider;
-                                ctx.lineWidth = lw;
-                                ctx.stroke();
-                            }
+                                const hasArrow = obj.IsNameAdvanced() && !obj.IsNoUseButtons();
+                                const isRtl = ctx.direction === 'rtl';
+                                const padL = (hasMove ? 4 : 8) * rPR;
+                                const naturalW = obj.CalculateNameRectNatural() * rPR;
 
-                            if (btnActive || btnHover) {
-                                ctx.fillStyle = btnActive ? palette.active : palette.hover;
-                                ctx.fillRect(bx, hy, btnW, headerH);
-                            }
+                                ctx.font = Math.round(FONT_SIZE * rPR) + 'px ' + FONT_FAMILY;
+                                ctx.textAlign = 'start';
+                                ctx.textBaseline = 'middle';
+                                ctx.fillStyle = (nameActive || nameHover) ? palette.textActive : palette.text;
 
-                            const iconColor = (btnActive || btnHover) ? palette.iconActive : palette.icon;
-                            if (btnType === AscCommon.CCButtonType.Toc) {
-                                drawRefreshIcon(ctx, bx + btnW / 2, hy + headerH / 2, rPR, iconColor);
-                            } else if (btnType === AscCommon.CCButtonType.Image) {
-                                drawImageIcon(ctx, bx + btnW / 2, hy + headerH / 2, rPR, iconColor);
-                            } else {
-                                const image = this.icons.getImage(btnType, btnActive, btnHover);
-                                if (image) {
-                                    const imgSize = Math.min(btnW - 6 * rPR, headerH - 6 * rPR);
-                                    ctx.drawImage(
-                                        image,
-                                        Math.round(bx + (btnW - imgSize) / 2),
-                                        Math.round(hy + (headerH - imgSize) / 2),
-                                        Math.round(imgSize),
-                                        Math.round(imgSize)
+                                const textX = isRtl
+                                    ? xText + widthName - padL
+                                    : xText + padL;
+                                obj.fillText(ctx, obj.Name, textX, hy + headerH / 2 + 0.5 * rPR, naturalW);
+
+                                if (hasArrow) {
+                                    const chevX = isRtl ? xText + 9 * rPR : xText + widthName - 9 * rPR;
+                                    drawChevron(
+                                        ctx,
+                                        chevX,
+                                        hy + headerH / 2,
+                                        rPR,
+                                        (nameActive || nameHover) ? palette.textActive : palette.chevron
                                     );
                                 }
                             }
+
+                            // 2c. Action buttons (e.g. TOC refresh, Picture pick, plugin buttons)
+                            for (let bIdx = 0; bIdx < obj.Buttons.length; bIdx++) {
+                                const btnType = obj.Buttons[bIdx];
+                                if (btnType === AscCommon.CCButtonType.Signature) continue;
+                                const bx = xText + widthName + btnW * bIdx;
+                                const btnActive = obj.ActiveButtonIndex === bIdx;
+                                const btnHover = obj.HoverButtonIndex === bIdx;
+
+                                // Subtle vertical divider before this button unless either side is highlighted
+                                const prevHighlighted = bIdx === 0
+                                    ? (nameActive || nameHover)
+                                    : (obj.ActiveButtonIndex === bIdx - 1 || obj.HoverButtonIndex === bIdx - 1);
+                                if ((bIdx > 0 || widthName > 0) && !btnActive && !btnHover && !prevHighlighted) {
+                                    const divX = snap(bx);
+                                    ctx.beginPath();
+                                    ctx.moveTo(divX, hy + 5 * rPR);
+                                    ctx.lineTo(divX, hy + headerH - 5 * rPR);
+                                    ctx.strokeStyle = palette.divider;
+                                    ctx.lineWidth = lw;
+                                    ctx.stroke();
+                                }
+
+                                if (btnActive || btnHover) {
+                                    ctx.fillStyle = btnActive ? palette.active : palette.hover;
+                                    ctx.fillRect(bx, hy, btnW, headerH);
+                                }
+
+                                const iconColor = (btnActive || btnHover) ? palette.iconActive : palette.icon;
+                                if (btnType === AscCommon.CCButtonType.Toc) {
+                                    drawRefreshIcon(ctx, bx + btnW / 2, hy + headerH / 2, rPR, iconColor);
+                                } else if (btnType === AscCommon.CCButtonType.Image) {
+                                    drawImageIcon(ctx, bx + btnW / 2, hy + headerH / 2, rPR, iconColor);
+                                } else if (this.icons && typeof this.icons.getImage === 'function') {
+                                    const image = this.icons.getImage(btnType, btnActive, btnHover);
+                                    if (image) {
+                                        const imgSize = Math.min(btnW - 6 * rPR, headerH - 6 * rPR);
+                                        ctx.drawImage(
+                                            image,
+                                            Math.round(bx + (btnW - imgSize) / 2),
+                                            Math.round(hy + (headerH - imgSize) / 2),
+                                            Math.round(imgSize),
+                                            Math.round(imgSize)
+                                        );
+                                    }
+                                }
+                            }
+
+                            restoreCtx();
+
+                            // Crisp outer tab border
+                            applyOutlineColor(ctx, obj, palette);
+                            ctx.lineWidth = lw;
+                            traceRoundedRect(ctx, hx, hy, widthHeader, headerH, tl, tr, br, bl);
+                            ctx.stroke();
                         }
 
-                        ctx.restore();
+                        // 2d. ComboBox / DropDownList right trigger button
+                        if (obj.ComboRect) {
+                            const cx = snap((drPage.left + koefX * (obj.ComboRect.X + obj.OffsetX)) * rPR);
+                            const cy = snap((drPage.top + koefY * (obj.ComboRect.Y + obj.OffsetY)) * rPR);
+                            const cb = snap((drPage.top + koefY * (obj.ComboRect.B + obj.OffsetY)) * rPR);
+                            const ch = cb - cy;
+                            const cw = Math.round(20 * rPR);
+                            const comboIdx = obj.Buttons.length;
+                            const comboActive = obj.ActiveButtonIndex === comboIdx;
+                            const comboHover = obj.HoverButtonIndex === comboIdx;
+                            const cr = Math.min(4 * rPR, ch / 2);
 
-                        // Crisp outer tab border
-                        applyOutlineColor(ctx, obj, palette);
-                        ctx.lineWidth = lw;
-                        traceRoundedRect(ctx, hx, hy, widthHeader, headerH, tl, tr, br, bl);
-                        ctx.stroke();
-                    }
+                            overlay.CheckRect(cx - lw, cy - lw, cw + lw * 2, ch + lw * 2);
+                            traceRoundedRect(ctx, cx, cy, cw, ch, 0, cr, cr, 0);
+                            ctx.fillStyle = comboActive ? palette.active : comboHover ? palette.hover : palette.bg;
+                            ctx.fill();
+                            applyOutlineColor(ctx, obj, palette);
+                            ctx.lineWidth = lw;
+                            ctx.stroke();
 
-                    // 2d. ComboBox / DropDownList right trigger button
-                    if (obj.ComboRect) {
-                        const cx = snap((drPage.left + koefX * (obj.ComboRect.X + obj.OffsetX)) * rPR);
-                        const cy = snap((drPage.top + koefY * (obj.ComboRect.Y + obj.OffsetY)) * rPR);
-                        const cb = snap((drPage.top + koefY * (obj.ComboRect.B + obj.OffsetY)) * rPR);
-                        const ch = cb - cy;
-                        const cw = Math.round(20 * rPR);
-                        const comboIdx = obj.Buttons.length;
-                        const comboActive = obj.ActiveButtonIndex === comboIdx;
-                        const comboHover = obj.HoverButtonIndex === comboIdx;
-                        const cr = Math.min(4 * rPR, ch / 2);
-
-                        overlay.CheckRect(cx - lw, cy - lw, cw + lw * 2, ch + lw * 2);
-                        traceRoundedRect(ctx, cx, cy, cw, ch, 0, cr, cr, 0);
-                        ctx.fillStyle = comboActive ? palette.active : comboHover ? palette.hover : palette.bg;
-                        ctx.fill();
-                        applyOutlineColor(ctx, obj, palette);
-                        ctx.lineWidth = lw;
-                        ctx.stroke();
-
-                        if (Math.round(7 * rPR) < ch) {
-                            drawChevron(
-                                ctx,
-                                cx + cw / 2,
-                                cy + ch / 2,
-                                rPR,
-                                (comboActive || comboHover) ? palette.textActive : palette.chevron
-                            );
+                            if (Math.round(7 * rPR) < ch) {
+                                drawChevron(
+                                    ctx,
+                                    cx + cw / 2,
+                                    cy + ch / 2,
+                                    rPR,
+                                    (comboActive || comboHover) ? palette.textActive : palette.chevron
+                                );
+                            }
                         }
                     }
+
+                    restoreCtx();
+                    ctx.beginPath();
                 }
 
-                ctx.restore();
-                ctx.beginPath();
+                this.ContentControlsSaveLast();
+            } catch (err) {
+                while (ctxDepth > 0) restoreCtx();
+                fallbackToNative(err);
+                return origDraw(overlay);
             }
-
-            this.ContentControlsSaveLast();
         };
 
         if (cc.ContentControlObjects && cc.ContentControlObjects.length) {
             for (let i = 0; i < cc.ContentControlObjects.length; i++) {
-                patchTrackPrototype(cc.ContentControlObjects[i]);
+                ensureTrackPatched(cc.ContentControlObjects[i]);
             }
             if (api.WordControl.OnUpdateOverlay) api.WordControl.OnUpdateOverlay();
         }
